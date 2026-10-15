@@ -11,14 +11,19 @@ Design and rationale: [docs/TWO_TANK_DESIGN.md](../../docs/TWO_TANK_DESIGN.md). 
 | `env.py` | `TwoTankEnv`: sensors -> sensor-side tamper -> PLC -> command-side tamper -> actuators -> plant -> oracle |
 | `attacks.py` | schedule format (mode/value per 1 s block and signal) and a scripted SWaT-style library |
 | `run.py` | `sanity`, `attacks`, `determinism`, `bench` -> `results/<mode>.jsonl` |
-| `generate.py` | GDN dataset (`list.txt`, `train.csv`, `test.csv`, `meta.json`, `damage.npz`) |
+| `generate.py` | GDN dataset (`list.txt`, `train.csv`, `test.csv`, `clean.csv`, `meta.json`, `damage.npz`); episode protocol by default |
+| `downsample.py` | 10 s median downsampling, as the GDN paper did for SWaT/WADI |
+| `eval_events.py` | per-attack evaluation: detected, delay, damage before alarm, false alarms per clean hour |
 
 ```bash
 .venv/Scripts/python.exe sim/twotank/run.py sanity
 .venv/Scripts/python.exe sim/twotank/run.py attacks
 .venv/Scripts/python.exe sim/twotank/run.py determinism
 .venv/Scripts/python.exe sim/twotank/run.py bench
-.venv/Scripts/python.exe sim/twotank/generate.py --out outputs/twotank_gdn/v1      # ~3.5 min, ~35 MB, git-ignored
+.venv/Scripts/python.exe sim/twotank/generate.py --out outputs/twotank_gdn/v3      # ~3.5 min, git-ignored
+.venv/Scripts/python.exe sim/twotank/downsample.py outputs/twotank_gdn/v3 outputs/twotank_gdn/v3_ds10
+# GDN: see sim/detectors/gdn/README.md (cli.py fit-eval / score), then
+.venv/Scripts/python.exe sim/twotank/eval_events.py outputs/twotank_gdn/v3_ds10 <scores.csv> --clean-scores <clean_scores.csv>
 ```
 
 ## Status (2026-10-15)
@@ -35,4 +40,8 @@ Design and rationale: [docs/TWO_TANK_DESIGN.md](../../docs/TWO_TANK_DESIGN.md). 
   - Blinding LSH2 and forcing P1 overflows 28.5 L and runs P1 dry for 210 s.
   - A TT2 bias of -30 K overheats T2: 362 K·s above 85 °C.
   - Heater on while P2 drains and LT2 is frozen: dry run, heater uncovered and boiling (score 265).
-- **Dataset v1**: 16 x 3 h clean for training, 8 x 3 h with 48 attacks for testing (25 % attacked rows).
+- **Make-up water** (V_MU): the PLC keeps the water inventory at 60 L. Without it, spills left the plant out of
+  distribution for the rest of a run. 20 logged channels.
+- **Datasets**: v3 (episode protocol) = 16 x 3 h clean train, 10 attacks x 4 fresh 45 min episodes, 8 x 3 h
+  clean for false alarms. v1/v2 used the continuous protocol and are superseded.
+- **GDN baseline**: [docs/GDN_TWOTANK_BASELINE.md](../../docs/GDN_TWOTANK_BASELINE.md).

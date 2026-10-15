@@ -121,6 +121,12 @@ are for the laptop's 3-monitor layout.
    (19 coupled continuous/discrete signals, numpy ODE as the physics and search tier, PLC-Lab as the
    visual/HMI tier) and **GDN** as the first anomaly detector. Design draft:
    [TWO_TANK_DESIGN.md](TWO_TANK_DESIGN.md). conveyor_demo stays for discrete-handling experiments.
+   Status 2026-10-15:
+   - built: the ODE tier in `sim/twotank`, with make-up water and an episode test protocol;
+   - GDN ported to torch 2 / PyG 2 in `sim/detectors/gdn`;
+   - first baseline in [GDN_TWOTANK_BASELINE.md](GDN_TWOTANK_BASELINE.md): 84 % of attacks detected, 0 clean
+     false alarms, 70 % of damage prevented; it misses the stealthy TT2 spoof.
+   - Next: an alarm-constrained attacker against GDN, with capability comparisons.
 3. Then build the benchmark core, simulator-agnostic:
    - plant API (`reset(seed)`, observe, act, step, damage);
    - MQTT man-in-the-middle attack adapter for the PLC-Lab tier;

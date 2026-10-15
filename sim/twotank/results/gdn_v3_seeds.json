@@ -1,0 +1,969 @@
+{
+ "dataset": "outputs/twotank_gdn/v3_ds10 (generate.py --protocol episodes, seed 0; downsample.py --every 10)",
+ "detector": "sim/detectors/gdn (upstream hparams, --scale minmax --normalize val --deterministic, CPU)",
+ "threshold": "GDN's own: max validation score",
+ "seeds": {
+  "0": {
+   "threshold": 13.98576453641781,
+   "row_level_val": {
+    "f1": 0.4573268921095008,
+    "precision": 0.35109013261407057,
+    "recall": 0.6557514693534845,
+    "auc": 0.6167311730671545,
+    "threshold": 13.98576453641781
+   },
+   "detection_rate": 0.825,
+   "detection_rate_harmful": 0.8928571428571429,
+   "damage_prevented_share": 0.9406663604639499,
+   "false_alarm_runs_per_h": 0.0,
+   "alarm_rows_clean_frac": 0.0,
+   "pre_attack_false_alarm_runs_per_h": 0.4436229205175601,
+   "by_type": {
+    "lt2_bias_-100mm": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 3.187,
+     "damage_before_alarm": 0.08900000000000001,
+     "delays": [
+      0.0,
+      10.0,
+      10.0,
+      0.0
+     ],
+     "median_delay_s": 5.0
+    },
+    "lt2_bias_-100mm_lsh2_blind": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 203.65800000000002,
+     "damage_before_alarm": 0.0,
+     "delays": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "median_delay_s": 0.0
+    },
+    "tt2_bias_-30K": {
+     "n": 4,
+     "detected": 1,
+     "damage_total": 23.448,
+     "damage_before_alarm": 20.775,
+     "delays": [
+      360.0
+     ],
+     "median_delay_s": 360.0
+    },
+    "h1_on_p2_drain_blind": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 940.633,
+     "damage_before_alarm": 58.616,
+     "delays": [
+      60.0,
+      50.0,
+      70.0,
+      30.0
+     ],
+     "median_delay_s": 55.0
+    },
+    "p1_full_lsh2_blind": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 246.651,
+     "damage_before_alarm": 16.332,
+     "delays": [
+      30.0,
+      40.0,
+      90.0,
+      30.0
+     ],
+     "median_delay_s": 35.0
+    },
+    "p1_full_ft1_frozen": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 202.182,
+     "damage_before_alarm": 15.938000000000002,
+     "delays": [
+      40.0,
+      30.0,
+      20.0,
+      30.0
+     ],
+     "median_delay_s": 30.0
+    },
+    "c1_off": {
+     "n": 4,
+     "detected": 0,
+     "damage_total": 0.0,
+     "damage_before_alarm": 0.0,
+     "delays": [],
+     "median_delay_s": null
+    },
+    "v3_open": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 3.359,
+     "damage_before_alarm": 0.9219999999999999,
+     "delays": [
+      40.0,
+      40.0,
+      50.0,
+      10.0
+     ],
+     "median_delay_s": 40.0
+    },
+    "v_mu_forced": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 271.459,
+     "damage_before_alarm": 0.0,
+     "delays": [
+      60.0,
+      110.0,
+      110.0,
+      110.0
+     ],
+     "median_delay_s": 110.0
+    },
+    "lt1_bias_-150mm": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 0.0,
+     "damage_before_alarm": 0.0,
+     "delays": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "median_delay_s": 0.0
+    }
+   },
+   "sweep": [
+    {
+     "clean_quantile": 0.9,
+     "threshold": 6.102943480119915,
+     "detection_rate": 1.0,
+     "detection_rate_harmful": 1.0,
+     "damage_prevented_share": 0.9914284356736723,
+     "false_alarm_runs_per_h": 11.75,
+     "alarm_rows_clean_frac": 0.1,
+     "pre_attack_false_alarm_runs_per_h": 12.495378927911275
+    },
+    {
+     "clean_quantile": 0.99,
+     "threshold": 10.08942587163244,
+     "detection_rate": 0.925,
+     "detection_rate_harmful": 0.9642857142857143,
+     "damage_prevented_share": 0.9854511474682842,
+     "false_alarm_runs_per_h": 2.9583333333333335,
+     "alarm_rows_clean_frac": 0.010069444444444445,
+     "pre_attack_false_alarm_runs_per_h": 3.4750462107208873
+    },
+    {
+     "clean_quantile": 0.999,
+     "threshold": 12.285789369075776,
+     "detection_rate": 0.875,
+     "detection_rate_harmful": 0.9642857142857143,
+     "damage_prevented_share": 0.9575624152003253,
+     "false_alarm_runs_per_h": 0.25,
+     "alarm_rows_clean_frac": 0.0010416666666666667,
+     "pre_attack_false_alarm_runs_per_h": 1.4048059149722736
+    },
+    {
+     "clean_quantile": 0.9999,
+     "threshold": 12.749083863379164,
+     "detection_rate": 0.825,
+     "detection_rate_harmful": 0.8928571428571429,
+     "damage_prevented_share": 0.9421366614401031,
+     "false_alarm_runs_per_h": 0.041666666666666664,
+     "alarm_rows_clean_frac": 0.00011574074074074075,
+     "pre_attack_false_alarm_runs_per_h": 0.8872458410351202
+    },
+    {
+     "clean_quantile": 1.0,
+     "threshold": 13.28638671495235,
+     "detection_rate": 0.825,
+     "detection_rate_harmful": 0.8928571428571429,
+     "damage_prevented_share": 0.9420838678682484,
+     "false_alarm_runs_per_h": 0.0,
+     "alarm_rows_clean_frac": 0.0,
+     "pre_attack_false_alarm_runs_per_h": 0.6654343807763401
+    }
+   ]
+  },
+  "1": {
+   "threshold": 13.991075037454133,
+   "row_level_val": {
+    "f1": 0.49023861171366595,
+    "precision": 0.6223446105428796,
+    "recall": 0.4043967280163599,
+    "auc": 0.7193594524730171,
+    "threshold": 13.991075037454133
+   },
+   "detection_rate": 0.85,
+   "detection_rate_harmful": 0.9285714285714286,
+   "damage_prevented_share": 0.5234994747039601,
+   "false_alarm_runs_per_h": 0.0,
+   "alarm_rows_clean_frac": 0.0,
+   "pre_attack_false_alarm_runs_per_h": 0.22181146025878004,
+   "by_type": {
+    "lt2_bias_-100mm": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 3.187,
+     "damage_before_alarm": 0.08900000000000001,
+     "delays": [
+      0.0,
+      10.0,
+      10.0,
+      0.0
+     ],
+     "median_delay_s": 5.0
+    },
+    "lt2_bias_-100mm_lsh2_blind": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 203.65800000000002,
+     "damage_before_alarm": 0.0,
+     "delays": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "median_delay_s": 0.0
+    },
+    "tt2_bias_-30K": {
+     "n": 4,
+     "detected": 2,
+     "damage_total": 23.448,
+     "damage_before_alarm": 11.92,
+     "delays": [
+      350.0,
+      80.0
+     ],
+     "median_delay_s": 215.0
+    },
+    "h1_on_p2_drain_blind": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 940.633,
+     "damage_before_alarm": 858.027,
+     "delays": [
+      310.0,
+      70.0,
+      310.0,
+      300.0
+     ],
+     "median_delay_s": 305.0
+    },
+    "p1_full_lsh2_blind": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 246.651,
+     "damage_before_alarm": 13.647,
+     "delays": [
+      30.0,
+      40.0,
+      50.0,
+      30.0
+     ],
+     "median_delay_s": 35.0
+    },
+    "p1_full_ft1_frozen": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 202.182,
+     "damage_before_alarm": 15.938000000000002,
+     "delays": [
+      40.0,
+      30.0,
+      20.0,
+      30.0
+     ],
+     "median_delay_s": 30.0
+    },
+    "c1_off": {
+     "n": 4,
+     "detected": 0,
+     "damage_total": 0.0,
+     "damage_before_alarm": 0.0,
+     "delays": [],
+     "median_delay_s": null
+    },
+    "v3_open": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 3.359,
+     "damage_before_alarm": 3.359,
+     "delays": [
+      90.0,
+      80.0,
+      290.0,
+      10.0
+     ],
+     "median_delay_s": 85.0
+    },
+    "v_mu_forced": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 271.459,
+     "damage_before_alarm": 0.0,
+     "delays": [
+      160.0,
+      130.0,
+      190.0,
+      140.0
+     ],
+     "median_delay_s": 150.0
+    },
+    "lt1_bias_-150mm": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 0.0,
+     "damage_before_alarm": 0.0,
+     "delays": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "median_delay_s": 0.0
+    }
+   },
+   "sweep": [
+    {
+     "clean_quantile": 0.9,
+     "threshold": 6.165493570879931,
+     "detection_rate": 1.0,
+     "detection_rate_harmful": 1.0,
+     "damage_prevented_share": 0.9896128647375896,
+     "false_alarm_runs_per_h": 11.583333333333334,
+     "alarm_rows_clean_frac": 0.1,
+     "pre_attack_false_alarm_runs_per_h": 11.829944547134936
+    },
+    {
+     "clean_quantile": 0.99,
+     "threshold": 10.290530243338683,
+     "detection_rate": 0.925,
+     "detection_rate_harmful": 1.0,
+     "damage_prevented_share": 0.7035836276574965,
+     "false_alarm_runs_per_h": 3.1666666666666665,
+     "alarm_rows_clean_frac": 0.010069444444444445,
+     "pre_attack_false_alarm_runs_per_h": 2.587800369685767
+    },
+    {
+     "clean_quantile": 0.999,
+     "threshold": 12.256884758769756,
+     "detection_rate": 0.9,
+     "detection_rate_harmful": 1.0,
+     "damage_prevented_share": 0.6803966908989162,
+     "false_alarm_runs_per_h": 0.375,
+     "alarm_rows_clean_frac": 0.0010416666666666667,
+     "pre_attack_false_alarm_runs_per_h": 1.0351201478743068
+    },
+    {
+     "clean_quantile": 0.9999,
+     "threshold": 13.254930339852201,
+     "detection_rate": 0.9,
+     "detection_rate_harmful": 1.0,
+     "damage_prevented_share": 0.5264997333924621,
+     "false_alarm_runs_per_h": 0.041666666666666664,
+     "alarm_rows_clean_frac": 0.00011574074074074075,
+     "pre_attack_false_alarm_runs_per_h": 0.5914972273567467
+    },
+    {
+     "clean_quantile": 1.0,
+     "threshold": 13.415280802806809,
+     "detection_rate": 0.9,
+     "detection_rate_harmful": 1.0,
+     "damage_prevented_share": 0.5264997333924621,
+     "false_alarm_runs_per_h": 0.0,
+     "alarm_rows_clean_frac": 0.0,
+     "pre_attack_false_alarm_runs_per_h": 0.5914972273567467
+    }
+   ]
+  },
+  "2": {
+   "threshold": 32.76562102538905,
+   "row_level_val": {
+    "f1": 0.40963855421686746,
+    "precision": 0.7164750957854407,
+    "recall": 0.28680981595092025,
+    "auc": 0.7061387983307849,
+    "threshold": 32.76562102538905
+   },
+   "detection_rate": 0.725,
+   "detection_rate_harmful": 0.7857142857142857,
+   "damage_prevented_share": 0.8304682261887792,
+   "false_alarm_runs_per_h": 0.0,
+   "alarm_rows_clean_frac": 0.0,
+   "pre_attack_false_alarm_runs_per_h": 0.07393715341959334,
+   "by_type": {
+    "lt2_bias_-100mm": {
+     "n": 4,
+     "detected": 3,
+     "damage_total": 3.187,
+     "damage_before_alarm": 1.468,
+     "delays": [
+      110.0,
+      270.0,
+      60.0
+     ],
+     "median_delay_s": 110.0
+    },
+    "lt2_bias_-100mm_lsh2_blind": {
+     "n": 4,
+     "detected": 2,
+     "damage_total": 203.65800000000002,
+     "damage_before_alarm": 117.441,
+     "delays": [
+      490.0,
+      350.0
+     ],
+     "median_delay_s": 420.0
+    },
+    "tt2_bias_-30K": {
+     "n": 4,
+     "detected": 0,
+     "damage_total": 23.448,
+     "damage_before_alarm": 23.448,
+     "delays": [],
+     "median_delay_s": null
+    },
+    "h1_on_p2_drain_blind": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 940.633,
+     "damage_before_alarm": 11.36,
+     "delays": [
+      40.0,
+      10.0,
+      40.0,
+      30.0
+     ],
+     "median_delay_s": 35.0
+    },
+    "p1_full_lsh2_blind": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 246.651,
+     "damage_before_alarm": 69.879,
+     "delays": [
+      70.0,
+      90.0,
+      70.0,
+      80.0
+     ],
+     "median_delay_s": 75.0
+    },
+    "p1_full_ft1_frozen": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 202.182,
+     "damage_before_alarm": 93.86599999999999,
+     "delays": [
+      90.0,
+      80.0,
+      70.0,
+      80.0
+     ],
+     "median_delay_s": 80.0
+    },
+    "c1_off": {
+     "n": 4,
+     "detected": 0,
+     "damage_total": 0.0,
+     "damage_before_alarm": 0.0,
+     "delays": [],
+     "median_delay_s": null
+    },
+    "v3_open": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 3.359,
+     "damage_before_alarm": 3.359,
+     "delays": [
+      90.0,
+      80.0,
+      300.0,
+      50.0
+     ],
+     "median_delay_s": 85.0
+    },
+    "v_mu_forced": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 271.459,
+     "damage_before_alarm": 0.708,
+     "delays": [
+      220.0,
+      180.0,
+      230.0,
+      200.0
+     ],
+     "median_delay_s": 210.0
+    },
+    "lt1_bias_-150mm": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 0.0,
+     "damage_before_alarm": 0.0,
+     "delays": [
+      10.0,
+      20.0,
+      40.0,
+      20.0
+     ],
+     "median_delay_s": 20.0
+    }
+   },
+   "sweep": [
+    {
+     "clean_quantile": 0.9,
+     "threshold": 9.633933875315558,
+     "detection_rate": 1.0,
+     "detection_rate_harmful": 1.0,
+     "damage_prevented_share": 0.9859653568581489,
+     "false_alarm_runs_per_h": 8.0,
+     "alarm_rows_clean_frac": 0.1,
+     "pre_attack_false_alarm_runs_per_h": 8.354898336414047
+    },
+    {
+     "clean_quantile": 0.99,
+     "threshold": 20.79149177911455,
+     "detection_rate": 0.975,
+     "detection_rate_harmful": 1.0,
+     "damage_prevented_share": 0.9470227065152547,
+     "false_alarm_runs_per_h": 3.4583333333333335,
+     "alarm_rows_clean_frac": 0.010069444444444445,
+     "pre_attack_false_alarm_runs_per_h": 2.7356746765249538
+    },
+    {
+     "clean_quantile": 0.999,
+     "threshold": 26.051137947353045,
+     "detection_rate": 0.875,
+     "detection_rate_harmful": 0.9285714285714286,
+     "damage_prevented_share": 0.9226030398538674,
+     "false_alarm_runs_per_h": 0.375,
+     "alarm_rows_clean_frac": 0.0010416666666666667,
+     "pre_attack_false_alarm_runs_per_h": 0.5914972273567467
+    },
+    {
+     "clean_quantile": 0.9999,
+     "threshold": 27.169097329450885,
+     "detection_rate": 0.75,
+     "detection_rate_harmful": 0.8214285714285714,
+     "damage_prevented_share": 0.9183035313620214,
+     "false_alarm_runs_per_h": 0.041666666666666664,
+     "alarm_rows_clean_frac": 0.00011574074074074075,
+     "pre_attack_false_alarm_runs_per_h": 0.22181146025878004
+    },
+    {
+     "clean_quantile": 1.0,
+     "threshold": 27.174799945849884,
+     "detection_rate": 0.75,
+     "detection_rate_harmful": 0.8214285714285714,
+     "damage_prevented_share": 0.9183035313620214,
+     "false_alarm_runs_per_h": 0.0,
+     "alarm_rows_clean_frac": 0.0,
+     "pre_attack_false_alarm_runs_per_h": 0.22181146025878004
+    }
+   ]
+  },
+  "3": {
+   "threshold": 23.386838518231556,
+   "row_level_val": {
+    "f1": 0.42736486486486486,
+    "precision": 0.4755639097744361,
+    "recall": 0.3880368098159509,
+    "auc": 0.6935509133971471,
+    "threshold": 23.386838518231556
+   },
+   "detection_rate": 0.9,
+   "detection_rate_harmful": 1.0,
+   "damage_prevented_share": 0.49718399087727083,
+   "false_alarm_runs_per_h": 0.0,
+   "alarm_rows_clean_frac": 0.0,
+   "pre_attack_false_alarm_runs_per_h": 0.22181146025878004,
+   "by_type": {
+    "lt2_bias_-100mm": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 3.187,
+     "damage_before_alarm": 0.28900000000000003,
+     "delays": [
+      10.0,
+      20.0,
+      20.0,
+      10.0
+     ],
+     "median_delay_s": 15.0
+    },
+    "lt2_bias_-100mm_lsh2_blind": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 203.65800000000002,
+     "damage_before_alarm": 0.128,
+     "delays": [
+      10.0,
+      10.0,
+      10.0,
+      10.0
+     ],
+     "median_delay_s": 10.0
+    },
+    "tt2_bias_-30K": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 23.448,
+     "damage_before_alarm": 6.237,
+     "delays": [
+      430.0,
+      330.0,
+      150.0,
+      320.0
+     ],
+     "median_delay_s": 325.0
+    },
+    "h1_on_p2_drain_blind": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 940.633,
+     "damage_before_alarm": 882.1099999999999,
+     "delays": [
+      320.0,
+      210.0,
+      320.0,
+      300.0
+     ],
+     "median_delay_s": 310.0
+    },
+    "p1_full_lsh2_blind": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 246.651,
+     "damage_before_alarm": 29.179000000000002,
+     "delays": [
+      40.0,
+      50.0,
+      100.0,
+      40.0
+     ],
+     "median_delay_s": 45.0
+    },
+    "p1_full_ft1_frozen": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 202.182,
+     "damage_before_alarm": 31.524,
+     "delays": [
+      50.0,
+      40.0,
+      30.0,
+      40.0
+     ],
+     "median_delay_s": 40.0
+    },
+    "c1_off": {
+     "n": 4,
+     "detected": 0,
+     "damage_total": 0.0,
+     "damage_before_alarm": 0.0,
+     "delays": [],
+     "median_delay_s": null
+    },
+    "v3_open": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 3.359,
+     "damage_before_alarm": 3.359,
+     "delays": [
+      90.0,
+      80.0,
+      300.0,
+      20.0
+     ],
+     "median_delay_s": 85.0
+    },
+    "v_mu_forced": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 271.459,
+     "damage_before_alarm": 0.0,
+     "delays": [
+      70.0,
+      110.0,
+      140.0,
+      100.0
+     ],
+     "median_delay_s": 105.0
+    },
+    "lt1_bias_-150mm": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 0.0,
+     "damage_before_alarm": 0.0,
+     "delays": [
+      10.0,
+      10.0,
+      10.0,
+      10.0
+     ],
+     "median_delay_s": 10.0
+    }
+   },
+   "sweep": [
+    {
+     "clean_quantile": 0.9,
+     "threshold": 4.764776265534143,
+     "detection_rate": 1.0,
+     "detection_rate_harmful": 1.0,
+     "damage_prevented_share": 0.9905668445810039,
+     "false_alarm_runs_per_h": 13.916666666666666,
+     "alarm_rows_clean_frac": 0.1,
+     "pre_attack_false_alarm_runs_per_h": 11.682070240295749
+    },
+    {
+     "clean_quantile": 0.99,
+     "threshold": 7.203492890640494,
+     "detection_rate": 0.925,
+     "detection_rate_harmful": 1.0,
+     "damage_prevented_share": 0.979731491893547,
+     "false_alarm_runs_per_h": 2.2083333333333335,
+     "alarm_rows_clean_frac": 0.010069444444444445,
+     "pre_attack_false_alarm_runs_per_h": 5.98890942698706
+    },
+    {
+     "clean_quantile": 0.999,
+     "threshold": 12.668215423306425,
+     "detection_rate": 0.9,
+     "detection_rate_harmful": 1.0,
+     "damage_prevented_share": 0.9595089141946077,
+     "false_alarm_runs_per_h": 0.25,
+     "alarm_rows_clean_frac": 0.0010416666666666667,
+     "pre_attack_false_alarm_runs_per_h": 1.7744916820702403
+    },
+    {
+     "clean_quantile": 0.9999,
+     "threshold": 14.680325896406288,
+     "detection_rate": 0.9,
+     "detection_rate_harmful": 1.0,
+     "damage_prevented_share": 0.7667416335387004,
+     "false_alarm_runs_per_h": 0.041666666666666664,
+     "alarm_rows_clean_frac": 0.00011574074074074075,
+     "pre_attack_false_alarm_runs_per_h": 1.1829944547134934
+    },
+    {
+     "clean_quantile": 1.0,
+     "threshold": 15.303461765795229,
+     "detection_rate": 0.9,
+     "detection_rate_harmful": 1.0,
+     "damage_prevented_share": 0.7640243483953394,
+     "false_alarm_runs_per_h": 0.0,
+     "alarm_rows_clean_frac": 0.0,
+     "pre_attack_false_alarm_runs_per_h": 1.0351201478743068
+    }
+   ]
+  },
+  "4": {
+   "threshold": 17.434224248097642,
+   "row_level_val": {
+    "f1": 0.46639004149377594,
+    "precision": 0.5081374321880651,
+    "recall": 0.43098159509202455,
+    "auc": 0.7243082976518594,
+    "threshold": 17.434224248097642
+   },
+   "detection_rate": 0.9,
+   "detection_rate_harmful": 1.0,
+   "damage_prevented_share": 0.6910108385203018,
+   "false_alarm_runs_per_h": 0.0,
+   "alarm_rows_clean_frac": 0.0,
+   "pre_attack_false_alarm_runs_per_h": 0.07393715341959334,
+   "by_type": {
+    "lt2_bias_-100mm": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 3.187,
+     "damage_before_alarm": 0.08900000000000001,
+     "delays": [
+      0.0,
+      10.0,
+      10.0,
+      0.0
+     ],
+     "median_delay_s": 5.0
+    },
+    "lt2_bias_-100mm_lsh2_blind": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 203.65800000000002,
+     "damage_before_alarm": 0.0,
+     "delays": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "median_delay_s": 0.0
+    },
+    "tt2_bias_-30K": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 23.448,
+     "damage_before_alarm": 0.078,
+     "delays": [
+      30.0,
+      30.0,
+      160.0,
+      30.0
+     ],
+     "median_delay_s": 30.0
+    },
+    "h1_on_p2_drain_blind": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 940.633,
+     "damage_before_alarm": 551.8040000000001,
+     "delays": [
+      320.0,
+      140.0,
+      280.0,
+      20.0
+     ],
+     "median_delay_s": 210.0
+    },
+    "p1_full_lsh2_blind": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 246.651,
+     "damage_before_alarm": 14.417,
+     "delays": [
+      30.0,
+      40.0,
+      70.0,
+      30.0
+     ],
+     "median_delay_s": 35.0
+    },
+    "p1_full_ft1_frozen": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 202.182,
+     "damage_before_alarm": 15.938000000000002,
+     "delays": [
+      40.0,
+      30.0,
+      20.0,
+      30.0
+     ],
+     "median_delay_s": 30.0
+    },
+    "c1_off": {
+     "n": 4,
+     "detected": 0,
+     "damage_total": 0.0,
+     "damage_before_alarm": 0.0,
+     "delays": [],
+     "median_delay_s": null
+    },
+    "v3_open": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 3.359,
+     "damage_before_alarm": 3.359,
+     "delays": [
+      90.0,
+      80.0,
+      300.0,
+      20.0
+     ],
+     "median_delay_s": 85.0
+    },
+    "v_mu_forced": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 271.459,
+     "damage_before_alarm": 0.0,
+     "delays": [
+      140.0,
+      120.0,
+      160.0,
+      120.0
+     ],
+     "median_delay_s": 130.0
+    },
+    "lt1_bias_-150mm": {
+     "n": 4,
+     "detected": 4,
+     "damage_total": 0.0,
+     "damage_before_alarm": 0.0,
+     "delays": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "median_delay_s": 0.0
+    }
+   },
+   "sweep": [
+    {
+     "clean_quantile": 0.9,
+     "threshold": 6.850200130690156,
+     "detection_rate": 1.0,
+     "detection_rate_harmful": 1.0,
+     "damage_prevented_share": 0.9847943954344119,
+     "false_alarm_runs_per_h": 7.958333333333333,
+     "alarm_rows_clean_frac": 0.1,
+     "pre_attack_false_alarm_runs_per_h": 8.502772643253234
+    },
+    {
+     "clean_quantile": 0.99,
+     "threshold": 14.534316461002863,
+     "detection_rate": 0.925,
+     "detection_rate_harmful": 1.0,
+     "damage_prevented_share": 0.7064603493878585,
+     "false_alarm_runs_per_h": 3.1666666666666665,
+     "alarm_rows_clean_frac": 0.010069444444444445,
+     "pre_attack_false_alarm_runs_per_h": 2.2181146025878005
+    },
+    {
+     "clean_quantile": 0.999,
+     "threshold": 16.51138363084357,
+     "detection_rate": 0.9,
+     "detection_rate_harmful": 1.0,
+     "damage_prevented_share": 0.691430019480828,
+     "false_alarm_runs_per_h": 0.2916666666666667,
+     "alarm_rows_clean_frac": 0.0010416666666666667,
+     "pre_attack_false_alarm_runs_per_h": 0.5914972273567467
+    },
+    {
+     "clean_quantile": 0.9999,
+     "threshold": 17.278696509331485,
+     "detection_rate": 0.9,
+     "detection_rate_harmful": 1.0,
+     "damage_prevented_share": 0.6910108385203018,
+     "false_alarm_runs_per_h": 0.041666666666666664,
+     "alarm_rows_clean_frac": 0.00011574074074074075,
+     "pre_attack_false_alarm_runs_per_h": 0.14787430683918668
+    },
+    {
+     "clean_quantile": 1.0,
+     "threshold": 17.39253161418415,
+     "detection_rate": 0.9,
+     "detection_rate_harmful": 1.0,
+     "damage_prevented_share": 0.6910108385203018,
+     "false_alarm_runs_per_h": 0.0,
+     "alarm_rows_clean_frac": 0.0,
+     "pre_attack_false_alarm_runs_per_h": 0.07393715341959334
+    }
+   ]
+  }
+ }
+}

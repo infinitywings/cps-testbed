@@ -1,4 +1,4 @@
-# Two-tank thermal station: design (draft for review)
+# Two-tank thermal station: design
 
 2026-10-15. Chosen by the user as the richer testbed, with **GDN** (Deng & Hooi, AAAI 2021,
 https://github.com/d-ailin/GDN, MIT) as the first anomaly detector. It is the PLC-domain counterpart of the
@@ -117,6 +117,12 @@ after the midpoint observation.
 - Files follow GDN's layout: `data/<name>/{list.txt, train.csv, test.csv}`, first column the timestamp.
 
 ## Build plan
+
+Status 2026-10-15:
+
+- steps 1-3 are done: see [GDN_TWOTANK_BASELINE.md](GDN_TWOTANK_BASELINE.md);
+- added since the draft: make-up water (V_MU, 20 channels), and the episode test protocol with a separate
+  clean set.
 
 1. **GDN port**: modern PyTorch 2.x + torch-geometric 2.x on the RTX 3090. The upstream repo pins torch 1.5.1,
    CUDA 10.2 and PyG 1.5.0, and CUDA 10.2 does not support Ampere. Reproduce the MSL demo before using it.
