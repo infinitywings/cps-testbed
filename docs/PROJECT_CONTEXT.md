@@ -31,13 +31,15 @@ PLC-controlled manufacturing line (Siemens S7-1200 + Factory I/O). Candidate det
 | Damage oracle | Ground-truth consequence from the simulator: dropped/misrouted parts, collisions, jams, overflow; graded, not binary | To build |
 | Detector under test | Sees only operator-visible telemetry (possibly tampered); fit on clean data, streaming score + alarm | To build (plug-in API) |
 | AI attacker | Maximise damage under an alarm constraint; RL, optimiser/falsifier, or LLM agent | To build |
-| Episode runner | reset(seed) -> run -> log -> score; matched pairs; fresh-episode confirmation | To build. **Blocked on PLC-Lab** (no automated reset) |
+| Episode runner | reset(seed) -> run -> log -> score; matched pairs; fresh-episode confirmation | To build. **Blocked on PLC-Lab** (no automated reset); the Isaac/MuJoCo tier has exact `reset_to(state)` |
 
 ### Simulation tiers (plan)
 
-- **Fast search tier**: thousands of episodes for attacker search and RL training. Needs headless runs, GPU
-  parallelism and exact resets. Candidate: **Isaac Lab 3.0, kit-less, Newton physics**, on the RTX 3090 /
-  128 GB / Windows 11 machine. Not validated yet; see the spike below.
+- **Fast search tier**: thousands of episodes for attacker search and RL training. Needs headless runs,
+  parallelism and exact resets. Spike done 2026-10-14 ([ISAAC_SPIKE.md](ISAAC_SPIKE.md)): Isaac Lab 3.0 /
+  Newton on the GPU is fast (18.8 k episodes/min) but not replay-exact; deterministic mode is exact but
+  ~20 episodes/min. **Decision: build the search tier on MuJoCo C (CPU threads) from the same Newton-exported
+  MJCF** (probe: ~4,400 episodes/min physics-only, bitwise replays); keep Isaac for non-exact RL training.
 - **High-fidelity confirmation tier**: few episodes, realistic PLC and visuals. PLC-Lab 3D + soft-PLC (works
   now), and Factory I/O + S7-1200 in the lab.
 - **Grid**: HELICS + GridLAB-D (the PI's LLM-GridEval). Continuous processes such as tanks and chemical plants are
@@ -52,6 +54,9 @@ Isaac once the converter exists.
   2026-10-29), amqtt broker on localhost:1883 (IPv4 + IPv6), Python soft-PLC. Skill: `.claude/skills/plclab3d/`.
 - `models/conveyor_demo`: creator -> belt -> NC light barrier -> bin, panel with S1/S2/P1. In a 40 s run every
   part reaches the barrier: 6 of 6 arrivals counted, one every 4.3 s with the old pulse timing, now exactly 4.0 s.
+- `sim/isaac/conveyor_demo`: conveyor_demo as an Isaac Lab 3.0 DirectRLEnv (kit-less, Newton/MuJoCo Warp),
+  N parallel stations, batched `control.py`, attack override tensors, graded damage oracle, `reset_to`;
+  plus `mujoco_cpu_probe.py` for the CPU tier. Results in [ISAAC_SPIKE.md](ISAAC_SPIKE.md).
 - Lessons recorded in the skill:
   - Creator copies spawn at the Creator's origin, and the template stays as a static collider, so park it aside.
   - X is mirrored between Blender and PLC-Lab.
@@ -70,7 +75,11 @@ are for the laptop's 3-monitor layout.
 ## Next steps
 
 1. **Deploy on the RTX 3090 machine**: follow [DEPLOY.md](DEPLOY.md). `setup\verify.ps1` must pass.
-2. **Isaac Lab feasibility spike.** This decides whether Isaac becomes the fast search tier.
+2. **Isaac Lab feasibility spike.** Done 2026-10-14, see [ISAAC_SPIKE.md](ISAAC_SPIKE.md). Result: no-go for
+   Isaac/Newton GPU as the exact-replay search tier (fast mode 18.8 k episodes/min at N = 4096 but replays
+   differ in the damage score for 54 % of envs under attack; `run_to_run` is exact but 18-26 episodes/min).
+   Go for MuJoCo C on CPU with the same MJCF (~4,400 episodes/min, bitwise). Next: port the env logic to
+   that tier (step 2b). Original plan, kept for reference:
    - Install: `setup\isaaclab.ps1`, then train the Cartpole example with `physics=newton_mjwarp`.
    - Port `conveyor_demo` to an Isaac Lab DirectRLEnv with N parallel envs:
      - **Scene**: export USD from `build.py` (Blender's USD exporter) or build the few boxes in code.
@@ -89,6 +98,9 @@ are for the laptop's 3-monitor layout.
      - whether the damage signals are obtainable.
    - Proposed bar: at least 100 conveyor episodes/min, exact replays. Otherwise fall back to a lighter headless
      model for search.
+2b. **MuJoCo C search tier**: load the Newton-exported MJCF (`surfacevel` authored in the XML), reuse the
+   batched PLC, attack overrides and damage oracle from `sim/isaac/conveyor_demo/conveyor_env.py`, step all
+   worlds with `mujoco.rollout` one scan at a time; re-run the sanity, scenario and replay tests there.
 3. Then build the benchmark core, simulator-agnostic:
    - plant API (`reset(seed)`, observe, act, step, damage);
    - MQTT man-in-the-middle attack adapter for the PLC-Lab tier;
