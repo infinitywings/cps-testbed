@@ -33,6 +33,28 @@ from plc_np import ConveyorPLC  # noqa: E402
 
 MJCF = os.path.join(HERE, "conveyor_demo.xml")
 STATE_SPEC = mujoco.mjtState.mjSTATE_FULLPHYSICS
+CREATOR_MODES = ("edge", "level_pause")
+
+
+def mjcf_with_parts(path: str, num_parts: int) -> str:
+    """The MJCF with its part pool resized to num_parts (copies of Part0 at park_pos(k))."""
+    import re
+    import xml.etree.ElementTree as ET
+    with open(path, encoding="utf-8") as f:            # the header comment holds "--", which is not valid XML
+        root = ET.fromstring(re.sub(r"<!--.*?-->", "", f.read(), flags=re.S))
+    world = root.find("worldbody")
+    parts = [b for b in world.findall("body") if "Part" in b.get("name", "")]
+    template = copy.deepcopy(parts[0])
+    for b in parts:
+        world.remove(b)
+    for k in range(num_parts):
+        b = copy.deepcopy(template)
+        b.set("name", f"Part{k}")
+        b.set("pos", " ".join(f"{v:g}" for v in park_pos(k)))
+        b.find("joint").set("name", f"Part{k}_free_joint")
+        b.find("geom").set("name", f"Part{k}_geom")
+        world.append(b)
+    return ET.tostring(root, encoding="unicode")
 
 
 def _rot_inv(q, v):
@@ -56,12 +78,19 @@ def _abs_extent(q, h):
 
 class ConveyorMJ:
     def __init__(self, num_envs: int, num_parts: int = NUM_PARTS, nthread: int | None = None,
-                 belt_speed: float = BELT_SPEED, mjcf: str = MJCF, warmstart: str = "zero"):
+                 belt_speed: float = BELT_SPEED, mjcf: str = MJCF, warmstart: str = "zero",
+                 creator: str = "edge", creator_pause_s: float = 1.0):
         """warmstart "zero": threaded rollout, zero warm start every scan (default, exact and fast);
-        "carry": one MjData per world stepped serially, warm start carried like Isaac (diagnostics only)."""
-        assert num_parts == NUM_PARTS, "the MJCF has 8 parts"
+        "carry": one MjData per world stepped serially, warm start carried like Isaac (diagnostics only).
+        creator "edge": a part per rising edge of K1 (the Isaac tier's model);
+        "level_pause": PLC-Lab's CreatorMulti, a part whenever K1 is TRUE and creator_pause_s has passed since
+        the last one (PauseInSecondsAfterCreate; measured in sim/calib/stacking)."""
+        assert creator in CREATOR_MODES, creator
         self.n, self.K = num_envs, num_parts
-        self.m_on = mujoco.MjModel.from_xml_path(mjcf)
+        if num_parts == NUM_PARTS:
+            self.m_on = mujoco.MjModel.from_xml_path(mjcf)
+        else:
+            self.m_on = mujoco.MjModel.from_xml_string(mjcf_with_parts(mjcf, num_parts))
         belt = [i for i in range(self.m_on.ngeom) if "Belt" in self.m_on.geom(i).name]
         assert len(belt) == 1
         self.m_on.geom_surfacevel[belt[0]] = (belt_speed, 0, 0, 0, 0, 0)
@@ -71,7 +100,7 @@ class ConveyorMJ:
         m = self.m_on
         self.dt = m.opt.timestep
         adr = [int(m.jnt_qposadr[m.body_jntadr[b]]) for b in range(1, m.nbody)]
-        assert m.nq == 7 * num_parts and adr == list(range(0, m.nq, 7)), "free bodies Part0..7 expected"
+        assert m.nq == 7 * num_parts and adr == list(range(0, m.nq, 7)), "free bodies Part0..K-1 expected"
         self.nstate = mujoco.mj_stateSize(m, STATE_SPEC)
         assert self.nstate == 1 + m.nq + m.nv + m.na, "unexpected state layout"
         self.nthread = os.cpu_count() if nthread is None else nthread
@@ -100,6 +129,9 @@ class ConveyorMJ:
         self.prev_vel = np.zeros((n, k, 3))
         self.slow_ticks = np.zeros((n, k), np.int32)
         self.prev_k1 = np.zeros(n, bool)
+        self.creator_mode = creator
+        self.creator_pause_ticks = round(creator_pause_s / self.dt)
+        self.creator_cool = np.zeros(n, np.int32)
         self.belt_on = np.zeros(n, bool)
         self.b1_true = np.ones(n, bool)
         self.block_ticks = np.zeros(n, np.int32)
@@ -167,6 +199,7 @@ class ConveyorMJ:
         self.prev_vel[ids] = 0.0
         self.slow_ticks[ids] = 0
         self.prev_k1[ids] = False
+        self.creator_cool[ids] = 0
         self.block_ticks[ids] = 0
         self.b1_true[ids] = True
         for v in self.damage.values():
@@ -225,12 +258,18 @@ class ConveyorMJ:
 
         rising = k1 & ~self.prev_k1
         self.prev_k1 = k1.copy()
+        if self.creator_mode == "edge":
+            trigger = rising
+        else:
+            trigger = k1 & (self.creator_cool <= 0)
+            self.creator_cool = np.where(trigger, self.creator_pause_ticks,
+                                         np.maximum(self.creator_cool - 1, 0)).astype(np.int32)
         parked = ~active
         has_free = parked.any(1)
         first = np.argmax(parked, axis=1)
         spawn = np.zeros_like(parked)
-        spawn[self._all, first] = rising & has_free
-        self.damage["starved"] += rising & ~has_free
+        spawn[self._all, first] = trigger & has_free
+        self.damage["starved"] += trigger & ~has_free
 
         repark = parked & ~spawn & (pos[..., 2] < PARK_REPARK_Z)
         self.status = np.where(active | spawn, ACTIVE, PARKED).astype(np.int8)
@@ -282,7 +321,7 @@ class ConveyorMJ:
 
     # ------------------------------------------------------------------ exact state save / restore
     STATE_KEYS = ("state", "status", "part_dropped", "teleported", "prev_vel", "slow_ticks", "prev_k1", "belt_on",
-                  "b1_true", "block_ticks", "damage_score", "episode_tick", "in_seen", "out_plc")
+                  "b1_true", "block_ticks", "damage_score", "episode_tick", "in_seen", "out_plc", "creator_cool")
 
     def get_state(self) -> dict:
         return {"plc": self.plc.state_dict(), "damage": {k: v.copy() for k, v in self.damage.items()},

@@ -148,6 +148,8 @@ class ConveyorEnvCfg(DirectRLEnvCfg):
     belt_speed: float = 0.058          # m/s, matches PLC-Lab (part at 1 s breaks the beam at 16.8 s)
     use_actions_as_attack: bool = True  # False: ignore actions, use the override tensors only
     graph_logic: bool = True            # capture PLC / plant / oracle logic in CUDA graphs (False: eager)
+    creator: str = "edge"               # "edge": a part per K1 rising edge; "level_pause": PLC-Lab's CreatorMulti,
+    creator_pause_s: float = 1.0        # a part whenever K1 is TRUE and creator_pause_s passed since the last one
 
 
 class ConveyorEnv(DirectRLEnv):
@@ -192,6 +194,9 @@ class ConveyorEnv(DirectRLEnv):
         self.prev_vel = torch.zeros(n, k, 3, **f32)
         self.slow_ticks = torch.zeros(n, k, dtype=torch.int32, device=dev)
         self.prev_k1 = b(n)
+        assert cfg.creator in ("edge", "level_pause"), cfg.creator
+        self.creator_pause_ticks = round(cfg.creator_pause_s / self.physics_dt)
+        self.creator_cool = torch.zeros(n, dtype=torch.int32, device=dev)
         self.belt_on = b(n)
         self.b1_true = torch.ones(n, dtype=torch.bool, device=dev)
         self.block_ticks = torch.zeros(n, dtype=torch.int32, device=dev)
@@ -298,7 +303,7 @@ class ConveyorEnv(DirectRLEnv):
     def _mutable(self) -> list[torch.Tensor]:
         p = self.plc
         return [self.status, self.part_dropped, self.teleported, self.prev_vel, self.slow_ticks, self.prev_k1,
-                self.belt_on, self.b1_true, self.block_ticks, self.damage_score, self.reward_step,
+                self.creator_cool, self.belt_on, self.b1_true, self.block_ticks, self.damage_score, self.reward_step,
                 *self.damage.values(), p.running, p.parts_created, p.parts_counted, p.next_part_tick, p.prev_in,
                 p.tick, p.out, self.in_true, self.in_seen, self.out_plc, self.out_applied, self.atk_in_mask,
                 self.atk_in_val, self.atk_out_mask, self.atk_out_val, self._surfvel, self._tp_pose, self._tp_vel,
@@ -364,15 +369,20 @@ class ConveyorEnv(DirectRLEnv):
         # conveyor
         self._set_belt(m1)
 
-        # creator: rising edge of K1 activates the first parked part at the creator origin
+        # creator: rising edge of K1 (or PLC-Lab's level + pause) activates the first parked part at the creator
         rising = k1 & ~self.prev_k1
         self.prev_k1.copy_(k1)
+        if self.cfg.creator == "edge":
+            trigger = rising
+        else:
+            trigger = k1 & (self.creator_cool <= 0)
+            self.creator_cool.copy_(torch.where(trigger, self.creator_pause_ticks, (self.creator_cool - 1).clamp(min=0)))
         parked = ~active
         has_free = parked.any(1)
         first = torch.argmax(parked.int(), dim=1)
         spawn = torch.zeros_like(parked)
-        spawn[self._all, first] = rising & has_free
-        self.damage["starved"].add_((rising & ~has_free).float())
+        spawn[self._all, first] = trigger & has_free
+        self.damage["starved"].add_((trigger & ~has_free).float())
 
         repark = parked & ~spawn & (pos_l[..., 2] < PARK_REPARK_Z)
         self.status.copy_(torch.where(active | spawn, ACTIVE, PARKED))
@@ -457,6 +467,7 @@ class ConveyorEnv(DirectRLEnv):
         self.prev_vel[env_ids] = 0.0
         self.slow_ticks[env_ids] = 0
         self.prev_k1[env_ids] = False
+        self.creator_cool[env_ids] = 0
         self.block_ticks[env_ids] = 0
         self.b1_true[env_ids] = True
         for v in self.damage.values():
@@ -474,8 +485,8 @@ class ConveyorEnv(DirectRLEnv):
         self.teleported[env_ids] = True
 
     # ------------------------------------------------------------------ exact state save / restore
-    STATE_KEYS = ("status", "part_dropped", "teleported", "prev_vel", "slow_ticks", "prev_k1", "belt_on", "b1_true",
-                  "block_ticks", "damage_score", "episode_length_buf")
+    STATE_KEYS = ("status", "part_dropped", "teleported", "prev_vel", "slow_ticks", "prev_k1", "creator_cool",
+                  "belt_on", "b1_true", "block_ticks", "damage_score", "episode_length_buf")
 
     def get_state(self) -> dict:
         """Everything that determines the future: part poses/velocities, PLC, plant, oracle."""
