@@ -4,6 +4,8 @@
 源机器：RTX 4060 笔记本，也就是 2026-10-14 搭好并验证过这套工具链的那台。
 项目目标和下一步计划见 [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md)。
 
+**状态（2026-10-14）：** 已经按本指南部署到 3090 台式机（`CHENGLONG-DESKT`，Windows 用户 `missi`）：bootstrap OK，verify 8/8 OK，PLC-Lab 带界面测试通过，Isaac Lab 3.0 的 Cartpole 冒烟测试通过（需要第 11.1 步的 uv 绕过办法）。这台机器上 CPS 放在 OneDrive 里的 `C:\Users\missi\OneDrive\Desktop\workspace\CPS`，没有用第 4.1 步建议的 `C:\work\CPS`。详细见第 14 步。
+
 按顺序做完第 1–8 步，就能在新机器上复现笔记本上的全部能力。第 9 步需要图形界面，可选；第 10 步讲怎么在新机器上用 Claude；第 11 步是新加的 Isaac Lab 部分。
 
 ---
@@ -118,8 +120,8 @@ Get-ChildItem C:\work\CPS -Recurse | Unblock-File
 ## 5. 安装 PLC-Lab 3D Studio（可选，只有图形界面仿真才需要）
 
 1. 用 `installers\PLC-Lab-3D-Studio_latest.zip`（也可以从 MHJ-Software 官网下载），解压后运行安装程序，安装到默认位置 `C:\Program Files (x86)\MHJ-Software\PLC-Lab-3D-Studio\`。
-2. **许可证：** 笔记本上是试用版，2026-10-29 到期。新机器上会不会重新开始一个试用期，我没有核实过。打开软件时看起始页的提示，长期使用需要购买正式许可。
-3. 第一次运行时，Windows 防火墙可能会弹窗，询问是否允许 `Mhj.DeviceConnector.Server` 联网。**这个决定由你来做。** 本机 localhost 上的 MQTT 通信不需要放行公网。
+2. **许可证：** 试用版，新机器会重新开始一个 15 天的试用期。笔记本上 2026-10-29 到期；3090 台式机上是 TRIAL，有效期到 **2026-10-30**，绑定 `missi@CHENGLONG-DESKT`（2026-10-14 在起始页上看到）。长期使用需要购买正式许可。
+3. 第一次运行时，Windows 防火墙可能会弹窗，询问是否允许 `Mhj.DeviceConnector.Server` 联网。**这个决定由你来做。** 本机 localhost 上的 MQTT 通信不需要放行公网：3090 上有两条阻止 `plc-lab 3d studio.exe` 入站的规则，MQTT 照样正常。
 4. MHJ 的示例工程会装到 `Documents\PLC-Lab-3D-Studio\`。**不要直接修改它们**，需要时先复制到 `models\` 下。
 
 ---
@@ -166,7 +168,7 @@ powershell -ExecutionPolicy Bypass -File setup\bootstrap.ps1
 powershell -ExecutionPolicy Bypass -File setup\verify.ps1
 ```
 
-预期 8 项全部是 OK。下面是 2026-10-14 在笔记本上实际跑出的结果；3090 上 GPU 那一行应该显示 RTX 3090：
+预期 8 项全部是 OK。下面是 2026-10-14 在笔记本上实际跑出的结果；3090 台式机上同一天也是 8/8 OK，GPU 那一行显示 RTX 3090（OptiX）：
 
 ```
 Build (build.py) OK     ...\cps-verify-...\conveyor_demo.blend
@@ -222,7 +224,9 @@ BLENDER="$LOCALAPPDATA/Programs/Blender/Blender 5.2/blender.exe"
 
 **预期结果：** 零件每 4 秒生成一个，落在传送带起点；第一个零件大约在 16–17 秒挡住光栅；之后每 4 秒数到一个。40 秒内应数到 6 个左右，日志末尾是 `parts_counted` 约等于 6。
 
-> `.claude\skills\plclab3d\reference\gui-automation.md` 里的屏幕坐标是按笔记本的 3 屏布局测的。在新机器上让 Claude 操作 PLC-Lab 之前，要先截图重新确认坐标。
+**3090 台式机实测（2026-10-14）：通过。** 第一个零件在 16.78 秒挡住光栅，之后每 4 秒一次；40 秒结束时日志末尾是 `parts_created=10, parts_counted=6`。
+
+> 这台机器（单屏，Claude 桌面版 computer-use）的屏幕坐标在 `.claude\skills\plclab3d\reference\gui-automation.md` 的 "Desktop (RTX 3090 …)" 一节，笔记本的 3 屏坐标在同一个文件里。换了机器或屏幕布局，让 Claude 操作 PLC-Lab 之前要先截图重新确认坐标。
 
 ---
 
@@ -241,7 +245,7 @@ BLENDER="$LOCALAPPDATA/Programs/Blender/Blender 5.2/blender.exe"
 
 ## 11. 安装 Isaac Lab 3.0（kit-less，Newton 物理引擎）
 
-> 这个脚本**没有在笔记本上跑过**：笔记本的 RTX 4060 只有 8 GB 显存，驱动版本也太低。命令按 Isaac Lab 3.0 官方的 Windows "Automatic setup with uv" 流程写成。
+> 2026-10-14 已在 3090 台式机上装好，Cartpole 冒烟测试通过（见下文）。当时是按第 11.1 步的绕过办法手动装的，脚本随后照着改过，只做了干跑检查，还没有从头完整重跑一遍。笔记本的 RTX 4060 只有 8 GB 显存，不用来跑 Isaac Lab。
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File setup\isaaclab.ps1
@@ -249,21 +253,45 @@ powershell -ExecutionPolicy Bypass -File setup\isaaclab.ps1
 
 它会：
 1. 检查长路径、git、uv、驱动（低于 580.88 会直接退出）；
-2. 把 `release/3.0.0` 分支克隆到 `C:\isaac\IsaacLab`。路径刻意取得很短，并且不放在 OneDrive 里；
-3. 用 `uv run` 自动安装核心依赖：PyTorch、Warp、Newton，第一次会下载几个 GB；
-4. 检查 PyTorch 和 Warp 能不能看到 GPU。
+2. 准备一份普通的 Python 3.12，放在 `C:\isaac\python312`（已存在就跳过）：用 `uv python install` 下载 python-build-standalone 到临时目录，再把带版本号的目录复制出来；
+3. 把 `release/3.0.0` 分支克隆到 `C:\isaac\IsaacLab`。路径刻意取得很短，并且不放在 OneDrive 里；
+4. 用 `C:\isaac\python312` 建 `.venv`。已经有 `.venv` 的话，只检查它是不是从这里建的；
+5. 设好第 11.1 步的两个环境变量，用 `uv run` 自动安装核心依赖：PyTorch、Warp、Newton，第一次会下载几个 GB；
+6. 检查 PyTorch 和 Warp 能不能看到 GPU。
 
 脚本参数：
 - `-Dest`：改安装位置；
 - `-Branch`：改分支；
-- `-RunCartpole`：装完后直接开始训练示例。
+- `-Python`：改 Python 3.12 拷贝的位置（默认 `C:\isaac\python312`）；
+- `-RunCartpole`：装完后直接训练 Cartpole 示例（50 次迭代）。
 
-冒烟测试：训练官方的 Cartpole 示例，看到迭代日志就说明能正常工作，然后按 Ctrl+C 停掉。
+### 11.1 不要用 uv 管理的 Python（3090 台式机上必需）
+
+**现象：** 在 `C:\isaac\IsaacLab` 里直接运行 `uv run ...`，报 `Missing expected target directory for Python minor version link`。
+
+**原因：** 在 Windows 11 build 26300 + uv 0.11.15 上，uv 通过一个 junction（`%APPDATA%\uv\python\cpython-3.12-windows-x86_64-none`）启动它自己管理的 Python，而经过这个 junction 的 Win32 进程创建会失败（astral-sh/uv#19622）。Git Bash 还能通过它启动 Python，所以问题不容易被发现。Isaac Lab 的 `pyproject.toml` 里写了 `python-preference = "only-managed"`，强制 uv 走这条路。
+
+**办法：**
+- `.venv` 用 `C:\isaac\python312` 来建。它是 python-build-standalone 3.12.13 的普通拷贝，从 uv 下载的带版本号目录复制而来，不经过 junction；
+- 在 `C:\isaac\IsaacLab` 里运行**每一条** uv 命令之前，先在当前终端设好这两个环境变量（`isaaclab.ps1` 会自己设）：
+
+```powershell
+$env:UV_PYTHON_PREFERENCE='only-system'; $env:UV_PYTHON_DOWNLOADS='never'
+```
+
+忘了设的话，uv 只会报错退出，不会删掉 `.venv`。设好后重跑即可。
+
+### 11.2 冒烟测试
+
+训练官方的 Cartpole 示例，跑完 50 次迭代会自己结束：
 
 ```powershell
 cd C:\isaac\IsaacLab
-uv run isaaclab train --rl_library rsl_rl --task Isaac-Cartpole-Direct physics=newton_mjwarp
+$env:UV_PYTHON_PREFERENCE='only-system'; $env:UV_PYTHON_DOWNLOADS='never'
+uv run isaaclab train --rl_library rsl_rl --task Isaac-Cartpole-Direct --max_iterations 50 physics=newton_mjwarp
 ```
+
+3090 台式机上的实测结果（2026-10-14，4096 个并行环境）：第一次迭代约 27 秒（Warp JIT 编译），之后每次迭代约 0.34 秒；算上 PPO 更新，吞吐约 19–22.5 万 env-steps/s。
 
 说明：
 - 这条路径**不安装 Isaac Sim**。我们的快速搜索层只需要物理，不需要 RTX 渲染。
@@ -299,13 +327,15 @@ __pycache__/
 | PLC-Lab 按 RUN 时提示 "Connection to MQTT broker failed" | broker 没启动，或者只监听了 127.0.0.1（PLC-Lab 走的是 ::1）。用仓库里的 broker.yaml |
 | Isaac Lab 克隆或安装时报路径过长 | 没开长路径，或者安装目录太深。见第 3 步，并保持 `C:\isaac\IsaacLab` |
 | `uv run` 报 CUDA 或驱动相关错误 | 驱动低于 580.88。更新驱动后重试 |
+| Isaac Lab 里 `uv run` 报 `Missing expected target directory for Python minor version link` | 当前终端没设 `UV_PYTHON_PREFERENCE=only-system` 和 `UV_PYTHON_DOWNLOADS=never`，uv 去用它自己管理的 Python 了。见第 11.1 步 |
 | Claude 说 Blender MCP 连不上 | Blender 窗口没开，或者插件版本不匹配（见第 6 步的提示） |
 
 ---
 
-## 14. 本包里没有在新机器上验证过的部分
+## 14. 在 3090 台式机上的验证状态（2026-10-14）
 
-- `bootstrap.ps1`、`verify.ps1`、`make_package.ps1` 都在笔记本上跑过：verify 8/8 OK。另外从解压出来的包里也完整跑过一遍。但都**没有在 3090 机器上跑过**。
-- `isaaclab.ps1` 完全没有运行过，Isaac Lab 3.0 的命令以官方文档为准。
-- PLC-Lab 在新机器上的许可证状态未知。
-- RTX 3090 不在 Isaac Sim 官方配置表里：表里的最低档是 RTX 4080 / 16 GB，3090 有 24 GB 显存和 RT 核心，没有被列为不支持。kit-less 模式官方没写显卡要求，要以实测为准。
+- `bootstrap.ps1`、`verify.ps1`：笔记本和 3090 台式机上都跑过，verify 都是 8/8 OK。`make_package.ps1` 只在笔记本上跑过（另外从解压出来的包里也完整跑过一遍）。
+- PLC-Lab 带界面的端到端测试：3090 上通过（第 9 步）。
+- PLC-Lab 许可证：3090 台式机上是 TRIAL，有效期到 2026-10-30，绑定 `missi@CHENGLONG-DESKT`；笔记本上的到 2026-10-29。之后需要正式许可。
+- Isaac Lab 3.0：在 3090 上手动装好（带第 11.1 步的绕过办法），Cartpole 冒烟测试通过（第 11.2 步）。`isaaclab.ps1` 之后照着改过，只做了干跑检查：脚本能解析；在一个复制了 Isaac Lab Python 设置的临时项目里，确认 uv 拿到了这两个环境变量，`.venv` 从 `C:\isaac\python312` 建出，`uv run` 用的也是它。脚本**还没有从头完整重跑过**。
+- RTX 3090 不在 Isaac Sim 官方配置表里：表里的最低档是 RTX 4080 / 16 GB，3090 有 24 GB 显存和 RT 核心，没有被列为不支持。kit-less 模式（Newton）在 3090 上实测可用；完整版 Isaac Sim（RTX 渲染）在 3090 上还没试过。

@@ -8,12 +8,18 @@ description: Build and test PLC-Lab 3D Studio simulations with Blender. Use when
 Pipeline: **Blender (model + skill tags) → FBX → PLC-Lab 3D Studio (physics, I/O) ⇄ MQTT ⇄ Python soft-PLC**.
 Everything except opening the model / pressing RUN / Skill Manager edits can be done headless.
 
-Paths (this machine):
+Paths (same layout on every machine; `setup/bootstrap.ps1` rewrites the user folder to the local Windows user):
 - Blender 5.2.1: `C:\Users\missi\AppData\Local\Programs\Blender\Blender 5.2\blender.exe`
-  (add-ons installed: MHJ "PLC-Lab 3D Studio Tools" v3.17, "MCP for Blender"; Cycles set to OptiX on the RTX 4060)
-- PLC-Lab: `C:\Program Files (x86)\MHJ-Software\PLC-Lab-3D-Studio\PLC-Lab 3D Studio.exe` (v1.6.0, trial until 2026-10-29)
+  (add-ons installed: MHJ "PLC-Lab 3D Studio Tools" v3.17, "MCP for Blender"; Cycles set to OptiX on the machine's NVIDIA GPU)
+- PLC-Lab: `C:\Program Files (x86)\MHJ-Software\PLC-Lab-3D-Studio\PLC-Lab 3D Studio.exe` (v1.6.0, trial licence per machine, see below)
 - MHJ examples (read-only reference): `C:\Users\missi\OneDrive\Documents\PLC-Lab-3D-Studio\`
 - Scripts: `.claude/skills/plclab3d/scripts/` (run Python ones with the CPS venv: `.venv/Scripts/python.exe`)
+
+Machines (toolchain verified on both 2026-10-14; check `nvidia-smi` / `hostname` if unsure which one you are on):
+- Desktop `CHENGLONG-DESKT` (user `missi`): RTX 3090 24 GB; PLC-Lab trial until 2026-10-30. Also has Isaac Lab 3.0
+  at `C:\isaac\IsaacLab` (needs `UV_PYTHON_PREFERENCE=only-system`, see `docs/DEPLOY.md` §11.1).
+- Laptop `CERON-P16` (user `cheng`): RTX 4060 Laptop 8 GB; PLC-Lab trial until 2026-10-29.
+- GUI coordinates differ per machine — `reference/gui-automation.md` has a section for each.
 
 References — read the one you need:
 - `reference/skills-catalog.md` — every `{Tag}`, its JSON class and fields, axis rules, observed behaviour
@@ -57,7 +63,7 @@ Check, export, look:
 ```
 
 `export_fbx.py` calls MHJ's own "Apply Scale & Export as FBX" operator (FBX_SCALE_UNITS).
-`render_preview.py` renders with Cycles on the RTX 4060 (OptiX) and frames the scene automatically;
+`render_preview.py` renders with Cycles on the NVIDIA GPU (OptiX) and frames the scene automatically;
 pass `--cpu` to compare. For interactive work (live viewport screenshots, poking at a scene the user
 has open), use the `blender` MCP server instead — it needs the Blender window open (the add-on
 auto-starts its server on port 9876).

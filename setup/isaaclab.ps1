@@ -6,8 +6,19 @@
   Follows the official Isaac Lab 3.0 "Automatic setup with uv" path for Windows:
   clone branch release/3.0.0, let `uv run` install the core dependencies, and use the
   Newton backend (physics=newton_mjwarp) without installing Isaac Sim.
-  NOT tested on the machine that built this package (its RTX 4060 Laptop is below spec);
-  written for the RTX 3090 / 128 GB / Windows 11 machine. See docs/DEPLOY.md step 11.
+
+  One deviation from the official path: uv-managed Pythons are not used. On the RTX 3090 desktop
+  (Windows 11 build 26300, uv 0.11.15) uv starts its managed Python through the junction
+  %APPDATA%\uv\python\cpython-3.12-windows-x86_64-none, Win32 process creation through it fails and
+  `uv run` stops with "Missing expected target directory for Python minor version link"
+  (astral-sh/uv#19622). Isaac Lab's pyproject sets python-preference = "only-managed", which forces
+  that path. So this script keeps a plain copy of python-build-standalone 3.12 in -Python, builds
+  the venv from it, and runs uv with UV_PYTHON_PREFERENCE=only-system and UV_PYTHON_DOWNLOADS=never.
+  Every later `uv` command in the Isaac Lab folder needs those two variables too.
+
+  Isaac Lab was installed this way by hand on the RTX 3090 desktop on 2026-10-14 (Cartpole smoke
+  test passed); the script reproduces those steps but has not been rerun end-to-end since.
+  See docs/DEPLOY.md step 11 (11.1: the uv workaround).
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File setup\isaaclab.ps1
@@ -16,6 +27,7 @@
 param(
     [string]$Dest = "C:\isaac\IsaacLab",
     [string]$Branch = "release/3.0.0",
+    [string]$Python = "C:\isaac\python312",
     [switch]$RunCartpole
 )
 $ErrorActionPreference = 'Stop'
@@ -39,6 +51,29 @@ if ($drv -lt [version]'580.88') { Add-Result 'NVIDIA GPU' 'FAIL' "$($gpu.Name) d
 elseif ($drv -lt [version]'581.42') { Add-Result 'NVIDIA GPU' 'WARN' "$($gpu.Name) driver $($gpu.Driver) - Isaac Lab recommends >= 581.42" }
 else { Add-Result 'NVIDIA GPU' 'OK' "$($gpu.Name), driver $($gpu.Driver), $($gpu.Memory)" }
 
+# Plain Python 3.12: uv downloads python-build-standalone into a scratch folder and we copy the
+# versioned folder (cpython-3.12.N-...), never the cpython-3.12-... minor-version junction next to it.
+$py = Join-Path $Python 'python.exe'
+if (Test-Path $py) { Add-Result 'Python 3.12' 'OK' "$Python already exists" }
+else {
+    $tmp = Join-Path $env:TEMP ("cps-uv-python-" + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+    $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    & uv python install 3.12 --install-dir $tmp --no-bin --no-registry 2>&1 | ForEach-Object { "$_" } | Out-Host
+    $code = $LASTEXITCODE; $ErrorActionPreference = $old
+    $src = Get-ChildItem $tmp -Directory -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -like 'cpython-3.12.*' -and -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) } |
+        Sort-Object Name | Select-Object -Last 1
+    if ($code -ne 0 -or -not $src) { Add-Result 'Python 3.12' 'FAIL' "uv python install exited with $code, nothing usable in $tmp"; $f = Show-Results; exit 1 }
+    New-Item -ItemType Directory -Force (Split-Path -Parent $Python) | Out-Null
+    Copy-Item $src.FullName $Python -Recurse
+    Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+    Add-Result 'Python 3.12' 'OK' "$($src.Name) copied to $Python"
+}
+
+# From here on uv must not pick (or download) a managed Python; see .DESCRIPTION.
+$env:UV_PYTHON_PREFERENCE = 'only-system'
+$env:UV_PYTHON_DOWNLOADS = 'never'
+
 if (Test-Path (Join-Path $Dest '.git')) { Add-Result 'Clone' 'OK' "$Dest already exists (not updated)" }
 else {
     New-Item -ItemType Directory -Force (Split-Path -Parent $Dest) | Out-Null
@@ -47,6 +82,22 @@ else {
     $code = $LASTEXITCODE; $ErrorActionPreference = $old
     if ($code -ne 0) { Add-Result 'Clone' 'FAIL' "git clone exited with $code"; $f = Show-Results; exit 1 }
     Add-Result 'Clone' 'OK' "$Branch -> $Dest"
+}
+
+$cfg = Join-Path $Dest '.venv\pyvenv.cfg'
+if (Test-Path $cfg) {
+    $venvHome = ((Get-Content $cfg | Where-Object { $_ -match '^home\s*=' }) -replace '^home\s*=\s*', '').Trim()
+    if ($venvHome -eq $Python) { Add-Result 'venv' 'OK' "$Dest\.venv built from $Python" }
+    else { Add-Result 'venv' 'WARN' "$Dest\.venv built from $venvHome, not $Python. If uv run fails below, delete $Dest\.venv and rerun this script" }
+} else {
+    Push-Location $Dest
+    try {
+        $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+        & uv venv --python $py 2>&1 | ForEach-Object { "$_" } | Out-Host
+        $code = $LASTEXITCODE; $ErrorActionPreference = $old
+    } finally { Pop-Location }
+    if ($code -ne 0) { Add-Result 'venv' 'FAIL' "uv venv exited with $code"; $f = Show-Results; exit 1 }
+    Add-Result 'venv' 'OK' "$Dest\.venv created from $Python"
 }
 
 Write-Host "`nInstalling core dependencies with uv (first run downloads PyTorch, Warp, Newton - several GB, can take a while)..."
@@ -63,12 +114,12 @@ if ($code -eq 0 -and $o -match 'TORCH \S+ True' -and $o -match "WARP .*cuda") { 
 else { Add-Result 'PyTorch + Warp on GPU' 'FAIL' "probe exited with $code - read the uv output above" }
 
 if ($RunCartpole) {
-    Write-Host "`nTraining Cartpole with Newton (kit-less). Watch for iteration logs, then Ctrl+C."
+    Write-Host "`nTraining Cartpole with Newton (kit-less), 50 iterations."
     Push-Location $Dest
-    try { & uv run isaaclab train --rl_library rsl_rl --task Isaac-Cartpole-Direct physics=newton_mjwarp }
+    try { & uv run isaaclab train --rl_library rsl_rl --task Isaac-Cartpole-Direct --max_iterations 50 physics=newton_mjwarp }
     finally { Pop-Location }
 } else {
-    Write-Host "`nSmoke test (manual, from $Dest):`n  uv run isaaclab train --rl_library rsl_rl --task Isaac-Cartpole-Direct physics=newton_mjwarp" -ForegroundColor Cyan
+    Write-Host "`nSmoke test (manual, PowerShell, from $Dest):`n  `$env:UV_PYTHON_PREFERENCE='only-system'; `$env:UV_PYTHON_DOWNLOADS='never'`n  uv run isaaclab train --rl_library rsl_rl --task Isaac-Cartpole-Direct --max_iterations 50 physics=newton_mjwarp" -ForegroundColor Cyan
 }
 $f = Show-Results
 exit $f
