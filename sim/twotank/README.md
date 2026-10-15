@@ -35,9 +35,10 @@ Design and rationale: [docs/TWO_TANK_DESIGN.md](../../docs/TWO_TANK_DESIGN.md). 
   batch, and after a permuted restore.
 - **Throughput**: 1 world runs at 108 world-s per wall-s; 1024 worlds at 63 k (~1,050 world-hours per wall
   minute). The step is Python-launch bound up to ~1000 worlds.
-- **Scripted attacks** (seed 7, 30 min):
+- **Scripted attacks** (seed 7, 30 min, with make-up water; `results/attacks.jsonl`):
   - LT2 spoofing alone is caught by the LSH2 interlock.
-  - Blinding LSH2 and forcing P1 overflows 28.5 L and runs P1 dry for 210 s.
+  - Blinding LSH2 and forcing P1 overflows 74.5 L; make-up water keeps refilling T1.
+  - Forcing V_MU open overflows T1 by 70.8 L.
   - A TT2 bias of -30 K overheats T2: 362 K·s above 85 °C.
   - Heater on while P2 drains and LT2 is frozen: dry run, heater uncovered and boiling (score 265).
 - **Make-up water** (V_MU): the PLC keeps the water inventory at 60 L. Without it, spills left the plant out of
