@@ -1,0 +1,17 @@
+This directory contains a modified copy of GDN (Graph Deviation Network):
+
+  Ailin Deng and Bryan Hooi, "Graph Neural Network-Based Anomaly Detection in Multivariate
+  Time Series", AAAI 2021.
+  Upstream: https://github.com/d-ailin/GDN
+  Commit:   9853899da860682669a134e4af315d036aab4eca (2021-11-21, "add some process scripts and readme")
+  Licence:  MIT, Copyright (c) 2021 d-ailin -- see LICENSE (unchanged upstream file).
+
+Modified upstream files (every change is marked with a "[port]" comment in the code; the full list
+is in README.md, section "Port changes"):
+  models/graph_layer.py, models/GDN.py, main.py, util/net_struct.py, .gitignore
+Removed: run.sh (replaced by run.py), install.sh (replaced by README "Environment"), data/ (kept
+outside the repo). README.md was renamed to UPSTREAM_README.md.
+Added (not upstream): run.py, adapter.py, cli.py, msl_sweep.py, requirements.txt,
+requirements-lock.txt, README.md, NOTICE.
+Unchanged upstream files: train.py, test.py, evaluate.py, datasets/TimeDataset.py, util/data.py,
+util/env.py, util/iostream.py, util/preprocess.py, util/time.py, scripts/*.

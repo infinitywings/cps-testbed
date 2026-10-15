@@ -1,0 +1,10 @@
+pretrained/
+results/
+logs/
+runs/
+temp/
+run_copy.sh
+__pycache__
+# [port] datasets live outside the repo (see README); never commit checkpoints
+data/
+*.pt

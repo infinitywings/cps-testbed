@@ -1,0 +1,10 @@
+# Verified set for the GDN port (2026-10-15, Windows 11, RTX 3090, driver 616.92, Python 3.12.13).
+# torch comes from the PyTorch CUDA 13.0 index, everything else from PyPI (see README "Environment").
+torch==2.14.1+cu130
+torch-geometric==2.8.1
+numpy==2.5.4
+pandas==3.0.6
+scikit-learn==1.9.1
+scipy==1.18.1
+matplotlib==3.11.2
+pytz==2026.5
