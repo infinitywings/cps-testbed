@@ -56,7 +56,9 @@ def _abs_extent(q, h):
 
 class ConveyorMJ:
     def __init__(self, num_envs: int, num_parts: int = NUM_PARTS, nthread: int | None = None,
-                 belt_speed: float = BELT_SPEED, mjcf: str = MJCF):
+                 belt_speed: float = BELT_SPEED, mjcf: str = MJCF, warmstart: str = "zero"):
+        """warmstart "zero": threaded rollout, zero warm start every scan (default, exact and fast);
+        "carry": one MjData per world stepped serially, warm start carried like Isaac (diagnostics only)."""
         assert num_parts == NUM_PARTS, "the MJCF has 8 parts"
         self.n, self.K = num_envs, num_parts
         self.m_on = mujoco.MjModel.from_xml_path(mjcf)
@@ -80,6 +82,9 @@ class ConveyorMJ:
         self.state = np.zeros((num_envs, self.nstate))
         self._models = None
         self._models_key = None
+        self.warmstart = warmstart
+        if warmstart == "carry":
+            self._wdatas = [mujoco.MjData(m) for _ in range(num_envs)]
 
         n, k = num_envs, num_parts
         self.park = np.array([park_pos(i) for i in range(k)])
@@ -184,9 +189,15 @@ class ConveyorMJ:
         if key != self._models_key:
             self._models = [self.m_on if b else self.m_off for b in self.belt_on]
             self._models_key = key
-        self._pool.rollout(self._models, self._datas, self.state, nstep=1, initial_warmstart=self._warm,
-                           state=self._out, skip_checks=True, control_spec=mujoco.mjtState.mjSTATE_CTRL.value)
-        self.state[:] = self._out[:, 0]
+        if self.warmstart == "carry":
+            for w, d in enumerate(self._wdatas):          # mj_setState leaves qacc_warmstart untouched
+                mujoco.mj_setState(self._models[w], d, self.state[w], STATE_SPEC)
+                mujoco.mj_step(self._models[w], d)
+                mujoco.mj_getState(self._models[w], d, self.state[w], STATE_SPEC)
+        else:
+            self._pool.rollout(self._models, self._datas, self.state, nstep=1, initial_warmstart=self._warm,
+                               state=self._out, skip_checks=True, control_spec=mujoco.mjtState.mjSTATE_CTRL.value)
+            self.state[:] = self._out[:, 0]
         self._post_logic()
         self.episode_tick += 1
 

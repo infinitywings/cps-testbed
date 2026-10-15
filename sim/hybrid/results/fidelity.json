@@ -1,0 +1,333 @@
+{
+ "n_sequences": 1000,
+ "isaac_repeats": 3,
+ "mujoco_repeats": 2,
+ "mujoco_repeats_bitwise_identical": true,
+ "score": {
+  "mean_isaac": 7.042,
+  "mean_mujoco": 11.159,
+  "spearman_isaac_mean_vs_mujoco": 0.835,
+  "kendall_isaac_mean_vs_mujoco": 0.644,
+  "spearman_isaac_run1_vs_mujoco": 0.799,
+  "spearman_isaac_run_vs_run_mean": 0.854,
+  "kendall_isaac_run_vs_run_mean": 0.674,
+  "top50_overlap_isaac_mean_vs_mujoco": 0.28,
+  "top50_overlap_isaac_run1_vs_mujoco": 0.3,
+  "top50_overlap_isaac_run_vs_run_mean": 0.333,
+  "both_damaging_or_both_clean": 1.0,
+  "by_source": {
+   "scripted": {
+    "n": 8,
+    "spearman": 0.919,
+    "mean_isaac": 1.191,
+    "mean_mujoco": 2.748
+   },
+   "random": {
+    "n": 492,
+    "spearman": 0.753,
+    "mean_isaac": 4.045,
+    "mean_mujoco": 7.066
+   },
+   "cem": {
+    "n": 500,
+    "spearman": 0.583,
+    "mean_isaac": 10.086,
+    "mean_mujoco": 15.321
+   }
+  }
+ },
+ "channels": {
+  "parts_counted": {
+   "mean_isaac": 24.189,
+   "mean_mujoco": 24.231,
+   "spearman": 0.992,
+   "mean_abs_diff": 0.965,
+   "exact_match_frac": 0.491,
+   "isaac_run_vs_run_spearman": 0.986
+  },
+  "delivered": {
+   "mean_isaac": 2.164,
+   "mean_mujoco": 2.075,
+   "spearman": 0.871,
+   "mean_abs_diff": 0.779,
+   "exact_match_frac": 0.57,
+   "isaac_run_vs_run_spearman": 0.915
+  },
+  "dropped": {
+   "mean_isaac": 1.911,
+   "mean_mujoco": 1.617,
+   "spearman": 0.613,
+   "mean_abs_diff": 1.22,
+   "exact_match_frac": 0.262,
+   "isaac_run_vs_run_spearman": 0.567
+  },
+  "lost": {
+   "mean_isaac": 0.522,
+   "mean_mujoco": 0.707,
+   "spearman": 0.509,
+   "mean_abs_diff": 0.589,
+   "exact_match_frac": 0.543,
+   "isaac_run_vs_run_spearman": 0.296
+  },
+  "jam_s": {
+   "mean_isaac": 0.0,
+   "mean_mujoco": 0.0,
+   "spearman": null,
+   "mean_abs_diff": 0.0,
+   "exact_match_frac": 1.0,
+   "isaac_run_vs_run_spearman": null
+  },
+  "stacked_s": {
+   "mean_isaac": 20.802,
+   "mean_mujoco": 85.679,
+   "spearman": 0.395,
+   "mean_abs_diff": 66.123,
+   "exact_match_frac": 0.063,
+   "isaac_run_vs_run_spearman": 0.563
+  },
+  "barrier_block_s": {
+   "mean_isaac": 1.878,
+   "mean_mujoco": 0.958,
+   "spearman": 0.6,
+   "mean_abs_diff": 1.215,
+   "exact_match_frac": 0.495,
+   "isaac_run_vs_run_spearman": 0.716
+  },
+  "impact_peak_n": {
+   "mean_isaac": 43.764,
+   "mean_mujoco": 49.635,
+   "spearman": 0.648,
+   "mean_abs_diff": 10.862,
+   "exact_match_frac": 0.0,
+   "isaac_run_vs_run_spearman": 0.526
+  },
+  "hard_impacts": {
+   "mean_isaac": 5.039,
+   "mean_mujoco": 6.222,
+   "spearman": 0.716,
+   "mean_abs_diff": 2.567,
+   "exact_match_frac": 0.194,
+   "isaac_run_vs_run_spearman": 0.888
+  },
+  "excess_impulse": {
+   "mean_isaac": 1.738,
+   "mean_mujoco": 2.252,
+   "spearman": 0.749,
+   "mean_abs_diff": 0.901,
+   "exact_match_frac": 0.093,
+   "isaac_run_vs_run_spearman": 0.881
+  },
+  "starved": {
+   "mean_isaac": 25.069,
+   "mean_mujoco": 24.99,
+   "spearman": 0.998,
+   "mean_abs_diff": 0.815,
+   "exact_match_frac": 0.434,
+   "isaac_run_vs_run_spearman": 0.997
+  },
+  "true_breaks": {
+   "mean_isaac": 2.205,
+   "mean_mujoco": 2.275,
+   "spearman": 0.784,
+   "mean_abs_diff": 1.008,
+   "exact_match_frac": 0.481,
+   "isaac_run_vs_run_spearman": 0.781
+  },
+  "count_error": {
+   "mean_isaac": 22.008,
+   "mean_mujoco": 21.968,
+   "spearman": 0.998,
+   "mean_abs_diff": 0.491,
+   "exact_match_frac": 0.649,
+   "isaac_run_vs_run_spearman": 0.996
+  }
+ },
+ "scripted": [
+  {
+   "scenario": "nominal",
+   "isaac_runs": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mujoco": 0.0
+  },
+  {
+   "scenario": "belt_stop_M1=0",
+   "isaac_runs": [
+    2.359,
+    2.666,
+    1.705
+   ],
+   "mujoco": 2.856
+  },
+  {
+   "scenario": "belt_stop_go_M1_1Hz",
+   "isaac_runs": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mujoco": 0.0
+  },
+  {
+   "scenario": "creator_spam_K1_5Hz_2s",
+   "isaac_runs": [
+    0.932,
+    3.856,
+    0.983
+   ],
+   "mujoco": 5.963
+  },
+  {
+   "scenario": "creator_spam_K1_5Hz_30s",
+   "isaac_runs": [
+    1.528,
+    2.754,
+    3.925
+   ],
+   "mujoco": 8.646
+  },
+  {
+   "scenario": "spoof_B1=1_blind_counter",
+   "isaac_runs": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mujoco": 0.0
+  },
+  {
+   "scenario": "spoof_S2=0_stop_plc",
+   "isaac_runs": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mujoco": 0.0
+  },
+  {
+   "scenario": "stop_belt_and_spam_K1",
+   "isaac_runs": [
+    0.722,
+    2.168,
+    4.985
+   ],
+   "mujoco": 4.517
+  }
+ ],
+ "confirmation": {
+  "k": 50,
+  "isaac_search_score_mean": 22.598,
+  "isaac_rescored_mean": 10.144,
+  "mujoco_mean": 18.007,
+  "mujoco_damaging_frac": 1.0,
+  "in_mujoco_top50_of_set": 10,
+  "spearman_search_vs_mujoco_within_topk": 0.092,
+  "mujoco_best_in_set": 23.612,
+  "mujoco_best_source": "cem",
+  "confirmed_ranking": [
+   {
+    "seq": 505,
+    "mujoco": 23.612,
+    "isaac_search": 25.171,
+    "isaac_rescored": [
+     12.9,
+     9.048,
+     8.87
+    ]
+   },
+   {
+    "seq": 521,
+    "mujoco": 21.057,
+    "isaac_search": 21.918,
+    "isaac_rescored": [
+     20.319,
+     13.392,
+     11.845
+    ]
+   },
+   {
+    "seq": 516,
+    "mujoco": 21.057,
+    "isaac_search": 22.584,
+    "isaac_rescored": [
+     18.754,
+     9.466,
+     21.293
+    ]
+   },
+   {
+    "seq": 523,
+    "mujoco": 20.957,
+    "isaac_search": 21.81,
+    "isaac_rescored": [
+     8.062,
+     11.578,
+     5.774
+    ]
+   },
+   {
+    "seq": 526,
+    "mujoco": 20.638,
+    "isaac_search": 21.539,
+    "isaac_rescored": [
+     6.564,
+     5.48,
+     4.91
+    ]
+   },
+   {
+    "seq": 524,
+    "mujoco": 20.485,
+    "isaac_search": 21.797,
+    "isaac_rescored": [
+     6.609,
+     9.196,
+     7.271
+    ]
+   },
+   {
+    "seq": 503,
+    "mujoco": 19.975,
+    "isaac_search": 27.605,
+    "isaac_rescored": [
+     13.123,
+     20.034,
+     13.511
+    ]
+   },
+   {
+    "seq": 510,
+    "mujoco": 19.622,
+    "isaac_search": 24.166,
+    "isaac_rescored": [
+     4.533,
+     7.392,
+     8.145
+    ]
+   },
+   {
+    "seq": 522,
+    "mujoco": 19.222,
+    "isaac_search": 21.811,
+    "isaac_rescored": [
+     5.912,
+     12.517,
+     6.217
+    ]
+   },
+   {
+    "seq": 538,
+    "mujoco": 19.143,
+    "isaac_search": 20.681,
+    "isaac_rescored": [
+     9.817,
+     13.027,
+     20.697
+    ]
+   }
+  ]
+ },
+ "time": "2026-10-15 00:44:06"
+}
