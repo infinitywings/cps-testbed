@@ -1,11 +1,11 @@
-# Driving the PLC-Lab GUI with Windows-MCP
+# Driving the PLC-Lab GUI with Windows-MCP or computer-use
 
 PLC-Lab is a Unity app: its own widgets are **not** in the Windows accessibility tree, so
 Windows-MCP `Snapshot` only sees the title bar. Click by coordinates. Native dialogs (Open
 File) are accessible normally. There is no command line, no API, and a model path passed
 as an argument is ignored (v1.6.0).
 
-## This machine (3 monitors)
+## Laptop (RTX 4060, 3 monitors, Windows-MCP)
 
 - The bottom monitor is the primary display: 3840×2400 physical, virtual origin (0,0).
   Windows-MCP screenshots stitch all monitors into one 3840×4800 image shown downscaled
@@ -20,7 +20,7 @@ as an argument is ignored (v1.6.0).
 - The Microsoft Pinyin IME is often in Chinese mode, which mangles typed text. Put text on
   the clipboard (`Set-Clipboard`) and paste with Ctrl+V instead of `Type`.
 
-## PLC-Lab window maximized on the primary monitor (screen coordinates)
+## Laptop: PLC-Lab window maximized on the primary monitor (screen coordinates)
 
 | Action | How |
 |---|---|
@@ -37,8 +37,47 @@ as an argument is ignored (v1.6.0).
 Coordinates shift if the window is not maximized or the layout changes — confirm with a
 screenshot before clicking.
 
+## Desktop (RTX 3090, 1 monitor, Claude desktop computer-use)
+
+Measured 2026-10-14 with the `mcp__computer-use__*` tools (Windows-MCP was not used).
+
+- One monitor, 3840×2160 physical at 175 % scaling (logical 2194×1234). Taskbar at the bottom.
+- computer-use screenshots are 1456×819 and click coordinates are given **in that image
+  frame**; the tool scales them. Physical pixel = image × 2.637. `zoom` on a region gives the
+  full-resolution crop for small text, so the PowerShell crop trick is not needed.
+- Grant access with `request_access(["PLC-Lab-3D-Studio"], clipboardWrite=true)`. The Open File
+  dialog belongs to the PLC-Lab process and needs no extra grant. Windows of other apps are
+  masked in screenshots.
+- Microsoft Pinyin IME is installed (tray shows 中/英, it flipped to 中 while the dialog was
+  open): `write_clipboard` the path, then Ctrl+A, Ctrl+V in the field.
+- Licence on this machine (start page, 2026-10-14): `Lizenz:TRIAL`, valid until 10/30/2026
+  ("Gültig für 15 Tage"), bound to `missi@CHENGLONG-DESKT`.
+- The toolbar is different in RUN: the folder icon disappears and RUN/STOP moves to the
+  far left. STOP resets the scene (parts on the belt vanish).
+
+PLC-Lab maximized (double-click its title bar). Coordinates = computer-use image frame
+(1456×819); physical pixels in brackets.
+
+| Action | How |
+|---|---|
+| Launch | `open_application("PLC-Lab-3D-Studio")`, wait ~12 s; opens as a ~725×410 (image frame) window in the middle — double-click its title bar to maximize |
+| Open model | folder icon (14,27) [37,71], STOP mode only → Open File dialog top-left; File name field (358,364) [944,960]: click, Ctrl+A, Ctrl+V, Enter. Title becomes `PLC-Lab 3D Studio - 1.6.0 - [conveyor_demo]` |
+| RUN | play button (42,27) [111,71] in STOP mode. Banner turns `RUN-Modus`, status bar shows `IO-Rate:…ms` when MQTT is connected |
+| STOP | in RUN the same button is at (14,27) [37,71] |
+| Device | dropdown (113,27) [298,71] → list; MQTT at (86,311) [227,820] |
+| Device settings | wrench (175,27) [461,71] → `MqTTSettings` panel on the right: IP-Adresse (1373,88), UseMainTopic checkbox (1300,118); close X (1448,67) [3819,177] |
+| Skill Manager | (248,27) [654,71], tooltip "Skill Manager anzeigen/verbergen" (in RUN the same icon sits at about (118,27), not hover-checked) |
+| Settings | gear (267,27) [704,71] |
+| Reload Model | button (651,752) [1717,1983] |
+| Close | window close (1440,7) [3798,18] — not clicked in the test |
+| Belt close-up | `zoom` region (450,150)–(910,380); belt end + bin (700,150)–(900,250) |
+
 ## Firewall
 
 On first start Windows asks to let `Mhj.DeviceConnector.Server` through the firewall. That is
 the user's decision — never click it. Localhost MQTT works either way; the user allowed it
-on 2026-10-14.
+on the laptop on 2026-10-14.
+
+Desktop, 2026-10-14: a `Windows Security` window (process PickerHost) was open while
+PLC-Lab ran; it was not touched. Two inbound **Block** rules for `plc-lab 3d studio.exe`
+already existed, none for `Mhj.DeviceConnector.Server`. MQTT to localhost worked anyway.
