@@ -25,6 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "twotank"))
 import attacks as atk  # noqa: E402
+import baselines as bl  # noqa: E402
 import episodes as ep  # noqa: E402
 import gdn_batch as gb  # noqa: E402
 import genome as gm  # noqa: E402
@@ -49,6 +50,14 @@ args = ap.parse_args()
 TH = json.load(open(os.path.join(HERE, "results", "thresholds.json")))["models"]
 dets = {m: gb.load(TH[m]["path"]) for m in TH}
 thr = {m: TH[m][f"thr_{args.budget}"] for m in TH}
+scorers = {m: gb for m in TH}
+# baseline detectors (same 10 s pipeline, thresholds at the same budget; fitted on the GDN training data)
+TB = json.load(open(os.path.join(HERE, "results", "thresholds_baselines.json")))
+_tr = np.loadtxt(os.path.join(HERE, "..", "..", TB["train"]), delimiter=",", skiprows=1)[:, 1:-1]
+_tr = _tr[: len(_tr) // 1080 * 1080].reshape(-1, 1080, _tr.shape[1])
+_bs = bl.BaselineScorer(gb.downsample)
+for k in ("simple", "minmax", "meandist", "random"):
+    dets[k], thr[k], scorers[k] = bl.fit(k, _tr), TB["models"][k][f"thr_{args.budget}"], _bs
 log = lambda s: print(s, flush=True)  # noqa: E731
 
 ev = ep.Evaluator(dets[args.search_model], thr[args.search_model], SEARCH_SEEDS, gb)
@@ -57,16 +66,22 @@ fresh = ep.Plant(FRESH_SEEDS)
 
 def confirm(g: gm.Genomes, cap: gm.Capability) -> dict:
     sim = fresh.simulate(g, cap, channels=True)
-    res = {m: ep.outcome(sim, dets[m], thr[m], gb) for m in dets}
+    res = {m: ep.outcome(sim, dets[m], thr[m], scorers[m]) for m in dets}
     out = {"desc": [sim["desc"][i * len(FRESH_SEEDS)] for i in range(g.n)],
-           "d_total": res[args.search_model]["d_total"].mean(1).tolist()}
+           "d_total": res[args.search_model]["d_total"].mean(1).tolist(),
+           "d_total_seeds": res[args.search_model]["d_total"].round(4).tolist(), "genomes": genomes_json(g)}
     for m, r in res.items():
         out[m] = {"d_pre": r["d_pre"].mean(1).tolist(), "detected": r["detected"].mean(1).tolist(),
                   "delay_s": [float(np.median(x[np.isfinite(x)])) if np.isfinite(x).any() else None
-                              for x in r["delay_s"]], "pre_alarm": float(r["pre_alarm"].mean())}
+                              for x in r["delay_s"]], "pre_alarm": float(r["pre_alarm"].mean()),
+                  "d_pre_seeds": r["d_pre"].round(4).tolist(), "detected_seeds": r["detected"].tolist()}
     ch = sim["channels"]
     out["channels"] = {k: v.reshape(g.n, len(FRESH_SEEDS)).mean(1).round(2).tolist() for k, v in ch.items()}
     return out
+
+
+def genomes_json(g: gm.Genomes) -> dict:
+    return {f: getattr(g, f).tolist() for f in gm.Genomes.FIELDS}
 
 
 def scripted_genomes() -> tuple[gm.Genomes, gm.Capability, list]:
