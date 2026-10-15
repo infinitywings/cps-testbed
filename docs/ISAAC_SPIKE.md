@@ -117,4 +117,8 @@ at 21 N, hard impacts are counted above 30 N. The K = 8 pool caps creator floodi
    Expect ~4,000 episodes/min with exact replays; verify with the same sanity and replay tests.
 2. Keep the Isaac env for RL training at scale where replay exactness is not needed (18.8 k episodes/min),
    and as a cross-check of the CPU tier (same MJCF, same solver family).
-3. Confirmation stays on PLC-Lab (trial licence until 2026-10-29) / Factory I/O.
+3. Confirmation stays on PLC-Lab (trial licence on this desktop until 2026-10-30; the laptop's ends
+   2026-10-29) / Factory I/O.
+
+Follow-up (2026-10-15): the MuJoCo C tier and the hybrid Isaac -> MuJoCo pipeline are in
+[SEARCH_TIER.md](SEARCH_TIER.md).

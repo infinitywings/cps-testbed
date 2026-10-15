@@ -35,13 +35,15 @@ PLC-controlled manufacturing line (Siemens S7-1200 + Factory I/O). Candidate det
 
 ### Simulation tiers (plan)
 
-- **Fast search tier**: thousands of episodes for attacker search and RL training. Needs headless runs,
-  parallelism and exact resets. Spike done 2026-10-14 ([ISAAC_SPIKE.md](ISAAC_SPIKE.md)): Isaac Lab 3.0 /
-  Newton on the GPU is fast (18.8 k episodes/min) but not replay-exact; deterministic mode is exact but
-  ~20 episodes/min. **Decision: build the search tier on MuJoCo C (CPU threads) from the same Newton-exported
-  MJCF** (probe: ~4,400 episodes/min physics-only, bitwise replays); keep Isaac for non-exact RL training.
+- **Search tiers (hybrid, approved by the user 2026-10-15; [SEARCH_TIER.md](SEARCH_TIER.md))**:
+  - *Fast, not exact*: Isaac Lab 3.0 / Newton on the GPU, 18.8 k episodes/min. It proposes candidates and
+    serves RL-scale training. Its scores are noisy across replays and carry a winner's curse.
+  - *Exact*: MuJoCo C on CPU threads, same Newton-exported MJCF, 1.9-2.1 k episodes/min including logic,
+    bitwise replays. Every ranking and reported number comes from here.
+  - Fidelity on 1000 sequences: Spearman 0.84 Isaac vs MuJoCo, equal to Isaac's own replay agreement (0.85).
+    Top-50 overlap is only 28 %. Stacking differs about 4x between the two engines.
 - **High-fidelity confirmation tier**: few episodes, realistic PLC and visuals. PLC-Lab 3D + soft-PLC (works
-  now), and Factory I/O + S7-1200 in the lab.
+  now; trial on this desktop until 2026-10-30), and Factory I/O + S7-1200 in the lab.
 - **Grid**: HELICS + GridLAB-D (the PI's LLM-GridEval). Continuous processes such as tanks and chemical plants are
   better served by ODE models than by a rigid-body engine.
 
@@ -57,6 +59,9 @@ Isaac once the converter exists.
 - `sim/isaac/conveyor_demo`: conveyor_demo as an Isaac Lab 3.0 DirectRLEnv (kit-less, Newton/MuJoCo Warp),
   N parallel stations, batched `control.py`, attack override tensors, graded damage oracle, `reset_to`;
   plus `mujoco_cpu_probe.py` for the CPU tier. Results in [ISAAC_SPIKE.md](ISAAC_SPIKE.md).
+- `sim/mujoco/conveyor_demo`: the exact MuJoCo C tier (same semantics, `mujoco.rollout`, numpy PLC/oracle).
+  `sim/hybrid`: shared constants and attack-sequence format, plus `pipeline.py` (Isaac CEM search -> MuJoCo
+  confirmation -> fidelity report). Results in [SEARCH_TIER.md](SEARCH_TIER.md).
 - Lessons recorded in the skill:
   - Creator copies spawn at the Creator's origin, and the template stays as a static collider, so park it aside.
   - X is mirrored between Blender and PLC-Lab.
@@ -98,9 +103,12 @@ are for the laptop's 3-monitor layout.
      - whether the damage signals are obtainable.
    - Proposed bar: at least 100 conveyor episodes/min, exact replays. Otherwise fall back to a lighter headless
      model for search.
-2b. **MuJoCo C search tier**: load the Newton-exported MJCF (`surfacevel` authored in the XML), reuse the
-   batched PLC, attack overrides and damage oracle from `sim/isaac/conveyor_demo/conveyor_env.py`, step all
-   worlds with `mujoco.rollout` one scan at a time; re-run the sanity, scenario and replay tests there.
+2b. **MuJoCo C exact tier + hybrid pipeline.** Done 2026-10-15, see [SEARCH_TIER.md](SEARCH_TIER.md).
+   Open points:
+   - Settle the stacking discrepancy (MJWarp vs MuJoCo C, 4x) against PLC-Lab before fixing the damage
+     weights.
+   - Confirm wide pools (top 200-500), not top-10.
+   - For budgets of ~10 k episodes, search directly in MuJoCo C.
 3. Then build the benchmark core, simulator-agnostic:
    - plant API (`reset(seed)`, observe, act, step, damage);
    - MQTT man-in-the-middle attack adapter for the PLC-Lab tier;
