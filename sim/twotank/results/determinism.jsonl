@@ -1,1 +1,1 @@
-{"mode": "determinism", "time": "2026-10-15 14:34:44", "worlds": 16, "prefix_s": 600, "replay_s": 300, "repeats": 5, "replays_bitwise": [true, true, true, true, true], "batch_independent": true, "permuted_restore": true, "attack_cells": 3107, "damage_mean": 0.9627499999999829}
+{"mode": "determinism", "time": "2026-10-15 15:00:29", "worlds": 16, "prefix_s": 600, "replay_s": 300, "repeats": 5, "replays_bitwise": [true, true, true, true, true], "batch_independent": true, "permuted_restore": true, "attack_cells": 3310, "damage_mean": 0.956437499999977}

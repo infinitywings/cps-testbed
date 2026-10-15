@@ -25,6 +25,8 @@ SCRIPTED = {
                            300, 600),                                            # same, flow meter frozen to hide it
     "c1_off": ([("C1", SET, 0)], 60, 1800),                                      # T1 runs warm, slow drift
     "v3_open": ([("V3", SET, 1)], 300, 600),                                     # level loop fights the drain
+    "v_mu_forced": ([("V_MU", SET, 1)], 300, 900),                               # make-up keeps running: T1 overflows
+    "lt1_bias_-150mm": ([("LT1", BIAS, -150.0)], 300, 900),                      # inventory looks low: PLC overfills T1
 }
 
 

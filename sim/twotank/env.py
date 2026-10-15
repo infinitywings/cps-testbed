@@ -7,7 +7,7 @@ them, outputs as the PLC commanded them).
 Exact: noise is a hash of (world seed, step, channel) (rng.py), so a world's trajectory depends only on its
 seed and attack, never on the batch, and get_state / reset_to restore it bitwise.
 
-Attack schedule: mode (N, B, 16) int8 and value (N, B, 16) float, one block = BLOCK_S seconds, per signal in
+Attack schedule: mode (N, B, 17) int8 and value (N, B, 17) float, one block = BLOCK_S seconds, per signal in
 station.SIGNALS order. Modes: 0 pass, 1 set, 2 bias (add), 3 freeze (hold the value seen when the freeze
 started), 4 scale (multiply). Values are in logged units (LT in mm, TT in °C, FT in L/min, speeds in Hz, H1 in %,
 booleans 0/1).
@@ -19,9 +19,10 @@ import numpy as np
 import rng
 from plc import TwoTankPLC
 from station import (A1, A2, BOOL_SIGNALS, CP, CV3, DAMAGE_KEYS, DAMAGE_WEIGHTS, DT, F_MAX, FT_NOISE_REL, FT_TAU, G,
-                     H1_TAU, HOLD, K_PUMP, L1_0, L2_0, L2_OVERFLOW, L_SUCTION, LOG_EVERY, LSH2_AT, LSL1_AT, LSL2_AT,
-                     LT_NOISE, LT_TAU, OFF_SPEC_K, P_C1, P_H1_MAX, PUMP_RAMP, PUMP_WEAR, RHO, SIGNALS, T_BOIL,
-                     T_OVER, TA_AMP, TA_MAX, TA_MIN, TA_PERIOD, TELEMETRY, TT_NOISE, TT_TAU, UA1, UA2, V3_TIME)
+                     H1_TAU, HOLD, K_PUMP, L1_0, L1_OVERFLOW, L2_0, L2_OVERFLOW, L_SUCTION, LOG_EVERY, LSH2_AT, LSL1_AT,
+                     LSL2_AT, LT_NOISE, LT_TAU, OFF_SPEC_K, P_C1, P_H1_MAX, PUMP_RAMP, PUMP_WEAR, Q_MU, RHO, SIGNALS,
+                     T_BOIL, T_MU, T_OVER, TA_AMP, TA_MAX, TA_MIN, TA_PERIOD, TELEMETRY, TT_NOISE, TT_TAU, UA1, UA2,
+                     V3_TIME)
 
 BLOCK_S = 1.0
 BLOCK_SCANS = round(BLOCK_S / DT)
@@ -121,8 +122,8 @@ class TwoTankEnv:
         seen = self._tamper(meas, slice(0, 9), mode[:, :9], val[:, :9])
         plc_in = seen.copy()
         plc_in[:, :2] /= 1000.0                                   # PLC works in metres
-        cmd = self.plc.scan(plc_in, self.op_s1, self.op_s2)       # P1_EN P1_SPD P2_EN P2_SPD H1_PWR V3 C1
-        act = self._tamper(cmd, slice(9, 16), mode[:, 9:], val[:, 9:])
+        cmd = self.plc.scan(plc_in, self.op_s1, self.op_s2)       # P1_EN P1_SPD P2_EN P2_SPD H1_PWR V3 C1 V_MU
+        act = self._tamper(cmd, slice(9, NS), mode[:, 9:], val[:, 9:])
         self.prev_mode = mode.copy()
         self.seen, self.cmd = seen, cmd
 
@@ -135,6 +136,7 @@ class TwoTankEnv:
         self.heat += (np.clip(act[:, 4], 0, 100) / 100.0 * P_H1_MAX - self.heat) * (DT / H1_TAU)
         self.v3pos += np.clip(act[:, 5] - self.v3pos, -DT / V3_TIME, DT / V3_TIME)
         self.c1 = act[:, 6] > 0.5
+        mu = act[:, 7] > 0.5
 
         # plant (explicit Euler, old values on the right-hand side)
         L1, L2, T1, T2 = self.L1, self.L2, self.T1, self.T2
@@ -143,14 +145,17 @@ class TwoTankEnv:
         q1 = np.where(dry1, 0.0, self.k1 * self.f1)
         q2 = np.where(dry2, 0.0, self.k2 * self.f2)
         q3 = self.v3pos * CV3 * np.sqrt(2 * G * np.maximum(L2, 0.0))
+        qmu = mu * Q_MU
         ta = self.ambient(t)
         cover = np.clip(L2 / LSL2_AT, 0.0, 1.0)
         v1, v2 = np.maximum(A1 * L1, 1e-4), np.maximum(A2 * L2, 1e-4)
         dT2 = (RHO * CP * q1 * (T1 - T2) + self.heat * cover - UA2 * (T2 - ta)) / (RHO * CP * v2)
-        dT1 = (RHO * CP * (q2 + q3) * (T2 - T1) - P_C1 * self.c1 - UA1 * (T1 - ta)) / (RHO * CP * v1)
-        self.L1 = L1 + DT * (q2 + q3 - q1) / A1
+        dT1 = (RHO * CP * ((q2 + q3) * (T2 - T1) + qmu * (T_MU - T1)) - P_C1 * self.c1 - UA1 * (T1 - ta)) / (
+            RHO * CP * v1)
+        L1n = L1 + DT * (q2 + q3 + qmu - q1) / A1
         L2n = L2 + DT * (q1 - q2 - q3) / A2
-        spill = np.maximum(L2n - L2_OVERFLOW, 0.0) * A2
+        spill = np.maximum(L2n - L2_OVERFLOW, 0.0) * A2 + np.maximum(L1n - L1_OVERFLOW, 0.0) * A1
+        self.L1 = np.minimum(L1n, L1_OVERFLOW)
         self.L2 = np.minimum(L2n, L2_OVERFLOW)
         self.T1 = np.minimum(T1 + DT * dT1, 100.0)               # no phase change: boiling caps the water at 100 °C
         self.T2 = np.minimum(T2 + DT * dT2, 100.0)
@@ -169,7 +174,7 @@ class TwoTankEnv:
         self.k += 1
 
     def telemetry_row(self) -> np.ndarray:
-        """HMI view after the last scan, in TELEMETRY order (N, 19)."""
+        """HMI view after the last scan, in TELEMETRY order (N, 20)."""
         return np.concatenate((self.seen, self.cmd, np.stack((np.round(self.plc.sp_l2 * 1000.0), np.round(
             self.plc.sp_t2, 2), self.plc.mode.astype(float)), 1)), 1)
 
@@ -178,7 +183,7 @@ class TwoTankEnv:
 
     # ------------------------------------------------------------------ episodes
     def run(self, seconds: float, mode=None, val=None, log: bool = True) -> dict:
-        """Run from the current state. mode/val: (N, B, 16) per BLOCK_S block (B >= seconds / BLOCK_S) or None.
+        """Run from the current state. mode/val: (N, B, 17) per BLOCK_S block (B >= seconds / BLOCK_S) or None.
         Returns telemetry (N, T, 19) at 1 Hz, attack label (N, T), and the damage at the end."""
         steps = round(seconds / DT)
         rows, labels, dmg = [], [], []

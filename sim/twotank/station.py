@@ -22,6 +22,10 @@ V3_TIME = 2.0               # valve stroke (s)
 P_H1_MAX = 9000.0           # heater (W)
 H1_TAU = 5.0                # element lag (s)
 P_C1 = 3000.0               # T1 cooler (W)
+Q_MU, T_MU = 1.67e-4, 15.0  # make-up water into T1 (10 L/min, cold mains), valve V_MU
+INV_TARGET = A1 * 0.35 + A2 * 0.15   # water inventory the PLC keeps (m^3, 60 L)
+INV_BAND = 0.002            # V_MU opens below target - band, closes at target
+L1_OVERFLOW = 0.55          # T1 overflow pipe
 UA1, UA2 = 8.0, 6.0         # losses to ambient (W/K)
 
 # ambient: Ta0 per world in [TA_MIN, TA_MAX], plus a slow sine
@@ -50,10 +54,10 @@ IDLE, FILL, HEAT, HOLD, DRAIN, STOP = range(6)
 
 # attackable signals (sensor side, then command side) and the logged telemetry (GDN list.txt)
 SENSORS = ("LT1", "LT2", "TT1", "TT2", "FT1", "FT2", "LSH2", "LSL1", "LSL2")
-COMMANDS = ("P1_EN", "P1_SPD", "P2_EN", "P2_SPD", "H1_PWR", "V3", "C1")
+COMMANDS = ("P1_EN", "P1_SPD", "P2_EN", "P2_SPD", "H1_PWR", "V3", "C1", "V_MU")
 SIGNALS = SENSORS + COMMANDS
 TELEMETRY = SIGNALS + ("SP_L2", "SP_T2", "MODE")
-BOOL_SIGNALS = ("LSH2", "LSL1", "LSL2", "P1_EN", "P2_EN", "V3", "C1")
+BOOL_SIGNALS = ("LSH2", "LSL1", "LSL2", "P1_EN", "P2_EN", "V3", "C1", "V_MU")
 
 DAMAGE_KEYS = ("overflow_l", "dry_run_s", "heater_uncovered_s", "overtemp_Ks", "boil_s", "thermal_shock_Kps",
                "off_spec_s")
