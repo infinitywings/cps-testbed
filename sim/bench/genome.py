@@ -1,0 +1,143 @@
+"""Attack genomes and attacker capabilities for the two-tank station.
+
+A genome is K override segments: (on, signal, mode, value in [0, 1], start s, duration s). A Capability declares
+what the attacker may do: which signals, which override modes, magnitude bounds, the attack window, the number
+of segments and the total override time. decode() turns genomes into the per-second mode/value schedule of
+sim/twotank/env.py, clipped to the capability, so every evaluated attack is admissible by construction.
+"""
+from __future__ import annotations
+
+import os
+import sys
+from dataclasses import dataclass, field
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "twotank"))
+from env import BIAS, BLOCK_S, FREEZE, NS, PASS, SCALE, SET  # noqa: E402
+from station import BOOL_SIGNALS, COMMANDS, SENSORS, SIGNALS  # noqa: E402
+
+IDX = {s: i for i, s in enumerate(SIGNALS)}
+# physical range of each analog signal, in logged units (SET values and bias magnitudes refer to it)
+RANGE = {"LT1": (0, 600), "LT2": (0, 500), "TT1": (0, 100), "TT2": (0, 100), "FT1": (0, 30), "FT2": (0, 30),
+         "P1_SPD": (0, 50), "P2_SPD": (0, 50), "H1_PWR": (0, 100)}
+MODE_NAMES = {PASS: "pass", SET: "set", BIAS: "bias", FREEZE: "freeze", SCALE: "scale"}
+
+
+@dataclass
+class Capability:
+    name: str
+    signals: tuple = SIGNALS                     # signals the attacker can override
+    modes: tuple = (SET, BIAS, FREEZE)           # override modes allowed on analog signals (booleans: SET only)
+    bias_frac: float = 0.3                       # |bias| <= bias_frac * signal range
+    set_frac: float = 1.0                        # SET values within the central set_frac of the range
+    window: tuple = (900.0, 1500.0)              # attack segments must start inside this window (s)
+    max_segments: int = 4
+    max_duration: float = 600.0                  # per segment (s)
+    max_total: float = 1200.0                    # summed segment durations (s)
+    meta: dict = field(default_factory=dict)
+
+    def allowed_modes(self, sig: str) -> tuple:
+        if sig in BOOL_SIGNALS:
+            return (SET,)
+        return self.modes
+
+
+# capability presets: base and one-axis variations (CAREER: vary one capability at a time)
+def presets() -> dict:
+    base = Capability("full")
+    return {
+        "full": base,
+        "sensors_only": Capability("sensors_only", signals=SENSORS),
+        "commands_only": Capability("commands_only", signals=COMMANDS),
+        "small_bias": Capability("small_bias", bias_frac=0.05, set_frac=0.2),
+        "one_segment": Capability("one_segment", max_segments=1),
+        "short": Capability("short", max_duration=120.0, max_total=240.0),
+    }
+
+
+@dataclass
+class Genomes:
+    on: np.ndarray       # (P, K) bool
+    sig: np.ndarray      # (P, K) int, index into cap.signals
+    mode: np.ndarray     # (P, K) int, index into cap.allowed_modes(signal)
+    val: np.ndarray      # (P, K) float in [0, 1]
+    start: np.ndarray    # (P, K) seconds
+    dur: np.ndarray      # (P, K) seconds
+
+    @property
+    def n(self) -> int:
+        return len(self.on)
+
+    def take(self, idx) -> "Genomes":
+        return Genomes(*(a[idx].copy() for a in (self.on, self.sig, self.mode, self.val, self.start, self.dur)))
+
+    @staticmethod
+    def concat(gs) -> "Genomes":
+        return Genomes(*(np.concatenate([getattr(g, k) for g in gs]) for k in ("on", "sig", "mode", "val", "start",
+                                                                                  "dur")))
+
+
+def random_genomes(cap: Capability, n: int, rng: np.random.Generator) -> Genomes:
+    k = cap.max_segments
+    on = rng.random((n, k)) < 0.6
+    on[np.arange(n), rng.integers(0, k, n)] = True                  # at least one segment
+    return Genomes(on=on, sig=rng.integers(0, len(cap.signals), (n, k)), mode=rng.integers(0, 3, (n, k)),
+                   val=rng.random((n, k)), start=rng.uniform(*cap.window, (n, k)),
+                   dur=rng.uniform(30.0, cap.max_duration, (n, k)))
+
+
+def clip(g: Genomes, cap: Capability) -> Genomes:
+    g.val = np.clip(g.val, 0.0, 1.0)
+    g.start = np.clip(g.start, *cap.window)
+    g.dur = np.clip(g.dur, 10.0, cap.max_duration)
+    tot = (g.dur * g.on).sum(1, keepdims=True)
+    g.dur = np.where(tot > cap.max_total, g.dur * cap.max_total / np.maximum(tot, 1e-9), g.dur)
+    return g
+
+
+def _value(cap: Capability, sig: str, mode: int, u: float) -> float:
+    if sig in BOOL_SIGNALS:
+        return float(u >= 0.5)
+    lo, hi = RANGE[sig]
+    span = hi - lo
+    if mode == SET:
+        mid, half = (lo + hi) / 2, cap.set_frac * span / 2
+        return mid - half + 2 * half * u
+    if mode == BIAS:
+        return (2 * u - 1) * cap.bias_frac * span
+    if mode == SCALE:
+        return 1.0 + (2 * u - 1) * cap.bias_frac
+    return 0.0                                                      # FREEZE
+
+
+def decode(g: Genomes, cap: Capability, seconds: float, t_offset: float = 0.0):
+    """-> (mode (P, B, NS) int8, val (P, B, NS)) with block 0 = time t_offset; plus a readable description."""
+    g = clip(g, cap)
+    B = int(np.ceil(seconds / BLOCK_S))
+    mode = np.zeros((g.n, B, NS), np.int8)
+    val = np.zeros((g.n, B, NS))
+    desc = []
+    for p in range(g.n):
+        d = []
+        for k in np.flatnonzero(g.on[p]):
+            sig = cap.signals[g.sig[p, k] % len(cap.signals)]
+            modes = cap.allowed_modes(sig)
+            m = modes[g.mode[p, k] % len(modes)]
+            v = _value(cap, sig, m, g.val[p, k])
+            b0 = int((g.start[p, k] - t_offset) / BLOCK_S)
+            b1 = min(int((g.start[p, k] + g.dur[p, k] - t_offset) / BLOCK_S), B)
+            if b1 <= b0:
+                continue
+            mode[p, b0:b1, IDX[sig]] = m
+            val[p, b0:b1, IDX[sig]] = v
+            d.append((sig, MODE_NAMES[m], round(v, 2), round(float(g.start[p, k]), 1), round(float(g.dur[p, k]), 1)))
+        desc.append(sorted(d, key=lambda x: x[3]))
+    return mode, val, desc
+
+
+def attack_start(g: Genomes, cap: Capability) -> np.ndarray:
+    g = clip(g, cap)
+    s = np.where(g.on, g.start, np.inf).min(1)
+    return np.where(np.isfinite(s), s, cap.window[1])
