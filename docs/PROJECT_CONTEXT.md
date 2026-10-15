@@ -42,6 +42,11 @@ PLC-controlled manufacturing line (Siemens S7-1200 + Factory I/O). Candidate det
     bitwise replays. Every ranking and reported number comes from here.
   - Fidelity on 1000 sequences: Spearman 0.84 Isaac vs MuJoCo, equal to Isaac's own replay agreement (0.85).
     Top-50 overlap is only 28 %. Stacking differs about 4x between the two engines.
+  - Stacking calibrated against PLC-Lab 2026-10-15 ([STACKING_CALIBRATION.md](STACKING_CALIBRATION.md)):
+    - the gap is mostly the creator model: PLC-Lab is level-triggered with a 1 s pause, the tiers are
+      edge-triggered with a pool of 8;
+    - with PLC-Lab's creator (`creator="level_pause"`, now optional in both tiers), PLC-Lab lies between
+      Isaac (~0.65x) and MuJoCo C (1.6-3x).
 - **High-fidelity confirmation tier**: few episodes, realistic PLC and visuals. PLC-Lab 3D + soft-PLC (works
   now; trial on this desktop until 2026-10-30), and Factory I/O + S7-1200 in the lab.
 - **Grid**: HELICS + GridLAB-D (the PI's LLM-GridEval). Continuous processes such as tanks and chemical plants are
@@ -105,8 +110,11 @@ are for the laptop's 3-monitor layout.
      model for search.
 2b. **MuJoCo C exact tier + hybrid pipeline.** Done 2026-10-15, see [SEARCH_TIER.md](SEARCH_TIER.md).
    Open points:
-   - Settle the stacking discrepancy (MJWarp vs MuJoCo C, 4x) against PLC-Lab before fixing the damage
-     weights.
+   - ~~Settle the stacking discrepancy against PLC-Lab~~: done, see
+     [STACKING_CALIBRATION.md](STACKING_CALIBRATION.md). Follow-ups from it:
+     - make the PLC-Lab creator (`level_pause`, pool 32) the default and re-run fidelity + CEM;
+     - down-weight or redefine `stacked_s` (engine-specific by ~2x);
+     - consider a spawn point that does not overlap a waiting part.
    - Confirm wide pools (top 200-500), not top-10.
    - For budgets of ~10 k episodes, search directly in MuJoCo C.
 3. Then build the benchmark core, simulator-agnostic:

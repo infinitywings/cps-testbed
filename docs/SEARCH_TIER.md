@@ -131,6 +131,11 @@ in the two implementations' contact handling of box piles, on top of the chaotic
    needs no cross-tier step. Isaac pays off for RL-scale budgets (10^5-10^6 episodes) and as a pre-filter.
 4. Stacking is model-sensitive (MJWarp vs MuJoCo C differ 4x), and it dominates the score under creator
    flooding. Settle it against PLC-Lab before fixing the damage weights; it was not tuned here.
+   **Settled 2026-10-15 in [STACKING_CALIBRATION.md](STACKING_CALIBRATION.md)**:
+   - most of the gap comes from the creator model: PLC-Lab makes at most one part per second, so K1 flooding
+     is largely an artifact of the edge-triggered creator used here;
+   - with PLC-Lab's creator, PLC-Lab lies between the tiers (Isaac ~0.65x, MuJoCo C 1.6-3x);
+   - the fidelity numbers above were measured with the edge creator.
 5. `jam_s` never fired in 1000 attack sequences. With this program, blockages show up as stacking and
    barrier blocking instead. Revisit the jam definition when stations with pushers and stops arrive.
 6. If the MuJoCo tier must get faster, start with the numpy oracle logic (80 % of the step at N = 4096).

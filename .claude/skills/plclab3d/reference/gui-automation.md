@@ -60,7 +60,7 @@ PLC-Lab maximized (double-click its title bar). Coordinates = computer-use image
 
 | Action | How |
 |---|---|
-| Launch | `open_application("PLC-Lab-3D-Studio")`, wait ~12 s; opens as a ~725×410 (image frame) window in the middle — double-click its title bar to maximize |
+| Launch | only if PLC-Lab is not running (see traps below): `open_application("PLC-Lab-3D-Studio")`, wait ~12 s; opens as a ~725×410 (image frame) window in the middle — double-click its title bar to maximize |
 | Open model | folder icon (14,27) [37,71], STOP mode only → Open File dialog top-left; File name field (358,364) [944,960]: click, Ctrl+A, Ctrl+V, Enter. Title becomes `PLC-Lab 3D Studio - 1.6.0 - [conveyor_demo]` |
 | RUN | play button (42,27) [111,71] in STOP mode. Banner turns `RUN-Modus`, status bar shows `IO-Rate:…ms` when MQTT is connected |
 | STOP | in RUN the same button is at (14,27) [37,71] |
@@ -69,8 +69,29 @@ PLC-Lab maximized (double-click its title bar). Coordinates = computer-use image
 | Skill Manager | (248,27) [654,71], tooltip "Skill Manager anzeigen/verbergen" (in RUN the same icon sits at about (118,27), not hover-checked) |
 | Settings | gear (267,27) [704,71] |
 | Reload Model | button (651,752) [1717,1983] |
-| Close | window close (1440,7) [3798,18] — not clicked in the test |
+| Close | window close (1440,7) [3798,18]; saves settings on exit |
 | Belt close-up | `zoom` region (450,150)–(910,380); belt end + bin (700,150)–(900,250) |
+| Camera views | buttons at the bottom: 3D (701,752), L (720), R (739), F (759), B (778), T (798), 180 (817). F = orthographic front view, X mirrored (Blender +X is image left) |
+
+Traps found on 2026-10-15 (stacking calibration, `sim/calib/stacking`):
+
+- **Never `open_application` while PLC-Lab is minimized.** It starts a second instance. Two instances
+  share one `Mhj.DeviceConnector.Server`. The first instance kept getting M1 but its belt stopped moving.
+  After it was closed, the second showed "Device Connector nicht gefunden". To bring the window back, restore
+  it with `ShowWindow(hwnd, 3)` from PowerShell. If you are unsure, close every instance and
+  `Start-Process` the exe once.
+- **Don't click Reload Model in RUN.** It reset the camera, left a `STOP-Modus` banner over a RUN toolbar, and
+  the next clicks went astray. **STOP itself resets the scene**, so for a clean run use STOP → RUN.
+- In RUN the toolbar **auto-hides**: hover (42,27) for ~1 s before clicking STOP at (14,27). A first click
+  after focusing can be swallowed. Check the mode from the banner colour (teal = RUN, yellow = STOP) with a
+  capture, not by assuming.
+- computer-use screenshots can keep a **stale mask** of another app's window over PLC-Lab, even when that
+  window is behind it. To see the real screen, use `sim/calib/stacking/capture.ps1` (physical pixels).
+  Also, the Claude window floats over the right part of the screen (x > ~2700 physical). Keep capture
+  regions left of it.
+- Front-view capture used for the calibration (maximized, button F): region X 820, Y 780, W 1900, H 520
+  physical. Rail band rows 254-313, belt x = +0.6 at column 380, 1220 px/m, emitter at x = 0.421 m.
+- The share icon (or a stray click near it) saves `models/<station>/Screenshots/Screenshot___<date>.png`.
 
 ## Firewall
 
