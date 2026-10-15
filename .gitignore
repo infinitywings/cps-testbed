@@ -23,3 +23,6 @@ outputs/
 # OS
 Thumbs.db
 desktop.ini
+
+# PLC-Lab screenshots (share icon)
+models/*/Screenshots/
