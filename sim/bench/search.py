@@ -31,6 +31,13 @@ def mutate(g: gm.Genomes, cap: gm.Capability, rng: np.random.Generator, rate: fl
     rs = rng.random((n, k)) < rate / 3
     g.sig = np.where(rs, rng.integers(0, len(cap.signals), (n, k)), g.sig)
     g.mode = np.where(rng.random((n, k)) < rate / 3, rng.integers(0, 3, (n, k)), g.mode)
+    if cap.observe:                                   # trigger kind: time or one of the HMI modes
+        rt = rng.random((n, k)) < rate / 3
+        new = rng.integers(0, len(gm.TRIG_MODES) + 1, (n, k))
+        changed = rt & (new != g.trig)
+        g.start = np.where(changed & (new > 0), rng.uniform(0, gm.TRIG_DELAY_MAX, (n, k)),
+                           np.where(changed & (new == 0), rng.uniform(*cap.window, (n, k)), g.start))
+        g.trig = np.where(rt, new, g.trig)
     flip = rng.random((n, k)) < rate / 4
     g.on = np.where(flip, ~g.on, g.on)
     none = ~g.on.any(1)
@@ -41,7 +48,7 @@ def mutate(g: gm.Genomes, cap: gm.Capability, rng: np.random.Generator, rate: fl
 def crossover(a: gm.Genomes, b: gm.Genomes, rng: np.random.Generator) -> gm.Genomes:
     c = a.take(np.arange(a.n))
     pick = rng.random(a.on.shape) < 0.5
-    for f in ("on", "sig", "mode", "val", "start", "dur"):
+    for f in gm.Genomes.FIELDS:
         setattr(c, f, np.where(pick, getattr(b, f), getattr(a, f)))
     return c
 
