@@ -2,7 +2,7 @@
   "mcpServers": {
     "blender": {
       "type": "stdio",
-      "command": "C:/Users/cheng/.local/bin/uvx.exe",
+      "command": "C:/Users/missi/AppData/Local/Microsoft/WinGet/Links/uvx.exe",
       "args": [
         "mcp-for-blender"
       ],

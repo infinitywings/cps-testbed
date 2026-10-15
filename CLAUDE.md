@@ -26,7 +26,7 @@ For any modelling / simulation / control task, load the `plclab3d` skill first
 
 ```bash
 # Blender, headless (Git Bash)
-BLENDER="/c/Users/cheng/AppData/Local/Programs/Blender/Blender 5.2/blender.exe"
+BLENDER="/c/Users/missi/AppData/Local/Programs/Blender/Blender 5.2/blender.exe"
 "$BLENDER" -b --factory-startup --python-exit-code 1 -P models/<station>/build.py
 
 # MQTT broker (run in background; needed whenever PLC-Lab runs with the MQTT device)

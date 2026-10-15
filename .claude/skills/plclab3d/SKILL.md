@@ -9,10 +9,10 @@ Pipeline: **Blender (model + skill tags) → FBX → PLC-Lab 3D Studio (physics,
 Everything except opening the model / pressing RUN / Skill Manager edits can be done headless.
 
 Paths (this machine):
-- Blender 5.2.1: `C:\Users\cheng\AppData\Local\Programs\Blender\Blender 5.2\blender.exe`
+- Blender 5.2.1: `C:\Users\missi\AppData\Local\Programs\Blender\Blender 5.2\blender.exe`
   (add-ons installed: MHJ "PLC-Lab 3D Studio Tools" v3.17, "MCP for Blender"; Cycles set to OptiX on the RTX 4060)
 - PLC-Lab: `C:\Program Files (x86)\MHJ-Software\PLC-Lab-3D-Studio\PLC-Lab 3D Studio.exe` (v1.6.0, trial until 2026-10-29)
-- MHJ examples (read-only reference): `C:\Users\cheng\OneDrive\Documents\PLC-Lab-3D-Studio\`
+- MHJ examples (read-only reference): `C:\Users\missi\OneDrive\Documents\PLC-Lab-3D-Studio\`
 - Scripts: `.claude/skills/plclab3d/scripts/` (run Python ones with the CPS venv: `.venv/Scripts/python.exe`)
 
 References — read the one you need:
@@ -26,7 +26,7 @@ Write a build script (template: `models/conveyor_demo/build.py`) and run it head
 CPS folder (Git Bash; shell variables don't persist between calls, so set it in each command):
 
 ```bash
-BLENDER="/c/Users/cheng/AppData/Local/Programs/Blender/Blender 5.2/blender.exe"
+BLENDER="/c/Users/missi/AppData/Local/Programs/Blender/Blender 5.2/blender.exe"
 "$BLENDER" -b --factory-startup --python-exit-code 1 -P models/<name>/build.py
 ```
 
