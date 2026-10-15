@@ -42,5 +42,8 @@ tw, tn = down("train.csv", meta["rows_per_train_world"])
 ew, en = down("test.csv", meta["rows_per_test_world"])
 shutil.copy(os.path.join(args.src, "list.txt"), args.dst)
 meta.update({"downsampled_every": k, "rows_per_train_world": tn, "rows_per_test_world": en, "source": args.src})
+if os.path.exists(os.path.join(args.src, "clean.csv")):
+    cw, cn = down("clean.csv", meta["rows_per_clean_world"])
+    meta["rows_per_clean_world"] = cn
 json.dump(meta, open(os.path.join(args.dst, "meta.json"), "w"), indent=1)
 print(f"train {tw}x{tn}, test {ew}x{en} rows -> {args.dst}")
