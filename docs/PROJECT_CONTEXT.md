@@ -117,6 +117,10 @@ are for the laptop's 3-monitor layout.
      - consider a spawn point that does not overlap a waiting part.
    - Confirm wide pools (top 200-500), not top-10.
    - For budgets of ~10 k episodes, search directly in MuJoCo C.
+2c. **Richer testbed + first detector (decided 2026-10-15).** The user picked a two-tank thermal station
+   (19 coupled continuous/discrete signals, numpy ODE as the physics and search tier, PLC-Lab as the
+   visual/HMI tier) and **GDN** as the first anomaly detector. Design draft:
+   [TWO_TANK_DESIGN.md](TWO_TANK_DESIGN.md). conveyor_demo stays for discrete-handling experiments.
 3. Then build the benchmark core, simulator-agnostic:
    - plant API (`reset(seed)`, observe, act, step, damage);
    - MQTT man-in-the-middle attack adapter for the PLC-Lab tier;
