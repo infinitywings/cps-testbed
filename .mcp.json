@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "blender": {
+      "type": "stdio",
+      "command": "C:/Users/cheng/.local/bin/uvx.exe",
+      "args": [
+        "mcp-for-blender"
+      ],
+      "env": {
+        "BLENDER_MCP_DISABLE_TELEMETRY": "1"
+      }
+    }
+  }
+}

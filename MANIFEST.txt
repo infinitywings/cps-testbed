@@ -1,0 +1,52 @@
+CPS migration package - built 2026-10-14 19:34 on CERON-P16
+Source folder : C:\Users\cheng\OneDrive\Desktop\workspace\CPS
+Source GPU    : NVIDIA GeForce RTX 4060 Laptop GPU, driver 573.09
+Blender       : Blender 5.2.1 LTS Release Candidate
+uv            : uv 0.9.18 (0cee76417 2025-12-16)
+Start with    : CPS\docs\DEPLOY.md
+
+SHA-256  path
+B80589E67DC85FCF  CPS\.claude\skills\plclab3d\reference\gui-automation.md
+CBC8369968F87DF4  CPS\.claude\skills\plclab3d\reference\project-files.md
+DAD05CB5B607D3D4  CPS\.claude\skills\plclab3d\reference\skills-catalog.md
+0CB24288C685999E  CPS\.claude\skills\plclab3d\scripts\cad_settings.py
+938A3ECCE09369A8  CPS\.claude\skills\plclab3d\scripts\export_fbx.py
+7779B1F8BA5B2ACA  CPS\.claude\skills\plclab3d\scripts\inspect_blend.py
+F58D4716BBE1BA90  CPS\.claude\skills\plclab3d\scripts\mqtt_monitor.py
+ADC57CBDFA226684  CPS\.claude\skills\plclab3d\scripts\plc_mqtt.py
+50FD4F55D43165EA  CPS\.claude\skills\plclab3d\scripts\render_preview.py
+6546EB98CA0A66F2  CPS\.claude\skills\plclab3d\SKILL.md
+E7D9736D73E4BF6A  CPS\.mcp.json
+58844E67FD4A659B  CPS\CLAUDE.md
+839232F0746DFA30  CPS\docs\DEPLOY.md
+C5195568741D0DE5  CPS\docs\PROJECT_CONTEXT.md
+B1C495DCF10F350F  CPS\docs\RELATED_WORK.md
+6059E179659B6ECA  CPS\models\conveyor_demo\build.py
+A6CE12D6B5A24372  CPS\models\conveyor_demo\CadObjectsSettings.json
+691E92ADBA76332D  CPS\models\conveyor_demo\camera-views.xml
+1B710EBCDA8885A4  CPS\models\conveyor_demo\control.py
+DB0B038BAE414160  CPS\models\conveyor_demo\conveyor_demo.blend
+2A55AF403F069E1B  CPS\models\conveyor_demo\conveyor_demo.fbx
+6044B0DCED89E396  CPS\models\conveyor_demo\conveyor_demo.plclab3d
+154E03CF5041362C  CPS\models\conveyor_demo\conveyor_demo.plclab3d.identity
+E788B0BC2CF5282B  CPS\models\conveyor_demo\MqTTSettings.settings.xml
+89B7C269C0DD6C63  CPS\models\conveyor_demo\preview.png
+91CECF0378CD7703  CPS\models\conveyor_demo\ProjectSettings.bin
+EE9618AEC4E433F2  CPS\models\conveyor_demo\station0.symbols.csv
+1AFE08E2B6285A1A  CPS\pyproject.toml
+527DF2063F44E662  CPS\setup\_common.ps1
+45B0291E3574043F  CPS\setup\blender_setup.py
+617A94A0DB947B87  CPS\setup\bootstrap.ps1
+52103F454BB0A0E9  CPS\setup\claude-memory\career-proposal.md
+67FC6D4A011DF638  CPS\setup\claude-memory\compute-machines.md
+C357E822B27FE3BE  CPS\setup\claude-memory\MEMORY.md
+AAE185878C8BFA71  CPS\setup\claude-memory\plclab3d-setup.md
+ECF1D8736B615BEA  CPS\setup\claude-memory\user-language-chinese.md
+5B0DD67A259BF1F1  CPS\setup\isaaclab.ps1
+68F24793E8E153EC  CPS\setup\make_package.ps1
+0D55C988D4FBD55A  CPS\setup\mqtt_selftest.py
+EB0FACF69781A30E  CPS\setup\thirdparty\blender_addons\blender_mcp.py
+7C1F647E69368753  CPS\setup\thirdparty\blender_addons\plc_lab_3d_studio_blender_plugin_v3_17.py
+C559F183C1023266  CPS\setup\verify.ps1
+C5B9DCECFAEF760C  CPS\tools\mqtt\broker.yaml
+E71A5BEABDBF890B  CPS\uv.lock

@@ -1,0 +1,4 @@
+- [User language](user-language-chinese.md) — reply in Chinese; docs/code may be English
+- [PLC-Lab + Blender setup](plclab3d-setup.md) — toolchain built 2026-10-14; start from CLAUDE.md + plclab3d skill
+- [Compute machines](compute-machines.md) — laptop RTX 4060 8GB; Win11 RTX 3090 + 128GB box for Isaac Lab
+- [CAREER proposal](career-proposal.md) — goal: CPS anomaly-detection benchmark (versatile simulator + AI attacker); PLC requirements

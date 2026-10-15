@@ -1,0 +1,109 @@
+# Project context: an executable CPS anomaly-detection benchmark
+
+Read this first when you pick the project up on a new machine or in a new session.
+Status as of 2026-10-14. Deployment steps: [DEPLOY.md](DEPLOY.md). Prior work: [RELATED_WORK.md](RELATED_WORK.md).
+
+## Goal
+
+A **benchmark for CPS anomaly detectors** built from three parts:
+
+1. a **versatile, executable CPS simulator** that can tell what physical damage an attack really caused
+   (ground truth the detector never sees);
+2. an **automatic, interactive, intelligent AI attacker** that observes the process response and adapts;
+3. a harness that **stress-tests any given anomaly detector** with that attacker and scores it by physical
+   consequence and alarm separately.
+
+It is the executable counterpart of the PI's NSF CAREER draft *"Capability-Conditioned Evaluation of
+Cyber-Physical Defenses Against Adaptive, Process-Grounded Adversaries"*. In that draft, an evaluator is a
+bounded attacker with declared capabilities: A = may revise after observing the midpoint response,
+S = validated process relationships (INVARLLM), M = validated predictive-model ranking. Comparisons vary one
+capability at a time, report physical consequence and detector alarm separately, and confirm selected attacks
+on fresh episodes. Domains in the draft: HELICS + GridLAB-D IEEE-123 grid (EV aggregator attacker), and a
+PLC-controlled manufacturing line (Siemens S7-1200 + Factory I/O). Candidate detectors: NSIBF, GDN, TranAD.
+
+## Architecture
+
+| Component | Role | Status |
+|---|---|---|
+| Plant simulation | Physics, sensors, actuators. Scenes come from Blender `build.py` scripts | **Works** in PLC-Lab 3D Studio (`models/conveyor_demo`) |
+| Controller | Legitimate control program (scan-cycle soft-PLC) | **Works**: `plc_mqtt.py` + `control.py` over MQTT |
+| Attack interface | Between plant and controller: spoof sensor values, tamper commands, within declared limits (signals, magnitude, timing, duration, shape) | To build: an MQTT man-in-the-middle fits the current bus |
+| Damage oracle | Ground-truth consequence from the simulator: dropped/misrouted parts, collisions, jams, overflow; graded, not binary | To build |
+| Detector under test | Sees only operator-visible telemetry (possibly tampered); fit on clean data, streaming score + alarm | To build (plug-in API) |
+| AI attacker | Maximise damage under an alarm constraint; RL, optimiser/falsifier, or LLM agent | To build |
+| Episode runner | reset(seed) -> run -> log -> score; matched pairs; fresh-episode confirmation | To build. **Blocked on PLC-Lab** (no automated reset) |
+
+### Simulation tiers (plan)
+
+- **Fast search tier**: thousands of episodes for attacker search and RL training. Needs headless runs, GPU
+  parallelism and exact resets. Candidate: **Isaac Lab 3.0, kit-less, Newton physics**, on the RTX 3090 /
+  128 GB / Windows 11 machine. Not validated yet; see the spike below.
+- **High-fidelity confirmation tier**: few episodes, realistic PLC and visuals. PLC-Lab 3D + soft-PLC (works
+  now), and Factory I/O + S7-1200 in the lab.
+- **Grid**: HELICS + GridLAB-D (the PI's LLM-GridEval). Continuous processes such as tanks and chemical plants are
+  better served by ODE models than by a rigid-body engine.
+
+One Blender `build.py` per station stays the single source of truth. It exports FBX for PLC-Lab, and USD for
+Isaac once the converter exists.
+
+## What exists today
+
+- Toolchain: Blender 5.2.1 (MHJ add-on v3.17, MCP for Blender, Cycles OptiX), PLC-Lab 3D Studio 1.6.0 (trial until
+  2026-10-29), amqtt broker on localhost:1883 (IPv4 + IPv6), Python soft-PLC. Skill: `.claude/skills/plclab3d/`.
+- `models/conveyor_demo`: creator -> belt -> NC light barrier -> bin, panel with S1/S2/P1. In a 40 s run every
+  part reaches the barrier: 6 of 6 arrivals counted, one every 4.3 s with the old pulse timing, now exactly 4.0 s.
+- Lessons recorded in the skill:
+  - Creator copies spawn at the Creator's origin, and the template stays as a static collider, so park it aside.
+  - X is mirrored between Blender and PLC-Lab.
+  - The light-barrier origin is the emitter.
+  - Edit `CadObjectsSettings.json` only while PLC-Lab is closed.
+  - Parts left over from a previous run persist, so use Reload Model for a clean scene.
+  - "The log proves the I/O, the picture proves the physics": an I/O log looked fine while parts were being lost.
+    This is exactly why the benchmark needs a damage oracle.
+
+### Known limits of the PLC-Lab tier
+
+No CLI or API. Opening a model, RUN/STOP and Reload Model only work through the GUI. It runs in real time only,
+as a single instance on Windows. The trial licence ends 2026-10-29. `reference/gui-automation.md` coordinates
+are for the laptop's 3-monitor layout.
+
+## Next steps
+
+1. **Deploy on the RTX 3090 machine**: follow [DEPLOY.md](DEPLOY.md). `setup\verify.ps1` must pass.
+2. **Isaac Lab feasibility spike.** This decides whether Isaac becomes the fast search tier.
+   - Install: `setup\isaaclab.ps1`, then train the Cartpole example with `physics=newton_mjwarp`.
+   - Port `conveyor_demo` to an Isaac Lab DirectRLEnv with N parallel envs:
+     - **Scene**: export USD from `build.py` (Blender's USD exporter) or build the few boxes in code.
+     - **Belt**: kit-less mode has no Conveyor Belt Utility. Drive parts in the belt region with a surface
+       velocity, or use a kinematic treadmill.
+     - **Light barrier**: a ray or position test on the beam segment.
+     - **Creator/destroyer**: vectorized envs cannot spawn objects. Keep a pool of K parts per env parked
+       off-scene and teleport them in and out.
+     - **PLC**: run the `control.py` scan logic as batched torch code, one scan per physics step.
+     - **Attack interface**: per-signal override tensors applied each scan (sensor side and command side).
+     - **Damage signals**: parts off the belt and not in the bin, contact impulses, jams. Make them graded.
+   - Measure and record:
+     - throughput (env-steps/s and episodes/min at N = 1 ... 4096);
+     - VRAM;
+     - `reset_to(state)` determinism (same state and actions -> identical trajectories over 10 repeats);
+     - whether the damage signals are obtainable.
+   - Proposed bar: at least 100 conveyor episodes/min, exact replays. Otherwise fall back to a lighter headless
+     model for search.
+3. Then build the benchmark core, simulator-agnostic:
+   - plant API (`reset(seed)`, observe, act, step, damage);
+   - MQTT man-in-the-middle attack adapter for the PLC-Lab tier;
+   - detector plug-in API (start with a simple residual/CUSUM detector, then NSIBF/GDN/TranAD);
+   - attacker baselines (scripted, random/Sobol, dual annealing / BO, then RL and LLM);
+   - scoring: consequence vs alarm, and Urbina-style impact vs time between false alarms.
+
+## Positioning (details in RELATED_WORK.md)
+
+Each piece exists somewhere; the combination does not:
+
+- executable ICS testbeds: GRFICS, ICSSIM, DHALSIM, HAI;
+- adaptive stealthy attacks: Urbina CCS'16, Erba ACSAC'20 and RICSS'24, Baiting AI 2026;
+- LLM agents with physical impact on real PLCs: PLCBench 2026, which does **not** evaluate detectors.
+
+The defensible novelty is a detector-centred benchmark: plug-in detectors, adaptive attackers with declared and
+matched capabilities, scored by a simulator damage oracle separately from alarms, across fidelity tiers that
+share one API.

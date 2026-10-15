@@ -1,0 +1,9 @@
+# Local MQTT broker for PLC-Lab 3D Studio (MQTT device).
+# Bound to localhost only (IPv4 127.0.0.1 and IPv6 ::1 - PLC-Lab resolves "localhost" to ::1);
+listeners:
+  default:
+    type: tcp
+    bind: localhost:1883
+plugins:
+  amqtt.plugins.authentication.AnonymousAuthPlugin:
+    allow_anonymous: true

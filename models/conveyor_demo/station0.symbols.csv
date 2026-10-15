@@ -1,0 +1,6 @@
+I0.0;S1;BOOL;Start button
+I0.1;S2;BOOL;Stop button (NC)
+I0.2;B1;BOOL;Light barrier at belt end (NC, 1 = beam free)
+Q0.0;M1;BOOL;Conveyor forward
+Q0.1;P1;BOOL;Lamp conveyor running
+Q0.2;K1;BOOL;Creator create next part
