@@ -1,0 +1,15 @@
+# Normalize text files to LF in the repo; Windows checkouts get CRLF.
+* text=auto
+
+# Binary / tool-written files: store byte for byte, no diff or merge.
+*.blend      binary
+*.fbx        binary
+*.png        binary
+*.jpg        binary
+*.zip        binary
+*.pt         binary
+*.usd        binary
+*.usdc       binary
+*.plclab3d   binary
+*.identity   binary
+models/**/ProjectSettings.bin binary
