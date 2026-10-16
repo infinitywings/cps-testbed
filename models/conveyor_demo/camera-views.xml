@@ -352,18 +352,18 @@
   </CameraPositionSetting>
   <CameraPositionSetting>
     <CameraPositionLocal>
-      <x>1</x>
-      <y>2.4</y>
-      <z>2</z>
+      <x>-0.00999999</x>
+      <y>0.7599999</y>
+      <z>-10.5</z>
     </CameraPositionLocal>
     <CameraRotationLocal>
-      <x>-0.09166</x>
-      <y>0.892442644</y>
-      <z>-0.388278</z>
-      <w>-0.210677132</w>
+      <x>-0</x>
+      <y>-0</y>
+      <z>-0</z>
+      <w>1</w>
       <eulerAngles>
-        <x>47.0251541</x>
-        <y>206.565048</y>
+        <x>-0</x>
+        <y>0</y>
         <z>0</z>
       </eulerAngles>
     </CameraRotationLocal>
@@ -383,6 +383,6 @@
         <z>0</z>
       </eulerAngles>
     </RotatorRotation>
-    <MainCameraOrthographic>false</MainCameraOrthographic>
+    <MainCameraOrthographic>true</MainCameraOrthographic>
   </CameraPositionSetting>
 </ArrayOfCameraPositionSetting>
