@@ -9,8 +9,9 @@ section. Commit hashes refer to branch `main`.
 The attack -> damage half of the benchmark works, and so does the detector -> alarm half. Both run on the
 two-tank thermal station: an exact numpy ODE plant, a graded damage oracle, GDN plus simple baseline detectors,
 and a GA / random attacker under declared capabilities. The first capability sweep has finished. Its numbers
-have been computed but not reviewed (see below). The next design step, an LLM attacker, is waiting for a
-decision on which model to use.
+have been computed; subsequent review identified protocol and baseline issues (see below and the 2026-10-16
+entry). The user requires configurable attacker information and action permissions. A proposed revised
+roadmap prioritizes these interfaces and evaluation validity before the LLM attacker.
 
 | Component | State | Where |
 |---|---|---|
@@ -67,10 +68,12 @@ Points to check before any claim is made from this sweep:
   [EVAL_PROTOCOL.md](EVAL_PROTOCOL.md) V4.
 - **The attacks are tailored to the GDN seed they were searched against.** The deployed `full` attack goes
   undetected by gdn_s0 and gdn_s1, but gdn_s2-s4 catch every instance and hold the damage to 5-160.
-- **SIMPLE catches every deployed attack with damage near 0.** Every attack segment is a constant `set` or
+- **The local SIMPLE-like variant catches every deployed attack with damage near 0.** Every attack segment is a constant `set` or
   `freeze` override. SIMPLE's Steadytime component flags a signal that stays constant longer than it ever did in
   training. The GA never searched against SIMPLE, and its genomes have no non-constant shapes (ramp, noise-matched
   replay). This is likely an artefact of the attack representation, not evidence that SIMPLE beats GDN.
+  Original-paper/source inspection on 2026-10-16 additionally found that local Steadytime and Histogram differ
+  from published SIMPLE; do not attribute these numbers to a faithful reproduction (source ledger P17).
 - The random-score detector catches about 12 % of attacks. That rate matches the false-alarm budget it is
   calibrated to, as it should.
 
@@ -78,6 +81,18 @@ Points to check before any claim is made from this sweep:
 
 ### 2026-10-16
 
+- **Threat-model research and original-source audit**: user requested configurable information/action
+  permissions, followed by deep literature/artifact research, explicitly requiring original text for novelty
+  judgments. Added [research synthesis](THREAT_MODEL_RESEARCH_2026-10-16.md),
+  [22-paper section ledger](lit/D_threat_models_fulltext_audit.md), and
+  [13-repository artifact audit](lit/artifact_audit_2026-10-16.json) with 12 selected source-file reads.
+  Corrected earlier ACSAC/RICSS and universal-gap statements. Verified a local SIMPLE attribution mismatch.
+  No third-party artifacts were executed and no experiment results or implementation changed.
+- **Evaluation review, pending fixes**: the deployed GA comparison selects between two 2,688-episode searches
+  against one 2,688-episode random search; aggregate budgets must be matched. Alarm-run counts are nonmonotone
+  in thresholds, undermining the current binary-search premise. These are code-review findings, not completed
+  recalibration or a new sweep. The threat-model policy, separate observation/action views and A/S/M services
+  remain proposals; the LLM model choice is not a prerequisite for this work.
 - Repo maintenance: committed the sweep results and the analysis script (`d6572e6`), the two-tank data
   validity check (`143d3c6`, written but not run yet), and the PLC-Lab view state left by the stacking
   calibration (`6ea1230`). Wrote this log.

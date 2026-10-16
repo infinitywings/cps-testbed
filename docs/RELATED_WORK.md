@@ -3,18 +3,23 @@
 The closest prior work to an executable CPS anomaly-detection benchmark with an adaptive attacker. Entries marked
 *(abstract only)* were checked from the abstract page, not the full paper. Re-check 2026 preprints before citing.
 
+**2026-10-16 full-text audit:** [Configurable threat models and artifacts](THREAT_MODEL_RESEARCH_2026-10-16.md)
+and its [source ledger](lit/D_threat_models_fulltext_audit.md) supersede earlier novelty judgments. In particular,
+ACSAC 2020 includes real-time WADI tests, and RICSS 2024 includes physical manipulation as well as concealment.
+Do not infer missing capabilities from an abstract or from an unlocated artifact.
+
 ## Closest work
 
 | Work | What it does | Gap relative to this benchmark |
 |---|---|---|
-| **PLCBench** (Zhou et al., arXiv 2608.26882, Aug 2026) *(abstract only)* | LLM agents on a real-PLC HIL framework: 4 commercial PLCs × 4 closed-loop reduced-order process simulations, deterministic outcome verification. 75/240 episodes (31.3%) sustain physical impact. Richer process observation raises attainment after a process-linked write from 44.2% to 64.0% | Evaluates **no detector or defence** ("future defense evaluation") |
-| **Baiting AI** (Pasikhani et al., arXiv 2601.08481, Jan 2026) *(abstract only)* | Multi-agent DRL, stealthy timed wear-out attacks on a water-treatment ICS against AI-based detectors | A single testbed study, not a reusable benchmark. Same group: stealthy wear-out on a UR10e digital twin, arXiv 2607.10830 |
+| **PLCBench** (Zhou et al., arXiv 2608.26882, Aug 2026) | LLM agents on a real-PLC HIL framework, deterministic outcome verification and richer-observation experiments | Audited evaluation reports agent capability and sustained-impact flags; defensive strategies are discussed separately. Appendix N.2 describes a planned artifact release; see source ledger P13 |
+| **Baiting AI** (Pasikhani et al., arXiv 2601.08481, Jan 2026) | Multi-agent DRL against detectors, explicit grey-box information/action limits, and Factory I/O extensions | Substantial overlap with knowledge and timing capability experiments. Public runnable artifact not independently located; that is an availability question, not evidence of absent methodology. See P09 |
 | **Smart fuzzing** (Chen, Poskitt, Sun, Adepu, Zhang, ASE 2019); **Active fuzzing** (ISSTA 2020) | ML-guided search drives SWaT/WADI into 27 unsafe states; 2 attacks evade the invariant-based defence | Goal is unsafe-state coverage, not damage under an alarm constraint. Tied to the physical testbeds |
-| **Erba et al., "On Practical Realization of Evasion Attacks for ICS"** (RICSS @ CCS 2024, best paper) | Extends DHALSIM to run evasion attacks in real time (MITM on EtherNet/IP); shows practical limits, e.g. packet replay triggers network errors. Code and dataset released | Evasion only hides anomalies and "does not impact the physical process"; no damage-maximising attacker |
-| **FEVA-ICS** (Ghosh et al., ACM CPSS 2026) *(abstract only)* | Black-box robustness benchmark for ML-based ICS IDS; CorrShift query attack keeps physical plausibility | Detector evasion, apparently without closed-loop physical consequence |
+| **Erba et al., "On Practical Realization of Evasion Attacks for ICS"** (RICSS @ CCS 2024) | Extends DHALSIM with configurable process manipulation and SCADA concealment, network-location constraints, and real protocol execution; code and dataset available | Close framework overlap. Its experiments compare implementations/strategies for specified physical anomalies; our proposed matched capability and search-budget study needs a narrower distinction. See original §§4.1–4.5 and source ledger P07 |
+| **FEVA-ICS** (Ghosh et al., ACM CPSS 2026) | Label-query and surrogate attacks, protected features and temporal consistency; notebook artifact | Original §§3.3, 6 and 8 establish dataset-based experiments and data-approximated physical relationships. Compare that scope with active plant execution; do not infer a framework limitation from the abstract. See P11 |
 | **Urbina et al., CCS 2016** | Adaptive attacker computes the max-impact undetected attack per threshold. ROC curves are meaningless against it, so they plot stealthy impact vs time between false alarms | Analytic attacker, no executable benchmark. Still the methodological anchor |
-| **Erba et al., ACSAC 2020**; **Jia et al., IJCIP 2021** | Constrained concealment (white- and black-box) and GA-optimised adversarial attacks on SWaT/WADI/BATADAL detectors | Offline on recorded data |
-| **Cook et al., TOPS 2026**; **AttackLLM** (2025); GridStratLLM, CritBench (2026); LLM-GridEval (PI, 2026) | LLM attack synthesis or attack-pattern generation for ICS and grid | No damage oracle with a detector harness, except LLM-GridEval in the grid |
+| **Erba et al., ACSAC 2020**; **Jia et al., IJCIP 2021** | Constrained concealment and adversarial attacks on process detectors | Do not group both as offline-only: Erba §5.7 includes real-time WADI tests. Distinguish dataset experiments, online concealment, and active consequence optimization per paper |
+| **Cook et al., TOPS 2026**; **AttackLLM** (2025); GridStratLLM, CritBench (2026); LLM-GridEval (PI, 2026) | Related LLM attack synthesis and OT evaluation systems | Avoid a shared exclusion claim: Cook and CritBench have original-text/artifact entries P12/P15; GridStratLLM and the PI's manuscripts require further original-source access. CritBench's current artifact also adds GRFICS tasks |
 | **Zhou et al., "Towards Building AI-CPS with NVIDIA Isaac Sim"** (arXiv 2308.00055; ICSE-SEIP 2024 per DOI) | Isaac Sim benchmark of 8 Franka tasks with PPO/TRPO controllers; STL success and danger specs (RTAMT); falsification over initial configurations (random, Nelder-Mead, dual annealing; dual annealing best). Only on-policy RL trained with massive parallel envs | Reliability testing, not security. Its model + STL monitor + optimizer loop maps directly onto attacker + damage oracle + search |
 
 ## How existing testbeds simulate the process
@@ -27,12 +32,13 @@ The closest prior work to an executable CPS anomaly-detection benchmark with an 
 | Real lab process + HIL | HAI (boiler, turbine, water + dSPACE); SWaT/WADI | real DCS/PLCs | OPC automation tool, predefined open-loop | none; only CSV traces are public |
 | Real PLC + reduced-order closed-loop simulation | PLCBench | 4 commercial PLCs | LLM agent | rule-based sustained-impact verdict |
 
-What they share:
+Common characteristics of these examples, rather than universal limits of CPS testbeds:
 
 - Attacks are scripted or configured.
 - Damage metrics are absent, binary, or economic.
 - Emulation is bound to real time. MiniCPS explicitly cannot speed up.
-- None offers a gym-style `reset/step`.
+- A uniform search-oriented `reset/step` interface is not established by this table. Other prior work does use
+  Gym-style interfaces (e.g., Sensor Deprivation Attacks, source ledger P20).
 - Almost all model continuous processes. Discrete manufacturing with a physics engine (collisions, jams,
   misrouting) is rare, which is where this project's PLC-Lab/Isaac work differs.
 

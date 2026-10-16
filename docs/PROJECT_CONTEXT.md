@@ -143,12 +143,18 @@ as a single instance on Windows. The trial licence ends 2026-10-30 on the deskto
 
 ## Positioning (details in RELATED_WORK.md)
 
-Each piece exists somewhere; the combination does not:
+The 2026-10-16 [full-text and artifact audit](THREAT_MODEL_RESEARCH_2026-10-16.md) supersedes the earlier
+claim that no prior work combines the ingredients. Close overlaps include:
 
 - executable ICS testbeds: GRFICS, ICSSIM, DHALSIM, HAI;
 - adaptive stealthy attacks: Urbina CCS'16, Erba ACSAC'20 and RICSS'24, Baiting AI 2026;
 - LLM agents with physical impact on real PLCs: PLCBench 2026, which does **not** evaluate detectors.
+- configurable process manipulation and concealment: Erba et al., RICSS 2024;
+- predictive-model-guided attacker/defender co-training: Evo-Defender, RAID 2025;
+- task/tool-permission configurations: CritBench, including newer GRFICS tasks in its current artifact.
 
-The defensible novelty is a detector-centred benchmark: plug-in detectors, adaptive attackers with declared and
-matched capabilities, scored by a simulator damage oracle separately from alarms, across fidelity tiers that
-share one API.
+The user requires configurable threat models covering attacker information and operations. The proposed
+research target is a detector-centred, capability-conditioned evaluation with enforced phase-specific access,
+matched total budgets, separate physical/alarm outcomes and transfer checks. Novelty must be supported by
+original-paper comparisons and new results, not by the ingredient list alone. The contract and module changes
+in the audit are planned, not yet implemented.

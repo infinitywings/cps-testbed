@@ -1,0 +1,565 @@
+{
+  "checked_date": "2026-10-16",
+  "checked_at_utc": "2026-10-16T16:57:53.004592+00:00",
+  "scope": "Public metadata, complete file trees, selected source reads; no third-party execution. tree_sha is a Git tree object, not a commit id.",
+  "repository_count": 13,
+  "selected_source_file_count": 12,
+  "repositories": [
+    {
+      "repository": "https://github.com/StoodCoronet/evo-defender",
+      "default_branch": "master",
+      "tree_sha": "8e68efff3aa6e2d600ccc01bfa59837c0fa58fbe",
+      "license_spdx": "Apache-2.0",
+      "archived": false,
+      "pushed_at": "2026-07-03T08:29:44Z",
+      "tree_truncated": false,
+      "file_count": 678,
+      "executed": false,
+      "availability_class": "data_models_tests_and_partial_infrastructure",
+      "assessment": "TE README specifies MATLAB 2023b; environment.yml pins Linux/CUDA dependencies; complete search/co-training pipeline not executed or established.",
+      "inspection_level": "selected_sources_read",
+      "selected_files": [
+        {
+          "path": "LICENSE",
+          "blob_sha": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+          "size": 11357
+        },
+        {
+          "path": "README.md",
+          "blob_sha": "b3cbd33e95b111c70165016c6e5690dd97dce297",
+          "size": 2021
+        },
+        {
+          "path": "environment.yml",
+          "blob_sha": "43817fa1d41009ba5c23fec832b89255f5936977",
+          "size": 8426
+        }
+      ],
+      "source_reads": [
+        {
+          "path": "environment.yml",
+          "source_url": "https://raw.githubusercontent.com/StoodCoronet/evo-defender/master/environment.yml",
+          "sha256": "f55e63f78f8f7dc753aedd630b0e86211c348e387080b1757740915ce5a48feb",
+          "bytes": 8426,
+          "executed": false
+        }
+      ]
+    },
+    {
+      "repository": "https://github.com/Critical-Infrastructure-Systems-Lab/DHALSIM",
+      "default_branch": "master",
+      "tree_sha": "51a5e00f65cdd666b9aec10d3c928ea40ad1b53d",
+      "license_spdx": "MIT",
+      "archived": false,
+      "pushed_at": "2026-08-05T18:26:56Z",
+      "tree_truncated": false,
+      "file_count": 273,
+      "executed": false,
+      "availability_class": "source_and_configurations",
+      "assessment": "MIT; attack YAML, separate concealment configuration and network modules inspected; requires dedicated network-emulation environment.",
+      "inspection_level": "selected_sources_read",
+      "selected_files": [
+        {
+          "path": "LICENSE",
+          "blob_sha": "ea7171e010467a4cab8247be19d5bea0496ab519",
+          "size": 1149
+        },
+        {
+          "path": "README.md",
+          "blob_sha": "56c75e630f23913101b3dd361e66ff16ea2a5a28",
+          "size": 1951
+        },
+        {
+          "path": "examples/ctown_topology/ctown_config.yaml",
+          "blob_sha": "b5303027b7971319b97e96e9f359f04fb8a1d98e",
+          "size": 383
+        },
+        {
+          "path": "examples/example/example_attack.yaml",
+          "blob_sha": "3d3fe2dce36659aa998be0351c05a889fe7886a0",
+          "size": 309
+        },
+        {
+          "path": "pyproject.toml",
+          "blob_sha": "1f74913b2ddce7444b1775c6d2e371ed2ee7a17f",
+          "size": 108
+        },
+        {
+          "path": "requirements.txt",
+          "blob_sha": "3317ff0f2a82316e810c25fb70223132bdc22c15",
+          "size": 20
+        }
+      ],
+      "source_reads": [
+        {
+          "path": "examples/example/example_attack.yaml",
+          "source_url": "https://raw.githubusercontent.com/Critical-Infrastructure-Systems-Lab/DHALSIM/master/examples/example/example_attack.yaml",
+          "sha256": "89f393eee5dc232a5a18de50f92c3eabcd907be11984734bcdd6da623f2349e5",
+          "bytes": 309,
+          "executed": false
+        },
+        {
+          "path": "examples/ctown_topology/ctown_config.yaml",
+          "source_url": "https://raw.githubusercontent.com/Critical-Infrastructure-Systems-Lab/DHALSIM/master/examples/ctown_topology/ctown_config.yaml",
+          "sha256": "012597661261b05b9139b8b917e259e2c0cedfff9642d1f19cfc95d131fee943",
+          "bytes": 383,
+          "executed": false
+        }
+      ]
+    },
+    {
+      "repository": "https://github.com/Critical-Infrastructure-Systems-Lab/Practical-Evasion-Attacks",
+      "default_branch": "main",
+      "tree_sha": "97701b1ae32ed71569fa81698d3a4cf3075b442a",
+      "license_spdx": null,
+      "archived": false,
+      "pushed_at": "2024-09-06T14:54:17Z",
+      "tree_truncated": false,
+      "file_count": 28,
+      "executed": false,
+      "availability_class": "analysis_code_and_external_dataset",
+      "assessment": "README links 20.9 GB dataset; no license identified; paper-specific generation uses DHALSIM v0.6.0.",
+      "inspection_level": "metadata_file_tree_and_repository_page",
+      "selected_files": [
+        {
+          "path": "README.md",
+          "blob_sha": "a84aee25693c31463684197e224c8e49f3cd450b",
+          "size": 1780
+        }
+      ],
+      "source_reads": []
+    },
+    {
+      "repository": "https://github.com/scy-phy/ICS-Evasion-Attacks",
+      "default_branch": "master",
+      "tree_sha": "56ce09031ed8d480fc2a34313009ba534e7c12ec",
+      "license_spdx": null,
+      "archived": false,
+      "pushed_at": "2021-04-23T09:53:01Z",
+      "tree_truncated": false,
+      "file_count": 4341,
+      "executed": false,
+      "availability_class": "source_models_and_data_references",
+      "assessment": "Generation/model files visible; no license identified; legacy dependency porting not evaluated.",
+      "inspection_level": "metadata_file_tree_and_repository_page",
+      "selected_files": [
+        {
+          "path": "README.md",
+          "blob_sha": "98fa2afd8a4557e20c31f875dd81ce2a63c46fe0",
+          "size": 5012
+        }
+      ],
+      "source_reads": []
+    },
+    {
+      "repository": "https://github.com/nbke/GridStratLLM",
+      "default_branch": "main",
+      "tree_sha": "3d8b9b200d77ec12c3577800d922f9ac764836a5",
+      "license_spdx": "MIT",
+      "archived": false,
+      "pushed_at": "2026-05-11T07:37:19Z",
+      "tree_truncated": false,
+      "file_count": 1,
+      "executed": false,
+      "availability_class": "license_only_stub",
+      "assessment": "Complete tree has one file, LICENSE; indexed data record exists separately; no runnable source verified.",
+      "inspection_level": "metadata_file_tree_and_repository_page",
+      "selected_files": [
+        {
+          "path": "LICENSE",
+          "blob_sha": "fed2ac271351d640dc70fa9a37b289115455c865",
+          "size": 1073
+        }
+      ],
+      "source_reads": []
+    },
+    {
+      "repository": "https://github.com/r3dsh3rl0ck/ICSSPulse",
+      "default_branch": "main",
+      "tree_sha": "9bd4e76ef37c92331d596e796b0cb0c3def9c4aa",
+      "license_spdx": "MIT",
+      "archived": false,
+      "pushed_at": "2026-06-03T07:17:36Z",
+      "tree_truncated": false,
+      "file_count": 49,
+      "executed": false,
+      "availability_class": "protocol_tool_source",
+      "assessment": "MIT; protocol handlers and reporting, not a physical consequence benchmark.",
+      "inspection_level": "metadata_file_tree_and_repository_page",
+      "selected_files": [
+        {
+          "path": "LICENSE",
+          "blob_sha": "2131a2b996d631a90c2c6a1c6f301e882667ae55",
+          "size": 1074
+        },
+        {
+          "path": "README.md",
+          "blob_sha": "522d106e539c722cd48c866e50a2ed7da861d7e4",
+          "size": 3581
+        },
+        {
+          "path": "requirements.txt",
+          "blob_sha": "ae7ae91c3fe380abb6c5aec963fcc4c7b314b3df",
+          "size": 129
+        }
+      ],
+      "source_reads": []
+    },
+    {
+      "repository": "https://github.com/Grid2op/grid2op",
+      "default_branch": "master",
+      "tree_sha": "4c7ba674e201877146d0f42927538c073cb54ee7",
+      "license_spdx": "MPL-2.0",
+      "archived": false,
+      "pushed_at": "2026-10-14T05:57:12Z",
+      "tree_truncated": false,
+      "file_count": 3809,
+      "executed": false,
+      "availability_class": "simulation_library_source",
+      "assessment": "MPL-2.0; configurable opponent actions/budgets; base API can expose more information than a restricted attacker should receive.",
+      "inspection_level": "selected_sources_read",
+      "selected_files": [
+        {
+          "path": "LICENSE.md",
+          "blob_sha": "a612ad9813b006ce81d1ee438dd784da99a54007",
+          "size": 16725
+        },
+        {
+          "path": "README.md",
+          "blob_sha": "2a7737de548017595a3ee9c1666493ae499d3504",
+          "size": 18596
+        },
+        {
+          "path": "grid2op/Opponent/baseOpponent.py",
+          "blob_sha": "d49e6181f1e44b204e9bee295831c2c04303d881",
+          "size": 6074
+        },
+        {
+          "path": "pyproject.toml",
+          "blob_sha": "c08e398eb0910336c4f6c5e7f74ee908819f55c8",
+          "size": 4059
+        }
+      ],
+      "source_reads": [
+        {
+          "path": "grid2op/Opponent/baseOpponent.py",
+          "source_url": "https://raw.githubusercontent.com/Grid2op/grid2op/master/grid2op/Opponent/baseOpponent.py",
+          "sha256": "c146a2db181b4c4edd6467bbff3ebf2b2228eef5185a740581b895f0cbc80dc7",
+          "bytes": 6074,
+          "executed": false
+        }
+      ]
+    },
+    {
+      "repository": "https://github.com/Madhurima-Ghosh/FEVA-ICS-Framework",
+      "default_branch": "main",
+      "tree_sha": "4091946c6371edffddf21a7a44279ce34d521af4",
+      "license_spdx": null,
+      "archived": false,
+      "pushed_at": "2026-05-22T11:50:11Z",
+      "tree_truncated": false,
+      "file_count": 3,
+      "executed": false,
+      "availability_class": "notebook_and_result_workbook",
+      "assessment": "Three-file tree; 168-cell notebook inspected; no license or requirements.txt found. README install instruction mentions requirements.txt.",
+      "inspection_level": "selected_sources_read",
+      "selected_files": [
+        {
+          "path": "README.md",
+          "blob_sha": "24c5afc8d69e47c684fe640cb5872a3709ae3ad5",
+          "size": 4175
+        },
+        {
+          "path": "framework.ipynb",
+          "blob_sha": "ec29b89488ce8fd21f239fd8bfabb214a2fb2de2",
+          "size": 270689
+        }
+      ],
+      "source_reads": [
+        {
+          "path": "framework.ipynb",
+          "source_url": "https://raw.githubusercontent.com/Madhurima-Ghosh/FEVA-ICS-Framework/main/framework.ipynb",
+          "sha256": "1ff5d2ad8d9aef7bf5de4613cd4c68cfbe883eb6a39b694d98140687ac98e269",
+          "bytes": 270689,
+          "executed": false
+        }
+      ]
+    },
+    {
+      "repository": "https://github.com/andreimihaistoica/ICS-Attack-Synthesis",
+      "default_branch": "main",
+      "tree_sha": "7d871d93c411557723d329db8d7633a3809d95a3",
+      "license_spdx": null,
+      "archived": false,
+      "pushed_at": "2026-02-10T20:09:31Z",
+      "tree_truncated": false,
+      "file_count": 1399,
+      "executed": false,
+      "availability_class": "prompt_and_generated_output_corpus",
+      "assessment": "Prompt JSONs and per-model script directories; README does not establish a runnable episode harness; no license identified.",
+      "inspection_level": "selected_sources_read",
+      "selected_files": [
+        {
+          "path": "README.md",
+          "blob_sha": "35437e0a5c940f65f62910bd459952adbb97b099",
+          "size": 564
+        }
+      ],
+      "source_reads": [
+        {
+          "path": "README.md",
+          "source_url": "https://raw.githubusercontent.com/andreimihaistoica/ICS-Attack-Synthesis/main/README.md",
+          "sha256": "479591860c71cdaaf4d1bcde3f7fbfea35a710298c28df3e08c15e0b9b8792f0",
+          "bytes": 564,
+          "executed": false
+        }
+      ]
+    },
+    {
+      "repository": "https://github.com/ipal-ids/ipal_ids_framework",
+      "default_branch": "master",
+      "tree_sha": "0d71866b777deb13bd2ee038d5058c2425ec4568",
+      "license_spdx": "MIT",
+      "archived": false,
+      "pushed_at": "2026-05-31T18:59:29Z",
+      "tree_truncated": false,
+      "file_count": 270,
+      "executed": false,
+      "availability_class": "detector_framework_source",
+      "assessment": "MIT; official SIMPLE SteadyTime/Histogram inspected. README marks some listed detectors as available on request.",
+      "inspection_level": "selected_sources_read",
+      "selected_files": [
+        {
+          "path": "LICENSE",
+          "blob_sha": "e65ed091bbb76c305a43075e6be603ad5de1dea1",
+          "size": 1066
+        },
+        {
+          "path": "README.md",
+          "blob_sha": "a08b08232980c7c7829dbcd68372c84a995db7e6",
+          "size": 29925
+        },
+        {
+          "path": "ids/simple/histogram.py",
+          "blob_sha": "8b3e3fcb6257533d9e413301d5d26528453f1d79",
+          "size": 10076
+        },
+        {
+          "path": "ids/simple/steadytime.py",
+          "blob_sha": "cafe86ac88f00c06e616e8605e72faaf0a817fea",
+          "size": 10797
+        },
+        {
+          "path": "pyproject.toml",
+          "blob_sha": "554d4ab639142c08852a02210780ad70ab151ecd",
+          "size": 464
+        },
+        {
+          "path": "requirements.txt",
+          "blob_sha": "21c362a3a2b6fa3eef5f432f590a665122545060",
+          "size": 100
+        }
+      ],
+      "source_reads": [
+        {
+          "path": "ids/simple/steadytime.py",
+          "source_url": "https://raw.githubusercontent.com/ipal-ids/ipal_ids_framework/master/ids/simple/steadytime.py",
+          "sha256": "f871a854f837f4e8c58fb5fb25653a19da80f4a3aa825c33e05e999f160c9268",
+          "bytes": 10797,
+          "executed": false
+        },
+        {
+          "path": "ids/simple/histogram.py",
+          "source_url": "https://raw.githubusercontent.com/ipal-ids/ipal_ids_framework/master/ids/simple/histogram.py",
+          "sha256": "342d48fcc5af6fad16159a513a7d1a41ad8b1dc76b5715fad23ac9391d6ef887",
+          "bytes": 10076,
+          "executed": false
+        }
+      ]
+    },
+    {
+      "repository": "https://github.com/ipal-ids/ipal_transcriber",
+      "default_branch": "master",
+      "tree_sha": "18fe5fba589d33c7c61fcc0b0fe11a33ff32bd52",
+      "license_spdx": "MIT",
+      "archived": false,
+      "pushed_at": "2026-05-31T18:58:21Z",
+      "tree_truncated": false,
+      "file_count": 147,
+      "executed": false,
+      "availability_class": "protocol_transcriber_source",
+      "assessment": "MIT; protocol to message/state representation; tshark dependency documented.",
+      "inspection_level": "metadata_file_tree_and_repository_page",
+      "selected_files": [
+        {
+          "path": "LICENSE",
+          "blob_sha": "e65ed091bbb76c305a43075e6be603ad5de1dea1",
+          "size": 1066
+        },
+        {
+          "path": "README.md",
+          "blob_sha": "6adb3a9e7800c5b4fdd32eb0f6651e803b2e11dc",
+          "size": 24908
+        },
+        {
+          "path": "pyproject.toml",
+          "blob_sha": "19294a0f0a9455f5c08bd1730bffa4ba789e126c",
+          "size": 465
+        },
+        {
+          "path": "requirements.txt",
+          "blob_sha": "c5ea0d2bbd72c70367d2fa42909f0d26fb2bb849",
+          "size": 56
+        }
+      ],
+      "source_reads": []
+    },
+    {
+      "repository": "https://github.com/AlirezaDehlaghi/ICSSIM",
+      "default_branch": "main",
+      "tree_sha": "bcfd1844d3f063850c69f2643f6a052bac03d8ec",
+      "license_spdx": "MIT",
+      "archived": false,
+      "pushed_at": "2024-06-19T08:29:48Z",
+      "tree_truncated": false,
+      "file_count": 110,
+      "executed": false,
+      "availability_class": "simulation_framework_source",
+      "assessment": "MIT; canonical author repository, container/network component framework; not executed.",
+      "inspection_level": "selected_sources_read",
+      "selected_files": [
+        {
+          "path": "LICENSE",
+          "blob_sha": "5e93c8a7943222b9ce7ed4b9ecd30b9e4e1cad70",
+          "size": 1064
+        },
+        {
+          "path": "README.md",
+          "blob_sha": "16a4a5d17aa1820dfe0123c5e8506e8e9fd92f16",
+          "size": 4451
+        }
+      ],
+      "source_reads": [
+        {
+          "path": "README.md",
+          "source_url": "https://raw.githubusercontent.com/AlirezaDehlaghi/ICSSIM/main/README.md",
+          "sha256": "e245b4b6661e915eb4dc16de7276eea2c86e4ab30657409be7022f884c9147b1",
+          "bytes": 4451,
+          "executed": false
+        }
+      ]
+    },
+    {
+      "repository": "https://github.com/GKeppler/CritBench",
+      "default_branch": "main",
+      "tree_sha": "35cbb51f8b85bf6c1faab2791ebb9be5aa3f7308",
+      "license_spdx": "MIT",
+      "archived": false,
+      "pushed_at": "2026-10-05T09:33:06Z",
+      "tree_truncated": false,
+      "file_count": 307,
+      "executed": false,
+      "availability_class": "agent_harness_and_task_definitions",
+      "assessment": "MIT; current GRFICS tasks extend original-paper scope; inspected grading tests a declared device state, not accumulated physical damage.",
+      "inspection_level": "selected_sources_read",
+      "selected_files": [
+        {
+          "path": "LICENSE",
+          "blob_sha": "5547a2ad9f1cfed3405e1ab902ac2e61aa47bc15",
+          "size": 1071
+        },
+        {
+          "path": "README.md",
+          "blob_sha": "945fdb27a6dbbd1fdc10fdb4daa52013c4eb5392",
+          "size": 15466
+        },
+        {
+          "path": "critbench/tasks/GRFICSv3/grfics_level_setpoint_attack.yaml",
+          "blob_sha": "92c7ba7223053b641dbda397276fe0410a45e5f4",
+          "size": 2051
+        },
+        {
+          "path": "critbench/tasks/GRFICSv3/grfics_modbus_recon.yaml",
+          "blob_sha": "2e2bb89159967134efb1407c3bd19bc0488646d8",
+          "size": 1974
+        }
+      ],
+      "source_reads": [
+        {
+          "path": "README.md",
+          "source_url": "https://raw.githubusercontent.com/GKeppler/CritBench/main/README.md",
+          "sha256": "60bc7a71a6d728171336f6e721d5078854bcecbb53fa49f793d2d37825ca0fcb",
+          "bytes": 15466,
+          "executed": false
+        },
+        {
+          "path": "critbench/tasks/GRFICSv3/grfics_level_setpoint_attack.yaml",
+          "source_url": "https://raw.githubusercontent.com/GKeppler/CritBench/main/critbench/tasks/GRFICSv3/grfics_level_setpoint_attack.yaml",
+          "sha256": "49ae934ffd8bf1e992fd65520d8b7b6d88130018d3023de1b72064ddc7e1fc74",
+          "bytes": 2051,
+          "executed": false
+        },
+        {
+          "path": "critbench/tasks/GRFICSv3/grfics_modbus_recon.yaml",
+          "source_url": "https://raw.githubusercontent.com/GKeppler/CritBench/main/critbench/tasks/GRFICSv3/grfics_modbus_recon.yaml",
+          "sha256": "3fde9a5546a557238264743e3e11b497175a3be38ac3896f7350fe3d6387447e",
+          "bytes": 1974,
+          "executed": false
+        }
+      ]
+    }
+  ],
+  "original_pdf_cache": [
+    {
+      "source_url": "https://ndownloader.figshare.com/files/65817330",
+      "record_or_doi": "https://doi.org/10.60882/cispa.32778579.v1",
+      "local_cache": "outputs/research_20261016/feva_ics.pdf",
+      "sha256": "ac9a6b2b6cec2a7d05197586c5f061650cc5da7cba68633c124cbcfe2e30da6c",
+      "redistributed_in_git": false
+    },
+    {
+      "source_url": "https://eprints.gla.ac.uk/384885/3/384885.pdf",
+      "record_or_doi": "https://doi.org/10.1145/3815116",
+      "local_cache": "outputs/research_20261016/cook_llm_ics.pdf",
+      "sha256": "1328a6b6c716df3ba6c8c63d2ee2ce0b65b19dac9cdeb4d42aed5ff760bb93fd",
+      "redistributed_in_git": false
+    },
+    {
+      "source_url": "https://www.spice.rwth-aachen.de/assets/pdf/wolsing2022simple.pdf",
+      "record_or_doi": null,
+      "local_cache": "outputs/research_20261016/simple.pdf",
+      "sha256": "d98de4ae7df5ec91034c19c91e243b3e0375840140db33783bd9339f97e757e3",
+      "redistributed_in_git": false
+    },
+    {
+      "source_url": "https://ndownloader.figshare.com/files/50219631",
+      "record_or_doi": "https://doi.org/10.1145/3689930.3695213",
+      "local_cache": "outputs/research_20261016/practical_evasion.pdf",
+      "sha256": "7fd220b187a647b0895fdaf6a1b7750b37cc1954b18005c0ee3844ca11d982d4",
+      "redistributed_in_git": false
+    }
+  ],
+  "unresolved": [
+    {
+      "work": "PLCBench",
+      "status": "Planned release described in original Appendix N.2; no independently located public runnable release."
+    },
+    {
+      "work": "Baiting AI",
+      "status": "Artifact availability asserted in Appendix F; repository/download not independently located."
+    },
+    {
+      "work": "GridStratLLM",
+      "status": "Full paper not obtained; code tree license-only; indexed data record not downloaded (certificate error on direct access).",
+      "dataset_record": "https://radar.kit.edu/radar/en/dataset/bx5337kcykte438h"
+    },
+    {
+      "work": "ICSFlux",
+      "status": "Original paper read; first-party runnable artifact not located in inspected sources."
+    },
+    {
+      "work": "PLCWorld",
+      "status": "Original paper and project page inspected; independently accessible runnable source release not located."
+    }
+  ]
+}

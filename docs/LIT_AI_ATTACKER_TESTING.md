@@ -14,9 +14,14 @@ marked "full text read" or "abstract only". The annotated bibliographies are in 
 Citations here use those files' numbering: [A n], [B n], [C n]. [RELATED_WORK.md](RELATED_WORK.md) (2026-10-14)
 covers the closest systems and testbeds.
 
-## 1. The gap
+**2026-10-16 update:** the [full-text and artifact audit](THREAT_MODEL_RESEARCH_2026-10-16.md) revises the
+positioning below. Earlier abstract-only gap statements are leads, not established novelty. The audit also
+identifies differences between the local SIMPLE-like baseline and the published SIMPLE components.
 
-No prior work combines all four ingredients of this benchmark:
+## 1. The research target
+
+The benchmark aims to combine the following ingredients. This list is a design target, not evidence that
+their combination is absent from prior work:
 
 1. a ground-truth damage oracle;
 2. a plug-in learned detector in the loop;
@@ -30,13 +35,16 @@ The closest pieces:
 | Shereen, Kazari, Dán, IEEE TSG 2024 [B1] | PPO attacker vs ACE/UIO/learned detectors on AGC; reward = impact - stealth penalties; impact-before-detection vs time between false alarms | one plant (grid); capability varied only along a stealth weight |
 | Urbina et al., CCS 2016 [B17] | the metric: worst-case stealthy impact vs time between false alarms | analytic attacker, no executable benchmark |
 | Erba et al., arXiv 2410.11131 (2024) [B25] | RL agent (TRPO) in a Gym-wrapped ArduPilot SITL with snapshot/restore and damage+failsafe reward | one sensor target, no capability sweep |
-| Pasikhani et al., "Baiting AI" (2026) [A26] | stealth score and physical impact (throughput, quality, wear) reported separately, across white/grey/black-box knowledge; three-tank rig and Factory I/O | single study, not a reusable benchmark |
-| Biehler, Zhong, Shi, "SAGE", IISE Trans. 2024 [A25] | objective = maximise damage, avoid detection, minimise cost, obey physics | single simulated plant |
-| Xaviar & Ardakanian, arXiv 2509.17987 (2025) [A16] | the only verified adversarial study of GDN (and TopoGDN), grey-box with a protected target and limited sensors, on SWaT/WADI | F1 drop only, no physical consequence; headline figures internally inconsistent |
+| Pasikhani et al., "Baiting AI" (2026) [A26] | stealth score and physical impact reported separately, knowledge regimes and bounded timing actions; three-tank rig and Factory I/O | substantial capability/transfer overlap; public executable artifact not independently located, which does not establish a methodological absence |
+| Biehler, Zhong, Shi, "SAGE", IISE Trans. 2024 [A25] | objective = maximise damage, avoid detection, minimise cost, obey physics | three case studies: a hot-rolling simulation and two image cases; distinguish their evaluation scope rather than calling the framework single-plant |
+| Xaviar & Ardakanian, arXiv 2509.17987 (2025) [A16] | GDN/TopoGDN attacks with a protected target, limited writes, full feature-matrix reads and victim queries for a surrogate | audited experiments report dataset-based detector metrics; distinguish these from active plant trajectories and physical consequence scoring |
 | PLCBench (2026) [RELATED_WORK] | LLM agents with physical impact on real PLCs | no detector evaluated |
+| Evo-Defender, RAID 2025 [full-text ledger P08](lit/D_threat_models_fulltext_audit.md) | predictive-model-guided random/GA attacks coupled with incremental detector training on TE and a robotic workstation | distinguish fixed-detector evaluation from co-training; several proposed architecture elements already overlap |
+| Erba et al., RICSS 2024 [full-text ledger P07](lit/D_threat_models_fulltext_audit.md) | configurable network-position constraints, physical manipulation, concealment, and detector evaluation | close framework overlap; the proposed capability study needs an explicit, experimentally supported distinction |
 
-So the contribution is the executable, multi-plant benchmark that turns these scattered pieces into a
-controlled evaluation. Each piece has precedent, which makes the method easier to defend.
+A candidate contribution is controlled evaluation of how explicitly enforced information/action permissions
+change physical consequences and detector rankings at declared budgets. This remains a research hypothesis;
+the full-text audit does not establish priority for a generic executable multi-plant benchmark.
 
 ## 2. What the literature says about building the test scenarios
 
