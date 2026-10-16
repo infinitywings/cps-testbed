@@ -11,7 +11,9 @@ two-tank thermal station: an exact numpy ODE plant, a graded damage oracle, GDN 
 and a GA / random attacker under declared capabilities. The first capability sweep has finished. Its numbers
 have been computed; subsequent review identified protocol and baseline issues (see below and the 2026-10-16
 entry). The user requires configurable attacker information and action permissions. A proposed revised
-roadmap prioritizes these interfaces and evaluation validity before the LLM attacker.
+roadmap now prioritizes the complete modular framework and reuse of existing components. Evaluation-validity
+repairs proceed alongside integration and remain requirements for scientific comparisons; the narrower
+comparison-reliability/multifidelity design remains an optional research track.
 
 | Component | State | Where |
 |---|---|---|
@@ -82,6 +84,8 @@ Points to check before any claim is made from this sweep:
 ## Timeline
 
 ### 2026-10-16
+
+- **Framework-first direction (PI):** prioritize a runnable complete framework and reuse of existing work, with replaceable testbeds, detectors, threat models and knowledge. Added [FRAMEWORK_ARCHITECTURE.md](FRAMEWORK_ARCHITECTURE.md): module contracts, separated knowledge acquisition/representation/permission/use, integration points, a full CPU workflow and staged interchangeability checks. Reframed RESEARCH_DESIGN.md as one candidate study instead of the platform boundary. Interfaces and new adapters remain planned; no benchmark implementation or experiment changed in this update.
 
 - **New local RKA research project:** created `CPS Benchmark` (`prj_01M5315F5HGSWTYBAS18P17E7C`) at the PI's request, independently of the old remote database. Imported the frozen research snapshot at `a00a08b`: 83 sources, 101 literature/reference records, 111 journal entries and 4 explicit PI decisions. Preserved verbatim instructions, source hashes, historical caveats and the proposed status of the new design. Full source/record readback and integrity checks passed. Native FastEmbed rejects long inputs above 2 KiB; full records remain intact and keyword-searchable, with ten additional short retrieval summaries verified to have vectors. No benchmark code or experiment changed. Binding, receipts and recovery details: [RKA_PROJECT.md](RKA_PROJECT.md).
 

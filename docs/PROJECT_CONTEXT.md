@@ -5,8 +5,10 @@ Status as of 2026-10-16. Running log of what was done and what is waiting: [PROG
 Deployment steps: [DEPLOY.md](DEPLOY.md). Prior work: [RELATED_WORK.md](RELATED_WORK.md).
 Local research memory: [RKA_PROJECT.md](RKA_PROJECT.md), project `prj_01M5315F5HGSWTYBAS18P17E7C`
 at `http://127.0.0.1:9712`. The PI requested a new local project; the old remote project is not the current destination.
-The proposed next-study design is [RESEARCH_DESIGN.md](RESEARCH_DESIGN.md): capability-conditioned
-comparison reliability and scalability, with qualified backends, explicit budgets and held-out confirmation.
+Current priority: design and run the complete modular framework, reuse existing work, and make testbeds,
+detectors, threat policies, knowledge, model services and testers interchangeable through explicit contracts.
+See [FRAMEWORK_ARCHITECTURE.md](FRAMEWORK_ARCHITECTURE.md). The comparison-reliability and scalability study in
+[RESEARCH_DESIGN.md](RESEARCH_DESIGN.md) remains one candidate research track, not the platform's only scope.
 
 ## Goal
 
@@ -90,6 +92,19 @@ as a single instance on Windows. The trial licence ends 2026-10-30 on the deskto
 
 ## Next steps
 
+1. Define the shared experiment manifest, module contracts, permission gateway and compatibility checks.
+2. Wrap the existing two-tank, detector and search code into one end-to-end CPU runner, with knowledge-provider
+   and model-service interfaces present from the start. Empty knowledge is a valid implementation.
+3. Verify configuration-based replacement of detectors, testers, threat profiles and knowledge; use a
+   knowledge-consuming strategy before claiming a knowledge benefit, then add another testbed adapter.
+4. Integrate available prior components through adapters. Repair budget, calibration and SIMPLE fidelity
+   alongside construction; enforce those checks before producing scientific detector comparisons.
+
+The PI explicitly requested this framework-first direction on 2026-10-16. Existing work informs reuse and
+comparison rather than prematurely narrowing the framework. Concrete contracts remain a design proposal.
+
+## Historical implementation sequence
+
 1. **Deploy on the RTX 3090 machine.** Done 2026-10-14: bootstrap OK, `verify.ps1` 8/8, PLC-Lab GUI test
    passed ([DEPLOY.md](DEPLOY.md)).
 2. **Isaac Lab feasibility spike.** Done 2026-10-14, see [ISAAC_SPIKE.md](ISAAC_SPIKE.md). Result: no-go for
@@ -138,8 +153,9 @@ as a single instance on Windows. The trial licence ends 2026-10-30 on the deskto
      evaluation protocol in [EVAL_PROTOCOL.md](EVAL_PROTOCOL.md). The first 7-configuration capability sweep
      has finished but is unreviewed; its open points are in [PROGRESS.md](PROGRESS.md).
    - Next: review the sweep, then an LLM attacker (waiting on the choice of model), then adaptivity A, S, M.
-     This sequence is historical. The 2026-10-16 proposed revision starts with protocol repair and backend
-     qualification; see RESEARCH_DESIGN.md. LLM selection does not block those steps.
+     This sequence is historical. The current PI direction prioritizes the complete modular framework;
+     protocol repair proceeds alongside it and qualifies later comparisons. See FRAMEWORK_ARCHITECTURE.md.
+     LLM selection does not block the initial integration work.
 3. Then build the benchmark core, simulator-agnostic:
    - plant API (`reset(seed)`, observe, act, step, damage);
    - MQTT man-in-the-middle attack adapter for the PLC-Lab tier;
