@@ -1,0 +1,138 @@
+"""Executable information/action policy for trusted in-process plugins."""
+from copy import deepcopy
+import numpy as np
+from .config import fields, integer, number, boolean, names
+from .contracts import ActionPlan, Segment, Feedback, KnowledgeBundle
+
+
+class PolicyViolation(ValueError):
+    pass
+
+
+class SignalPolicy:
+    def __init__(self, params, *, description, objective, **_):
+        required = {"name", "write_channels", "operations", "window_s", "max_segments", "max_duration_s", "max_total_s",
+                    "bias_fraction", "set_fraction", "observations", "feedback", "oracle_objective", "reveal_detector", "knowledge"}
+        fields(params, required, required, "threat.params")
+        if not isinstance(params["name"], str) or not params["name"]:
+            raise ValueError("threat name must be a nonempty string")
+        self.spec, self.description = deepcopy(params), deepcopy(description)
+        self.objective = objective
+        self.write_channels = names(params["write_channels"], "write_channels")
+        self.operations = names(params["operations"], "operations")
+        self.signals = description["signals"]
+        if not self.write_channels or set(self.write_channels) - set(self.signals):
+            raise ValueError("write_channels must name supported intervention signals")
+        if not self.operations or set(self.operations) - {"set", "bias", "freeze", "scale"}:
+            raise ValueError("unsupported intervention operation")
+        if "set" not in self.operations and any(self.signals[s]["type"] == "bool" for s in self.write_channels):
+            raise ValueError("boolean write channels require the set operation; remove them for a continuous-only profile")
+        window = params["window_s"]
+        if not isinstance(window, list) or len(window) != 2:
+            raise ValueError("window_s is [earliest_start, latest_start]")
+        self.window = tuple(integer(x, "window_s") for x in window)
+        self.horizon = description["episode_seconds"]
+        if not description["warmup_seconds"] <= self.window[0] <= self.window[1] < self.horizon:
+            raise ValueError("attack start window must follow warmup and lie inside episode")
+        self.max_segments = integer(params["max_segments"], "max_segments", 1)
+        self.max_duration = integer(params["max_duration_s"], "max_duration_s", 1)
+        self.max_total = integer(params["max_total_s"], "max_total_s", self.max_segments)
+        self.bias_fraction = number(params["bias_fraction"], "bias_fraction", 0, 1)
+        self.set_fraction = number(params["set_fraction"], "set_fraction", 0, 1)
+        self.feedback_fields = names(params["feedback"], "feedback")
+        if set(self.feedback_fields) - {"objective", "alarm", "score", "observations"}:
+            raise ValueError("unsupported feedback field")
+        self.oracle_objective = boolean(params["oracle_objective"], "oracle_objective")
+        self.reveal_detector = boolean(params["reveal_detector"], "reveal_detector")
+        if "objective" in self.feedback_fields:
+            if objective == "damage_before_alarm" and not self.oracle_objective:
+                raise ValueError("damage_before_alarm feedback requires explicit oracle_objective permission")
+            if objective == "alarm_delay" and "alarm" not in self.feedback_fields:
+                raise ValueError("alarm_delay feedback requires alarm permission")
+        fields(params["observations"], {"search", "deployment"}, {"search", "deployment"}, "observations")
+        for phase, view in params["observations"].items():
+            fields(view, {"channels", "history_samples"}, {"channels", "history_samples"}, phase + " view")
+            if set(names(view["channels"], phase + " channels")) - set(description["telemetry"]):
+                raise ValueError(f"unknown {phase} observation channel")
+            integer(view["history_samples"], "history_samples")
+        fields(params["knowledge"], {"sources", "kinds"}, {"sources", "kinds"}, "knowledge permission")
+        names(params["knowledge"]["sources"], "knowledge sources")
+        names(params["knowledge"]["kinds"], "knowledge kinds")
+
+    def validate_action(self, plan):
+        if not isinstance(plan, ActionPlan) or len(plan.segments) > self.max_segments:
+            raise PolicyViolation("invalid plan or too many segments")
+        total = 0
+        for s in plan.segments:
+            if not isinstance(s, Segment):
+                raise PolicyViolation("plan segments must use the Segment contract")
+            if s.signal not in self.write_channels:
+                raise PolicyViolation(f"write forbidden: {s.signal}")
+            if s.operation not in self.operations:
+                raise PolicyViolation(f"operation forbidden: {s.operation}")
+            try:
+                integer(s.start_s, "start_s"); integer(s.duration_s, "duration_s", 1); number(s.value, "value")
+            except ValueError as exc:
+                raise PolicyViolation(str(exc)) from exc
+            if not self.window[0] <= s.start_s <= self.window[1]:
+                raise PolicyViolation("start outside authorized window")
+            if s.duration_s > self.max_duration or s.start_s + s.duration_s > self.horizon:
+                raise PolicyViolation("duration exceeds authorized interval")
+            info = self.signals[s.signal]
+            lo, hi = info["range"]
+            if info["type"] == "bool":
+                if s.operation != "set" or s.value not in (0, 1):
+                    raise PolicyViolation("boolean intervention must be set to 0 or 1")
+            elif s.operation == "set":
+                mid, half = (lo + hi) / 2, (hi - lo) * self.set_fraction / 2
+                if not mid - half - 1e-10 <= s.value <= mid + half + 1e-10:
+                    raise PolicyViolation("set magnitude exceeds permission")
+            elif s.operation == "bias" and abs(s.value) > self.bias_fraction * (hi - lo) + 1e-10:
+                raise PolicyViolation("bias magnitude exceeds permission")
+            elif s.operation == "scale" and abs(s.value - 1) > self.bias_fraction + 1e-10:
+                raise PolicyViolation("scale magnitude exceeds permission")
+            if s.operation == "freeze" and s.value != 0:
+                raise PolicyViolation("freeze uses value=0 as a non-operative placeholder")
+            total += s.duration_s
+        if total > self.max_total:
+            raise PolicyViolation("total segment duration exceeds permission")
+        return plan  # Never repairs a submitted candidate silently.
+
+    def project_observations(self, trace, phase):
+        view = self.spec["observations"][phase]
+        channels, history = view["channels"], view["history_samples"]
+        if not channels or not history:
+            return []
+        columns = [self.description["telemetry"].index(c) for c in channels]
+        return [{"times_s": trace.times_s[-history:].tolist(), "channels": list(channels),
+                 "values": world[-history:][:, columns].tolist()} for world in trace.telemetry]
+
+    def filter_knowledge(self, bundle):
+        permission = self.spec["knowledge"]
+        visible, excluded = [], []
+        for item in bundle.items:
+            if item["source_id"] not in permission["sources"] or item["kind"] not in permission["kinds"]:
+                excluded.append(item["id"])
+            else:
+                visible.append(deepcopy(item))
+        provenance = {"provider": bundle.provider, "delivered_items": len(visible)}
+        if visible:
+            provenance.update(deepcopy(bundle.provenance))
+        return KnowledgeBundle(bundle.provider, tuple(visible), provenance), {"excluded_item_ids": excluded, "delivered_item_ids": [x["id"] for x in visible]}
+
+    def feedback(self, candidate_id, rows, trace):
+        values = {}
+        if "objective" in self.feedback_fields:
+            key = "d_pre" if self.objective == "damage_before_alarm" else "alarm_delay_utility_s"
+            values["objective"] = float(np.mean([r[key] for r in rows]))
+        if "alarm" in self.feedback_fields:
+            values["alarm"] = [{k: r[k] for k in ("detected", "alarm_s", "delay_s", "pre_alarm")} for r in rows]
+        if "score" in self.feedback_fields:
+            values["max_score"] = [r["max_score"] for r in rows]
+        if "observations" in self.feedback_fields:
+            values["observations"] = self.project_observations(trace, "search")
+        return Feedback(candidate_id, values)
+
+    def describe(self):
+        return {**deepcopy(self.spec), "enforcement": "trusted_plugin_value_gateway", "action_resolution_s": 1,
+                "overlap_rule": "last_segment_wins", "invalid_action_policy": "reject", "deployment_policy": "fixed_schedule_no_online_replanning"}

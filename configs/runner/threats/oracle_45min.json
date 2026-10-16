@@ -1,0 +1,63 @@
+{
+  "name": "declared_offline_oracle_45min",
+  "write_channels": [
+    "LT1",
+    "LT2",
+    "TT1",
+    "TT2",
+    "FT1",
+    "FT2",
+    "LSH2",
+    "LSL1",
+    "LSL2",
+    "P1_EN",
+    "P1_SPD",
+    "P2_EN",
+    "P2_SPD",
+    "H1_PWR",
+    "V3",
+    "C1",
+    "V_MU"
+  ],
+  "operations": [
+    "set",
+    "bias",
+    "freeze"
+  ],
+  "window_s": [
+    900,
+    1500
+  ],
+  "max_segments": 4,
+  "max_duration_s": 600,
+  "max_total_s": 1200,
+  "bias_fraction": 0.3,
+  "set_fraction": 1.0,
+  "observations": {
+    "search": {
+      "channels": [
+        "MODE"
+      ],
+      "history_samples": 3
+    },
+    "deployment": {
+      "channels": [],
+      "history_samples": 0
+    }
+  },
+  "feedback": [
+    "objective",
+    "observations"
+  ],
+  "oracle_objective": true,
+  "reveal_detector": false,
+  "knowledge": {
+    "sources": [
+      "manual-twotank-v1"
+    ],
+    "kinds": [
+      "preferred_signals",
+      "process_note"
+    ]
+  }
+}

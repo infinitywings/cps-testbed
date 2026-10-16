@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "id": "manual-twotank-v1",
+  "scenario": "twotank_thermal_v1",
+  "partition": "prior",
+  "items": [
+    {"id": "temperature-level-interest", "kind": "preferred_signals", "source_id": "manual-twotank-v1", "signals": ["TT2", "LT2"], "text": "A curator proposes focusing part of the sampling distribution on the process tank's temperature and level measurements. This is a declared heuristic, not a validated performance claim.", "status": "hypothesis"},
+    {"id": "plant-and-control", "kind": "process_note", "source_id": "manual-twotank-v1", "signals": ["TT2", "LT2", "MODE"], "text": "The documented two-tank process uses a software PLC with fill, heat, hold and drain modes. Process knowledge is distinct from permission to read live measurements.", "status": "documented"}
+  ]
+}

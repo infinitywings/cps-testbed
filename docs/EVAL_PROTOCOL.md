@@ -8,6 +8,13 @@ shown to be real rather than an artefact. The literature behind each rule is in
 
 Status marks: **done**, **partial**, **todo**.
 
+**Unified runner implementation:** `sim/runner` now enforces a single total search-episode budget across
+restarts, independent selection/confirmation, configurable value permissions and an exact alarm-event plus
+occupancy calibration sweep. See [UNIFIED_RUNNER.md](UNIFIED_RUNNER.md). Its present runs are explicitly
+integration checks, not qualified detector rankings; the long example flags a failed independent clean-FAR
+check. The tables below retain the original pipeline's audit status. Historical scripts/thresholds and
+published-SIMPLE fidelity were not silently repaired by this new implementation.
+
 **2026-10-16 design revision:** [RESEARCH_DESIGN.md](RESEARCH_DESIGN.md) is the proposed next-study design.
 The corrections below clarify claim scope and configurable permissions; they do not change historical data
 or certify that the current implementation meets the revised protocol. Backend semantic qualification,

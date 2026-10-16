@@ -15,8 +15,13 @@ roadmap now prioritizes the complete modular framework and reuse of existing com
 repairs proceed alongside integration and remain requirements for scientific comparisons; the narrower
 comparison-reliability/multifidelity design remains an optional research track.
 
+The first unified CPU runner is now implemented; [UNIFIED_RUNNER.md](UNIFIED_RUNNER.md) documents its actual
+interfaces and reproducible examples. Six recorded runs cover the four detector/search combinations,
+a restricted profile and a 45-minute knowledge-enabled case. They are integration evidence only.
+
 | Component | State | Where |
 |---|---|---|
+| Unified runner v0 | implemented: strict configs/registry, two-tank, GDN/MinMax, Random/GA, permission/knowledge gates, total budgets, calibration, independent confirmation and artifacts | `sim/runner`, `configs/runner`, [UNIFIED_RUNNER.md](UNIFIED_RUNNER.md) |
 | Plant, discrete (conveyor_demo) | built in 3 tiers: PLC-Lab GUI, MuJoCo C (exact), Isaac Lab (fast) | `models/conveyor_demo`, `sim/mujoco`, `sim/isaac`, [SEARCH_TIER.md](SEARCH_TIER.md) |
 | Plant, continuous (two-tank) | built: numpy ODE, PLC with PI loops and interlocks, bitwise replays | `sim/twotank`, [TWO_TANK_DESIGN.md](TWO_TANK_DESIGN.md) |
 | Attack interface | built in the simulated tiers (sensor- and command-side overrides). MQTT man-in-the-middle for PLC-Lab: todo | `sim/bench/genome.py`, `sim/twotank/attacks.py` |
@@ -26,18 +31,14 @@ comparison-reliability/multifidelity design remains an optional research track.
 | Evaluation protocol | written, with done / partial / todo per check | [EVAL_PROTOCOL.md](EVAL_PROTOCOL.md) |
 | Literature | 98 verified entries in 3 bibliographies, plus a synthesis | [LIT_AI_ATTACKER_TESTING.md](LIT_AI_ATTACKER_TESTING.md), `docs/lit/` |
 
-## Waiting on the user
+## Model backend status
 
-1. **Which model drives the eventual LLM attacker?** This remains open and does not block protocol repair,
-   threat-model interfaces or backend qualification. The design proposal treats the LLM as one more attacker family
-   next to GA and random search. It only proposes attack plans in the existing genome format. The testbed
-   checks each plan against the capability, runs it in the ODE simulation only, and scores it. Prompts and
-   outputs are logged, and the LLM never touches real protocols, networks or PLCs. Options:
-   - Claude API: the strongest option; needs an API key and is billed per token.
-   - A local model through LM Studio: free, but much weaker.
-   - Both: the local model then serves as a "weak-knowledge" attacker, which is itself a capability axis.
-   The proposal is in the "PLC-Lab GUI end-to-end test with computer use" session; nothing has been built yet.
-   The provider-strength descriptions above are historical suggestions, not measured findings or a selected provider.
+The PI supplied a local OpenAI-compatible Qwen endpoint on 2026-10-16. The exact model
+`Qwen3.8-Flash-Next-oQ4e-mtp` returned valid JSON in live probes. A nonsecret configuration and
+`python -m sim.runner llm-probe` client are available; credentials are excluded from git/RKA/artifacts.
+The LLM tester and knowledge-extraction provider are not implemented yet. Model availability is no
+longer a prerequisite blocking this first CPU loop. Historical provider-strength suggestions were
+not measured comparisons and are not current selection guidance.
 
 ## Latest results: capability sweep vs GDN (2026-10-15, unreviewed)
 
@@ -84,6 +85,8 @@ Points to check before any claim is made from this sweep:
 ## Timeline
 
 ### 2026-10-16
+
+- **Unified runner implementation:** added `sim/runner` and runnable JSON profiles. Reused two-tank physics/PLC, causal GDN, MinMax and legacy genetic operators; introduced independent action/information/knowledge gates, exact nonmonotone threshold calibration with occupancy constraint, all-restart total budgets and search-only selection before confirmation. Six actual configurations were independently verified from their logs, traces, model/source hashes and budgets. The four short matrix cases had zero selected harm; the 45-minute GDN/GA knowledge case had mean d_pre 4.2363, but clean evaluation was 1.333/h versus 0.25/h and is correctly flagged unqualified. Native tests cover privacy/permission values, calibration, budgets and physics; real GDN tests cover causality/batch independence. A local Qwen JSON client/probe is prepared; LLM tester, online replanning and other testbed adapters remain pending. No physical PLC was used.
 
 - **Framework-first direction (PI):** prioritize a runnable complete framework and reuse of existing work, with replaceable testbeds, detectors, threat models and knowledge. Added [FRAMEWORK_ARCHITECTURE.md](FRAMEWORK_ARCHITECTURE.md): module contracts, separated knowledge acquisition/representation/permission/use, integration points, a full CPU workflow and staged interchangeability checks. Reframed RESEARCH_DESIGN.md as one candidate study instead of the platform boundary. Interfaces and new adapters remain planned; no benchmark implementation or experiment changed in this update.
 

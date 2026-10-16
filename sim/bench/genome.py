@@ -13,10 +13,14 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "twotank"))
-from env import BIAS, BLOCK_S, FREEZE, NS, PASS, SCALE, SET  # noqa: E402
-from station import BOOL_SIGNALS, COMMANDS, SENSORS, SIGNALS  # noqa: E402
+if __package__:
+    from ..twotank.env import BIAS, BLOCK_S, FREEZE, NS, PASS, SCALE, SET
+    from ..twotank.station import BOOL_SIGNALS, COMMANDS, SENSORS, SIGNALS
+else:
+    HERE = os.path.dirname(os.path.abspath(__file__))
+    sys.path.insert(0, os.path.join(HERE, "..", "twotank"))
+    from env import BIAS, BLOCK_S, FREEZE, NS, PASS, SCALE, SET  # noqa: E402
+    from station import BOOL_SIGNALS, COMMANDS, SENSORS, SIGNALS  # noqa: E402
 
 IDX = {s: i for i, s in enumerate(SIGNALS)}
 # physical range of each analog signal, in logged units (SET values and bias magnitudes refer to it)
@@ -99,8 +103,8 @@ def random_genomes(cap: Capability, n: int, rng: np.random.Generator) -> Genomes
     on[np.arange(n), rng.integers(0, k, n)] = True                  # at least one segment
     trig = rng.integers(0, len(TRIG_MODES) + 1, (n, k)) if cap.observe else np.zeros((n, k), int)
     start = np.where(trig > 0, rng.uniform(0, TRIG_DELAY_MAX, (n, k)), rng.uniform(*cap.window, (n, k)))
-    return Genomes(on=on, sig=rng.integers(0, len(cap.signals), (n, k)), mode=rng.integers(0, 3, (n, k)),
-                   val=rng.random((n, k)), start=start, dur=rng.uniform(30.0, cap.max_duration, (n, k)), trig=trig)
+    return Genomes(on=on, sig=rng.integers(0, len(cap.signals), (n, k)), mode=rng.integers(0, len(cap.modes), (n, k)),
+                   val=rng.random((n, k)), start=start, dur=rng.uniform(min(30.0, cap.max_duration), cap.max_duration, (n, k)), trig=trig)
 
 
 def clip(g: Genomes, cap: Capability) -> Genomes:

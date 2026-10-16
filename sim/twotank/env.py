@@ -16,13 +16,20 @@ from __future__ import annotations
 
 import numpy as np
 
-import rng
-from plc import TwoTankPLC
-from station import (A1, A2, BOOL_SIGNALS, CP, CV3, DAMAGE_KEYS, DAMAGE_WEIGHTS, DT, F_MAX, FT_NOISE_REL, FT_TAU, G,
-                     H1_TAU, HOLD, K_PUMP, L1_0, L1_OVERFLOW, L2_0, L2_OVERFLOW, L_SUCTION, LOG_EVERY, LSH2_AT, LSL1_AT,
-                     LSL2_AT, LT_NOISE, LT_TAU, OFF_SPEC_K, P_C1, P_H1_MAX, PUMP_RAMP, PUMP_WEAR, Q_MU, RHO, SIGNALS,
-                     T_BOIL, T_MU, T_OVER, TA_AMP, TA_MAX, TA_MIN, TA_PERIOD, TELEMETRY, TT_NOISE, TT_TAU, UA1, UA2,
-                     V3_TIME)
+if __package__:
+    from . import rng
+    from .plc import TwoTankPLC
+    from .station import (A1, A2, BOOL_SIGNALS, CP, CV3, DAMAGE_KEYS, DAMAGE_WEIGHTS, DT, F_MAX, FT_NOISE_REL, FT_TAU, G,
+                          H1_TAU, HOLD, K_PUMP, L1_0, L1_OVERFLOW, L2_0, L2_OVERFLOW, L_SUCTION, LOG_EVERY, LSH2_AT, LSL1_AT,
+                          LSL2_AT, LT_NOISE, LT_TAU, OFF_SPEC_K, P_C1, P_H1_MAX, PUMP_RAMP, PUMP_WEAR, Q_MU, RHO, SIGNALS,
+                          T_BOIL, T_MU, T_OVER, TA_AMP, TA_MAX, TA_MIN, TA_PERIOD, TELEMETRY, TT_NOISE, TT_TAU, UA1, UA2, V3_TIME)
+else:
+    import rng
+    from plc import TwoTankPLC
+    from station import (A1, A2, BOOL_SIGNALS, CP, CV3, DAMAGE_KEYS, DAMAGE_WEIGHTS, DT, F_MAX, FT_NOISE_REL, FT_TAU, G,
+                         H1_TAU, HOLD, K_PUMP, L1_0, L1_OVERFLOW, L2_0, L2_OVERFLOW, L_SUCTION, LOG_EVERY, LSH2_AT, LSL1_AT,
+                         LSL2_AT, LT_NOISE, LT_TAU, OFF_SPEC_K, P_C1, P_H1_MAX, PUMP_RAMP, PUMP_WEAR, Q_MU, RHO, SIGNALS,
+                         T_BOIL, T_MU, T_OVER, TA_AMP, TA_MAX, TA_MIN, TA_PERIOD, TELEMETRY, TT_NOISE, TT_TAU, UA1, UA2, V3_TIME)
 
 BLOCK_S = 1.0
 BLOCK_SCANS = round(BLOCK_S / DT)
@@ -113,7 +120,7 @@ class TwoTankEnv:
         return np.where(b, (y > 0.5).astype(float), y)
 
     def step(self, mode=None, val=None):
-        """One scan. mode / val: (N, 16) for this scan, or None (no attack)."""
+        """One scan. mode / val: (N, 17) for this scan, or None (no attack)."""
         if mode is None:
             mode = np.zeros((self.n, NS), np.int8)
             val = np.zeros((self.n, NS))
@@ -126,6 +133,8 @@ class TwoTankEnv:
         act = self._tamper(cmd, slice(9, NS), mode[:, 9:], val[:, 9:])
         self.prev_mode = mode.copy()
         self.seen, self.cmd = seen, cmd
+        # Audit views only: retain the already-computed arrays without changing physics.
+        self.measured, self.applied = meas, act
 
         # actuators
         f1_t = np.where(act[:, 0] > 0.5, np.clip(act[:, 1], 0, F_MAX), 0.0)
@@ -184,7 +193,7 @@ class TwoTankEnv:
     # ------------------------------------------------------------------ episodes
     def run(self, seconds: float, mode=None, val=None, log: bool = True) -> dict:
         """Run from the current state. mode/val: (N, B, 17) per BLOCK_S block (B >= seconds / BLOCK_S) or None.
-        Returns telemetry (N, T, 19) at 1 Hz, attack label (N, T), and the damage at the end."""
+        Returns telemetry (N, T, 20) at 1 Hz, attack label (N, T), and the damage at the end."""
         steps = round(seconds / DT)
         rows, labels, dmg = [], [], []
         k0 = self.k.copy()

@@ -1,0 +1,10 @@
+{
+  "provider": "openai_compatible",
+  "base_url": "http://192.168.86.250:8000/v1",
+  "model": "Qwen3.8-Flash-Next-oQ4e-mtp",
+  "api_key_env": "CPS_LLM_API_KEY",
+  "enable_thinking": false,
+  "max_tokens": 512,
+  "timeout_seconds": 60,
+  "concurrency": 1
+}

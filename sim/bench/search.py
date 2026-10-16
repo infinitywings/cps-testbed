@@ -12,9 +12,12 @@ import sys
 
 import numpy as np
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-import genome as gm  # noqa: E402
+if __package__:
+    from . import genome as gm
+else:
+    HERE = os.path.dirname(os.path.abspath(__file__))
+    sys.path.insert(0, HERE)
+    import genome as gm  # noqa: E402
 
 
 def fitness(out: dict) -> np.ndarray:
@@ -30,7 +33,7 @@ def mutate(g: gm.Genomes, cap: gm.Capability, rng: np.random.Generator, rate: fl
     g.dur = np.where(rng.random((n, k)) < rate, g.dur * np.exp(rng.normal(0, 0.3, (n, k))), g.dur)
     rs = rng.random((n, k)) < rate / 3
     g.sig = np.where(rs, rng.integers(0, len(cap.signals), (n, k)), g.sig)
-    g.mode = np.where(rng.random((n, k)) < rate / 3, rng.integers(0, 3, (n, k)), g.mode)
+    g.mode = np.where(rng.random((n, k)) < rate / 3, rng.integers(0, len(cap.modes), (n, k)), g.mode)
     if cap.observe:                                   # trigger kind: time or one of the HMI modes
         rt = rng.random((n, k)) < rate / 3
         new = rng.integers(0, len(gm.TRIG_MODES) + 1, (n, k))

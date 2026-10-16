@@ -14,9 +14,14 @@ from __future__ import annotations
 
 import numpy as np
 
-import rng
-from station import (A1, A2, CIRC_RANGE, DRAIN, DRAIN_HZ, DRAIN_TO, DT, F_MAX, FILL, HEAT, HOLD, HOLD_RANGE,
-                     IDLE, IDLE_RANGE, INV_BAND, INV_TARGET, SP_L2_RANGE, SP_T2_RANGE, STOP, T_OVER)
+if __package__:
+    from . import rng
+    from .station import (A1, A2, CIRC_RANGE, DRAIN, DRAIN_HZ, DRAIN_TO, DT, F_MAX, FILL, HEAT, HOLD, HOLD_RANGE,
+                          IDLE, IDLE_RANGE, INV_BAND, INV_TARGET, SP_L2_RANGE, SP_T2_RANGE, STOP, T_OVER)
+else:  # Preserve the original standalone command-line scripts.
+    import rng
+    from station import (A1, A2, CIRC_RANGE, DRAIN, DRAIN_HZ, DRAIN_TO, DT, F_MAX, FILL, HEAT, HOLD, HOLD_RANGE,
+                         IDLE, IDLE_RANGE, INV_BAND, INV_TARGET, SP_L2_RANGE, SP_T2_RANGE, STOP, T_OVER)
 
 KP_L, TI_L = 400.0, 30.0        # Hz/m, s
 KP_T, TI_T = 20.0, 120.0        # %/K, s

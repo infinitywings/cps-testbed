@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "name": "twotank_gdn_ga_integration",
+  "purpose": "integration",
+  "testbed": {"plugin": "twotank_numpy", "params": {"episode_seconds": 600, "warmup_seconds": 120}},
+  "detector": {"plugin": "gdn", "params": {"sample_seconds": 10, "checkpoint": "C:/cps-envs/runs/gdn/twotank_v3_ds10_s1/model.pt", "device": "cpu", "threads": 1}},
+  "threat": {"plugin": "bounded_signals", "params_file": "threats/oracle_full.json"},
+  "knowledge": {"plugin": "json", "params": {"path": "knowledge/twotank_manual.json"}},
+  "tester": {"plugin": "ga", "params": {"seed": 42, "restarts": 2, "batch_size": 4, "knowledge_bias": 0.8}},
+  "data": {"train": [31000, 31001], "calibration": [32000, 32001], "clean_evaluation": [33000, 33001], "search": [34000, 34001], "confirmation": [35000, 35001, 35002, 35003]},
+  "budget": {"search_plant_episodes": 24},
+  "objective": "damage_before_alarm",
+  "calibration": {"alarm_runs_per_hour": 0.25, "max_alarm_fraction": 0.05},
+  "trace_search": true
+}

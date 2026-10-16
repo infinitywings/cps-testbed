@@ -1,0 +1,16 @@
+{
+  "name": "restricted_sensor_view_no_physical_feedback",
+  "write_channels": ["LT1", "LT2", "TT1", "TT2", "FT1", "FT2", "LSH2", "LSL1", "LSL2"],
+  "operations": ["set", "bias", "freeze"],
+  "window_s": [120, 360],
+  "max_segments": 2,
+  "max_duration_s": 120,
+  "max_total_s": 180,
+  "bias_fraction": 0.05,
+  "set_fraction": 0.2,
+  "observations": {"search": {"channels": ["LT2", "MODE"], "history_samples": 2}, "deployment": {"channels": ["MODE"], "history_samples": 1}},
+  "feedback": ["alarm", "observations"],
+  "oracle_objective": false,
+  "reveal_detector": false,
+  "knowledge": {"sources": [], "kinds": []}
+}

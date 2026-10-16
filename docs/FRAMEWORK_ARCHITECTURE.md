@@ -2,7 +2,7 @@
 
 2026-10-16。当前优先级是先设计并跑通完整框架，利用已有 testbed、detector、知识提取和测试策略，再在可运行平台上确定研究贡献。相关工作用于选择可复用组件和设计对照；已有方法覆盖某个模块，不意味着应删除这个模块或缩小平台用途。
 
-用户确认的是这一方向，以及 testbed、detector、threat model、知识应可替换。以下接口、实施顺序和配置是设计提案，尚未作为统一框架实现。现有代码已有多段可执行流程；本文件说明如何将其组织成共同框架。[RESEARCH_DESIGN.md](RESEARCH_DESIGN.md) 保留比较可靠性与多保真确认这条候选研究线。
+用户确认的是这一方向，以及 testbed、detector、threat model、知识应可替换。首个v0闭环现已在 `sim/runner` 落地：two-tank、GDN/MinMax、Random/GA、可配置权限和None/JSON知识provider，含搜索、选择、独立确认及日志。[UNIFIED_RUNNER.md](UNIFIED_RUNNER.md) 给出实际接口、命令、验证和限制。下文仍是更广的平台目标；在线agent、多后端、独立controller等尚未全部实现。[RESEARCH_DESIGN.md](RESEARCH_DESIGN.md) 保留比较可靠性与多保真确认这条候选研究线。
 
 ## 1 一个实验由哪些部分组成
 
@@ -90,7 +90,7 @@ Threat policy决定允许看到和做到什么。Knowledge provider决定在这�
 
 ## 4 让组件真正可替换的接口
 
-下面是目标契约，尚不是可调用的统一Python包。
+下面是目标契约。v0已实现其中的bounded-signal子集，实际类型和插件约定见 [UNIFIED_RUNNER.md](UNIFIED_RUNNER.md) 及 `sim/runner`；表中的长期能力并未全部实现。
 
 | 接口 | 最小操作 | 需要返回/声明什么 |
 |---|---|---|

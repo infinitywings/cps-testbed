@@ -9,6 +9,8 @@ Current priority: design and run the complete modular framework, reuse existing 
 detectors, threat policies, knowledge, model services and testers interchangeable through explicit contracts.
 See [FRAMEWORK_ARCHITECTURE.md](FRAMEWORK_ARCHITECTURE.md). The comparison-reliability and scalability study in
 [RESEARCH_DESIGN.md](RESEARCH_DESIGN.md) remains one candidate research track, not the platform's only scope.
+The first unified implementation now runs in `sim/runner`; see [UNIFIED_RUNNER.md](UNIFIED_RUNNER.md) for
+configuration, detector/search integration, permissions/knowledge, actual runs and limitations.
 
 ## Goal
 
@@ -92,16 +94,17 @@ as a single instance on Windows. The trial licence ends 2026-10-30 on the deskto
 
 ## Next steps
 
-1. Define the shared experiment manifest, module contracts, permission gateway and compatibility checks.
-2. Wrap the existing two-tank, detector and search code into one end-to-end CPU runner, with knowledge-provider
-   and model-service interfaces present from the start. Empty knowledge is a valid implementation.
-3. Verify configuration-based replacement of detectors, testers, threat profiles and knowledge; use a
-   knowledge-consuming strategy before claiming a knowledge benefit, then add another testbed adapter.
-4. Integrate available prior components through adapters. Repair budget, calibration and SIMPLE fidelity
-   alongside construction; enforce those checks before producing scientific detector comparisons.
+1. The first CPU loop is implemented and verified: two-tank, GDN/MinMax, Random/GA, bounded-signal policies,
+   None/JSON knowledge, total budgets, exact threshold sweep and independent confirmation.
+2. Extend from the declared trusted-plugin/fixed-schedule contract to online knowledge-consuming strategies,
+   stronger isolation and another testbed. The local Qwen JSON client is prepared; an LLM tester is pending.
+3. Qualify scientific comparisons with larger predeclared calibration/clean/audit sets and independent search
+   repeats. The 45-minute integration example correctly flags a clean false-alarm budget failure.
+4. Integrate available prior components through adapters. Faithful SIMPLE and the wider backend/knowledge
+   program remain separate work; historical calibration and old results were not retroactively rewritten.
 
 The PI explicitly requested this framework-first direction on 2026-10-16. Existing work informs reuse and
-comparison rather than prematurely narrowing the framework. Concrete contracts remain a design proposal.
+comparison rather than prematurely narrowing the framework. Broader contracts remain proposed beyond the v0 subset.
 
 ## Historical implementation sequence
 

@@ -54,6 +54,14 @@ def _change_counts(X: np.ndarray, w: int = HIST_WIN) -> np.ndarray:
     return out
 
 
+def fit_minmax(train: np.ndarray) -> Baseline:
+    """Fit just MinMax for adapters with short clean integration episodes."""
+    b = Baseline("minmax")
+    b.lo, b.hi = train.min((0, 1)), train.max((0, 1))
+    b.span = np.maximum(b.hi - b.lo, 1e-6)
+    return b
+
+
 def fit(kind: str, train: np.ndarray, seed: int = 0) -> Baseline:
     b = Baseline(kind, seed=seed)
     b.lo, b.hi = train.min((0, 1)), train.max((0, 1))
@@ -81,6 +89,8 @@ def components(b: Baseline, X: np.ndarray) -> dict:
 
 
 def score(b: Baseline, X: np.ndarray) -> np.ndarray:
+    if b.kind == "minmax":
+        return (np.maximum(np.maximum(X - b.hi, b.lo - X), 0) / b.span).max(2)
     if b.kind == "random":
         rng = np.random.default_rng(b.seed)
         return rng.random(X.shape[:2])
