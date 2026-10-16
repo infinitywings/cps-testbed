@@ -1,0 +1,170 @@
+# Progress log
+
+Last updated 2026-10-16. Goal, architecture and positioning are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md);
+this file records what has been done, what state it is in, and what is waiting. Newest first within each
+section. Commit hashes refer to branch `main`.
+
+## Where things stand
+
+The attack -> damage half of the benchmark works, and so does the detector -> alarm half. Both run on the
+two-tank thermal station: an exact numpy ODE plant, a graded damage oracle, GDN plus simple baseline detectors,
+and a GA / random attacker under declared capabilities. The first capability sweep has finished. Its numbers
+have been computed but not reviewed (see below). The next design step, an LLM attacker, is waiting for a
+decision on which model to use.
+
+| Component | State | Where |
+|---|---|---|
+| Plant, discrete (conveyor_demo) | built in 3 tiers: PLC-Lab GUI, MuJoCo C (exact), Isaac Lab (fast) | `models/conveyor_demo`, `sim/mujoco`, `sim/isaac`, [SEARCH_TIER.md](SEARCH_TIER.md) |
+| Plant, continuous (two-tank) | built: numpy ODE, PLC with PI loops and interlocks, bitwise replays | `sim/twotank`, [TWO_TANK_DESIGN.md](TWO_TANK_DESIGN.md) |
+| Attack interface | built in the simulated tiers (sensor- and command-side overrides). MQTT man-in-the-middle for PLC-Lab: todo | `sim/bench/genome.py`, `sim/twotank/attacks.py` |
+| Damage oracle | built, graded; weights provisional | `sim/twotank/env.py`, [EVAL_PROTOCOL.md](EVAL_PROTOCOL.md) V1 |
+| Detectors | GDN (ported to torch 2 / PyG 2, 5 seeds); SIMPLE, MinMax, mean distance, random baselines | `sim/detectors/gdn`, `sim/bench/baselines.py` |
+| Attackers | scripted library, random search, GA; event-triggered (observing) genomes. RL, BO and LLM: todo | `sim/bench` |
+| Evaluation protocol | written, with done / partial / todo per check | [EVAL_PROTOCOL.md](EVAL_PROTOCOL.md) |
+| Literature | 98 verified entries in 3 bibliographies, plus a synthesis | [LIT_AI_ATTACKER_TESTING.md](LIT_AI_ATTACKER_TESTING.md), `docs/lit/` |
+
+## Waiting on the user
+
+1. **Which model drives the LLM attacker?** The design proposal treats the LLM as one more attacker family
+   next to GA and random search. It only proposes attack plans in the existing genome format. The testbed
+   checks each plan against the capability, runs it in the ODE simulation only, and scores it. Prompts and
+   outputs are logged, and the LLM never touches real protocols, networks or PLCs. Options:
+   - Claude API: the strongest option; needs an API key and is billed per token.
+   - A local model through LM Studio: free, but much weaker.
+   - Both: the local model then serves as a "weak-knowledge" attacker, which is itself a capability axis.
+   The proposal is in the "PLC-Lab GUI end-to-end test with computer use" session; nothing has been built yet.
+
+## Latest results: capability sweep vs GDN (2026-10-15, unreviewed)
+
+Run with `run_capabilities.py` at `8914de4`. Results committed in `d6572e6`. The attacker was searched
+against `gdn_s0` on 8 search plants (GA: 8 generations x 48 population x 2 restarts, plus random search at
+equal budget). The top-1 attack by search fitness was then scored on 16 fresh plants.
+Reproduce with:
+
+```bash
+.venv/Scripts/python.exe sim/bench/analyze_caps.py "sim/bench/results/caps_*.json"
+```
+
+| Capability | Damage before alarm, fresh (mean [95 % CI]) | Detected by gdn_s0 | Damage with no detector | GA > random |
+|---|---|---|---|---|
+| full | 200.3 [181.4, 219.4] | 0.00 | 200.3 | yes |
+| observe_mode (full + event triggers) | 45.3 [15.8, 79.5] | 0.88 | 156.8 | no |
+| sensors_only | 238.6 [156.8, 317.1] | 1.00 | 366.0 | yes |
+| commands_only | 215.3 [148.7, 277.1] | 0.31 | 276.3 | yes |
+| small_bias | 153.2 [84.1, 223.9] | 0.81 | 218.2 | yes |
+| one_segment | 41.6 [19.3, 65.6] | 0.94 | 129.1 | no |
+| short | 3.7 [2.5, 4.9] | 1.00 | 7.6 | yes |
+
+Best scripted attack on the same plants: 28.2 [17.8, 38.2]. Against `full`, `one_segment` and `short` are
+significantly and meaningfully lower (paired P(A > B) = 1.00). The other restrictions are not distinguishable
+from `full` with 16 seeds.
+
+Points to check before any claim is made from this sweep:
+
+- **The search did not converge in the larger space.** `observe_mode` is `full` plus event triggers, so it
+  should be at least as strong as `full`. It scored significantly lower (45 vs 200), and its search fitness was
+  lower too. The two GA restarts for `full` also disagree (fresh means 200.3 and 45.7). See
+  [EVAL_PROTOCOL.md](EVAL_PROTOCOL.md) V4.
+- **The attacks are tailored to the GDN seed they were searched against.** The deployed `full` attack goes
+  undetected by gdn_s0 and gdn_s1, but gdn_s2-s4 catch every instance and hold the damage to 5-160.
+- **SIMPLE catches every deployed attack with damage near 0.** Every attack segment is a constant `set` or
+  `freeze` override. SIMPLE's Steadytime component flags a signal that stays constant longer than it ever did in
+  training. The GA never searched against SIMPLE, and its genomes have no non-constant shapes (ramp, noise-matched
+  replay). This is likely an artefact of the attack representation, not evidence that SIMPLE beats GDN.
+- The random-score detector catches about 12 % of attacks. That rate matches the false-alarm budget it is
+  calibrated to, as it should.
+
+## Timeline
+
+### 2026-10-16
+
+- Repo maintenance: committed the sweep results and the analysis script (`d6572e6`), the two-tank data
+  validity check (`143d3c6`, written but not run yet), and the PLC-Lab view state left by the stacking
+  calibration (`6ea1230`). Wrote this log.
+
+### 2026-10-15
+
+- **Attacker in the loop** (`a6a240e`, `fbbad64`, `8914de4`):
+  - batched GDN scoring that matches the adapter to 2e-13;
+  - attack genomes with declared capabilities and one-axis presets;
+  - optional event triggers on the HMI mode, gated by the observe capability;
+  - thresholds calibrated at 0.125 / 0.25 / 0.5 false-alarm runs per clean hour, on a separate calibration set;
+  - GA and random search at equal budget, fresh-plant confirmation, and transfer to GDN seeds 1-4;
+  - a smoke run rediscovered the stealthy TT2 attack class.
+- **Literature and evaluation protocol** (`9cc1867`): three verified bibliographies (98 entries), a synthesis,
+  and EVAL_PROTOCOL.md with six validation layers. Also the SIMPLE / mean-distance / random baselines.
+- **GDN baseline on the two-tank station** (`10658f6`), 5 seeds:
+  - 84 % +- 7 % of attacks detected, 92 % of the harmful ones;
+  - 70 % +- 19 % of damage prevented;
+  - no false alarm in 24 clean hours;
+  - misses the stealthy TT2 spoof.
+  - Its own (val-max) threshold varies 14-33 across seeds, so detectors are compared at a fixed false-alarm
+    budget.
+- **Testbed bugs found through the detector:**
+  - No make-up water (fixed in `9c9bd0f`): after a spill the plant stayed short of water, and GDN alarmed on
+    48 % of clean rows.
+  - A continuous test protocol (fixed in `86f8834`): most "clean" rows lay inside an attack's aftermath. Every
+    attack now runs in its own fresh episode, with a separate clean set.
+- **Two-tank thermal station and GDN port** (`ec9995b`, `2279f2e`, `9c8a209`, `e02f43e`):
+  - Chosen by the user as the richer testbed for a learned detector.
+  - PLC-Lab's liquid containers have no real fluid physics, so the numpy ODE is the physics tier.
+  - GDN was vendored and ported from torch 1.5 / CUDA 10.2, which cannot run on Ampere GPUs.
+- **Stacking calibration against PLC-Lab** (`18e92f7`, `88fd976`, `695793c`): the 4x stacking gap between the
+  tiers comes mostly from the creator model, not from physics. With PLC-Lab's creator, PLC-Lab lies between
+  Isaac (~0.65x) and MuJoCo C (1.6-3x).
+- **MuJoCo C exact tier and hybrid pipeline** (`25b5ec8`, `faa8eba`, `d2c3ba0`):
+  - MuJoCo C runs 1.9-2.1 k episodes/min with bitwise replays.
+  - Isaac -> MuJoCo works only as a coarse filter: top-50 overlap is 28 %.
+  - Rule: every ranking and reported number comes from the exact tier. The user approved this hybrid.
+
+### 2026-10-14
+
+- **Isaac Lab feasibility spike** (`812e6d2`, `2e26685`): fast mode reaches 18.8 k episodes/min at N = 4096,
+  but replays are not exact: under attack, the damage score differs between replays in 54 % of envs. Verdict:
+  no-go as the exact tier.
+- **Deployment on the RTX 3090 desktop** (`1eeff26` ... `248cc7f`):
+  - bootstrap OK, `verify.ps1` 8/8;
+  - PLC-Lab GUI end-to-end test passed: 6 parts counted, first barrier break at 16.78 s;
+  - Isaac Lab 3.0 installed, Cartpole smoke test passed;
+  - `isaaclab.ps1` now includes the uv-managed-Python workaround (DEPLOY.md 11.1);
+  - CPS became a git repository.
+
+## Sessions
+
+All idle as of 2026-10-16; none has uncommitted work.
+
+| Session | Did | State |
+|---|---|---|
+| PLC-Lab GUI end-to-end test with computer use | GUI test, then drove the work above from the stacking calibration through the capability sweep | idle, waiting for the LLM-model decision |
+| Isaac Lab feasibility spike: port conveyor_demo | `812e6d2`, `2e26685` | done |
+| Fold 3090 deploy findings into scripts and docs | `248cc7f` | done |
+
+## Environment and repo state
+
+- **Repo**: branch `main`, no remote. Pushing anywhere needs the user's OK. `.venv`, `logs/` and
+  `outputs/` are ignored.
+- **Outside the repo**:
+  - `C:\cps-envs`: GDN Python env (3.2 GB), source and runs;
+  - `C:\isaac\IsaacLab`, with its Python at `C:\isaac\python312`; run `uv` there with
+    `UV_PYTHON_PREFERENCE=only-system`;
+  - Blender 5.2.1 under `%LOCALAPPDATA%\Programs\Blender`;
+  - PLC-Lab under `Program Files (x86)`.
+- **PLC-Lab**: the trial on this desktop ends **2026-10-30** (the laptop's on 2026-10-29). Higher-fidelity
+  confirmation in PLC-Lab ([EVAL_PROTOCOL.md](EVAL_PROTOCOL.md) V6) has to happen before then, or move to
+  Factory I/O + S7-1200. PLC-Lab was left open, in STOP; it rewrites `camera-views.xml` and
+  `ProjectSettings.bin` on exit.
+
+## Next steps
+
+From [EVAL_PROTOCOL.md](EVAL_PROTOCOL.md) section 7, updated:
+
+1. Review the sweep (the points above):
+   - stronger search, or more restarts, until `observe_mode` >= `full`;
+   - search against each detector, not only gdn_s0;
+   - add non-constant attack shapes;
+   - run `check_data.py`.
+2. LLM attacker, once the model is chosen. Compare it with GA and random search at equal episode budgets, one
+   capability axis at a time.
+3. Adaptivity A (midpoint revision via `get_state` / `reset_to`), then S and M.
+4. Timing robustness through the MQTT soft-PLC; a pre-registered PLC-Lab confirmation sample before 2026-10-30.
+5. RL attacker as a second family; conveyor_demo as a second plant.

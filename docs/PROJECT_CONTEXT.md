@@ -1,7 +1,8 @@
 # Project context: an executable CPS anomaly-detection benchmark
 
 Read this first when you pick the project up on a new machine or in a new session.
-Status as of 2026-10-14. Deployment steps: [DEPLOY.md](DEPLOY.md). Prior work: [RELATED_WORK.md](RELATED_WORK.md).
+Status as of 2026-10-16. Running log of what was done and what is waiting: [PROGRESS.md](PROGRESS.md).
+Deployment steps: [DEPLOY.md](DEPLOY.md). Prior work: [RELATED_WORK.md](RELATED_WORK.md).
 
 ## Goal
 
@@ -27,11 +28,11 @@ PLC-controlled manufacturing line (Siemens S7-1200 + Factory I/O). Candidate det
 |---|---|---|
 | Plant simulation | Physics, sensors, actuators. Scenes come from Blender `build.py` scripts | **Works** in PLC-Lab 3D Studio (`models/conveyor_demo`) |
 | Controller | Legitimate control program (scan-cycle soft-PLC) | **Works**: `plc_mqtt.py` + `control.py` over MQTT |
-| Attack interface | Between plant and controller: spoof sensor values, tamper commands, within declared limits (signals, magnitude, timing, duration, shape) | To build: an MQTT man-in-the-middle fits the current bus |
-| Damage oracle | Ground-truth consequence from the simulator: dropped/misrouted parts, collisions, jams, overflow; graded, not binary | To build |
-| Detector under test | Sees only operator-visible telemetry (possibly tampered); fit on clean data, streaming score + alarm | To build (plug-in API) |
-| AI attacker | Maximise damage under an alarm constraint; RL, optimiser/falsifier, or LLM agent | To build |
-| Episode runner | reset(seed) -> run -> log -> score; matched pairs; fresh-episode confirmation | To build. **Blocked on PLC-Lab** (no automated reset); the Isaac/MuJoCo tier has exact `reset_to(state)` |
+| Attack interface | Between plant and controller: spoof sensor values, tamper commands, within declared limits (signals, magnitude, timing, duration, shape) | **Works** in the simulated tiers (override segments with declared capabilities, `sim/bench/genome.py`). For PLC-Lab: to build, as an MQTT man-in-the-middle |
+| Damage oracle | Ground-truth consequence from the simulator: dropped/misrouted parts, collisions, jams, overflow; graded, not binary | **Works**, graded, for conveyor_demo and the two-tank station; weights provisional |
+| Detector under test | Sees only operator-visible telemetry (possibly tampered); fit on clean data, streaming score + alarm | **Works**: GDN (5 seeds) and SIMPLE / MinMax / mean-distance / random baselines, calibrated at fixed false-alarm budgets |
+| AI attacker | Maximise damage under an alarm constraint; RL, optimiser/falsifier, or LLM agent | **Partial**: scripted, random search, GA, event-triggered genomes. RL, BO and LLM: to build |
+| Episode runner | reset(seed) -> run -> log -> score; matched pairs; fresh-episode confirmation | **Works** on the exact tiers (two-tank ODE, MuJoCo C); PLC-Lab has no automated reset |
 
 ### Simulation tiers (plan)
 
@@ -58,7 +59,8 @@ Isaac once the converter exists.
 ## What exists today
 
 - Toolchain: Blender 5.2.1 (MHJ add-on v3.17, MCP for Blender, Cycles OptiX), PLC-Lab 3D Studio 1.6.0 (trial until
-  2026-10-29), amqtt broker on localhost:1883 (IPv4 + IPv6), Python soft-PLC. Skill: `.claude/skills/plclab3d/`.
+  2026-10-30 on the desktop, 2026-10-29 on the laptop), amqtt broker on localhost:1883 (IPv4 + IPv6), Python
+  soft-PLC. Skill: `.claude/skills/plclab3d/`.
 - `models/conveyor_demo`: creator -> belt -> NC light barrier -> bin, panel with S1/S2/P1. In a 40 s run every
   part reaches the barrier: 6 of 6 arrivals counted, one every 4.3 s with the old pulse timing, now exactly 4.0 s.
 - `sim/isaac/conveyor_demo`: conveyor_demo as an Isaac Lab 3.0 DirectRLEnv (kit-less, Newton/MuJoCo Warp),
@@ -79,12 +81,13 @@ Isaac once the converter exists.
 ### Known limits of the PLC-Lab tier
 
 No CLI or API. Opening a model, RUN/STOP and Reload Model only work through the GUI. It runs in real time only,
-as a single instance on Windows. The trial licence ends 2026-10-29. `reference/gui-automation.md` coordinates
-are for the laptop's 3-monitor layout.
+as a single instance on Windows. The trial licence ends 2026-10-30 on the desktop (2026-10-29 on the laptop).
+`reference/gui-automation.md` has coordinates for both machines: the laptop's 3-monitor layout and the desktop.
 
 ## Next steps
 
-1. **Deploy on the RTX 3090 machine**: follow [DEPLOY.md](DEPLOY.md). `setup\verify.ps1` must pass.
+1. **Deploy on the RTX 3090 machine.** Done 2026-10-14: bootstrap OK, `verify.ps1` 8/8, PLC-Lab GUI test
+   passed ([DEPLOY.md](DEPLOY.md)).
 2. **Isaac Lab feasibility spike.** Done 2026-10-14, see [ISAAC_SPIKE.md](ISAAC_SPIKE.md). Result: no-go for
    Isaac/Newton GPU as the exact-replay search tier (fast mode 18.8 k episodes/min at N = 4096 but replays
    differ in the damage score for 54 % of envs under attack; `run_to_run` is exact but 18-26 episodes/min).
@@ -126,7 +129,11 @@ are for the laptop's 3-monitor layout.
    - GDN ported to torch 2 / PyG 2 in `sim/detectors/gdn`;
    - first baseline in [GDN_TWOTANK_BASELINE.md](GDN_TWOTANK_BASELINE.md): 84 % of attacks detected, 0 clean
      false alarms, 70 % of damage prevented; it misses the stealthy TT2 spoof.
-   - Next: an alarm-constrained attacker against GDN, with capability comparisons.
+   - Alarm-constrained attacker against GDN: built 2026-10-15 (`sim/bench`, GA + random search under
+     declared capabilities), with SIMPLE / MinMax / mean-distance / random detector baselines and the
+     evaluation protocol in [EVAL_PROTOCOL.md](EVAL_PROTOCOL.md). The first 7-configuration capability sweep
+     has finished but is unreviewed; its open points are in [PROGRESS.md](PROGRESS.md).
+   - Next: review the sweep, then an LLM attacker (waiting on the choice of model), then adaptivity A, S, M.
 3. Then build the benchmark core, simulator-agnostic:
    - plant API (`reset(seed)`, observe, act, step, damage);
    - MQTT man-in-the-middle attack adapter for the PLC-Lab tier;
