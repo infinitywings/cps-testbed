@@ -3,6 +3,8 @@
 Read this first when you pick the project up on a new machine or in a new session.
 Status as of 2026-10-16. Running log of what was done and what is waiting: [PROGRESS.md](PROGRESS.md).
 Deployment steps: [DEPLOY.md](DEPLOY.md). Prior work: [RELATED_WORK.md](RELATED_WORK.md).
+Local research memory: [RKA_PROJECT.md](RKA_PROJECT.md), project `prj_01M5315F5HGSWTYBAS18P17E7C`
+at `http://127.0.0.1:9712`. The PI requested a new local project; the old remote project is not the current destination.
 The proposed next-study design is [RESEARCH_DESIGN.md](RESEARCH_DESIGN.md): capability-conditioned
 comparison reliability and scalability, with qualified backends, explicit budgets and held-out confirmation.
 

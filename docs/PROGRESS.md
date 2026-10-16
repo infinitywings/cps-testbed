@@ -83,6 +83,8 @@ Points to check before any claim is made from this sweep:
 
 ### 2026-10-16
 
+- **New local RKA research project:** created `CPS Benchmark` (`prj_01M5315F5HGSWTYBAS18P17E7C`) at the PI's request, independently of the old remote database. Imported the frozen research snapshot at `a00a08b`: 83 sources, 101 literature/reference records, 111 journal entries and 4 explicit PI decisions. Preserved verbatim instructions, source hashes, historical caveats and the proposed status of the new design. Full source/record readback and integrity checks passed. Native FastEmbed rejects long inputs above 2 KiB; full records remain intact and keyword-searchable, with ten additional short retrieval summaries verified to have vectors. No benchmark code or experiment changed. Binding, receipts and recovery details: [RKA_PROJECT.md](RKA_PROJECT.md).
+
 - **Research design refinement**: added [RESEARCH_DESIGN.md](RESEARCH_DESIGN.md), a proposed main question,
   three falsifiable RQs, backend semantic qualification, fixed-policy and search/measurement crossover studies,
   comparison-directed confirmation, fair resource accounting, valid trajectory reuse and staged deliverables.
