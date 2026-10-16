@@ -31,6 +31,8 @@ The verified bootstrap contains:
 - **111 journal entries:** source snapshots, exact PI instructions, current implementation and result caveats, historical choices, proposed designs, and ten concise retrieval summaries.
 - **4 active PI decisions:** the new local destination, independently configurable information/action permissions, original-text evidence for novelty judgments, and the benchmark's applicability/usability/fairness and reuse goals.
 
+RKA also generated 12 journal entries from the completion report's findings, anomalies, questions and codebase state. These are tagged `mission-closeout`; the final project total is **123 journal entries**, including the 111 imported and curated entries above.
+
 The proposed main question, three RQs, confirmation scheduler, pilot sizes and future milestones remain proposals. Repository-recorded historical choices are attributed as such. No scientific claims were automatically promoted, and claim-extraction maintenance suggestions are not evidence of failed ingestion.
 
 The current design is in [RESEARCH_DESIGN.md](RESEARCH_DESIGN.md); evaluation requirements and implementation status are in [EVAL_PROTOCOL.md](EVAL_PROTOCOL.md) and [PROGRESS.md](PROGRESS.md). Historical source snapshots do not override their later corrections.
