@@ -26,7 +26,8 @@ roadmap prioritizes these interfaces and evaluation validity before the LLM atta
 
 ## Waiting on the user
 
-1. **Which model drives the LLM attacker?** The design proposal treats the LLM as one more attacker family
+1. **Which model drives the eventual LLM attacker?** This remains open and does not block protocol repair,
+   threat-model interfaces or backend qualification. The design proposal treats the LLM as one more attacker family
    next to GA and random search. It only proposes attack plans in the existing genome format. The testbed
    checks each plan against the capability, runs it in the ODE simulation only, and scores it. Prompts and
    outputs are logged, and the LLM never touches real protocols, networks or PLCs. Options:
@@ -34,6 +35,7 @@ roadmap prioritizes these interfaces and evaluation validity before the LLM atta
    - A local model through LM Studio: free, but much weaker.
    - Both: the local model then serves as a "weak-knowledge" attacker, which is itself a capability axis.
    The proposal is in the "PLC-Lab GUI end-to-end test with computer use" session; nothing has been built yet.
+   The provider-strength descriptions above are historical suggestions, not measured findings or a selected provider.
 
 ## Latest results: capability sweep vs GDN (2026-10-15, unreviewed)
 
@@ -81,6 +83,12 @@ Points to check before any claim is made from this sweep:
 
 ### 2026-10-16
 
+- **Research design refinement**: added [RESEARCH_DESIGN.md](RESEARCH_DESIGN.md), a proposed main question,
+  three falsifiable RQs, backend semantic qualification, fixed-policy and search/measurement crossover studies,
+  comparison-directed confirmation, fair resource accounting, valid trajectory reuse and staged deliverables.
+  Revised EVAL_PROTOCOL.md to remove an empirical upper-bound claim, universal detector-knowledge assumption,
+  actual-damage-prevention wording, and outcome-driven rerun advice. No new experiment or implementation is
+  claimed; numerical tolerances and final study sizes remain to be set before formal evaluation.
 - **Threat-model research and original-source audit**: user requested configurable information/action
   permissions, followed by deep literature/artifact research, explicitly requiring original text for novelty
   judgments. Added [research synthesis](THREAT_MODEL_RESEARCH_2026-10-16.md),
@@ -171,15 +179,13 @@ All idle as of 2026-10-16; none has uncommitted work.
 
 ## Next steps
 
-From [EVAL_PROTOCOL.md](EVAL_PROTOCOL.md) section 7, updated:
+Proposed in [RESEARCH_DESIGN.md](RESEARCH_DESIGN.md), not yet implemented:
 
-1. Review the sweep (the points above):
-   - stronger search, or more restarts, until `observe_mode` >= `full`;
-   - search against each detector, not only gdn_s0;
-   - add non-constant attack shapes;
-   - run `check_data.py`.
-2. LLM attacker, once the model is chosen. Compare it with GA and random search at equal episode budgets, one
-   capability axis at a time.
-3. Adaptivity A (midpoint revision via `get_state` / `reset_to`), then S and M.
-4. Timing robustness through the MQTT soft-PLC; a pre-registered PLC-Lab confirmation sample before 2026-10-30.
-5. RL attacker as a second family; conveyor_demo as a second plant.
+1. M0: repair total budget comparisons, SIMPLE attribution/implementation and threshold calibration; run
+   data and permission checks. Predeclare search budgets/repeats rather than rerunning until an ordering appears.
+2. M1: qualify backend semantics, including creator behavior, control/sample clocks and observation paths.
+3. M2: measure fixed-policy cross-backend differences before attributing them to attack search.
+4. M3: run search/measurement crossover and compare confirmation strategies on independent audit data.
+5. M4: evaluate new-task onboarding and selected network/physical execution. Add A/S/M and LLM/other attackers
+   as needed for the capability experiments. The documented PLC-Lab trial date is an execution constraint,
+   not evidence that it is the physically most accurate reference.

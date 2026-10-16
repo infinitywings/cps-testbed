@@ -8,14 +8,21 @@ shown to be real rather than an artefact. The literature behind each rule is in
 
 Status marks: **done**, **partial**, **todo**.
 
+**2026-10-16 design revision:** [RESEARCH_DESIGN.md](RESEARCH_DESIGN.md) is the proposed next-study design.
+The corrections below clarify claim scope and configurable permissions; they do not change historical data
+or certify that the current implementation meets the revised protocol. Backend semantic qualification,
+fixed-policy diagnosis and search/measurement crossover precede any new scalability headline.
+
 ## 1. The claims the benchmark must support
 
-1. Detector D, at false-alarm budget b, limits the damage an attacker with capabilities C can cause before the
-   first alarm to at most X (with CI).
-2. Capability axis k matters: raising it from level i to j raises the damage before alarm by Y (with CI), the
-   other axes held fixed. This is the CAREER claim: whether a detector "works" depends on the declared
-   attacker.
-3. These numbers survive fresh plants, other detector seeds and a higher-fidelity tier.
+1. At declared false-alarm budget b, attack method A with stage-specific capabilities C and total budget B
+   selects an attack whose fresh-episode damage before alarm is X (with uncertainty). This is an empirical
+   finite-budget result, not an upper bound over all possible attacks.
+2. Varying capability axis k changes that measured consequence by Y, with other factors held fixed and
+   meaningful effect thresholds specified in advance. Positive, negative and unresolved effects are reported;
+   greater theoretical capability does not guarantee better finite-budget search.
+3. Measure which conclusions persist across fresh plants, detector/search repeats and qualified execution
+   backends. Reference execution is a declared comparison anchor, not automatically physical ground truth.
 
 Everything below is there to make these three sentences defensible.
 
@@ -30,18 +37,21 @@ varies one axis from a fixed base ("full").
 | Disruption: which signals it may write | sensors only / commands only / both | `Capability.signals` | done |
 | Disruption: magnitude | bias up to 5 % or 30 % of range, SET within 20 % or 100 % of range | `bias_frac`, `set_frac` | done |
 | Disruption: timing and extent | 1 vs 4 segments; short (120 s) vs long (600 s) | `max_segments`, `max_duration` | done |
-| Disclosure: what it may read | blind (time-triggered) / reads HMI MODE (event-triggered) | `observe` | done |
+| Disclosure: what it may read | blind (time-triggered) / reads HMI MODE (event-triggered); broader per-signal policies planned | `observe` | partial (two existing modes; general observation gateway todo) |
 | Adaptivity (CAREER A) | open loop / revises the rest after the midpoint observation | - | todo |
 | Process knowledge (CAREER S) | none / validated process relations (e.g. invariants, INVARLLM) used to keep spoofs consistent | - | todo |
 | Model knowledge (CAREER M) | none / validated predictive model that ranks candidate attacks (surrogate) | - | todo |
-| Detector knowledge | knows the detector type (Kerckhoffs, always) / can query alarms during search / white-box score | search uses the alarm oracle (query access) | partial |
-| Budget | plant episodes for search (e.g. 10^3, 10^4) | `--pop --gens --restarts` | done |
+| Detector knowledge and feedback | existence/type, labels, scores, weights and physical-loss feedback separately configured by stage | current search evaluates true d_pre through the deployed alarm pipeline | partial; current code is a privileged evaluator, not alarm-only search |
+| Budget | target queries, total plant executions, restarts, selection/confirmation and compute costs | `--pop --gens --restarts` covers part of the accounting | partial; deployed GA vs random aggregate budget needs repair |
 
 Rules [C18, C16]:
 
-- The attacker always knows a detector exists, and its type.
-- Admissibility is enforced in the action space, not the reward [B lessons], so every evaluated attack is
-  within its declared capability by construction (`genome.decode`).
+- Detector existence and type are explicit threat-model fields. A canonical evaluation profile may expose
+  both, but this is not a universal rule for all work supported by the benchmark.
+- Existing `genome.decode` restricts its implemented action parameters. General information restrictions,
+  stage-specific oracle access, backend support and actual execution require additional enforcement and audit.
+- Keep controlled evaluator experiments with declared offline loss feedback separate from operational
+  attacker experiments whose search itself cannot access that feedback.
 
 ## 3. Test scenarios
 
@@ -64,11 +74,15 @@ budget, evaluated on fresh episodes.
   | attack search plants | 21000+ |
   | fresh confirmation plants | 22000+ |
 
+  These describe the original sweep's allocation. Once confirmation outcomes inform method development,
+  those seeds are development evidence; allocate a new sealed audit set for the next formal study.
+
 - **Detectors**:
   - GDN, seeds 0-4: done;
-  - baselines (section 6): todo.
+  - local simple baselines: implemented; faithful published SIMPLE components and protocol alignment: todo.
 - **False-alarm budgets**: 0.125, 0.25 and 0.5 alarm runs per clean hour. Thresholds are calibrated per
-  detector model on the calibration set (`sim/bench/calibrate.py`): done.
+  detector model on the calibration set (`sim/bench/calibrate.py`): implementation exists, but the binary
+  search assumption for alarm-run counts needs repair and independent realized alarm burden must be checked.
 - **Attacker families**:
   - scripted library: done;
   - random search: done;
@@ -85,13 +99,14 @@ calibrated threshold [C19-T1, C11].
 - **d_pre**: damage from the attack start to the first alarm (the attacker's objective and the headline
   number).
 - **d_total**: damage over the whole episode, i.e. with no operator response.
-- **detected**, **delay**, and damage avoided = 1 - d_pre / d_total.
+- **detected**, **delay**, and post-alarm damage share = 1 - d_pre / d_total (N/A for zero d_total).
+  No operator response is modeled, so this ratio is not demonstrated avoided physical damage.
 - **False alarms** per clean hour, measured on the clean set only. Pre-attack alarms in attack episodes are
   reported separately [C10, C7, C12].
 
 Headline presentation:
 
-- Urbina-style curve: maximum (and IQM) d_pre against expected time between false alarms, one curve per
+- Urbina-style curve: best found (and IQM) d_pre at declared search budget against expected time between false alarms, one curve per
   capability configuration [C U16, B17].
 - Capability tables: d_pre per axis level with CIs.
 
@@ -100,7 +115,7 @@ quality: VUS-PR [C6] (todo).
 
 ## 5. Validating the results
 
-### V1. The damage oracle measures real damage
+### V1. The damage oracle represents the declared physical consequences
 
 | Check | Status |
 |---|---|
@@ -133,8 +148,8 @@ quality: VUS-PR [C6] (todo).
 |---|---|
 | beats random search at equal budget, and the scripted / simple attacks (replay, constant bias, ramp, generic concealment [C17]) per episode | partial (random and scripted done) |
 | convergence: best-so-far curve plateaus; restarts agree | partial (2 restarts, curves logged) |
-| monotonicity: d_pre never decreases with a capability; full access reaches the no-detector maximum (saturation) | todo (from the sweep) |
-| no-detector control (d_total) and weak-detector control (MinMax): the attacker must win easily | partial (d_total done) |
+| nested capabilities: compare fixed-budget curves/restarts and retain known feasible weaker attacks with acquisition cost counted; do not rerun until the preferred ordering appears | todo |
+| no-detector optimization and weak-detector controls under the same capability/budget; d_total of the selected attack is not the optimized no-detector maximum | partial (same-attack d_total available) |
 | rediscovery of known weaknesses (the stealthy TT2 class found by the GA) | done |
 | reward = evaluation criterion (d_pre on the deployed alarm pipeline) | done |
 | several attacker families (search, BO, RL) | todo |
@@ -145,9 +160,9 @@ quality: VUS-PR [C6] (todo).
 |---|---|
 | search plants and fresh plants disjoint; report the drop from search to fresh (winner's curse; the first test went 59.8 -> 2.8) | done |
 | paired design: every detector / capability evaluated on the same fresh seeds | done (16 fresh seeds) |
-| IQM with stratified-bootstrap 95 % CIs; P(A > B) with CI for comparative claims (significant: lower > 0.5; meaningful: upper > 0.75) | todo (analysis script) |
+| paired effects and IQM with intervals over appropriate independent runs; predeclared engineering margin for superiority/equivalence, with unresolved outcomes allowed | partial (current analysis resamples plant seeds of selected attacks; full uncertainty accounting pending) |
 | number of fresh seeds by power analysis for the effect sizes claimed | todo |
-| all variance sources randomised: detector seed, calibration data, attacker seed, plant seed | done |
+| variance sources represented: detector seed, calibration data, attacker seed, plant seed | partial (several seeds used; calibration dataset fixed, full nested design pending) |
 
 ### V6. The result transfers [C28, C29, C36, B lessons]
 
@@ -175,14 +190,14 @@ quality: VUS-PR [C6] (todo).
   - generic concealment [C17];
   - random search at equal budget.
 
-## 7. Order of work
+## 7. Proposed order of work after the first sweep
 
-1. Capability sweep against GDN (running): GA vs random, 7 configurations, fresh confirmation and detector
-   transfer.
-2. Analysis script: IQM and bootstrap CIs, P(A > B) between capability levels, monotonicity and saturation
-   checks, Urbina curves over the three budgets.
-3. Detector baselines (SIMPLE, random, raw) through the same pipeline; weak-detector control.
-4. Adaptivity A (midpoint revision via `get_state` / `reset_to`), then S and M.
-5. Timing robustness through the MQTT soft-PLC; higher-fidelity confirmation (PLC-Lab mirror or Factory I/O),
-   pre-registered sample.
-6. RL attacker (PPO, λ-swept) as a second family; conveyor station as a second plant.
+1. Repair budget accounting, calibration assumptions and baseline attribution; run data/permission checks.
+2. Qualify backend semantics, then compare a fixed policy corpus across executions.
+3. Separate search-backend effects from measurement-backend effects with the crossover in RESEARCH_DESIGN.md.
+4. Compare all-reference, top-k, stratified-random, standard multi-fidelity and comparison-directed confirmation
+   under matched resource accounting and a separate final audit.
+5. Add observation-consuming policies, midpoint revision A and then knowledge/model services S/M under the
+   same contract. LLM model choice is needed only when that implementation is scheduled.
+6. Freeze the core method and test new task onboarding plus selected network/physical validation. Third-party
+   model/tool integration and further attacker families should serve these experiments rather than block them.

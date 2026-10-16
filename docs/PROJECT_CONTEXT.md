@@ -3,6 +3,8 @@
 Read this first when you pick the project up on a new machine or in a new session.
 Status as of 2026-10-16. Running log of what was done and what is waiting: [PROGRESS.md](PROGRESS.md).
 Deployment steps: [DEPLOY.md](DEPLOY.md). Prior work: [RELATED_WORK.md](RELATED_WORK.md).
+The proposed next-study design is [RESEARCH_DESIGN.md](RESEARCH_DESIGN.md): capability-conditioned
+comparison reliability and scalability, with qualified backends, explicit budgets and held-out confirmation.
 
 ## Goal
 
@@ -134,6 +136,8 @@ as a single instance on Windows. The trial licence ends 2026-10-30 on the deskto
      evaluation protocol in [EVAL_PROTOCOL.md](EVAL_PROTOCOL.md). The first 7-configuration capability sweep
      has finished but is unreviewed; its open points are in [PROGRESS.md](PROGRESS.md).
    - Next: review the sweep, then an LLM attacker (waiting on the choice of model), then adaptivity A, S, M.
+     This sequence is historical. The 2026-10-16 proposed revision starts with protocol repair and backend
+     qualification; see RESEARCH_DESIGN.md. LLM selection does not block those steps.
 3. Then build the benchmark core, simulator-agnostic:
    - plant API (`reset(seed)`, observe, act, step, damage);
    - MQTT man-in-the-middle attack adapter for the PLC-Lab tier;
