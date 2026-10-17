@@ -6,6 +6,12 @@ section. Commit hashes refer to branch `main`.
 
 ## Where things stand
 
+**Latest PI priority (2026-10-17):** justify the simulated CPS process and equipment before further scenario
+implementation or tester ablations. [CPS_SCENARIO_DESIGN.md](CPS_SCENARIO_DESIGN.md) proposes a modular
+mixing/thermal/buffering/filling process and qualification plan, grounded in original process descriptions.
+This proposal is not yet implemented. The completed Qwen v3 results are preserved; the unstarted weighted
+follow-up is deferred. The diagnosis mission remains open pending full evidence archive/closeout.
+
 The attack -> damage half of the benchmark works, and so does the detector -> alarm half. Both run on the
 two-tank thermal station: an exact numpy ODE plant, a graded damage oracle, GDN plus simple baseline detectors,
 and a GA / random attacker under declared capabilities. The first capability sweep has finished. Its numbers
@@ -82,6 +88,22 @@ Points to check before any claim is made from this sweep:
   calibrated to, as it should.
 
 ## Timeline
+
+### 2026-10-17: Scenario design priority
+
+- Read original SWaT/HAI process sections and Festo process descriptions, including mixing, thermal treatment
+  and bottling catalogue sections. Added a source-scope audit; no novelty or plant-fidelity claim.
+- Proposed equipment tied to production purpose, causal effects and removal tests; separated process
+  complexity, instrumentation, permissions, normal operating variety and evaluation budgets.
+- Specified staged S1/S2 nominal qualification, mass/species/energy accounting, material history, independent
+  protection boundaries, difficulty diagnostics, and appropriate ODE/PLC-Lab/Isaac roles.
+- Marked stale values in the original two-tank design as historical. Specific new topology/parameters remain
+  a Brain proposal rather than a PI-approved selection or measured rig.
+
+### 2026-10-17: Qwen diagnosis and revision
+
+- The PI requested diagnosis before further testbed work. Twenty-six fixed-context probes isolated effects of exploration instructions, feedback presentation, numerical repair and action representation, without plant queries. Exploration instructions changed the repeated plan in both probes; feedback summaries alone did not. Arithmetic checks correctly identified2400 vs1200; explicit budget/repair prompts yielded legal outputs. Process notes induced more coordinated channels and exposed the aggregate constraint; no generic claim that knowledge harms reasoning is justified.
+- Added `llm_search`, permitted-history/stagnation summaries, numerical constraint errors, bounded duplicate rejection and an independent public weighted-duration codec. The legacy tester remains. All 62 tests passed, plus raw/weighted manual-knowledge development loops and audits. Main v3 retains raw seconds and exactly clones v2 permissions, seeds, objective and resource ceilings; all 18 outcomes audited (17 complete, 1 failure). All 12 rerun Random/GA controls exactly match v2. See [QWEN_DIAGNOSIS.md](QWEN_DIAGNOSIS.md). Prior v1/v2 artifacts have a 591-file preservation inventory. The frozen six-cell weighted comparison has not run and is deferred under the latest scenario-design priority.
 
 ### 2026-10-17
 

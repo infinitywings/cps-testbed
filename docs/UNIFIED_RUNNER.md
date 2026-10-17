@@ -34,7 +34,7 @@ Each component has a `plugin` name and `params`, or a separate `params_file` rel
 |---|---|---|
 | Testbed | `twotank_numpy` | Episode/warmup duration; embedded Python control emulator |
 | Detector | `minmax`, `gdn` | Sampling; checkpoint/CPU threads for GDN |
-| Tester | `random`, `ga`, `llm` | Seed/restarts; Random/GA batch size and knowledge bias; LLM service, call/retry/prompt bounds and feedback history |
+| Tester | `random`, `ga`, `llm`, `llm_search` | Seed/restarts; Random/GA batch size and knowledge bias; LLM service/cost bounds; versioned search prompting, optional novelty rejection and action representation |
 | Threat | `bounded_signals`, separate profile files | Write channels/operations/ranges/time; search/deployment observation views; feedback and oracle permissions; knowledge sources/kinds |
 | Knowledge | `none`, `json` | Prior/train asset with source, kind, text, symbols and declared status |
 | Objective | `damage_before_alarm`, `alarm_delay` | Physical feedback requires explicit oracle permission; alarm-derived feedback requires alarm permission |
@@ -44,6 +44,8 @@ A trusted module listed in top-level `plugins` exposes `register(registry)`. Use
 The first policy exposes HMI telemetry only. Readable channels/history and writable channels are independent. Prior knowledge may mention a signal that cannot be read live. Knowledge is separately admitted by source and kind; the full research RKA database is never supplied to the tester.
 
 The manual bundle contains a declared `preferred_signals` heuristic. A positive `knowledge_bias` biases initial proposals toward its permitted actionable symbols. GA then uses the existing crossover/mutation operators. Delivered and consumed items are logged separately. This demonstrates actual use, not a knowledge-performance advantage. Learned extraction and validated S/M services remain future work.
+
+The v3 follow-up adds `llm_search` while retaining `llm`. It explicitly requests exploration, compresses repeated authorized history, reports stagnation and timing, and provides numerical total-duration errors. `require_novel` controls an additional tester-side rejection of previously evaluated numeric-canonical plans; retries still count and no fallback is generated. `action_representation=seconds` preserves raw ActionPlan syntax; `budget_weights_v1` instead maps an explicitly declared total budget and weights to bounded integer durations. The latter is a documented constructor, never silent correction of a submitted ActionPlan. See [QWEN_DIAGNOSIS.md](QWEN_DIAGNOSIS.md) for probes, contract, tests and matched rerun.
 
 ## Execution contract
 

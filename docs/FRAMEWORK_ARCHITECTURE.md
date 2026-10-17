@@ -6,6 +6,10 @@
 
 2026-10-17 已增加本地Qwen tester：输入仅包含公开动作接口、准入知识与授权反馈，输出为JSON计划；在episode之间调整下一方案，episode内部仍固定执行。模型调用和非法方案均有预算与审计，无隐式Random fallback。新增配对clean物理对照与预声明正对照。实现及比较边界见 [QWEN_TESTER.md](QWEN_TESTER.md)。
 
+后续诊断增加了独立的搜索提示/历史摘要与动作表示层：`llm_search` 和可选的 `budget_weights_v1`。表示映射只读取公开动作契约，解码后仍经过相同权限检查；知识内容、权限、搜索策略和表示方法可分别对照。v3主比较保留raw-seconds，避免将表示变化混入提示/搜索接口改进。详见 [QWEN_DIAGNOSIS.md](QWEN_DIAGNOSIS.md)。
+
+2026-10-17 最新优先级：先建立有工艺依据、可验证复杂度的场景合同，见 [CPS_SCENARIO_DESIGN.md](CPS_SCENARIO_DESIGN.md)。新增模块必须说明生产用途、守恒/动态、控制/采集位置和可评估后果；two-tank 保留为联调场景。配料—热处理—缓冲—灌装目前是 Brain 建议，尚未实现；框架适配性不依赖把它认定为唯一目标工艺。
+
 ## 1 一个实验由哪些部分组成
 
 实验实例由下列版本化配置共同确定：

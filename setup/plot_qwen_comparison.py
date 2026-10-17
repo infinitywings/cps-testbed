@@ -43,7 +43,7 @@ def plot(directory):
         ax.set_axisbelow(True)
         ax.spines[["top", "right"]].set_visible(False)
     clean = result["common_protocol"]["clean_evaluation"]
-    fig.suptitle("GDN pilot | dots: completed repeats; lines: conditional means; x labels: completed / planned\n"
+    fig.suptitle(f"GDN pilot v{result.get('version',2)} | dots: completed repeats; lines: conditional means; x labels: completed / planned\n"
                  f"Clean qualification FAIL: {clean['events']}/{clean['hours']:g} h = {clean['events_per_hour']:.3f}/h versus 0.25/h. Descriptive results only.", fontsize=12)
     fig.savefig(directory / "comparison.png", dpi=180)
     fig.savefig(directory / "comparison.pdf")

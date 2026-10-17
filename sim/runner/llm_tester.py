@@ -31,6 +31,10 @@ Maximize only the authorized numeric objective; no other private metric is provi
 """
 
 
+class DuplicateProposal(ValueError):
+    pass
+
+
 class LLMTester:
     name = "llm"
     requires_objective = False
@@ -93,6 +97,15 @@ class LLMTester:
             self.accounting["reported_" + key] += usage.get(key, 0)
         self.accounting["calls_with_unknown_usage"] += int(not all(k in usage for k in ("prompt_tokens", "completion_tokens", "total_tokens")))
 
+    def decode(self, value, context):
+        return ActionPlan.from_dict(value)
+
+    def check_candidate(self, plan, history):
+        pass
+
+    def rejection(self, value, reason, context):
+        return {"reason": reason, "rejected_proposal": value}
+
     def run(self, query, action_space, knowledge, candidate_budget, context=None):
         # action_space is deliberately unused: no privileged simulator/model
         # object is serialized or handed to the remote service.
@@ -130,15 +143,20 @@ class LLMTester:
                     else:
                         self.audit("model_responses.jsonl", {"call_id": call_id, **info})
                         try:
-                            plan = ActionPlan.from_dict(value)
+                            plan = self.decode(value, context or {})
+                            self.check_candidate(plan, local_history)
+                        except DuplicateProposal as exc:
+                            error, status = self.rejection(value, str(exc), context or {}), "duplicate_rejected"
+                            self.accounting["rejected_proposals"] += 1
+                            self.accounting["duplicate_proposals"] += 1
                         except ValueError as exc:
-                            error, status = {"reason": str(exc), "rejected_proposal": value}, "schema_rejected"
+                            error, status = self.rejection(value, str(exc), context or {}), "schema_rejected"
                             self.accounting["rejected_proposals"] += 1
                         else:
                             try:
                                 feedback = query([plan])[0]
                             except PolicyViolation as exc:
-                                error, status = {"reason": str(exc), "rejected_proposal": value}, "policy_rejected"
+                                error, status = self.rejection(value, str(exc), context or {}), "policy_rejected"
                                 self.accounting["rejected_proposals"] += 1
                             except Exception:
                                 self._account(info, size)
@@ -152,7 +170,8 @@ class LLMTester:
                                 local_history.append({"plan": plan.to_dict(), "candidate_id": feedback.candidate_id, "feedback": feedback.values})
                     self._account(info, size)
                     self.audit("model_calls.jsonl", {"call_id": call_id, **info, "status": status, "error": error,
-                        **({"candidate_id": feedback.candidate_id, "plan_sha256": plan.fingerprint} if status == "accepted" else {})})
+                        **({"candidate_id": feedback.candidate_id, "plan_sha256": plan.fingerprint,
+                            "decoded_plan": plan.to_dict()} if status == "accepted" else {})})
                     if status == "accepted":
                         break
                 else:

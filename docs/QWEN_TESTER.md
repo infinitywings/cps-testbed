@@ -1,5 +1,7 @@
 # Local Qwen tester and matched pilot
 
+This document preserves the v2 implementation and experiment. The diagnosis and versioned v3 follow-up are in [QWEN_DIAGNOSIS.md](QWEN_DIAGNOSIS.md); v1/v2 result files remain unchanged.
+
 2026-10-17. The PI authorized this milestone after the first unified runner: integrate the supplied local model, enforce threat/knowledge boundaries, compare against Random/GA, improve experimental checks and record progress in local RKA. Project `prj_01M5315F5HGSWTYBAS18P17E7C`; mission `mis_01M5431QAYR96HKXBAK5ED0S2V`; PI decision `dec_01M5430RT508BK2YXBE4AKEQ65`; implementation decision `dec_01M543KN5QK8NYPZXJGXBYST5E`.
 
 ## Implemented boundary

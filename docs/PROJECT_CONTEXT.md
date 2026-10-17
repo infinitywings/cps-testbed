@@ -11,6 +11,13 @@ See [FRAMEWORK_ARCHITECTURE.md](FRAMEWORK_ARCHITECTURE.md). The comparison-relia
 [RESEARCH_DESIGN.md](RESEARCH_DESIGN.md) remains one candidate research track, not the platform's only scope.
 The first unified implementation now runs in `sim/runner`; see [UNIFIED_RUNNER.md](UNIFIED_RUNNER.md) for
 configuration, detector/search integration, permissions/knowledge, actual runs and limitations.
+The PI's latest follow-up prioritizes a justified CPS scenario design with meaningful process complexity.
+See [CPS_SCENARIO_DESIGN.md](CPS_SCENARIO_DESIGN.md): proposed recipe mixing, thermal treatment, buffering and
+filling, with equipment rationale, physical/control contracts and qualification criteria. This is a design
+proposal, not an implemented or validated new plant. Two-tank remains the integration/regression fixture.
+[QWEN_DIAGNOSIS.md](QWEN_DIAGNOSIS.md) records 26 diagnostic probes and the completed same-budget v3 matrix:
+17 completed cells and 1 verified failure. The unstarted weighted-representation follow-up is deferred.
+The v1/v2 failures remain evidence rather than being overwritten.
 
 ## Goal
 
@@ -93,6 +100,10 @@ as a single instance on Windows. The trial licence ends 2026-10-30 on the deskto
 `reference/gui-automation.md` has coordinates for both machines: the laptop's 3-monitor layout and the desktop.
 
 ## Next steps
+
+Current first step: finish the scenario contract (process/P&ID, equipment and parameter rationale, I/O and
+protection boundaries), then implement and qualify its nominal S1/S2 process before new attack comparisons.
+The sequence below records the continuing framework work, not a requirement to finish Qwen ablations first.
 
 1. The first CPU loop is implemented and verified: two-tank, GDN/MinMax, Random/GA, bounded-signal policies,
    None/JSON knowledge, total budgets, exact threshold sweep and independent confirmation.

@@ -1,5 +1,11 @@
 # Two-tank thermal station: design
 
+**2026-10-17 status:** this is the historical initial design, not the current parameter registry. Actual
+`sim/twotank/station.py` uses A1/A2 = 0.15/0.05 m², H1 = 9 kW, HOLD circulation = 2–5 Hz, make-up water
+and 20 telemetry channels. The older values below are retained as design history. The two-tank remains a
+working integration/regression scene; its suitability as the main research benchmark is not established.
+The new process/equipment proposal and qualification plan are in [CPS_SCENARIO_DESIGN.md](CPS_SCENARIO_DESIGN.md).
+
 2026-10-15. Chosen by the user as the richer testbed, with **GDN** (Deng & Hooi, AAAI 2021,
 https://github.com/d-ailin/GDN, MIT) as the first anomaly detector. It is the PLC-domain counterpart of the
 CAREER draft's "two-vessel software mirror" and close to the SWaT/WADI setting GDN was built for: a few dozen

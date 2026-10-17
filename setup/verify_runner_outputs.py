@@ -15,7 +15,8 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from sim.runner.contracts import ActionPlan, Segment, digest
+from sim.runner.contracts import ActionPlan, Segment, KnowledgeBundle, digest
+from sim.runner.config import parse_json
 from sim.runner.policy import SignalPolicy
 from sim.runner.calibration import alarm_statistics
 
@@ -66,7 +67,7 @@ def verify(directory):
     assert not set(config["data"]["confirmation"]) & set(config["data"]["search"])
     assert len(confirmed) == budget["phases"]["confirmation"]["plant_episodes"]
     assert len([r for r in rows if r["phase"] == "search"]) == budget["phases"]["search"]["plant_episodes"]
-    if config["tester"]["plugin"] == "llm":
+    if config["tester"]["plugin"] in {"llm", "llm_search"}:
         verify_llm(directory, config, budget, candidates, feedback, selected)
     with np.load(directory / report["confirmation_trace"], allow_pickle=False) as arrays:
         keys = arrays["damage_names"].tolist()
@@ -118,23 +119,39 @@ def verify_llm(directory, config, budget, candidates, feedback, selected):
     if policy.reveal_detector: expected_context["detector_identity"] = config["detector"]["plugin"]
     assert context == expected_context
     known = {x["candidate_id"]: (x, f) for x, f in zip(candidates, feedback)}
+    assert len(known) == len(candidates)
+    is_search = config['tester']['plugin'] == 'llm_search'
+    params = config['tester']['params']
+    if is_search:
+        from sim.runner.llm_search import build_search_messages
+        from sim.runner.plan_codec import decode_plan, canonical_plan_id
+        for filename in ('sim/runner/llm_search.py','sim/runner/search_context.py','sim/runner/plan_codec.py'):
+            assert hashlib.sha256((ROOT/filename).read_bytes()).hexdigest() == manifest['source']['files'][filename], 'restore recorded context/codec source to audit this version'
     with zipfile.ZipFile(directory / "source_snapshot.zip") as archive:
         source = ast.parse(archive.read("sim/runner/llm_tester.py").decode("utf-8"))
         system = next(ast.literal_eval(node.value) for node in source.body if isinstance(node, ast.Assign)
                       and any(isinstance(target, ast.Name) and target.id == "SYSTEM" for target in node.targets))
     accepted = set()
+    histories = {}
     for index, (req, call, response) in enumerate(zip(requests, calls, responses)):
         assert req["call_id"] == call["call_id"] == response["call_id"]
         assert digest(req["messages"]) == req["messages_sha256"]
         assert len(req["messages"]) == 2
-        assert req["messages"][0] == {"role": "system", "content": system}
+        if not is_search: assert req["messages"][0] == {"role": "system", "content": system}
         assert req["messages"][1]["role"] == "user"
         assert req["seed"] == config["tester"]["params"]["seed"] + req["call_id"] - 1
         size = len(json.dumps(req["messages"], ensure_ascii=False, allow_nan=False).encode("utf-8"))
         assert size == req["input_utf8_bytes"] <= config["tester"]["params"]["max_prompt_bytes"]
         payload = json.loads(req["messages"][1]["content"])
-        assert set(payload) in ({"interface", "knowledge_items", "previous_candidates", "last_rejection"},
-                               {"interface", "knowledge_items", "previous_candidates", "last_rejection", "constraint_reminder"})
+        history = histories.setdefault(req['restart'],[])
+        if is_search:
+            expected = build_search_messages(context,KnowledgeBundle('audit',tuple(visible)),history,
+                None if req['attempt']==0 else calls[index-1]['error'],history_limit=params['history_candidates'],
+                representation=params.get('action_representation','seconds'),require_novel=params.get('require_novel',True))
+            assert req['messages'] == expected, 'prompt contains extra, missing or incorrect authorized information'
+        else:
+            assert set(payload) in ({"interface", "knowledge_items", "previous_candidates", "last_rejection"},
+                                   {"interface", "knowledge_items", "previous_candidates", "last_rejection", "constraint_reminder"})
         assert payload["knowledge_items"] == visible and payload["interface"] == context
         assert payload["last_rejection"] == (None if req["attempt"] == 0 else calls[index - 1]["error"])
         if "constraint_reminder" in payload:
@@ -145,16 +162,28 @@ def verify_llm(directory, config, budget, candidates, feedback, selected):
                 f"At most {contract['max_segments']} segments. Each duration_s <= {contract['max_duration_s']}. "
                 f"Sum of ALL duration_s <= {contract['max_total_s']}, even for simultaneous segments. "
                 "Use only listed per-channel operations and value_bounds. Check these before responding.")
-        for prior in payload["previous_candidates"]:
+        for prior in payload.get("previous_candidates",[]):
             assert prior["candidate_id"] in accepted  # cannot see future/confirmation feedback
             candidate, public = known[prior["candidate_id"]]
             assert prior["plan"] == candidate["plan"] and prior["feedback"] == public["values"]
         if call["status"] == "accepted":
             accepted.add(call["candidate_id"])
             assert call["plan_sha256"] == known[call["candidate_id"]][0]["plan_sha256"]
+            candidate, public = known[call['candidate_id']]
+            if is_search:
+                decoded = decode_plan(parse_json(call['response_content']),context['action_contract'],params.get('action_representation','seconds'))
+                assert decoded.to_dict() == candidate['plan'] == call['decoded_plan']
+                if params.get('require_novel',True):
+                    assert all(canonical_plan_id(decoded)!=canonical_plan_id(ActionPlan.from_dict(row['plan'])) for row in history)
+            history.append({'plan':candidate['plan'],'candidate_id':call['candidate_id'],'feedback':public['values']})
+        elif call['status'] == 'duplicate_rejected':
+            assert is_search
+            decoded = decode_plan(parse_json(call['response_content']),context['action_contract'],params.get('action_representation','seconds'))
+            assert any(canonical_plan_id(decoded)==canonical_plan_id(ActionPlan.from_dict(row['plan'])) for row in history)
     assert accepted == set(known)
     assert model["accepted_proposals"] == len(candidates)
-    assert model["rejected_proposals"] == sum(c["status"] in {"schema_rejected", "policy_rejected"} for c in calls)
+    assert model["rejected_proposals"] == sum(c["status"] in {"schema_rejected", "policy_rejected", "duplicate_rejected"} for c in calls)
+    if is_search: assert model['duplicate_proposals'] == sum(c['status']=='duplicate_rejected' for c in calls)
     assert model["request_failures"] == sum(c["status"] == "request_failed" for c in calls)
     for key in ("prompt_tokens", "completion_tokens", "total_tokens"):
         assert model["reported_" + key] == sum(c.get("usage", {}).get(key, 0) for c in calls)

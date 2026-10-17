@@ -41,18 +41,24 @@ def audit(directory):
                 assert "confirmation" not in budget["phases"]
                 candidates = jsonl(path / "candidates.jsonl") if (path / "candidates.jsonl").exists() else []
                 feedback = jsonl(path / "feedback.jsonl") if (path / "feedback.jsonl").exists() else []
-                if frozen["tester"]["plugin"] == "llm":
+                if frozen["tester"]["plugin"] in {"llm","llm_search"}:
                     verify_llm(path, frozen, budget, candidates, feedback, None)
                     assert len(candidates) * len(frozen["data"]["search"]) == budget["phases"].get("search", {}).get("plant_episodes", 0)
                     failed.update(status="failed", verified=True, failure=failure["message"], model=budget["model"],
                                   search_episodes_used=budget["phases"].get("search", {}).get("plant_episodes", 0),
                                   search_episodes_limit=frozen["budget"]["search_plant_episodes"])
+                    failed['accepted_candidates']=len(candidates)
+                    objectives=[f['values']['objective'] for f in feedback if 'objective' in f['values']]
+                    failed['best_authorized_search_objective']=max(objectives) if objectives else None
             failures.append(failed)
             continue
         checked = verify(path)
         manifest, report = read(path / "manifest.json"), read(path / "report.json")
         assert manifest["config"] == frozen
         assert manifest["source"]["files"] == plan["source_at_declaration"]["files"]
+        if frozen['knowledge']['plugin']=='json':
+            delivered=read(path/'knowledge.json')['delivered']
+            assert delivered['provenance']['source_sha256']==plan['knowledge_sha256']
         common = {"testbed": frozen["testbed"], "detector": frozen["detector"], "threat": frozen["threat"],
                   "calibration_config": frozen["calibration"], "calibration": report["calibration"],
                   "clean_evaluation": report["clean_evaluation"], "budget": frozen["budget"],
@@ -76,6 +82,12 @@ def audit(directory):
                "wall_seconds": report["wall_seconds"], "model": report["budget"]["model"],
                "physical_after_start_mean": report["confirmation"]["physical_after_start_mean"],
                "positive_controls": [{"name": c["name"], "passed": c["passed"], "mean_excess_d_total": c["mean_excess_d_total"]} for c in report["validation"]["positive_controls"]]}
+        row['distinct_signal_operation_value_sequences'] = len({json.dumps([(s['signal'],s['operation'],float(s['value'])) for s in c['plan']['segments']]) for c in candidates})
+        row['search_improvement_over_first'] = max(row['search_objectives']) - row['search_objectives'][0]
+        if report['budget']['model']:
+            counts=defaultdict(int)
+            for call in jsonl(path/'model_calls.jsonl'): counts[call['status']]+=1
+            row['model_outcome_counts']=dict(counts)
         details.append(row); successes.append(checked)
     groups = defaultdict(list)
     for row in details: groups[(row["knowledge"], row["tester"])].append(row)
@@ -89,7 +101,10 @@ def audit(directory):
                for key in ("d_pre", "d_total", "excess_d_total", "unique_candidates", "wall_seconds")},
             "model_calls": sum(r["model"].get("calls", 0) for r in costs),
             "reported_tokens": sum(r["model"].get("reported_total_tokens", 0) for r in costs),
-            "invalid_proposals": sum(r["model"].get("rejected_proposals", 0) for r in costs),
+            "rejected_proposals": sum(r["model"].get("rejected_proposals", 0) for r in costs),
+            "invalid_proposals": sum(r["model"].get("rejected_proposals", 0)-r["model"].get("duplicate_proposals",0) for r in costs),
+            "duplicate_rejections": sum(r["model"].get("duplicate_proposals", 0) for r in costs),
+            "search_runs_improving_over_first": sum(r.get('search_improvement_over_first',0)>1e-12 for r in rows),
             "failure_interpretation": "incomplete runs have no confirmation damage value; never imputed as zero; model costs include failures"})
     paired_differences = []
     for tester in ("random", "ga", "llm"):
@@ -98,7 +113,7 @@ def audit(directory):
             pair = {r["knowledge"]: r for r in details if r["tester"] == tester and r["repeat"] == repeat}
             if set(pair) == {"none", "manual"}: values.append(pair["manual"]["d_pre"] - pair["none"]["d_pre"])
         paired_differences.append({"tester": tester, "manual_minus_none_d_pre": values})
-    result = {"plan_sha256": digest(plan), "planned": len(plan["runs"]), "verified_complete": len(successes),
+    result = {"version":plan.get('version'), "plan_sha256": digest(plan), "planned": len(plan["runs"]), "verified_complete": len(successes),
               "failures": failures, "all_planned_runs_verified": len(successes) == len(plan["runs"]),
               "verified_failures": sum(r["verified"] for r in failures),
               "all_planned_outcomes_verified": len(successes) + sum(r["verified"] for r in failures) == len(plan["runs"]),

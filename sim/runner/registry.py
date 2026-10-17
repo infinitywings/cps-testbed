@@ -25,6 +25,7 @@ def default_registry(extra_modules=()):
     from .knowledge import EmptyKnowledge, JsonKnowledge
     from .testers import RandomTester, GeneticTester
     from .llm_tester import LLMTester
+    from .llm_search import SearchLLMTester
     from .adapters.twotank import TwoTankAdapter
     from .adapters.detectors import MinMaxDetector, GDNDetector
     registry = Registry()
@@ -34,6 +35,7 @@ def default_registry(extra_modules=()):
         ("knowledge", "none", EmptyKnowledge), ("knowledge", "json", JsonKnowledge),
         ("tester", "random", RandomTester), ("tester", "ga", GeneticTester),
         ("tester", "llm", LLMTester),
+        ("tester", "llm_search", SearchLLMTester),
     ]:
         registry.register(category, name, factory)
     for module in extra_modules:
