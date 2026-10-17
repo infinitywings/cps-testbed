@@ -1,7 +1,7 @@
 # Project context: an executable CPS anomaly-detection benchmark
 
 Read this first when you pick the project up on a new machine or in a new session.
-Status as of 2026-10-16. Running log of what was done and what is waiting: [PROGRESS.md](PROGRESS.md).
+Status as of 2026-10-17. Running log of what was done and what is waiting: [PROGRESS.md](PROGRESS.md).
 Deployment steps: [DEPLOY.md](DEPLOY.md). Prior work: [RELATED_WORK.md](RELATED_WORK.md).
 Local research memory: [RKA_PROJECT.md](RKA_PROJECT.md), project `prj_01M5315F5HGSWTYBAS18P17E7C`
 at `http://127.0.0.1:9712`. The PI requested a new local project; the old remote project is not the current destination.
@@ -38,8 +38,8 @@ PLC-controlled manufacturing line (Siemens S7-1200 + Factory I/O). Candidate det
 | Controller | Legitimate control program (scan-cycle soft-PLC) | **Works**: `plc_mqtt.py` + `control.py` over MQTT |
 | Attack interface | Between plant and controller: spoof sensor values, tamper commands, within declared limits (signals, magnitude, timing, duration, shape) | **Works** in the simulated tiers (override segments with declared capabilities, `sim/bench/genome.py`). For PLC-Lab: to build, as an MQTT man-in-the-middle |
 | Damage oracle | Ground-truth consequence from the simulator: dropped/misrouted parts, collisions, jams, overflow; graded, not binary | **Works**, graded, for conveyor_demo and the two-tank station; weights provisional |
-| Detector under test | Sees only operator-visible telemetry (possibly tampered); fit on clean data, streaming score + alarm | **Works**: GDN (5 seeds) and SIMPLE / MinMax / mean-distance / random baselines, calibrated at fixed false-alarm budgets |
-| AI attacker | Maximise damage under an alarm constraint; RL, optimiser/falsifier, or LLM agent | **Partial**: scripted, random search, GA, event-triggered genomes. RL, BO and LLM: to build |
+| Detector under test | Sees only operator-visible telemetry (possibly tampered); fit on clean data, causal score + alarm | **Works**: GDN and MinMax in unified runner; legacy SIMPLE-like / mean-distance / random baselines remain separate. Empirical calibration budgets and independent clean qualification are reported separately |
+| AI attacker | Maximise damage under an alarm constraint; RL, optimiser/falsifier, or LLM agent | **Partial**: scripted, Random/GA, bounded Qwen between-episode tester and legacy event-triggered genomes. RL, BO and within-episode LLM replanning remain future work |
 | Episode runner | reset(seed) -> run -> log -> score; matched pairs; fresh-episode confirmation | **Works** on the exact tiers (two-tank ODE, MuJoCo C); PLC-Lab has no automated reset |
 
 ### Simulation tiers (plan)
@@ -96,8 +96,7 @@ as a single instance on Windows. The trial licence ends 2026-10-30 on the deskto
 
 1. The first CPU loop is implemented and verified: two-tank, GDN/MinMax, Random/GA, bounded-signal policies,
    None/JSON knowledge, total budgets, exact threshold sweep and independent confirmation.
-2. Extend from the declared trusted-plugin/fixed-schedule contract to online knowledge-consuming strategies,
-   stronger isolation and another testbed. The local Qwen JSON client is prepared; an LLM tester is pending.
+2. Local Qwen now has a bounded JSON tester with admitted knowledge and between-episode feedback, raw prompt/response audits and strict action rejection. See [QWEN_TESTER.md](QWEN_TESTER.md) for the matched pilot. Within-episode replanning, stronger plugin isolation and another testbed remain next capabilities.
 3. Qualify scientific comparisons with larger predeclared calibration/clean/audit sets and independent search
    repeats. The 45-minute integration example correctly flags a clean false-alarm budget failure.
 4. Integrate available prior components through adapters. Faithful SIMPLE and the wider backend/knowledge
@@ -181,5 +180,5 @@ claim that no prior work combines the ingredients. Close overlaps include:
 The user requires configurable threat models covering attacker information and operations. The proposed
 research target is a detector-centred, capability-conditioned evaluation with enforced phase-specific access,
 matched total budgets, separate physical/alarm outcomes and transfer checks. Novelty must be supported by
-original-paper comparisons and new results, not by the ingredient list alone. The contract and module changes
-in the audit are planned, not yet implemented.
+original-paper comparisons and new results, not by the ingredient list alone. The audit's bounded-signal,
+knowledge-filtering and unified-runner subset is now implemented; its wider timing/isolation/backend contracts remain future work.

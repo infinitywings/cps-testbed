@@ -15,6 +15,8 @@ integration checks, not qualified detector rankings; the long example flags a fa
 check. The tables below retain the original pipeline's audit status. Historical scripts/thresholds and
 published-SIMPLE fidelity were not silently repaired by this new implementation.
 
+**2026-10-17 Qwen extension:** the runner additionally records model calls, invalid proposals, output-token reservations, reported usage and permitted prompt histories. The paired pilot fixes start time, action/feedback permissions, search/confirmation seeds and total plant-episode budgets across Random/GA/Qwen; model costs remain separate. Clean calibration and evaluation each use 32 x 45-minute worlds (24 hours), shared across cells rather than counted as independent repeated exposure. Post-selection physical controls and same-seed clean confirmation measure excess total consequence. See [QWEN_TESTER.md](QWEN_TESTER.md). A clean-budget failure remains a failed qualification; it does not authorize retuning on that set.
+
 **2026-10-16 design revision:** [RESEARCH_DESIGN.md](RESEARCH_DESIGN.md) is the proposed next-study design.
 The corrections below clarify claim scope and configurable permissions; they do not change historical data
 or certify that the current implementation meets the revised protocol. Backend semantic qualification,

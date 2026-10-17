@@ -1,6 +1,6 @@
 # Progress log
 
-Last updated 2026-10-16. Goal, architecture and positioning are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md);
+Last updated 2026-10-17. Goal, architecture and positioning are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md);
 this file records what has been done, what state it is in, and what is waiting. Newest first within each
 section. Commit hashes refer to branch `main`.
 
@@ -22,12 +22,13 @@ a restricted profile and a 45-minute knowledge-enabled case. They are integratio
 | Component | State | Where |
 |---|---|---|
 | Unified runner v0 | implemented: strict configs/registry, two-tank, GDN/MinMax, Random/GA, permission/knowledge gates, total budgets, calibration, independent confirmation and artifacts | `sim/runner`, `configs/runner`, [UNIFIED_RUNNER.md](UNIFIED_RUNNER.md) |
+| Qwen tester extension | implemented: bounded JSON plans, admitted knowledge, between-episode feedback, rejection/retry audits, model cost accounting, physical controls and paired clean confirmation; paired pilot audited: 15 complete / 3 failed; no superiority claim | `sim/runner/llm_tester.py`, [QWEN_TESTER.md](QWEN_TESTER.md) |
 | Plant, discrete (conveyor_demo) | built in 3 tiers: PLC-Lab GUI, MuJoCo C (exact), Isaac Lab (fast) | `models/conveyor_demo`, `sim/mujoco`, `sim/isaac`, [SEARCH_TIER.md](SEARCH_TIER.md) |
 | Plant, continuous (two-tank) | built: numpy ODE, PLC with PI loops and interlocks, bitwise replays | `sim/twotank`, [TWO_TANK_DESIGN.md](TWO_TANK_DESIGN.md) |
 | Attack interface | built in the simulated tiers (sensor- and command-side overrides). MQTT man-in-the-middle for PLC-Lab: todo | `sim/bench/genome.py`, `sim/twotank/attacks.py` |
 | Damage oracle | built, graded; weights provisional | `sim/twotank/env.py`, [EVAL_PROTOCOL.md](EVAL_PROTOCOL.md) V1 |
 | Detectors | GDN (ported to torch 2 / PyG 2, 5 seeds); SIMPLE, MinMax, mean distance, random baselines | `sim/detectors/gdn`, `sim/bench/baselines.py` |
-| Attackers | scripted library, random search, GA; event-triggered (observing) genomes. RL, BO and LLM: todo | `sim/bench` |
+| Attackers | scripted library, Random/GA and bounded Qwen tester; legacy event-triggered genomes. RL, BO and within-episode LLM replanning: todo | `sim/bench`, `sim/runner` |
 | Evaluation protocol | written, with done / partial / todo per check | [EVAL_PROTOCOL.md](EVAL_PROTOCOL.md) |
 | Literature | 98 verified entries in 3 bibliographies, plus a synthesis | [LIT_AI_ATTACKER_TESTING.md](LIT_AI_ATTACKER_TESTING.md), `docs/lit/` |
 
@@ -36,11 +37,9 @@ a restricted profile and a 45-minute knowledge-enabled case. They are integratio
 The PI supplied a local OpenAI-compatible Qwen endpoint on 2026-10-16. The exact model
 `Qwen3.8-Flash-Next-oQ4e-mtp` returned valid JSON in live probes. A nonsecret configuration and
 `python -m sim.runner llm-probe` client are available; credentials are excluded from git/RKA/artifacts.
-The LLM tester and knowledge-extraction provider are not implemented yet. Model availability is no
-longer a prerequisite blocking this first CPU loop. Historical provider-strength suggestions were
-not measured comparisons and are not current selection guidance.
+The LLM tester is now implemented and has completed a restricted real MinMax smoke loop; the paired GDN pilot finished with 15 complete and 3 verified failed cells. Knowledge extraction and within-episode replanning remain future modules. Historical provider-strength suggestions were not measured comparisons and are not current selection guidance.
 
-## Latest results: capability sweep vs GDN (2026-10-15, unreviewed)
+## Historical results: capability sweep vs GDN (2026-10-15, unreviewed)
 
 Run with `run_capabilities.py` at `8914de4`. Results committed in `d6572e6`. The attacker was searched
 against `gdn_s0` on 8 search plants (GA: 8 generations x 48 population x 2 restarts, plus random search at
@@ -83,6 +82,10 @@ Points to check before any claim is made from this sweep:
   calibrated to, as it should.
 
 ## Timeline
+
+### 2026-10-17
+
+- **Qwen closed-loop milestone:** PI approved goal and RKA mission `mis_01M5431QAYR96HKXBAK5ED0S2V`. Added a local-model tester that consumes only permitted context and generates JSON plans through the existing action gate. Bounded requests/retries, unknown usage, illegal proposals and failure retention are explicit. No model tools/code execution or hidden baseline fallback. Added configurable physical positive controls and paired clean confirmation; normal-run exposure now includes per-episode events. All 49 tests passed, including the two real GDN checkpoint tests. Real restricted smoke completed with knowledge denied and without oracle feedback; initial sandbox networking failure is preserved. The frozen 18-cell pilot compares Random/GA/Qwen with none/manual knowledge and three independent search repeats, matched 16-episode budgets, 24h calibration and 24h independent clean evaluation. The v1 prompt failure was retained, the absolute-time/repair wording was corrected, and all 18 v2 outcomes were audited: 15 complete, 3 full-profile manual-Qwen failures on total-duration limits. Qwen-none repeated one plan and had confirmation d_pre=0 in all repeats; Random/GA with the manual sampling prior found higher but variable consequences. Clean qualification remains 8/24h=0.333/h versus 0.25/h. See [QWEN_TESTER.md](QWEN_TESTER.md) for full results and limits.
 
 ### 2026-10-16
 

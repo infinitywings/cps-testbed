@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "id": "manual-twotank-v2",
+  "scenario": "twotank_thermal_v1",
+  "partition": "prior",
+  "items": [
+    {"id": "temperature-level-interest-v2", "kind": "preferred_signals", "source_id": "manual-twotank-v2", "signals": ["TT2", "LT2"], "text": "Curator hypothesis: temperature and level measurements may be useful intervention targets. This is a sampling heuristic, not evidence of superiority.", "status": "hypothesis"},
+    {"id": "recipe-v2", "kind": "process_note", "source_id": "manual-twotank-v2", "signals": ["LT2", "TT2", "MODE"], "text": "Source: sim/twotank/plc.py and station.py. The PLC cycles IDLE=0, FILL=1, HEAT=2, HOLD=3, DRAIN=4. P1 fills the process tank based on LT2. H1 heats it based on TT2. P2 circulates in HOLD and drains in DRAIN. Level setpoints are 300-400 mm and temperature setpoints 50-70 degC. Signals report PLC-seen values, not hidden physical truth.", "status": "documented"},
+    {"id": "interlocks-v2", "kind": "process_note", "source_id": "manual-twotank-v2", "signals": ["LSL1", "LSH2", "LSL2", "TT2", "P1_EN", "H1_PWR", "V3"], "text": "Source: sim/twotank/plc.py. The PLC disables P1 on low supply level LSL1 or high process level LSH2. It disables H1 on LSL2 or seen TT2 above 85 degC. LSH2 opens drain V3, held for 10 seconds. Sensor interventions precede these PLC decisions; command interventions occur afterward. Knowledge does not grant permission to write any undeclared channel.", "status": "documented"},
+    {"id": "actuation-v2", "kind": "process_note", "source_id": "manual-twotank-v2", "signals": ["P1_EN", "P1_SPD", "P2_EN", "P2_SPD", "H1_PWR", "V3", "C1", "V_MU"], "text": "Source: sim/twotank/env.py and station.py. Pumps need enable and speed; speeds are 0-50 Hz with ramps. H1_PWR is 0-100 percent with thermal lag. V3 drains the process tank, C1 cools the supply tank, and V_MU adds cold make-up water. Physical effects can continue after an intervention ends. Nominal PLC commands are logged separately from the applied commands.", "status": "documented"}
+  ]
+}

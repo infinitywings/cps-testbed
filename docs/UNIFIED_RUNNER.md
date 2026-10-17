@@ -1,6 +1,6 @@
 # Unified two-tank runner
 
-Implemented 2026-10-16 in `sim/runner`: one configuration-driven loop connects the existing two-tank plant/Python PLC, GDN or MinMax, Random or GA, configurable threat/knowledge plugins, clean calibration, search, frozen selection and independent confirmation. This is an integration release; the broader [architecture](FRAMEWORK_ARCHITECTURE.md) still contains future capabilities.
+Implemented 2026-10-16 and extended 2026-10-17 in `sim/runner`: one configuration-driven loop connects the existing two-tank plant/Python PLC, GDN or MinMax, Random/GA or a local Qwen tester, configurable threat/knowledge plugins, clean calibration, search, frozen selection and independent confirmation. This is an integration release; the broader [architecture](FRAMEWORK_ARCHITECTURE.md) still contains future capabilities. The Qwen interface and matched pilot are documented in [QWEN_TESTER.md](QWEN_TESTER.md).
 
 ## Commands
 
@@ -34,7 +34,7 @@ Each component has a `plugin` name and `params`, or a separate `params_file` rel
 |---|---|---|
 | Testbed | `twotank_numpy` | Episode/warmup duration; embedded Python control emulator |
 | Detector | `minmax`, `gdn` | Sampling; checkpoint/CPU threads for GDN |
-| Tester | `random`, `ga` | Seed, restarts, batch size, knowledge bias; GA population/elite |
+| Tester | `random`, `ga`, `llm` | Seed/restarts; Random/GA batch size and knowledge bias; LLM service, call/retry/prompt bounds and feedback history |
 | Threat | `bounded_signals`, separate profile files | Write channels/operations/ranges/time; search/deployment observation views; feedback and oracle permissions; knowledge sources/kinds |
 | Knowledge | `none`, `json` | Prior/train asset with source, kind, text, symbols and declared status |
 | Objective | `damage_before_alarm`, `alarm_delay` | Physical feedback requires explicit oracle permission; alarm-derived feedback requires alarm permission |
@@ -72,6 +72,8 @@ The gateway enforces value permissions for **trusted in-process plugins**; it is
 | `traces/*.npz` | Telemetry, cumulative damage, scores; audited runs add raw sensors, PLC inputs, nominal/applied commands, interventions and true state |
 | `episodes.jsonl`, `report.json`, `report.md` | Individual outcomes, clean burden, quality flags and summary |
 | `failure.json` | Error and consumed budget when execution fails |
+| `model_requests.jsonl`, `model_responses.jsonl`, `model_calls.jsonl` | Exact permitted prompts, raw model content, usage, rejection/execution status and candidate linkage |
+| `validation.json` | Optional predeclared physical positive controls and same-seed clean confirmation counterfactuals |
 
 NPZ data loads with `allow_pickle=False`. Timestamps denote scan-end emission; sensors were sampled one physics step earlier. Damage includes time zero. A score window ending at attack start is pre-attack. `d_pre` uses the first post-start alarm; pre-attack alarms remain reported and in the denominator. `d_total` assumes no response and does not mean damage prevented. Non-additive quantities such as thermal shock are whole-episode peaks, not subtracted cumulative values. Setup/model/knowledge initialization is included in wall totals; external GDN training cost is explicitly outside the run.
 
@@ -79,7 +81,7 @@ NPZ data loads with `allow_pickle=False`. Timestamps denote scan-end emission; s
 
 ```powershell
 .venv\Scripts\python.exe -m unittest discover -s tests -p test_runner.py -v
-C:\cps-envs\gdn\Scripts\python.exe -m unittest discover -s tests -p test_runner_gdn.py -v
+C:\cps-envs\gdn\Scripts\python.exe -m unittest discover -s tests -p 'test_runner*.py' -v
 .venv\Scripts\python.exe setup\verify_runner_outputs.py outputs\my_minmax_random outputs\my_gdn_ga
 ```
 
@@ -106,7 +108,17 @@ The 45-minute example has mean `d_pre=4.2363` and `d_total=6.3481` under the his
 .venv\Scripts\python.exe -m sim.runner llm-probe configs\runner\local_llm.json
 ```
 
-The user-provided Qwen endpoint has a reusable JSON client with exact model name, output cap, timeout, disabled thinking and concurrency one. `CPS_LLM_API_KEY` is read from the environment or ignored `.env.local`; it is excluded from manifests, RKA and source archives. The client reports model, calls, usage and latency, and makes no unload/admin requests. Live JSON probes succeeded. This is a prepared model connection, **not yet an LLM tester or knowledge extractor**.
+The user-provided Qwen endpoint has a reusable JSON client with exact model name, output cap, timeout, disabled thinking and concurrency one. `CPS_LLM_API_KEY` is read from the environment or ignored `.env.local`; it is excluded from manifests, RKA and source archives. The client reports model, calls, usage and latency, and makes no unload/admin requests. The `llm` tester now uses this client to generate a JSON schedule, receive authorized search feedback and propose the next candidate. It has no shell, tools, source-code access or full RKA context. Invalid candidates are rejected; bounded retries are logged and exhaustion fails the run without random fallback. Run the restricted MinMax example with:
+
+```powershell
+.venv\Scripts\python.exe -m sim.runner run configs\runner\twotank_qwen_smoke.json --output outputs\my_qwen_run
+```
+
+`tester.params.model_service_file` resolves relative to the experiment JSON and is expanded and hashed in the manifest. `--env-file` supplies an alternate credential file without recording its contents. Offline `validate` does not require a key or make a model request. There is no knowledge-extraction provider yet.
+
+The public action contract now describes permitted writable channels, units, insertion points and operation-specific bounds identically for all testers. It is baseline API knowledge even with an empty knowledge provider. Qwen's pretrained knowledge is not removed by the `none` condition. For Qwen, `consumed_knowledge_items` means included in the prompt; it does not prove causal use. Random/GA use the declared preferred-signal heuristic when enabled.
+
+Optional `validation` specifies disjoint validation seeds, named positive-control plans with minimum mean excess damage, and whether to run same-seed clean confirmation counterfactuals. These execute after selection/confirmation and never enter tester feedback. They are separately charged. Physical excess compares the same time window and keeps negative values; it is a simulated counterfactual, not a prevented-damage estimate.
 
 ## Scope and remaining work
 

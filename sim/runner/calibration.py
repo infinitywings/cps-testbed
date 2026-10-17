@@ -8,7 +8,10 @@ def alarm_statistics(scores, threshold, seconds_per_row):
     starts = alerts & ~np.concatenate((np.zeros((len(scores), 1), bool), alerts[:, :-1]), 1)
     hours = scores.size * seconds_per_row / 3600
     return {"events": int(starts.sum()), "hours": hours, "events_per_hour": float(starts.sum() / hours),
-            "alarm_fraction": float(alerts.mean()), "score_coverage": float(finite.mean())}
+            "alarm_fraction": float(alerts.mean()), "score_coverage": float(finite.mean()),
+            "per_episode_events": starts.sum(axis=1).astype(int).tolist(),
+            "per_episode_alarm_fraction": alerts.mean(axis=1).tolist(),
+            "exposure_definition": "all episode time including declared unscored head; episode boundaries reset event runs"}
 
 
 def calibrate(scores, seconds_per_row, alarm_runs_per_hour, max_alarm_fraction):

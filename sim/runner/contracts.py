@@ -34,6 +34,25 @@ class ActionPlan:
     def fingerprint(self) -> str:
         return digest(self.to_dict())
 
+    @classmethod
+    def from_dict(cls, value):
+        # JSON from an untrusted planner is data, never executable code.
+        from .config import fields, integer, number
+        fields(value, {"segments"}, {"segments"}, "plan")
+        if not isinstance(value["segments"], list):
+            raise ValueError("segments must be a list")
+        segments = []
+        for s in value["segments"]:
+            keys = {"signal", "operation", "value", "start_s", "duration_s"}
+            fields(s, keys, keys, "segment")
+            if not isinstance(s["signal"], str) or not isinstance(s["operation"], str):
+                raise ValueError("signal and operation must be strings")
+            number(s["value"], "value")
+            integer(s["start_s"], "start_s")
+            integer(s["duration_s"], "duration_s", 1)
+            segments.append(Segment(**s))
+        return cls(tuple(segments))
+
 
 @dataclass(frozen=True)
 class Feedback:

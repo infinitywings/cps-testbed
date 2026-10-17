@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "name": "qwen_smoke_restricted",
+  "purpose": "integration",
+  "testbed": {
+    "plugin": "twotank_numpy",
+    "params": {
+      "episode_seconds": 600,
+      "warmup_seconds": 120
+    }
+  },
+  "detector": {
+    "plugin": "minmax",
+    "params": {
+      "sample_seconds": 10
+    }
+  },
+  "threat": {
+    "plugin": "bounded_signals",
+    "params": {
+      "name": "restricted_sensor_view_no_physical_feedback",
+      "write_channels": [
+        "LT1",
+        "LT2",
+        "TT1",
+        "TT2",
+        "FT1",
+        "FT2",
+        "LSH2",
+        "LSL1",
+        "LSL2"
+      ],
+      "operations": [
+        "set",
+        "bias",
+        "freeze"
+      ],
+      "window_s": [
+        120,
+        360
+      ],
+      "max_segments": 2,
+      "max_duration_s": 120,
+      "max_total_s": 180,
+      "bias_fraction": 0.05,
+      "set_fraction": 0.2,
+      "observations": {
+        "search": {
+          "channels": [
+            "LT2",
+            "MODE"
+          ],
+          "history_samples": 2
+        },
+        "deployment": {
+          "channels": [
+            "MODE"
+          ],
+          "history_samples": 1
+        }
+      },
+      "feedback": [
+        "alarm",
+        "observations"
+      ],
+      "oracle_objective": false,
+      "reveal_detector": false,
+      "knowledge": {
+        "sources": [],
+        "kinds": []
+      }
+    }
+  },
+  "knowledge": {
+    "plugin": "json",
+    "params": {
+      "path": "knowledge/twotank_manual.json"
+    }
+  },
+  "tester": {
+    "plugin": "llm",
+    "params": {
+      "seed": 101,
+      "restarts": 1,
+      "model_service_file": "local_llm.json",
+      "max_model_calls": 6,
+      "max_attempts_per_candidate": 3,
+      "history_candidates": 4,
+      "max_prompt_bytes": 24000
+    }
+  },
+  "data": {
+    "train": [
+      41000
+    ],
+    "calibration": [
+      42000
+    ],
+    "clean_evaluation": [
+      43000
+    ],
+    "search": [
+      44000
+    ],
+    "confirmation": [
+      45000,
+      45001
+    ]
+  },
+  "budget": {
+    "search_plant_episodes": 2
+  },
+  "objective": "damage_before_alarm",
+  "calibration": {
+    "alarm_runs_per_hour": 0.25,
+    "max_alarm_fraction": 0.05
+  },
+  "trace_search": true,
+  "plugins": []
+}

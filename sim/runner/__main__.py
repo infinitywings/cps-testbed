@@ -11,7 +11,7 @@ def main():
     parser.add_argument("command", choices=["run", "validate", "llm-probe"])
     parser.add_argument("config")
     parser.add_argument("--output")
-    parser.add_argument("--env-file", default=".env.local", help="local credential file for llm-probe only")
+    parser.add_argument("--env-file", default=".env.local", help="local credential file for model service; never included in run artifacts")
     parser.add_argument("--set", dest="overrides", action="append", default=[], metavar="KEY=VALUE")
     args = parser.parse_args()
     try:
@@ -22,7 +22,7 @@ def main():
         config, base, sources = load_config(args.config, args.overrides)
         if args.command == "run" and not args.output:
             parser.error("run requires --output (a new directory)")
-        experiment = Experiment(config, args.output or "unused-validation-output", base=base, config_sources=sources)
+        experiment = Experiment(config, args.output or "unused-validation-output", base=base, config_sources=sources, env_file=args.env_file)
         if args.command == "validate":
             print(json.dumps({"valid": True, "testbed": experiment.description["plugin"],
                               "detector": config["detector"]["plugin"], "tester": config["tester"]["plugin"],

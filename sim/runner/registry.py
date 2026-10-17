@@ -24,6 +24,7 @@ def default_registry(extra_modules=()):
     from .policy import SignalPolicy
     from .knowledge import EmptyKnowledge, JsonKnowledge
     from .testers import RandomTester, GeneticTester
+    from .llm_tester import LLMTester
     from .adapters.twotank import TwoTankAdapter
     from .adapters.detectors import MinMaxDetector, GDNDetector
     registry = Registry()
@@ -32,6 +33,7 @@ def default_registry(extra_modules=()):
         ("detector", "gdn", GDNDetector), ("threat", "bounded_signals", SignalPolicy),
         ("knowledge", "none", EmptyKnowledge), ("knowledge", "json", JsonKnowledge),
         ("tester", "random", RandomTester), ("tester", "ga", GeneticTester),
+        ("tester", "llm", LLMTester),
     ]:
         registry.register(category, name, factory)
     for module in extra_modules:

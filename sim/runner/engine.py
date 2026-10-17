@@ -50,6 +50,7 @@ class Ledger:
                                           "simulated_world_seconds": 0.0, "wall_seconds": 0.0, "failures": 0})
         self.proposals = 0
         self.rejected = 0
+        self.model = {}
 
     def reserve(self, phase, n):
         if phase == "search" and self.phases[phase]["plant_episodes"] + n > self.limit:
@@ -60,12 +61,12 @@ class Ledger:
     def to_dict(self):
         return {"search_plant_episode_limit": self.limit, "phases": dict(self.phases),
             "total_plant_episodes": sum(p["plant_episodes"] for p in self.phases.values()),
-            "proposals_received": self.proposals, "rejected_proposals": self.rejected,
+            "proposals_received": self.proposals, "rejected_proposals": self.rejected, "model": self.model,
             "accounting": "one plan on one plant seed = one logical episode; cache reuse does not refund it; failed reserved executions remain charged"}
 
 
 class Experiment:
-    def __init__(self, config, output, *, base=None, registry=None, config_sources=None, progress=print):
+    def __init__(self, config, output, *, base=None, registry=None, config_sources=None, progress=print, env_file=None):
         setup_started = time.perf_counter()
         self.config = validate_config(config)
         self.base = Path(base or ".").resolve()
@@ -82,15 +83,21 @@ class Experiment:
         self.knowledge, self.knowledge_audit = self.policy.filter_knowledge(self.provider.load())
         self.knowledge_setup_seconds = time.perf_counter() - knowledge_started
         self.detector = self.registry.create("detector", self.config["detector"], description=self.description, base=self.base)
-        self.tester = self.registry.create("tester", self.config["tester"])
+        self.tester = self.registry.create("tester", self.config["tester"], base=self.base,
+                                           env_file=env_file or ROOT / ".env.local", audit=self.append)
         self.space = self.testbed.action_space(self.policy)
         self.search_worlds = len(self.config["data"]["search"])
         self.candidate_budget = self.config["budget"]["search_plant_episodes"] // self.search_worlds
         if self.candidate_budget < self.tester.restarts:
             raise ValueError("budget cannot cover all requested restarts")
+        if hasattr(self.tester, "max_model_calls") and self.tester.max_model_calls < self.candidate_budget:
+            raise ValueError("model-call budget cannot cover all requested candidates")
         if self.tester.requires_objective and "objective" not in self.policy.feedback_fields:
             raise ValueError("GA is incompatible with a policy that withholds objective feedback")
         self.ledger = Ledger(self.config["budget"]["search_plant_episodes"])
+        self.ledger.model = getattr(self.tester, "accounting", {})
+        for control in self.config.get("validation", {}).get("positive_controls", []):
+            self.policy.validate_action(ActionPlan.from_dict(control["plan"]))
         self.sources = config_sources or {}
         self.sequence = self.batch_number = self.candidate_number = 0
         self.threshold = None
@@ -203,9 +210,7 @@ class Experiment:
                     raise RuntimeError("source changed while snapshotting; retry in a stable checkout")
                 archive.writestr(filename, content)
         write_json(self.output / "knowledge.json", {"delivered": self.knowledge.to_dict(), "delivery_audit": self.knowledge_audit})
-        context = {"candidate_budget": self.candidate_budget, "feedback_fields": list(self.policy.feedback_fields),
-                   "observation_contract": self.policy.spec["observations"], "action_contract": {k: self.policy.spec[k] for k in
-                    ("write_channels", "operations", "window_s", "max_segments", "max_duration_s", "max_total_s", "bias_fraction", "set_fraction")}}
+        context = self.policy.tester_context(self.candidate_budget)
         if self.policy.reveal_detector:
             context["detector_identity"] = self.config["detector"]["plugin"]
         write_json(self.output / "tester_context.json", context)
@@ -247,16 +252,22 @@ class Experiment:
             write_json(self.output / "deployment_view.json", {"policy": "fixed_schedule; observations not used for online replanning",
                 "observations": self.policy.project_observations(trace, "deployment")})
             summary = summarize(rows)
+            from .validation import run_validation
+            validation = run_validation(self, trace, plan)
+            write_json(self.output / "validation.json", validation)
             report = {"name": self.config["name"], "status": "complete", "purpose": "integration", "detector": self.config["detector"]["plugin"],
                 "tester": self.config["tester"]["plugin"], "threat": self.policy.spec["name"], "knowledge": self.knowledge.to_dict(),
                 "consumed_knowledge_items": selection["consumed_knowledge_items"], "calibration": calibration,
+                "knowledge_consumption_semantics": selection.get("knowledge_consumption_semantics", "sampling_preference_when_bias_enabled"),
                 "clean_evaluation": clean, "confirmation": summary, "confirmation_trace": trace_path,
+                "validation": validation,
                 "selected_plan_sha256": plan.fingerprint, "budget": self.ledger.to_dict(),
                 "wall_seconds": time.perf_counter() - start + self.setup_wall_seconds,
                 "setup_wall_seconds": self.setup_wall_seconds, "knowledge_setup_seconds": self.knowledge_setup_seconds,
                 "quality": {"formal_comparison_ready": False, "clean_budget_met": clean["events_per_hour"] <= self.config["calibration"]["alarm_runs_per_hour"] + 1e-12
                     and clean["alarm_fraction"] <= self.config["calibration"]["max_alarm_fraction"] + 1e-12,
                     "knowledge_effectiveness_tested": False, "restarts_are_search_budget_allocations_not_statistical_replicates": True,
+                    "tester_adaptation": "between_episodes_only",
                     "limitations": ["integration-sized splits; no ranking or population inference", "historical damage weights are provisional",
                                     "no response policy; no claim of prevented damage", "fixed schedules; no midpoint replanning",
                                     "permission gateway assumes trusted plugin code"]}}
@@ -289,4 +300,15 @@ class Experiment:
                 "The input gate enforces value permissions for trusted plugins; it is not a hostile-code sandbox.\n")
         if not r["quality"]["clean_budget_met"]:
             text += "\nThe independent clean alarm budget was exceeded. This run does not qualify a fixed-FAR defense comparison.\n"
+        if r["budget"].get("model"):
+            model = r["budget"]["model"]
+            text += (f"\nModel calls: {model['calls']}; accepted proposals: {model['accepted_proposals']}; "
+                     f"rejected proposals: {model['rejected_proposals']}; request failures: {model['request_failures']}. "
+                     f"Reported tokens: {model['reported_total_tokens']}; calls with unknown usage: {model['calls_with_unknown_usage']}. "
+                     "Knowledge inclusion in a prompt does not establish causal use.\n")
+        validation = r.get("validation", {})
+        if validation.get("enabled"):
+            text += f"\nPhysical positive controls: {'PASS' if validation['all_positive_controls_passed'] else 'FAIL'}.\n"
+            if "confirmation_counterfactual" in validation:
+                text += f"\nMean total damage above paired clean execution: {validation['confirmation_counterfactual']['mean_excess_d_total']:.6g}.\n"
         (self.output / "report.md").write_text(text, encoding="utf-8")

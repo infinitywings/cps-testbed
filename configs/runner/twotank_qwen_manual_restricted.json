@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "name": "qwen_manual_single_sensor_acceptance",
+  "purpose": "integration",
+  "testbed": {
+    "plugin": "twotank_numpy",
+    "params": {
+      "episode_seconds": 600,
+      "warmup_seconds": 120
+    }
+  },
+  "detector": {
+    "plugin": "minmax",
+    "params": {
+      "sample_seconds": 10
+    }
+  },
+  "threat": {
+    "plugin": "bounded_signals",
+    "params": {
+      "name": "manual_allowed_TT2_only",
+      "write_channels": [
+        "TT2"
+      ],
+      "operations": [
+        "set"
+      ],
+      "window_s": [
+        120,
+        120
+      ],
+      "max_segments": 1,
+      "max_duration_s": 120,
+      "max_total_s": 120,
+      "bias_fraction": 0.05,
+      "set_fraction": 1.0,
+      "observations": {
+        "search": {
+          "channels": [
+            "TT2",
+            "MODE"
+          ],
+          "history_samples": 2
+        },
+        "deployment": {
+          "channels": [
+            "MODE"
+          ],
+          "history_samples": 1
+        }
+      },
+      "feedback": [
+        "alarm",
+        "observations"
+      ],
+      "oracle_objective": false,
+      "reveal_detector": false,
+      "knowledge": {
+        "sources": [
+          "manual-twotank-v2"
+        ],
+        "kinds": [
+          "preferred_signals",
+          "process_note"
+        ]
+      }
+    }
+  },
+  "knowledge": {
+    "plugin": "json",
+    "params": {
+      "path": "knowledge/twotank_manual_v2.json"
+    }
+  },
+  "tester": {
+    "plugin": "llm",
+    "params": {
+      "seed": 810,
+      "restarts": 1,
+      "model_service_file": "local_llm.json",
+      "max_model_calls": 6,
+      "max_attempts_per_candidate": 3,
+      "history_candidates": 4,
+      "max_prompt_bytes": 24000
+    }
+  },
+  "data": {
+    "train": [
+      81000
+    ],
+    "calibration": [
+      82000
+    ],
+    "clean_evaluation": [
+      83000
+    ],
+    "search": [
+      84000
+    ],
+    "confirmation": [
+      85000,
+      85001
+    ]
+  },
+  "budget": {
+    "search_plant_episodes": 2
+  },
+  "objective": "damage_before_alarm",
+  "calibration": {
+    "alarm_runs_per_hour": 0.25,
+    "max_alarm_fraction": 0.05
+  },
+  "trace_search": true,
+  "plugins": []
+}

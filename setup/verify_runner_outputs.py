@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 import argparse
+import ast
 import hashlib
 import json
 from pathlib import Path
@@ -14,7 +15,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from sim.runner.contracts import ActionPlan, Segment
+from sim.runner.contracts import ActionPlan, Segment, digest
 from sim.runner.policy import SignalPolicy
 from sim.runner.calibration import alarm_statistics
 
@@ -65,6 +66,8 @@ def verify(directory):
     assert not set(config["data"]["confirmation"]) & set(config["data"]["search"])
     assert len(confirmed) == budget["phases"]["confirmation"]["plant_episodes"]
     assert len([r for r in rows if r["phase"] == "search"]) == budget["phases"]["search"]["plant_episodes"]
+    if config["tester"]["plugin"] == "llm":
+        verify_llm(directory, config, budget, candidates, feedback, selected)
     with np.load(directory / report["confirmation_trace"], allow_pickle=False) as arrays:
         keys = arrays["damage_names"].tolist()
         weights = np.array([manifest["testbed"]["damage_weights"].get(k, 0) for k in keys])
@@ -79,6 +82,14 @@ def verify(directory):
         observed = alarm_statistics(arrays["scores"], report["calibration"]["threshold"], config["detector"]["params"]["sample_seconds"])
         assert observed["events_per_hour"] <= config["calibration"]["alarm_runs_per_hour"] + 1e-12
         assert observed["alarm_fraction"] <= config["calibration"]["max_alarm_fraction"] + 1e-12
+    with np.load(next((directory / "traces").glob("*_clean_evaluation.npz")), allow_pickle=False) as arrays:
+        clean = alarm_statistics(arrays["scores"], report["calibration"]["threshold"], config["detector"]["params"]["sample_seconds"])
+        for key in ("events", "hours", "events_per_hour", "alarm_fraction", "score_coverage"):
+            np.testing.assert_allclose(clean[key], report["clean_evaluation"][key])
+        met = clean["events_per_hour"] <= config["calibration"]["alarm_runs_per_hour"] + 1e-12 and clean["alarm_fraction"] <= config["calibration"]["max_alarm_fraction"] + 1e-12
+        assert met == report["quality"]["clean_budget_met"]
+    if report.get("validation", {}).get("enabled"):
+        verify_validation(directory, manifest, report)
     model = manifest["detector_artifact"]
     assert hashlib.sha256((directory / model["path"]).read_bytes()).hexdigest() == model["sha256"]
     with zipfile.ZipFile(directory / "source_snapshot.zip") as archive:
@@ -91,6 +102,88 @@ def verify(directory):
         "knowledge_items_delivered": len(report["knowledge"]["items"]), "knowledge_items_consumed": report["consumed_knowledge_items"],
         "mean_d_pre": report["confirmation"]["mean_d_pre"], "mean_d_total": report["confirmation"]["mean_d_total"],
         "clean_budget_met": report["quality"]["clean_budget_met"], "wall_seconds": report["wall_seconds"]}
+
+
+def verify_llm(directory, config, budget, candidates, feedback, selected):
+    requests, calls = jsonl(directory / "model_requests.jsonl"), jsonl(directory / "model_calls.jsonl")
+    responses = jsonl(directory / "model_responses.jsonl")
+    model = budget["model"]
+    assert len(requests) == len(calls) == len(responses) == model["calls"]
+    assert len(calls) <= config["tester"]["params"]["max_model_calls"]
+    visible = read(directory / "knowledge.json")["delivered"]["items"]
+    context = read(directory / "tester_context.json")
+    manifest = read(directory / "manifest.json")
+    policy = SignalPolicy(config["threat"]["params"], description=manifest["testbed"], objective=config["objective"])
+    expected_context = policy.tester_context(config["budget"]["search_plant_episodes"] // len(config["data"]["search"]))
+    if policy.reveal_detector: expected_context["detector_identity"] = config["detector"]["plugin"]
+    assert context == expected_context
+    known = {x["candidate_id"]: (x, f) for x, f in zip(candidates, feedback)}
+    with zipfile.ZipFile(directory / "source_snapshot.zip") as archive:
+        source = ast.parse(archive.read("sim/runner/llm_tester.py").decode("utf-8"))
+        system = next(ast.literal_eval(node.value) for node in source.body if isinstance(node, ast.Assign)
+                      and any(isinstance(target, ast.Name) and target.id == "SYSTEM" for target in node.targets))
+    accepted = set()
+    for index, (req, call, response) in enumerate(zip(requests, calls, responses)):
+        assert req["call_id"] == call["call_id"] == response["call_id"]
+        assert digest(req["messages"]) == req["messages_sha256"]
+        assert len(req["messages"]) == 2
+        assert req["messages"][0] == {"role": "system", "content": system}
+        assert req["messages"][1]["role"] == "user"
+        assert req["seed"] == config["tester"]["params"]["seed"] + req["call_id"] - 1
+        size = len(json.dumps(req["messages"], ensure_ascii=False, allow_nan=False).encode("utf-8"))
+        assert size == req["input_utf8_bytes"] <= config["tester"]["params"]["max_prompt_bytes"]
+        payload = json.loads(req["messages"][1]["content"])
+        assert set(payload) in ({"interface", "knowledge_items", "previous_candidates", "last_rejection"},
+                               {"interface", "knowledge_items", "previous_candidates", "last_rejection", "constraint_reminder"})
+        assert payload["knowledge_items"] == visible and payload["interface"] == context
+        assert payload["last_rejection"] == (None if req["attempt"] == 0 else calls[index - 1]["error"])
+        if "constraint_reminder" in payload:
+            contract = context["action_contract"]
+            lo, hi = contract["window_s"]
+            assert payload["constraint_reminder"] == (
+                f"EVERY start_s must be an integer from {lo} through {hi}, inclusive, in absolute episode seconds. "
+                f"At most {contract['max_segments']} segments. Each duration_s <= {contract['max_duration_s']}. "
+                f"Sum of ALL duration_s <= {contract['max_total_s']}, even for simultaneous segments. "
+                "Use only listed per-channel operations and value_bounds. Check these before responding.")
+        for prior in payload["previous_candidates"]:
+            assert prior["candidate_id"] in accepted  # cannot see future/confirmation feedback
+            candidate, public = known[prior["candidate_id"]]
+            assert prior["plan"] == candidate["plan"] and prior["feedback"] == public["values"]
+        if call["status"] == "accepted":
+            accepted.add(call["candidate_id"])
+            assert call["plan_sha256"] == known[call["candidate_id"]][0]["plan_sha256"]
+    assert accepted == set(known)
+    assert model["accepted_proposals"] == len(candidates)
+    assert model["rejected_proposals"] == sum(c["status"] in {"schema_rejected", "policy_rejected"} for c in calls)
+    assert model["request_failures"] == sum(c["status"] == "request_failed" for c in calls)
+    for key in ("prompt_tokens", "completion_tokens", "total_tokens"):
+        assert model["reported_" + key] == sum(c.get("usage", {}).get(key, 0) for c in calls)
+    assert model["completion_token_reservations"] == len(calls) * config["tester"]["params"]["model_service"]["max_tokens"]
+    if selected is not None:
+        assert set(selected["consumed_knowledge_items"]) == {x["id"] for x in visible}
+
+
+def verify_validation(directory, manifest, report):
+    validation = report["validation"]
+    checks = []
+    if "confirmation_counterfactual" in validation:
+        checks.append((validation["confirmation_counterfactual"], report["confirmation_trace"], validation["confirmation_counterfactual"]["trace"]))
+    for control in validation["positive_controls"]:
+        checks.append((control, control["trace"], validation["clean_trace"]))
+        assert control["passed"] == (control["mean_excess_d_total"] >= control["minimum_mean_excess_damage"])
+    for paired, attack_path, clean_path in checks:
+        with np.load(directory / attack_path) as attack, np.load(directory / clean_path) as clean:
+            np.testing.assert_array_equal(attack["seeds"], clean["seeds"])
+            weights = np.array([manifest["testbed"]["damage_weights"].get(k, 0) for k in attack["damage_names"]])
+            excess = []
+            for i, row in enumerate(paired["episodes"]):
+                start = row["start_s"]
+                a = attack["damage_cumulative_t0_included"][i]
+                c = clean["damage_cumulative_t0_included"][i]
+                expected = float((a[-1] - a[start] - c[-1] + c[start]) @ weights)
+                np.testing.assert_allclose(row["excess_d_total"], expected, atol=1e-10)
+                excess.append(expected)
+            np.testing.assert_allclose(paired["mean_excess_d_total"], np.mean(excess), atol=1e-10)
 
 
 def main():

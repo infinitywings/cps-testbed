@@ -54,16 +54,20 @@ def resolve_path(value, base):
     return (Path(base) / path).resolve() if not path.is_absolute() else path.resolve()
 
 
-def read_json(path):
+def parse_json(text, label="JSON"):
     def unique(pairs):
         result = {}
         for key, value in pairs:
             if key in result:
-                raise ValueError(f"duplicate JSON key {key!r} in {path}")
+                raise ValueError(f"duplicate JSON key {key!r} in {label}")
             result[key] = value
         return result
-    return json.loads(Path(path).read_text(encoding="utf-8-sig"), object_pairs_hook=unique,
+    return json.loads(text, object_pairs_hook=unique,
                       parse_constant=lambda x: (_ for _ in ()).throw(ValueError(f"nonfinite JSON {x}")))
+
+
+def read_json(path):
+    return parse_json(Path(path).read_text(encoding="utf-8-sig"), str(path))
 
 
 def load_config(path, overrides=()):
@@ -81,6 +85,13 @@ def load_config(path, overrides=()):
             spec["params"] = read_json(param_file)
             sources[str(param_file)] = digest(spec["params"])
         spec.setdefault("params", {})
+    params = raw.get("tester", {}).get("params", {})
+    if "model_service_file" in params:
+        if "model_service" in params:
+            raise ValueError("choose model_service or model_service_file")
+        service_file = resolve_path(params.pop("model_service_file"), path.parent)
+        params["model_service"] = read_json(service_file)
+        sources[str(service_file)] = digest(params["model_service"])
     for override in overrides:
         if "=" not in override:
             raise ValueError("overrides use dotted.key=value")
@@ -102,7 +113,7 @@ def load_config(path, overrides=()):
 def validate_config(raw):
     c = deepcopy(raw)
     required = {"schema_version", "name", "purpose", "testbed", "detector", "threat", "knowledge", "tester", "data", "budget", "objective", "calibration"}
-    fields(c, required | {"plugins", "trace_search"}, required)
+    fields(c, required | {"plugins", "trace_search", "validation"}, required)
     if type(c["schema_version"]) is not int or c["schema_version"] != 1 or c["purpose"] != "integration":
         raise ValueError("v1 currently supports schema_version=1, purpose='integration'; formal comparison qualification is separate")
     if not isinstance(c["name"], str) or not c["name"]:
@@ -125,6 +136,30 @@ def validate_config(raw):
             if seed >= 2**32 or seed in seen:
                 raise ValueError("seed partitions must be distinct uint32 values, including within each split")
             seen.add(seed)
+    if "validation" in c:
+        verification = c["validation"]
+        fields(verification, {"seeds", "positive_controls", "confirmation_counterfactual"},
+               {"seeds", "positive_controls", "confirmation_counterfactual"}, "validation")
+        boolean(verification["confirmation_counterfactual"], "confirmation_counterfactual")
+        if not isinstance(verification["seeds"], list) or not verification["seeds"]:
+            raise ValueError("validation requires nonempty independent seeds")
+        for seed in verification["seeds"]:
+            integer(seed, "validation seed")
+            if seed >= 2**32 or seed in seen:
+                raise ValueError("validation seeds must be disjoint uint32 values")
+            seen.add(seed)
+        controls = verification["positive_controls"]
+        if not isinstance(controls, list) or not controls:
+            raise ValueError("validation requires positive controls")
+        control_names = []
+        from .contracts import ActionPlan
+        for control in controls:
+            fields(control, {"name", "plan", "minimum_mean_excess_damage"},
+                   {"name", "plan", "minimum_mean_excess_damage"}, "positive control")
+            control_names.append(control["name"])
+            ActionPlan.from_dict(control["plan"])
+            number(control["minimum_mean_excess_damage"], "minimum_mean_excess_damage", 0)
+        names(control_names, "positive control names")
     fields(c["budget"], {"search_plant_episodes"}, {"search_plant_episodes"}, "budget")
     budget = integer(c["budget"]["search_plant_episodes"], "search_plant_episodes", 1)
     if budget % len(c["data"]["search"]):

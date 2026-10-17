@@ -1,8 +1,10 @@
 # 可组合的 CPS 测试与评估框架
 
-2026-10-16。当前优先级是先设计并跑通完整框架，利用已有 testbed、detector、知识提取和测试策略，再在可运行平台上确定研究贡献。相关工作用于选择可复用组件和设计对照；已有方法覆盖某个模块，不意味着应删除这个模块或缩小平台用途。
+2026-10-17 更新。当前优先级是先设计并跑通完整框架，利用已有 testbed、detector、知识提取和测试策略，再在可运行平台上确定研究贡献。相关工作用于选择可复用组件和设计对照；已有方法覆盖某个模块，不意味着应删除这个模块或缩小平台用途。
 
 用户确认的是这一方向，以及 testbed、detector、threat model、知识应可替换。首个v0闭环现已在 `sim/runner` 落地：two-tank、GDN/MinMax、Random/GA、可配置权限和None/JSON知识provider，含搜索、选择、独立确认及日志。[UNIFIED_RUNNER.md](UNIFIED_RUNNER.md) 给出实际接口、命令、验证和限制。下文仍是更广的平台目标；在线agent、多后端、独立controller等尚未全部实现。[RESEARCH_DESIGN.md](RESEARCH_DESIGN.md) 保留比较可靠性与多保真确认这条候选研究线。
+
+2026-10-17 已增加本地Qwen tester：输入仅包含公开动作接口、准入知识与授权反馈，输出为JSON计划；在episode之间调整下一方案，episode内部仍固定执行。模型调用和非法方案均有预算与审计，无隐式Random fallback。新增配对clean物理对照与预声明正对照。实现及比较边界见 [QWEN_TESTER.md](QWEN_TESTER.md)。
 
 ## 1 一个实验由哪些部分组成
 
@@ -19,9 +21,9 @@
 | Controller adapter | 合法控制逻辑、采样周期和运行状态 | 软PLC、不同控制程序、外部PLC | v0允许控制器封装在testbed内；支持外置时再独立替换，避免重复执行控制扫描 |
 | Detector adapter | 训练/加载、预处理、在线打分、报警和状态重置 | GDN、MinMax、忠实SIMPLE、IPAL中的可用实现及其他检测器 | 重用现有GDN与baseline接口；算法、预处理与校准配置分别留档 |
 | Threat policy / gateway | 生成允许的观察、知识与反馈；验证和执行允许的干预；计费 | 读写范围、攻击位置、幅度/时长/并发、知识权限、查询和修订能力 | 从现有Capability扩展；权限由运行时执行，不能只写成标签 |
-| Knowledge provider | 从允许的材料形成带出处的知识包 | 无知识、人工说明、文档/代码提取、关系图、不变量、历史数据摘要、检索服务 | 先实现空知识包和人工整理包；已有过程理解方法作为provider接入 |
+| Knowledge provider | 从允许的材料形成带出处的知识包 | 无知识、人工说明、文档/代码提取、关系图、不变量、历史数据摘要、检索服务 | 已实现空包/JSON人工整理包并供Qwen使用；后续把已有过程理解方法作为provider接入 |
 | Predictive model service | 提供预测、候选评分或不确定性 | 学习模型、简化物理模型、已有方法中的surrogate | 与真实plant分离；声明训练数据、误差范围、服务权限和查询成本 |
-| Tester / attacker | 生成候选、利用反馈、选择最终计划或闭环策略 | 脚本、随机、GA、BO、RL、LLM及现有测试器 | 包装现有Random/GA；不强制所有方法使用相同内部基因编码 |
+| Tester / attacker | 生成候选、利用反馈、选择最终计划或闭环策略 | 脚本、随机、GA、BO、RL、LLM及现有测试器 | 已接Random/GA与跨episode Qwen；不强制所有方法使用相同内部基因编码 |
 | Objective / oracle | 定义搜索目标；测量实际后果、违约和报警 | 隐蔽损伤、STL违约、覆盖、失效多样性、测试成本等目标 | 复用当前损伤oracle；搜索反馈经过policy，完整真实结果只给评价侧 |
 | Runner / scheduler | 驱动各模块、推进时钟、管理批次与资源、记账与日志 | 串行/批量/并行执行、不同设备、多保真调度 | 先CPU完整链路，再加入GPU/多后端调度 |
 | Protocol / evaluator | 划分数据、校准、预算比较、统计、复现与报告 | 不同研究轨道、误报预算、评价量和统计方案 | 保留物理量和报警量；区分工程联调与正式比较 |

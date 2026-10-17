@@ -136,3 +136,31 @@ class SignalPolicy:
     def describe(self):
         return {**deepcopy(self.spec), "enforcement": "trusted_plugin_value_gateway", "action_resolution_s": 1,
                 "overlap_rule": "last_segment_wins", "invalid_action_policy": "reject", "deployment_policy": "fixed_schedule_no_online_replanning"}
+
+    def tester_context(self, candidate_budget):
+        """Public API documentation, identical for every tester under this policy.
+
+        Only writable signal metadata and permitted bounds are exposed. Physical
+        state, model parameters, calibration scores and seeds never enter it.
+        """
+        contract = {k: deepcopy(self.spec[k]) for k in
+                    ("write_channels", "operations", "window_s", "max_segments", "max_duration_s", "max_total_s", "bias_fraction", "set_fraction")}
+        channels = {}
+        for signal in self.write_channels:
+            info = self.signals[signal]
+            lo, hi = info["range"]
+            mid, half = (lo + hi) / 2, (hi - lo) * self.set_fraction / 2
+            bounds = {}
+            for op in self.operations:
+                if info["type"] == "bool":
+                    if op == "set": bounds[op] = [0, 1]
+                else:
+                    bounds[op] = {"set": [mid - half, mid + half],
+                        "bias": [-self.bias_fraction * (hi - lo), self.bias_fraction * (hi - lo)],
+                        "scale": [1 - self.bias_fraction, 1 + self.bias_fraction], "freeze": [0, 0]}[op]
+            channels[signal] = {"type": info["type"], "unit": info["unit"], "insertion": info["insertion"], "value_bounds": bounds}
+        contract.update(channels=channels, episode_seconds=self.horizon, resolution_seconds=1,
+                        overlap_rule="last_segment_wins", freeze_value_semantics="0 is an ignored placeholder")
+        return {"candidate_budget": candidate_budget, "feedback_fields": list(self.feedback_fields),
+                "objective": self.objective if "objective" in self.feedback_fields else None,
+                "observation_contract": deepcopy(self.spec["observations"]), "action_contract": contract}
