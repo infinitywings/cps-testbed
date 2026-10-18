@@ -1,6 +1,6 @@
 # CPS 场景设计：从生产目标、因果耦合到可验证难度
 
-2026-10-17，Brain 设计建议 v0.1；**尚未实现、验证或作为 PI 已选定的设备方案**。
+2026-10-17，Brain 设计建议 v0.1（以下保留初稿语境）。**2026-10-18 更新：PI 已批准按此功能方案推进，S1/S2 正常软件闭环已实现。** 当前合同见 [BATCHLINE_SPEC.md](scenarios/BATCHLINE_SPEC.md)，实际验证与未通过的事件时序门槛见 [BATCHLINE_RESULTS.md](scenarios/BATCHLINE_RESULTS.md)。本初稿的候选数值不替代版本化参数登记。
 
 PI 原话：“我觉得我们需要首先仔细设计一下模拟的cps场景，要能justify流程和设备的选择，并且复杂度要足够，不然攻击或者检测会变得太简单”。
 

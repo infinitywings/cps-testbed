@@ -1,7 +1,7 @@
 # Project context: an executable CPS anomaly-detection benchmark
 
 Read this first when you pick the project up on a new machine or in a new session.
-Status as of 2026-10-17. Running log of what was done and what is waiting: [PROGRESS.md](PROGRESS.md).
+Status as of 2026-10-18. Running log of what was done and what is waiting: [PROGRESS.md](PROGRESS.md).
 Deployment steps: [DEPLOY.md](DEPLOY.md). Prior work: [RELATED_WORK.md](RELATED_WORK.md).
 Local research memory: [RKA_PROJECT.md](RKA_PROJECT.md), project `prj_01M5315F5HGSWTYBAS18P17E7C`
 at `http://127.0.0.1:9712`. The PI requested a new local project; the old remote project is not the current destination.
@@ -11,10 +11,12 @@ See [FRAMEWORK_ARCHITECTURE.md](FRAMEWORK_ARCHITECTURE.md). The comparison-relia
 [RESEARCH_DESIGN.md](RESEARCH_DESIGN.md) remains one candidate research track, not the platform's only scope.
 The first unified implementation now runs in `sim/runner`; see [UNIFIED_RUNNER.md](UNIFIED_RUNNER.md) for
 configuration, detector/search integration, permissions/knowledge, actual runs and limitations.
-The PI's latest follow-up prioritizes a justified CPS scenario design with meaningful process complexity.
-See [CPS_SCENARIO_DESIGN.md](CPS_SCENARIO_DESIGN.md): proposed recipe mixing, thermal treatment, buffering and
-filling, with equipment rationale, physical/control contracts and qualification criteria. This is a design
-proposal, not an implemented or validated new plant. Two-tank remains the integration/regression fixture.
+The PI approved implementing the justified CPS process design on 2026-10-18. The nominal S1/S2 batchline now
+runs in `sim/batchline`: recipe mixing, thermal treatment, buffering and filling. See the [contract](scenarios/BATCHLINE_SPEC.md)
+and [results](scenarios/BATCHLINE_RESULTS.md). All 36 main nominal cells passed production/conservation/coverage checks,
+with 41 audited runs / 184 simulated hours and 72 passing tests. The separate one-scan event convergence target
+failed (0.6/1.2 s differences), so fine attack timing remains unqualified. No new attack/detector or hardware adapter
+is claimed. Two-tank remains the integration/regression fixture.
 [QWEN_DIAGNOSIS.md](QWEN_DIAGNOSIS.md) records 26 diagnostic probes and the completed same-budget v3 matrix:
 17 completed cells and 1 verified failure. The unstarted weighted-representation follow-up is deferred.
 The v1/v2 failures remain evidence rather than being overwritten.
@@ -101,8 +103,9 @@ as a single instance on Windows. The trial licence ends 2026-10-30 on the deskto
 
 ## Next steps
 
-Current first step: finish the scenario contract (process/P&ID, equipment and parameter rationale, I/O and
-protection boundaries), then implement and qualify its nominal S1/S2 process before new attack comparisons.
+The scenario contract and nominal S1/S2 implementation/engineering study are complete. Next, resolve the event
+timing precision limit, then add gated observations/actions/knowledge and retrained/calibrated detectors for
+the new process before attack comparisons.
 The sequence below records the continuing framework work, not a requirement to finish Qwen ablations first.
 
 1. The first CPU loop is implemented and verified: two-tank, GDN/MinMax, Random/GA, bounded-signal policies,

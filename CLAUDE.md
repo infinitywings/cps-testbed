@@ -18,6 +18,9 @@ For any modelling / simulation / control task, load the `plclab3d` skill first
   `detectors/gdn/` (GDN ported to torch 2 / PyG 2; its env and data live in `C:\cps-envs`), `bench/`
   (attack genomes and capabilities, GA / random search, threshold calibration, baseline detectors, capability
   sweep and analysis), `mujoco/` and `isaac/` (conveyor_demo exact and fast tiers), `hybrid/`, `calib/`, `plclab/`.
+- `sim/batchline/` — S1/S2 nominal recipe mixing/thermal/buffering/filling process. Contract and engineering
+  results live in `docs/scenarios/`; versioned assumptions and I/O in `configs/scenarios/`. No attack adapter
+  yet; preserve the event-time convergence limitation when planning fine timing comparisons.
 - `docs/` — `PROJECT_CONTEXT.md` (goal: executable CPS anomaly-detection benchmark, architecture, status, next
   steps — read it before planning new work), `PROGRESS.md` (running log: what was done, what is waiting —
   update it when a piece of work lands), `EVAL_PROTOCOL.md` (how results are validated), result reports

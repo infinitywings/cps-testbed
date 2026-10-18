@@ -1,16 +1,17 @@
 # Progress log
 
-Last updated 2026-10-17. Goal, architecture and positioning are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md);
+Last updated 2026-10-18. Goal, architecture and positioning are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md);
 this file records what has been done, what state it is in, and what is waiting. Newest first within each
 section. Commit hashes refer to branch `main`.
 
 ## Where things stand
 
-**Latest PI priority (2026-10-17):** justify the simulated CPS process and equipment before further scenario
-implementation or tester ablations. [CPS_SCENARIO_DESIGN.md](CPS_SCENARIO_DESIGN.md) proposes a modular
-mixing/thermal/buffering/filling process and qualification plan, grounded in original process descriptions.
-This proposal is not yet implemented. The completed Qwen v3 results are preserved; the unstarted weighted
-follow-up is deferred. The diagnosis mission remains open pending full evidence archive/closeout.
+**Latest PI priority (2026-10-18):** implement the approved process after detailing P&ID, I/O, recipes, interlocks
+and parameter provenance. S1/S2 nominal software production is now implemented and tested; see
+[BATCHLINE_RESULTS.md](scenarios/BATCHLINE_RESULTS.md). All 36 main cells passed nominal checks; 41 runs / 184 h
+were audited. The separate event-time refinement criterion failed and remains a limit for fine attack timing.
+Qwen v3 results are preserved; the unstarted weighted follow-up remains deferred and its old diagnosis mission
+still awaits full raw-evidence archive/closeout.
 
 The attack -> damage half of the benchmark works, and so does the detector -> alarm half. Both run on the
 two-tank thermal station: an exact numpy ODE plant, a graded damage oracle, GDN plus simple baseline detectors,
@@ -31,6 +32,7 @@ a restricted profile and a 45-minute knowledge-enabled case. They are integratio
 | Qwen tester extension | implemented: bounded JSON plans, admitted knowledge, between-episode feedback, rejection/retry audits, model cost accounting, physical controls and paired clean confirmation; paired pilot audited: 15 complete / 3 failed; no superiority claim | `sim/runner/llm_tester.py`, [QWEN_TESTER.md](QWEN_TESTER.md) |
 | Plant, discrete (conveyor_demo) | built in 3 tiers: PLC-Lab GUI, MuJoCo C (exact), Isaac Lab (fast) | `models/conveyor_demo`, `sim/mujoco`, `sim/isaac`, [SEARCH_TIER.md](SEARCH_TIER.md) |
 | Plant, continuous (two-tank) | built: numpy ODE, PLC with PI loops and interlocks, bitwise replays | `sim/twotank`, [TWO_TANK_DESIGN.md](TWO_TANK_DESIGN.md) |
+| Plant, batchline S1/S2 | nominal software loop implemented; 36/36 main cells, 41 audited executions; event-time convergence limit retained; no attack/detector adapter yet | `sim/batchline`, [spec](scenarios/BATCHLINE_SPEC.md), [results](scenarios/BATCHLINE_RESULTS.md) |
 | Attack interface | built in the simulated tiers (sensor- and command-side overrides). MQTT man-in-the-middle for PLC-Lab: todo | `sim/bench/genome.py`, `sim/twotank/attacks.py` |
 | Damage oracle | built, graded; weights provisional | `sim/twotank/env.py`, [EVAL_PROTOCOL.md](EVAL_PROTOCOL.md) V1 |
 | Detectors | GDN (ported to torch 2 / PyG 2, 5 seeds); SIMPLE, MinMax, mean distance, random baselines | `sim/detectors/gdn`, `sim/bench/baselines.py` |
@@ -88,6 +90,19 @@ Points to check before any claim is made from this sweep:
   calibrated to, as it should.
 
 ## Timeline
+
+### 2026-10-18: S1/S2 nominal implementation and qualification
+
+- Detailed the approved process into logical P&ID/control loops, 37-tag I/O table, recipe/handshake machines,
+  eight interlocks, and a parameter registry with units, assumptions and sizing rationales.
+- Implemented extensive conservation, finite mixing/cooling, whole-batch recertification, independent heater
+  protection, sensor-only virtual PLC logic, S1 demand and S2 fill/transport/order accounting, snapshot replay.
+- All 72 tests passed. Frozen 41-run/184 h study: 36/36 main cells passed nominal production, balance and coverage;
+  all 41 artifact audits passed. S1/S2 post-startup saturated output means 50.5532/49.7626 kg/h in this sample.
+- A paired half-chiller case reduced S2 output by 18.11%; separate 0.1-to-0.05 s refinement kept product differences
+  below 0.1%, but maximum matched process-event shifts 0.6/1.2 s exceeded the 0.2 s target. Do not claim event-level qualification.
+- Development serialization failure and old S1 incomplete demand-accounting outputs retained; fixes predate the
+  frozen study. No new detector ranking, attack interface, hardware emulator or 3D fidelity claim.
 
 ### 2026-10-17: Scenario design priority
 

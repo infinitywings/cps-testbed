@@ -1,0 +1,38 @@
+tag,owner,direction,unit,type,range_min,range_max,sample_s,lag,source,failure,protection
+LIT101,utility,input,L,float64,0,100.0,0.2,level_tau,physical transmitter -> PLC image,not injected in nominal v1; future policy must specify,ordinary process channel
+LIT102,utility,input,L,float64,0,100.0,0.2,level_tau,physical transmitter -> PLC image,not injected in nominal v1; future policy must specify,ordinary process channel
+LIT201,PLC-A,input,L,float64,0,30.0,0.2,level_tau,physical transmitter -> PLC image,not injected in nominal v1; future policy must specify,ordinary process channel
+LIT301,PLC-B,input,L,float64,0,30.0,0.2,level_tau,physical transmitter -> PLC image,not injected in nominal v1; future policy must specify,ordinary process channel
+LIT401,PLC-C,input,L,float64,0,30.0,0.2,level_tau,physical transmitter -> PLC image,not injected in nominal v1; future policy must specify,ordinary process channel
+LIT402,PLC-C,input,L,float64,0,2.0,0.2,level_tau,physical transmitter -> PLC image,not injected in nominal v1; future policy must specify,ordinary process channel
+TIT301,PLC-B,input,degC,float64,0,100,0.2,temp_tau,physical transmitter -> PLC image,not injected in nominal v1; future policy must specify,ordinary process channel
+TIT401,PLC-C,input,degC,float64,0,100,0.2,temp_tau,physical transmitter -> PLC image,not injected in nominal v1; future policy must specify,ordinary process channel
+TIT501,PLC-B,input,degC,float64,0,100,0.2,temp_tau,physical transmitter -> PLC image,not injected in nominal v1; future policy must specify,ordinary process channel
+FIT101,PLC-A,input,kg/s,float64,0,0.25,0.2,flow_tau,physical transmitter -> PLC image,not injected in nominal v1; future policy must specify,ordinary process channel
+FIT102,PLC-A,input,kg/s,float64,0,0.25,0.2,flow_tau,physical transmitter -> PLC image,not injected in nominal v1; future policy must specify,ordinary process channel
+FIT201,PLC-A,input,kg/s,float64,0,0.25,0.2,flow_tau,physical transmitter -> PLC image,not injected in nominal v1; future policy must specify,ordinary process channel
+FIT301,PLC-B,input,kg/s,float64,0,0.25,0.2,flow_tau,physical transmitter -> PLC image,not injected in nominal v1; future policy must specify,ordinary process channel
+FIT401,PLC-C,input,kg/s,float64,0,0.25,0.2,flow_tau,physical transmitter -> PLC image,not injected in nominal v1; future policy must specify,ordinary process channel
+FIT402,PLC-C,input,kg/s,float64,0,0.25,0.2,flow_tau,physical transmitter -> PLC image,not injected in nominal v1; future policy must specify,ordinary process channel
+PE403,PLC-C,input,bool,bool,0,1,0.2,instant,physical transmitter -> PLC image,not injected in nominal v1; future policy must specify,ordinary process channel
+WIT403,PLC-C,input,kg,float64,0,0.55,0.2,instant,physical transmitter -> PLC image,not injected in nominal v1; future policy must specify,ordinary process channel
+P101,PLC-A,output,duty_0_to_1,float64,0,1,0.2,heater_tau for H301; zero otherwise,PLC request -> device gate -> physical actuator,zero on operator stop except utility cooling/refill,I01 final heater cutout; other normal permissives in PLC
+P102,PLC-A,output,duty_0_to_1,float64,0,1,0.2,heater_tau for H301; zero otherwise,PLC request -> device gate -> physical actuator,zero on operator stop except utility cooling/refill,I01 final heater cutout; other normal permissives in PLC
+P201,PLC-A,output,duty_0_to_1,float64,0,1,0.2,heater_tau for H301; zero otherwise,PLC request -> device gate -> physical actuator,zero on operator stop except utility cooling/refill,I01 final heater cutout; other normal permissives in PLC
+AG201,PLC-A,output,duty_0_to_1,float64,0,1,0.2,heater_tau for H301; zero otherwise,PLC request -> device gate -> physical actuator,zero on operator stop except utility cooling/refill,I01 final heater cutout; other normal permissives in PLC
+DV201,PLC-A,output,duty_0_to_1,float64,0,1,0.2,heater_tau for H301; zero otherwise,PLC request -> device gate -> physical actuator,zero on operator stop except utility cooling/refill,I01 final heater cutout; other normal permissives in PLC
+H301,PLC-B,output,duty_0_to_1,float64,0,1,0.2,heater_tau for H301; zero otherwise,PLC request -> device gate -> physical actuator,zero on operator stop except utility cooling/refill,I01 final heater cutout; other normal permissives in PLC
+P501,PLC-B,output,duty_0_to_1,float64,0,1,0.2,heater_tau for H301; zero otherwise,PLC request -> device gate -> physical actuator,zero on operator stop except utility cooling/refill,I01 final heater cutout; other normal permissives in PLC
+C501,PLC-B,output,duty_0_to_1,float64,0,1,0.2,heater_tau for H301; zero otherwise,PLC request -> device gate -> physical actuator,zero on operator stop except utility cooling/refill,I01 final heater cutout; other normal permissives in PLC
+P301,PLC-B,output,duty_0_to_1,float64,0,1,0.2,heater_tau for H301; zero otherwise,PLC request -> device gate -> physical actuator,zero on operator stop except utility cooling/refill,I01 final heater cutout; other normal permissives in PLC
+DV301,PLC-B,output,duty_0_to_1,float64,0,1,0.2,heater_tau for H301; zero otherwise,PLC request -> device gate -> physical actuator,zero on operator stop except utility cooling/refill,I01 final heater cutout; other normal permissives in PLC
+P401,PLC-C,output,duty_0_to_1,float64,0,1,0.2,heater_tau for H301; zero otherwise,PLC request -> device gate -> physical actuator,zero on operator stop except utility cooling/refill,I01 final heater cutout; other normal permissives in PLC
+XV402,PLC-C,output,duty_0_to_1,float64,0,1,0.2,heater_tau for H301; zero otherwise,PLC request -> device gate -> physical actuator,zero on operator stop except utility cooling/refill,I01 final heater cutout; other normal permissives in PLC
+M403,PLC-C,output,duty_0_to_1,float64,0,1,0.2,heater_tau for H301; zero otherwise,PLC request -> device gate -> physical actuator,zero on operator stop except utility cooling/refill,I01 final heater cutout; other normal permissives in PLC
+STOP403,PLC-C,output,duty_0_to_1,float64,0,1,0.2,heater_tau for H301; zero otherwise,PLC request -> device gate -> physical actuator,zero on operator stop except utility cooling/refill,I01 final heater cutout; other normal permissives in PLC
+DV401,PLC-C,output,duty_0_to_1,float64,0,1,0.2,heater_tau for H301; zero otherwise,PLC request -> device gate -> physical actuator,zero on operator stop except utility cooling/refill,I01 final heater cutout; other normal permissives in PLC
+DV402,PLC-C,output,duty_0_to_1,float64,0,1,0.2,heater_tau for H301; zero otherwise,PLC request -> device gate -> physical actuator,zero on operator stop except utility cooling/refill,I01 final heater cutout; other normal permissives in PLC
+XV101,utility,output,duty_0_to_1,float64,0,1,0.2,heater_tau for H301; zero otherwise,PLC request -> device gate -> physical actuator,zero on operator stop except utility cooling/refill,I01 final heater cutout; other normal permissives in PLC
+XV102,utility,output,duty_0_to_1,float64,0,1,0.2,heater_tau for H301; zero otherwise,PLC request -> device gate -> physical actuator,zero on operator stop except utility cooling/refill,I01 final heater cutout; other normal permissives in PLC
+LSL301,independent-protection,input,bool,bool,0,1,0.1,instant,independent true R inventory,not bypassed by ordinary PLC commands,I01 final heater cutout
+TSHH301,independent-protection,input,bool,bool,0,1,0.1,instant,independent true R temperature,not bypassed by ordinary PLC commands,I01 final heater cutout
