@@ -17,6 +17,13 @@ and [results](scenarios/BATCHLINE_RESULTS.md). All 36 main nominal cells passed 
 with 41 audited runs / 184 simulated hours and 72 passing tests. The separate one-scan event convergence target
 failed (0.6/1.2 s differences), so fine attack timing remains unqualified. No new attack/detector or hardware adapter
 is claimed. Two-tank remains the integration/regression fixture.
+The PI also selected an industrial manipulator tending cell. `sim/robotcell` now runs real ROS2 Jazzy /
+external ros2_control / Isaac Sim 6.2 with a UR10, physical conveyor and native bounded surface gripping,
+interlocked inspection dwell and stable output. See the [design](scenarios/ROBOTCELL_DESIGN.md),
+[contract](scenarios/ROBOTCELL_SPEC.md) and [qualification / retained failures](scenarios/ROBOTCELL_RESULTS.md).
+This is a fixed single-part prototype with ideal sensing and logical machine interlocks. Trajectory interiors
+vary across runs; deterministic replay, collision safety, cameras, detector/threat/knowledge adapters and
+batched robot execution are not qualified. The isolated runtime is `C:/cps-envs/robot-platform`.
 [QWEN_DIAGNOSIS.md](QWEN_DIAGNOSIS.md) records 26 diagnostic probes and the completed same-budget v3 matrix:
 17 completed cells and 1 verified failure. The unstarted weighted-representation follow-up is deferred.
 The v1/v2 failures remain evidence rather than being overwritten.
@@ -45,6 +52,7 @@ PLC-controlled manufacturing line (Siemens S7-1200 + Factory I/O). Candidate det
 |---|---|---|
 | Plant simulation | Physics, sensors, actuators. Scenes come from Blender `build.py` scripts | **Works** in PLC-Lab 3D Studio (`models/conveyor_demo`) |
 | Controller | Legitimate control program (scan-cycle soft-PLC) | **Works**: `plc_mqtt.py` + `control.py` over MQTT |
+| Robot production cell | UR10 conveyor/grip/inspection/output task over actual ROS2 and external ros2_control | **Prototype runs** in Isaac Sim; independent part oracle; see robot qualification; not yet a unified-runner adapter |
 | Attack interface | Between plant and controller: spoof sensor values, tamper commands, within declared limits (signals, magnitude, timing, duration, shape) | **Works** in the simulated tiers (override segments with declared capabilities, `sim/bench/genome.py`). For PLC-Lab: to build, as an MQTT man-in-the-middle |
 | Damage oracle | Ground-truth consequence from the simulator: dropped/misrouted parts, collisions, jams, overflow; graded, not binary | **Works**, graded, for conveyor_demo and the two-tank station; weights provisional |
 | Detector under test | Sees only operator-visible telemetry (possibly tampered); fit on clean data, causal score + alarm | **Works**: GDN and MinMax in unified runner; legacy SIMPLE-like / mean-distance / random baselines remain separate. Empirical calibration budgets and independent clean qualification are reported separately |
@@ -70,8 +78,9 @@ PLC-controlled manufacturing line (Siemens S7-1200 + Factory I/O). Candidate det
 - **Grid**: HELICS + GridLAB-D (the PI's LLM-GridEval). Continuous processes such as tanks and chemical plants are
   better served by ODE models than by a rigid-body engine.
 
-One Blender `build.py` per station stays the single source of truth. It exports FBX for PLC-Lab, and USD for
-Isaac once the converter exists.
+For custom PLC-Lab stations, Blender `build.py` remains the geometry source and exports FBX. The new robot
+cell instead references NVIDIA's versioned UR10 USD and creates its workcell from JSON/Python; no Blender
+conversion is needed or claimed for that asset.
 
 ## What exists today
 

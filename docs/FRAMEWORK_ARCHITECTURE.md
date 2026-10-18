@@ -8,7 +8,7 @@
 
 后续诊断增加了独立的搜索提示/历史摘要与动作表示层：`llm_search` 和可选的 `budget_weights_v1`。表示映射只读取公开动作契约，解码后仍经过相同权限检查；知识内容、权限、搜索策略和表示方法可分别对照。v3主比较保留raw-seconds，避免将表示变化混入提示/搜索接口改进。详见 [QWEN_DIAGNOSIS.md](QWEN_DIAGNOSIS.md)。
 
-2026-10-17 最新优先级：先建立有工艺依据、可验证复杂度的场景合同，见 [CPS_SCENARIO_DESIGN.md](CPS_SCENARIO_DESIGN.md)。新增模块必须说明生产用途、守恒/动态、控制/采集位置和可评估后果；two-tank 保留为联调场景。配料—热处理—缓冲—灌装目前是 Brain 建议，尚未实现；框架适配性不依赖把它认定为唯一目标工艺。
+2026-10-18：S1/S2配料—热处理—缓冲—灌装的正常生产已实现，见 [BATCHLINE_RESULTS.md](scenarios/BATCHLINE_RESULTS.md)；保留事件时序收敛限制。PI同时选择了机械臂上下料单元，现有ROS2/外部ros2_control/Isaac物理原型及模块合同见 [ROBOTCELL_DESIGN.md](scenarios/ROBOTCELL_DESIGN.md)。两个新场景均尚未接入统一runner的攻击/检测合同。新增模块仍须说明生产用途、动态、控制/采集位置和后果；two-tank 保留为联调场景。
 
 ## 1 一个实验由哪些部分组成
 

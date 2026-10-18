@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "cell_id": "cps_cell",
+  "robot": "UR10",
+  "asset_release": "6.2",
+  "asset_relative_path": "/Isaac/Robots/UniversalRobots/ur10/ur10.usd",
+  "robot_prim": "/World/UR10",
+  "physics_dt_s": 0.016666666666666666,
+  "ros_domain_id": 72,
+  "ros_namespace": "cps_cell",
+  "joints": ["shoulder_pan_joint", "shoulder_lift_joint", "elbow_joint", "wrist_1_joint", "wrist_2_joint", "wrist_3_joint"],
+  "admission": {
+    "position_limit_rad": 6.283185307179586,
+    "max_segment_average_velocity_rad_s": 1.0,
+    "max_points": 16,
+    "max_duration_s": 30.0,
+    "scope": "Nominal software command envelope; not manufacturer safety limits or a complete threat gateway."
+  },
+  "nominal_goals": [
+    {"name": "ready", "positions": [0.0, -1.2, 1.2, -1.5, -1.5, 0.0], "duration_s": 4.0},
+    {"name": "left_station", "positions": [-0.45, -1.0, 1.35, -1.8, -1.5, 0.0], "duration_s": 3.0},
+    {"name": "right_station", "positions": [0.45, -1.0, 1.35, -1.8, -1.5, 0.0], "duration_s": 3.0},
+    {"name": "return_ready", "positions": [0.0, -1.2, 1.2, -1.5, -1.5, 0.0], "duration_s": 3.0}
+  ],
+  "joint_tolerance_rad": 0.05,
+  "interpretation": "Control-integration qualification only. Named station joint poses are commissioning targets, not verified grasp or collision-free tool paths."
+}

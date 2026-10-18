@@ -1,0 +1,151 @@
+"""Launch isolated local ROS2 router, Isaac robot, and external qualification client."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--runtime", type=Path, default=Path("C:/cps-envs/robot-platform"))
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--smoke-only", action="store_true")
+    parser.add_argument("--task", choices=["integration","tending"],default="integration")
+    parser.add_argument("--fault",choices=["none","no_grip","pose_offset","infeed_stopped"],default="none")
+    parser.add_argument("--rmw",choices=["rmw_zenoh_cpp","rmw_fastrtps_cpp"],default="rmw_zenoh_cpp")
+    parser.add_argument("--controller",choices=["in_process","external_topics"])
+    args = parser.parse_args()
+    args.controller=args.controller or ("external_topics" if args.task=="tending" else "in_process")
+    if args.controller=="external_topics" and (args.task!="tending" or args.rmw!="rmw_zenoh_cpp"):
+        parser.error("external_topics is qualified only for tending with rmw_zenoh_cpp")
+    out = args.output.resolve()
+    out.mkdir(parents=True, exist_ok=False)
+    runtime = args.runtime.resolve()
+    pixi = runtime / "tools/pixi.exe"
+    prefix = [str(pixi), "run", "--manifest-path", str(runtime / "pixi.toml")]
+    env = os.environ.copy()
+    env.update(OMNI_KIT_ACCEPT_EULA="YES", PYTHONUNBUFFERED="1")
+    if args.rmw=="rmw_fastrtps_cpp":
+        env.update(FASTRTPS_DEFAULT_PROFILES_FILE=str(ROOT/"configs/robot/fastdds_local.xml"),ROS_LOCALHOST_ONLY="1")
+    configdir = runtime / ".pixi/envs/default/Library/share/rmw_zenoh_cpp/config"
+    router = (configdir / "DEFAULT_RMW_ZENOH_ROUTER_CONFIG.json5").read_text()
+    session = (configdir / "DEFAULT_RMW_ZENOH_SESSION_CONFIG.json5").read_text()
+    assert 'tcp/[::]:7447' in router and 'tcp/localhost:7447' in session
+    (out / "router.json5").write_text(router.replace('tcp/[::]:7447', 'tcp/127.0.0.1:7472'))
+    (out / "session.json5").write_text(session.replace('tcp/localhost:7447', 'tcp/127.0.0.1:7472'))
+    env.update(ZENOH_ROUTER_CONFIG_URI=str(out / "router.json5"), ZENOH_SESSION_CONFIG_URI=str(out / "session.json5"))
+    port_probe = socket.socket()
+    try:
+        port_probe.bind(("127.0.0.1", 7472))
+    finally:
+        port_probe.close()
+    processes, logs = [], []
+    flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+    def start(label, command):
+        logfile = (out / f"{label}.log").open("w", encoding="utf-8")
+        logs.append(logfile)
+        process = subprocess.Popen(command, cwd=ROOT, env=env, stdout=logfile, stderr=subprocess.STDOUT, creationflags=flags)
+        processes.append((label, process))
+        return process
+    def wait_file(path, process, seconds):
+        deadline = time.monotonic() + seconds
+        while not path.exists() and time.monotonic() < deadline:
+            if process.poll() is not None:
+                raise RuntimeError(f"Process exited {process.returncode} before {path.name}; inspect logs")
+            time.sleep(0.5)
+        if not path.exists():
+            raise TimeoutError(f"Timed out waiting for {path.name}")
+    source = list((ROOT / "sim/robotcell").glob("*.py")) + list((ROOT / "configs/robot").rglob("*.*")) + [Path(__file__),ROOT/"setup/robot_runtime_inventory.py",ROOT/"setup/robot_runtime.ps1"]
+    manifest = {"runtime": str(runtime), "scope": "Actual ROS2 + simulated industrial-articulation qualification", "source_hashes": {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in source}, "smoke_only": args.smoke_only,"task":args.task,"fault":args.fault,"rmw":args.rmw,"controller":args.controller}
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=2))
+    for path in source:
+        dest = out / "source" / path.relative_to(ROOT)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(path.read_bytes())
+    result = {"passed": False}
+    try:
+        inventory=start("inventory",prefix+["python",str(ROOT/"setup/robot_runtime_inventory.py"),"--output",str(out/"runtime_inventory.json")])
+        if inventory.wait(timeout=60)!=0:raise RuntimeError("Runtime inventory failed")
+        if args.rmw=="rmw_zenoh_cpp":
+            router_process = start("router", prefix + ["ros2", "run", "rmw_zenoh_cpp", "rmw_zenohd"])
+            time.sleep(2)
+            if router_process.poll() is not None:
+                raise RuntimeError("Zenoh router failed")
+        if args.smoke_only:
+            smoke = start("smoke", prefix + ["python", str(ROOT / "outputs/robot_stage/ros2_control_smoke_test.py"), "--headless"])
+            code = smoke.wait(timeout=900)
+            result = {"passed": code == 0, "smoke_exit": code, "scope": "Official one-joint in-process ros2_control smoke, not industrial-cell validation"}
+        else:
+            simulator = start("simulator", prefix + ["python", str(ROOT / "sim/robotcell/isaac_server.py"), "--output", str(out / "server"), "--stop-file", str(out / "stop"),"--task",args.task,"--fault",args.fault,"--rmw",args.rmw,"--controller",args.controller])
+            wait_file(out / "server/ready.json", simulator, 900)
+            print("ROBOT_SIM_READY", flush=True)
+            control=None
+            if args.controller=="external_topics":
+                control=start("control",prefix+["python",str(ROOT/"sim/robotcell/external_control.py"),"--urdf",str(out/"server/robot.urdf"),"--output",str(out/"control"),"--stop-file",str(out/"control_stop")])
+                wait_file(out/"control/ready.json",control,120)
+            client_args=["python",str(ROOT/"sim/robotcell"/("tending_client.py" if args.task=="tending" else "ros_client.py")),"--output",str(out/"client"),"--rmw",args.rmw]
+            if args.task=="tending":client_args += ["--plan",str(out/"server/planned_goals.json")]
+            client = start("client", prefix + client_args)
+            deadline=time.monotonic()+300
+            while client.poll() is None and time.monotonic()<deadline:
+                if simulator.poll() is not None:raise RuntimeError("Simulator exited while production client was active")
+                time.sleep(.25)
+            code = client.wait(timeout=1)
+            if (out / "client/result.json").exists():
+                result = json.loads((out / "client/result.json").read_text())
+            result["client_exit"] = code
+            if control:
+                (out/"control_stop").touch()
+                result["control_supervisor_exit"]=control.wait(timeout=60)
+            (out / "stop").touch()
+            try:
+                result["simulator_exit"] = simulator.wait(timeout=60)
+            except subprocess.TimeoutExpired:
+                result["simulator_exit"] = "graceful-stop-timeout"
+                result["passed"] = False
+            if args.task=="tending":
+                oracle_path=out/"server/task_oracle.json"
+                oracle=json.loads(oracle_path.read_text()) if oracle_path.exists() else {}
+                result["oracle"]=oracle
+                if args.fault=="none":
+                    result["passed"]=bool(result.get("task_success") and oracle.get("task_success") and code==0)
+                else:
+                    expected="input_not_ready" if args.fault=="infeed_stopped" else "grasp_not_established"
+                    result["passed"]=bool(result.get("failure_kind")==expected and result.get("safe_abort_completed") and oracle.get("task_success") is False and not oracle.get("ever_physically_held") and code==2)
+                result["expected_fault"]=args.fault
+            result["passed"] = bool(result.get("passed") and result["simulator_exit"] == 0)
+            if control:result["passed"] &= result["control_supervisor_exit"]==0
+    except Exception as exc:
+        result["passed"] = False
+        result["error"] = repr(exc)
+    finally:
+        (out/"control_stop").touch()
+        (out/"stop").touch()
+        for label, process in reversed(processes):
+            if process.poll() is None:
+                try:process.wait(timeout=5)
+                except subprocess.TimeoutExpired:pass
+            if process.poll() is None:
+                if os.name == "nt":
+                    subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                else:
+                    process.terminate()
+                process.wait(timeout=30)
+        for stream in logs:
+            stream.close()
+        (out / "result.json").write_text(json.dumps(result, indent=2))
+    print(json.dumps(result, indent=2), flush=True)
+    return 0 if result["passed"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

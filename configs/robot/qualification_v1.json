@@ -1,0 +1,16 @@
+{
+  "version": "robotcell-qualification-v1",
+  "purpose": "Engineering qualification of one fixed nominal cell and diagnostic negative controls; not a robustness or attack-method comparison.",
+  "runs": [
+    {"id": "nominal_01", "fault": "none"},
+    {"id": "nominal_02", "fault": "none"},
+    {"id": "nominal_03", "fault": "none"},
+    {"id": "no_grip", "fault": "no_grip"},
+    {"id": "pose_offset", "fault": "pose_offset"},
+    {"id": "infeed_stopped", "fault": "infeed_stopped"}
+  ],
+  "positive_criteria": "Client completes all handshakes; independent part trace shows >0.4 m conveyor travel before pickup, physical holding and >0.1 m lift, seated/still part during >=3 s process with robot clear, final released part within 0.035 m of output and <0.03 m/s for >=0.5 s; empty fixture request rejected; client, controller supervisor and simulator exit 0.",
+  "negative_criteria": "No delivery or physical holding; process never completes; expected grasp_not_established or input_not_ready classification; supervisor completes recovery; client exit 2 with control/simulator exit 0. Infeed-stopped part displacement <0.005 m.",
+  "execution": "Sequential, fresh processes per run; stop on source/config/runtime mismatch; preserve failures and do not rerun a failed directory.",
+  "limitations": "One part and fixed taught poses; logical inspection/door/clamp, native surface adhesion; ideal sensing, no collision planner/contact-force qualification, no detector or attacker adapter. Process restart is not a validated in-process reset."
+}

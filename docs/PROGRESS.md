@@ -6,8 +6,13 @@ section. Commit hashes refer to branch `main`.
 
 ## Where things stand
 
-**Latest PI priority (2026-10-18):** implement the approved process after detailing P&ID, I/O, recipes, interlocks
-and parameter provenance. S1/S2 nominal software production is now implemented and tested; see
+**Latest PI priority (2026-10-18):** continue platform work and add an industrial robot/arm, preferably ROS2
+and Isaac; PI selected manipulator tending. The UR10 single-part prototype now executes conveyor feed,
+physical gripping, interlocked inspection dwell and stable output. See [robot results](scenarios/ROBOTCELL_RESULTS.md)
+and [module/ROS2 contract](scenarios/ROBOTCELL_SPEC.md). Intermediate trajectory variation remains a limitation;
+detector/threat/knowledge adapters and multi-part workloads are future work.
+
+The preceding approved S1/S2 process task is implemented and tested; see
 [BATCHLINE_RESULTS.md](scenarios/BATCHLINE_RESULTS.md). All 36 main cells passed nominal checks; 41 runs / 184 h
 were audited. The separate event-time refinement criterion failed and remains a limit for fine attack timing.
 Qwen v3 results are preserved; the unstarted weighted follow-up remains deferred and its old diagnosis mission
@@ -33,6 +38,7 @@ a restricted profile and a 45-minute knowledge-enabled case. They are integratio
 | Plant, discrete (conveyor_demo) | built in 3 tiers: PLC-Lab GUI, MuJoCo C (exact), Isaac Lab (fast) | `models/conveyor_demo`, `sim/mujoco`, `sim/isaac`, [SEARCH_TIER.md](SEARCH_TIER.md) |
 | Plant, continuous (two-tank) | built: numpy ODE, PLC with PI loops and interlocks, bitwise replays | `sim/twotank`, [TWO_TANK_DESIGN.md](TWO_TANK_DESIGN.md) |
 | Plant, batchline S1/S2 | nominal software loop implemented; 36/36 main cells, 41 audited executions; event-time convergence limit retained; no attack/detector adapter yet | `sim/batchline`, [spec](scenarios/BATCHLINE_SPEC.md), [results](scenarios/BATCHLINE_RESULTS.md) |
+| Robot tending cell | ROS2 Jazzy / external ros2_control / Isaac Sim 6.2 physical prototype; fixed task, independent part audit; ideal sensing and logical inspection | `sim/robotcell`, [design](scenarios/ROBOTCELL_DESIGN.md), [results](scenarios/ROBOTCELL_RESULTS.md) |
 | Attack interface | built in the simulated tiers (sensor- and command-side overrides). MQTT man-in-the-middle for PLC-Lab: todo | `sim/bench/genome.py`, `sim/twotank/attacks.py` |
 | Damage oracle | built, graded; weights provisional | `sim/twotank/env.py`, [EVAL_PROTOCOL.md](EVAL_PROTOCOL.md) V1 |
 | Detectors | GDN (ported to torch 2 / PyG 2, 5 seeds); SIMPLE, MinMax, mean distance, random baselines | `sim/detectors/gdn`, `sim/bench/baselines.py` |

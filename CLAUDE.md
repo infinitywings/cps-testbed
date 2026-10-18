@@ -21,6 +21,11 @@ For any modelling / simulation / control task, load the `plclab3d` skill first
 - `sim/batchline/` — S1/S2 nominal recipe mixing/thermal/buffering/filling process. Contract and engineering
   results live in `docs/scenarios/`; versioned assumptions and I/O in `configs/scenarios/`. No attack adapter
   yet; preserve the event-time convergence limitation when planning fine timing comparisons.
+- `sim/robotcell/` — UR10 physical tending prototype with ROS2 Jazzy / external ros2_control / Isaac Sim 6.2.
+  Isolated runtime `C:\cps-envs\robot-platform`; configs in `configs/robot`, headless entry point
+  `setup/run_robotcell.py --task tending`. Read its README and `docs/scenarios/ROBOTCELL_*` first. Single-part
+  ideal sensing, logical inspection, no detector/attacker adapter; preserve trajectory variation and native
+  failure history. Run one instance at a time (localhost Zenoh port 7472 / ROS domain 72).
 - `docs/` — `PROJECT_CONTEXT.md` (goal: executable CPS anomaly-detection benchmark, architecture, status, next
   steps — read it before planning new work), `PROGRESS.md` (running log: what was done, what is waiting —
   update it when a piece of work lands), `EVAL_PROTOCOL.md` (how results are validated), result reports

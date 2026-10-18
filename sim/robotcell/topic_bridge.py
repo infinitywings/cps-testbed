@@ -1,0 +1,36 @@
+"""Actual Isaac articulation I/O for external topic_based_ros2_control."""
+import numpy as np
+from sensor_msgs.msg import JointState
+from isaacsim.core.simulation_manager import SimulationManager
+
+
+class JointTopicBridge:
+    def __init__(self,node,robot,spec,trace):
+        self.node,self.robot,self.spec,self.trace=node,robot,spec,trace
+        self.names=list(robot.dof_names)
+        self.publisher=node.create_publisher(JointState,"/cps_cell/raw_joint_states",10)
+        self.commands=0
+        def receive(message):
+            if len(message.name)!=len(message.position) or len(set(message.name))!=len(message.name):return
+            values=dict(zip(message.name,message.position))
+            if set(values)!=set(spec["joints"]) or any(not np.isfinite(v) or abs(v)>2*np.pi for v in values.values()):return
+            target=self.robot.get_dof_position_targets().numpy().copy()
+            for i,name in enumerate(self.names):
+                if name in values:target[0,i]=values[name]
+            self.robot.set_dof_position_targets(target)
+            self.commands+=1
+        self.subscription=node.create_subscription(JointState,"/cps_cell/joint_command",receive,10)
+
+    def step(self):
+        t=SimulationManager.get_simulation_time()
+        positions=self.robot.get_dof_positions().numpy()[0].astype(float).tolist()
+        velocities=self.robot.get_dof_velocities().numpy()[0].astype(float).tolist()
+        msg=JointState(name=self.names,position=positions,velocity=velocities)
+        msg.header.stamp.sec=int(t);msg.header.stamp.nanosec=round((t-int(t))*1e9)
+        self.publisher.publish(msg)
+        self.trace.append({"stamp_s":t,"names":self.names,"positions":positions,"velocities":velocities})
+
+    def close(self):
+        self.node.destroy_subscription(self.subscription)
+        self.node.destroy_publisher(self.publisher)
+        self.robot=None
