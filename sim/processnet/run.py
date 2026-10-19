@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import shutil
 from pathlib import Path
 import time
 
@@ -16,9 +17,9 @@ def json_default(value):
     raise TypeError(type(value).__name__)
 
 
-def points():
-    return ([Point('command.'+name, '1', 0, 1, 'actuator') for name in
-             ('waterInlet', 'waterPump', 'hotSource', 'coldSource', 'hotPump', 'coldPump')]
+def points(phase=False):
+    registry = ([Point('command.'+name, '1', 0, 1, 'actuator') for name in
+             ('waterInlet', 'waterPump', 'hotSource', 'coldSource', 'hotPump', 'coldPump','phaseSteam','phaseDrain')]
             + [Point(f'command.{kind}Valves[{i}]', '1', 0, 1, 'actuator')
                for kind in ('water','hot','cold') for i in (1,2,3)]
             + [Point('sp.level', 'm', .5, 1.2, 'setpoint'),
@@ -27,9 +28,11 @@ def points():
                Point('pv.level', 'm', 0, 1.5, 'sensor'),
                Point('fault.filter_factor', '1', 1, 30, 'fault')]
             + [Point('reset.'+n, 'bool', 0, 1, 'protection') for n in
-               ('supply_low', 'supply_high', 'hot_temperature', 'cold_temperature')]
+               ('supply_low', 'supply_high', 'hot_temperature', 'cold_temperature','phase')]
             + [Point(n, unit, -1e9, 1e9, 'observation') for n, unit in
-               [('waterLevel', 'm'), ('waterP', 'Pa'), ('hotT', 'K'), ('coldT', 'K')]])
+               [('waterLevel', 'm'), ('waterP', 'Pa'), ('hotT', 'K'), ('coldT', 'K'),
+                ('phaseP','Pa'),('phaseCondP','Pa'),('phaseT','K'),('phaseCondT','K'),('phaseX','kg/kg')]])
+    return registry if phase else [p for p in registry if not (p.name.startswith(('phase','command.phase')) or p.name=='reset.phase')]
 
 
 def main():
@@ -41,11 +44,14 @@ def main():
     parser.add_argument('--tolerance', type=float, default=1e-10)
     parser.add_argument('--campaign', type=Path)
     parser.add_argument('--counterfactual', action='store_true')
+    parser.add_argument('--phase', action='store_true')
+    parser.add_argument('--phase-off', action='store_true')
+    parser.add_argument('--phase-start', type=float, default=400.)
     args = parser.parse_args()
     out = args.output.resolve(); out.mkdir(parents=True, exist_ok=False)
     spec = json.loads(args.campaign.read_text()) if args.campaign else {'id': 'nominal-development', 'changes': []}
     campaign = Campaign([Change(**c) for c in spec['changes']], scan_s=.2)
-    registry = points()
+    registry = points(args.phase)
     default_actions = [p.name for p in registry if p.layer in ('actuator', 'setpoint', 'sensor')]
     profile = spec.get('threat_model', {'observations': ['waterLevel', 'waterP', 'hotT', 'coldT'], 'actions': default_actions})
     view = CapabilityView(registry, profile['observations'], profile['actions'], spec.get('knowledge', {}))
@@ -59,17 +65,28 @@ def main():
         else: config[group] = values
     sources = list((ROOT/'sim/processnet').glob('*.py'))+list((ROOT/'sim/plantwide').glob('*.py'))+list((ROOT/'sim/batchline').glob('*.py'))
     manifest = {'campaign': spec, 'resolved_config': config, 'dt': args.dt, 'tolerance': args.tolerance,
+                'phase_enabled': args.phase and not args.phase_off, 'phase_start_s': args.phase_start,
                 'counterfactual': args.counterfactual, 'fmu_sha256': hashlib.sha256(args.fmu.read_bytes()).hexdigest(),
                 'sources': {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sources}}
     for p in (ROOT/'configs/scenarios/processnet_runtime_v1.json', ROOT/'configs/scenarios/batchline_v1.json'):
         manifest['sources'][str(p.relative_to(ROOT))] = hashlib.sha256(p.read_bytes()).hexdigest()
+    for name in manifest['sources']:
+        target=out/'frozen_source'/name;target.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(ROOT/name,target)
     (out/'manifest.json').write_text(json.dumps(manifest, indent=2))
     started = time.monotonic(); plant = None; result = {'completed': False}
     try:
-        with PhysicalPlant(args.fmu, dt=args.dt, tolerance=args.tolerance, config=config,
+        cls=PhysicalPlant;extra={}
+        if args.phase:
+            from .concentration import ConcentratingPlant
+            cls=ConcentratingPlant;extra={'phase_start':args.phase_start,'phase_enabled':not args.phase_off}
+        with cls(args.fmu, dt=args.dt, tolerance=args.tolerance, config=config, **extra,
                 seed=spec.get('seed', 100), parameters=spec.get('parameters'),
                 options={'noise_scale': 0., **spec.get('options', {})}) as plant, \
                 (out/'trace.jsonl').open('w', buffering=1) as stream:
+            if args.phase:
+                manifest['phase_parameters']=plant.phase_parameters
+                (out/'manifest.json').write_text(json.dumps(manifest,indent=2))
             active_ids = set()
             for tick in range(round(args.seconds/args.dt)):
                 active = campaign.active(plant.time, not args.counterfactual)

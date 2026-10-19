@@ -4,6 +4,10 @@ from sim.processnet.experiment import CapabilityView
 
 
 class ProfileTests(unittest.TestCase):
+    def test_backend_does_not_advertise_absent_phase_controls(self):
+        self.assertNotIn('command.phaseSteam',{p.name for p in points()})
+        self.assertIn('command.phaseSteam',{p.name for p in points(phase=True)})
+
     def test_branch_and_protection_access_remain_independent(self):
         view=CapabilityView(points(),['waterP'],['command.waterValves[1]'])
         self.assertEqual(view.admit('command.waterValves[1]',.4)['value'],.4)

@@ -1,0 +1,4 @@
+# Independent Python implementation of IAPWS properties for offline physics audits.
+iapws==1.5.5
+scipy==1.17.1
+numpy==2.4.6

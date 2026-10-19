@@ -1,7 +1,8 @@
 # Gated concentration/condensation implementation plan
 
-2026-10-19. Planning only until the frozen processnet base audit passes. No phase-change implementation
-or empirical fidelity claim is made by this document.
+2026-10-19. Historical plan written before the base gate passed. The gate has since passed and the module
+is implemented under separate qualification; [the implementation contract](CONCENTRATION_CONTRACT.md)
+supersedes this plan's provisional status and parameters. No empirical fidelity claim is made here.
 
 ## Selected mechanism and boundaries
 

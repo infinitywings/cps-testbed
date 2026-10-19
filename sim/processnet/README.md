@@ -1,8 +1,9 @@
 # Physical process backend
 
 Actual OpenModelica/MSL circuits, FMI2 Model Exchange, dual recipe production, independent protection,
-capability-scoped actions and normal/intervention campaigns. Base qualification is active; consult the
-frozen audit before treating any mechanism as qualified. Existing CIP/ROS2 evidence remains separate.
+capability-scoped actions and normal/intervention campaigns. Base gate v2 passed with retained original
+failures; consult its exact scope. The actual concentration module is under separate frozen qualification.
+Existing CIP/ROS2 evidence remains separate.
 
 The isolated WSL runtime is `CPS-OpenModelica-1.27.1`; see `configs/modelica/runtime.json` for pinned versions.
 Inside the workspace on that distro:
@@ -17,6 +18,10 @@ Inside the workspace on that distro:
 /opt/cps-modelica/venv/bin/python setup/qualify_processnet.py \
   --fmu outputs/my_fmu/ProcessNet.fmu --output outputs/my_qualification --workers 3
 ```
+
+For the phase module, compile `CPSProcess.ConcentratingNetwork` and use `sim.processnet.run --phase`.
+`--phase-off` keeps the same apparatus and initial state as a matched inactive control.
+`setup/qualify_concentration.py` requires the passing base-gate artifact before starting its study.
 
 Output directories must be new. `--campaign path.json` specifies operator/fault/attack intervals, profile
 observations/actions, independent knowledge and normal recipe/demand/stop options. Unauthorized attack

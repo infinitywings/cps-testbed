@@ -22,13 +22,15 @@ is versioned separately. Event-service capacity does not transfer to native robo
 establish empirical physical accuracy. [Backend assessment](PHYSICS_BACKEND_ASSESSMENT.md) recommends a
 Modelica thermal/hydraulic reference first. A new isolated OpenModelica1.27.1/MSL4.1.0 runtime is now
 installed. `sim/processnet` couples actual FMI physical water/shared utility circuits to both recipe lines,
-with PI control, separate latched protection and capability-scoped campaigns. Base qualification is active;
-see [implementation contract](scenarios/MODELICA_PROCESS_CONTRACT.md). Prior CIP/native robot evidence
+with PI control, separate latched protection and capability-scoped campaigns. [Base gate v2 passed](scenarios/MODELICA_BASE_RESULTS.md),
+retaining original v1 failures and versioned corrections. An actual IF97 concentration/condensation module
+now completes a development cycle and is under separate frozen qualification; see its
+[contract](scenarios/CONCENTRATION_CONTRACT.md). Prior CIP/native robot evidence
 does not automatically transfer to this backend. Whole-plant detector/search adapters remain future work.
 The [HAI/NoBOOM design review](scenarios/HAI_NOBOOM_DESIGN_REVIEW.md) compares original process/control
 diagrams, phase labels and released artifacts against this implementation. It recommends hydraulic/device
 dynamics, richer normal campaigns and a concentration/condensation module. The PI subsequently approved
-implementation in that order under an active goal; phase change remains gated on the new base qualification.
+implementation in that order under an active goal; the base prerequisite was satisfied before phase-change implementation began.
 See [FRAMEWORK_ARCHITECTURE.md](FRAMEWORK_ARCHITECTURE.md). The comparison-reliability and scalability study in
 [RESEARCH_DESIGN.md](RESEARCH_DESIGN.md) remains one candidate research track, not the platform's only scope.
 The first unified implementation now runs in `sim/runner`; see [UNIFIED_RUNNER.md](UNIFIED_RUNNER.md) for

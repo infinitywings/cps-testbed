@@ -48,6 +48,11 @@ class PhysicalPlant(WholePlant):
             'hot_temperature': PI(PIConfig(.08, .0015, rate_per_s=.5), .02),
             'cold_temperature': PI(PIConfig(.1, .002, rate_per_s=.5), .02),
         }
+        self.utility_scan_s = float(self.spec.get('utility_scan_s', .1))
+        self.utility_scan_ticks = round(self.utility_scan_s/self.dt)
+        if self.utility_scan_ticks < 1 or abs(self.utility_scan_ticks*self.dt-self.utility_scan_s)>1e-10:
+            self.close(); raise ValueError('Physical step must divide the fixed utility/protection scan')
+        self.held_utility_commands = {}
         self.protections = {
             'supply_low': LatchedProtection([ProtectionRule('level', low=.15)], {'waterPump': 0.}),
             'supply_high': LatchedProtection([ProtectionRule('level', high=1.35)], {'waterInlet': 0.}),
@@ -96,13 +101,16 @@ class PhysicalPlant(WholePlant):
         targets = {'level': 'waterInlet', 'water_pressure': 'waterPump',
                    'hot_pressure': 'hotPump', 'cold_pressure': 'coldPump',
                    'hot_temperature': 'hotSource', 'cold_temperature': 'coldSource'}
-        self.control_log = {}
-        for name, controller in self.controllers.items():
-            setpoint = self.actions.get('sp.'+name, sp[name])
-            measured = self.actions.get('pv.'+name, pv[name])
-            direction = -1. if name == 'cold_temperature' else 1.
-            command[targets[name]], self.control_log[name] = controller.scan(direction*setpoint, direction*measured, self.dt)
-            self.control_log[name].update(sp=setpoint, pv=measured, direction=direction)
+        self.utility_scan = self.tick % self.utility_scan_ticks == 0
+        if self.utility_scan:
+            self.control_log = {}
+            for name, controller in self.controllers.items():
+                setpoint = self.actions.get('sp.'+name, sp[name])
+                measured = self.actions.get('pv.'+name, pv[name])
+                direction = -1. if name == 'cold_temperature' else 1.
+                self.held_utility_commands[targets[name]], self.control_log[name] = controller.scan(direction*setpoint, direction*measured, self.utility_scan_s)
+                self.control_log[name].update(sp=setpoint, pv=measured, direction=direction, sampled_at_s=self.time)
+        command.update(self.held_utility_commands)
         heat = {line.name: (heating, cooling) for line, heating, cooling in self.heat_requests}
         for i, line in enumerate(self.lines, 1):
             requesting = any(l is line and dest == A for l, dest, *_ in self.supply_requests)
@@ -112,6 +120,7 @@ class PhysicalPlant(WholePlant):
             command[f'coldValves[{i}]'] = max(0., min(1., cooling))
             command[f'loadT[{i}]'] = line.inv.temperature(R)+273.15
             command[f'wet[{i}]'] = min(1., max(0., line.inv.x[R, 0]/2.))
+        command = self.process_commands(command, old)
         # Typed capability admission belongs to the runner; no arbitrary FMI writes.
         for key, value in self.actions.items():
             if key.startswith('command.'): command[key[8:]] = value
@@ -119,13 +128,17 @@ class PhysicalPlant(WholePlant):
         safety = {'level': old['waterLevel'], 'hot_c': self.hot_temperature,
                   'cold_c': self.cold_temperature}
         for name, protection in self.protections.items():
+            if not self.utility_scan:
+                if protection.latched: command.update(protection.safe_outputs)
+                continue
             was_latched = protection.latched
-            command, self.protection_log[name] = protection.scan(safety, command, self.dt,
+            command, self.protection_log[name] = protection.scan(safety, command, self.utility_scan_s,
                 reset=bool(self.actions.get('reset.'+name, 0.)))
             record = self.protection_log[name]
             if was_latched != protection.latched or record['reset_requested']:
                 self.event('protection_action', self.time, protection=name,
                            was_latched=was_latched, safety_measurements=safety.copy(), **record)
+        command = self.process_protection(command, old)
         self.last_command = command.copy()
         self.model.step(self.dt, command)
         self.physical = now = self.model.read(self.output_names)
@@ -152,6 +165,11 @@ class PhysicalPlant(WholePlant):
         # including controlled flushes. A process module must replace that boundary.
         self.port_ledger = np.array([now['waterCumOutM[3]'], 0., now['waterCumOutE[3]'], 0.])
         self.water_mass = now['waterMass']
+        self.process_ports(old, now)
+
+    def process_commands(self, command, state): return command
+    def process_protection(self, command, state): return command
+    def process_ports(self, previous, current): pass
 
     def inventory(self):
         if not self.physical_ready: return super().inventory()

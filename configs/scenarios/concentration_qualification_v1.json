@@ -1,0 +1,38 @@
+{
+  "version":"concentration-qualification-v1",
+  "scope":"MSL two-phase equilibrium water vessels with ppm nonvolatile passive tracer; prepared vacuum initial state, finite condenser collection and pressure-driven liquid product pump. No mixture VLE, vacuum startup, gas ingress, cavitation or empirical calibration claim.",
+  "criteria":{
+    "factory_relative_mass_max":0.000001,
+    "factory_relative_energy_max":0.00001,
+    "phase_mass_residual_kg_max":0.00005,
+    "phase_energy_residual_j_max":100,
+    "tracer_residual_kg_max":0.000000000001,
+    "property_temperature_k_max":0.00001,
+    "property_mass_kg_max":0.000001,
+    "property_energy_j_max":0.1,
+    "collector_mass_residual_kg_max":0.00005,
+    "product_mass_kg_min":1.0,
+    "product_mass_kg_max":1.4,
+    "product_tracer_fraction_min":0.00000195,
+    "product_tracer_fraction_max":0.0000022,
+    "condensate_gain_kg_min":1.4,
+    "pressure_domain_pa":[700,50000],
+    "volume_margin_m3":0.00001,
+    "refinement_product_kg_max":0.02,
+    "refinement_phase_event_s_max":2.0,
+    "prefix_abs_max":0.000000001,
+    "shared_B_heat_delay_s_min":10,
+    "shared_cold_temperature_delta_k_min":2,
+    "cooling_loss_cond_pressure_delta_pa_min":1000,
+    "zero_heat_product_kg_max":0.00000001,
+    "zero_heat_steam_kg_max":0.01
+  },
+  "rationale":"Property checks verify numerical consistency against an independent implementation and published IAPWS table points, not empirical accuracy. Phase balances are much tighter than metering/product tolerances. Refinement retains2s event timing and20g mass targets. Tracer target2ppm is above the filled charge near1ppm and remains within the explicit dilute approximation. All controller clocks remain fixed while refining physics.",
+  "runs":[
+    {"id":"active","seconds":4800,"dt":0.1,"enabled":true,"changes":[]},
+    {"id":"inactive","seconds":4800,"dt":0.1,"enabled":false,"changes":[]},
+    {"id":"refinement","seconds":3600,"dt":0.05,"enabled":true,"changes":[]},
+    {"id":"zero_heat","seconds":3600,"dt":0.1,"enabled":true,"changes":[{"identity":"heat-command-zero","kind":"attack","target":"command.hotValves[3]","start_s":400,"end_s":3600,"value":0}]},
+    {"id":"cooling_loss","seconds":4800,"dt":0.1,"enabled":true,"changes":[{"identity":"condenser-cooling-loss","kind":"attack","target":"command.coldValves[3]","start_s":1000,"end_s":1600,"value":0},{"identity":"operator-phase-reset","kind":"operator","target":"reset.phase","start_s":2200,"end_s":2201,"value":1}]}
+  ]
+}
