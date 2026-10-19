@@ -19,6 +19,8 @@ def json_default(value):
 def points():
     return ([Point('command.'+name, '1', 0, 1, 'actuator') for name in
              ('waterInlet', 'waterPump', 'hotSource', 'coldSource', 'hotPump', 'coldPump')]
+            + [Point(f'command.{kind}Valves[{i}]', '1', 0, 1, 'actuator')
+               for kind in ('water','hot','cold') for i in (1,2,3)]
             + [Point('sp.level', 'm', .5, 1.2, 'setpoint'),
                Point('sp.hot_temperature', 'degC', 65, 82, 'setpoint'),
                Point('sp.cold_temperature', 'degC', 15, 25, 'setpoint'),

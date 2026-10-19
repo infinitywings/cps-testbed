@@ -1,0 +1,10 @@
+{
+  "hot.initialTemperature": 355.15,
+  "cold.initialTemperature": 288.15,
+  "hot.valveDrive[1].initialPosition": 0.05,
+  "hot.valveDrive[2].initialPosition": 0.05,
+  "hot.valveDrive[3].initialPosition": 0.05,
+  "cold.valveDrive[1].initialPosition": 0.05,
+  "cold.valveDrive[2].initialPosition": 0.05,
+  "cold.valveDrive[3].initialPosition": 0.05
+}

@@ -34,6 +34,7 @@ class CapabilityView:
         if target not in self.actions:raise PermissionError('Point is not writable in this profile: '+target)
         point=self.points[target]
         if type(value) not in (int,float) or not math.isfinite(value):raise ValueError('Finite numeric action required')
+        if point.unit=='bool' and value not in (0,1):raise ValueError('Boolean point requires 0 or 1')
         if not point.lower<=value<=point.upper:raise ValueError('Action outside declared range')
         return {'target':target,'value':float(value),'layer':point.layer,'unit':point.unit}
 

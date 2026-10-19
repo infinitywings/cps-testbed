@@ -119,8 +119,13 @@ class PhysicalPlant(WholePlant):
         safety = {'level': old['waterLevel'], 'hot_c': self.hot_temperature,
                   'cold_c': self.cold_temperature}
         for name, protection in self.protections.items():
+            was_latched = protection.latched
             command, self.protection_log[name] = protection.scan(safety, command, self.dt,
                 reset=bool(self.actions.get('reset.'+name, 0.)))
+            record = self.protection_log[name]
+            if was_latched != protection.latched or record['reset_requested']:
+                self.event('protection_action', self.time, protection=name,
+                           was_latched=was_latched, safety_measurements=safety.copy(), **record)
         self.last_command = command.copy()
         self.model.step(self.dt, command)
         self.physical = now = self.model.read(self.output_names)
@@ -143,8 +148,8 @@ class PhysicalPlant(WholePlant):
                 line.inv.heat_absolute += abs(q)
             self.branch_powers[line.name+'_heat_w'] = qh/self.dt
             self.branch_powers[line.name+'_cool_w'] = -qc/self.dt
-        # Reserved third material port stays closed in the base dual-line scenario.
-        # Any numerical transport through it is an explicit external sink.
+        # Third port is an explicit external material sink in the base backend,
+        # including controlled flushes. A process module must replace that boundary.
         self.port_ledger = np.array([now['waterCumOutM[3]'], 0., now['waterCumOutE[3]'], 0.])
         self.water_mass = now['waterMass']
 

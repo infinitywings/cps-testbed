@@ -271,5 +271,9 @@ package CPSProcess "Physical circuits for the coupled process benchmark"
           jackets(each medium(p(stateSelect=StateSelect.never),h(stateSelect=StateSelect.never),T(stateSelect=StateSelect.always)))));
     annotation(experiment(Tolerance=1e-9));
   end IncompressibleCircuitNetwork;
+  model IF97EnvelopeNetwork
+    "Compiled initialization for the hotter/colder reference characterization"
+    extends CircuitNetwork(hot(initialTemperature=355.15),cold(initialTemperature=288.15));
+  end IF97EnvelopeNetwork;
   annotation(uses(Modelica(version="4.1.0")));
 end CPSProcess;
