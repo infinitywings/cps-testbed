@@ -60,6 +60,12 @@ The runtime inventory is evidence, not a complete cryptographic snapshot of ever
 
 The R1 integration mode (`--task integration`) retains the earlier in-process controller path;
 it is not the R2 default and its native failure history remains in the results. FastDDS is an
-unqualified experimental path. MoveIt2, cameras as observations, multiple parts, random workloads,
+unqualified experimental path. MoveIt2, cameras as observations, simultaneously active workpieces, random workloads,
 detectors, adversarial threat/knowledge policies, unified-runner adapters and batch scaling are next
 steps, not implemented capabilities of this package.
+
+The coupled plant extension is available as `--task plantwide`; see
+[plant README](../plantwide/README.md). It uses plant-created jobs, explicit mass/inertia and custody,
+desired-state JTC initialization and a separately qualified pickup gap. The original standalone
+configuration remains reproducible; its diagnostic failures are retained in
+[trajectory diagnosis](../../docs/scenarios/ROBOT_TRAJECTORY_DIAGNOSIS.md).

@@ -19,16 +19,20 @@ sys.path.insert(0, str(ROOT))
 parser = argparse.ArgumentParser()
 parser.add_argument("--config", type=Path, default=ROOT / "configs/robot/ur10_cell.json")
 parser.add_argument("--controllers", type=Path, default=ROOT / "configs/robot/ur10_controllers.yaml")
+parser.add_argument("--cell-config",type=Path)
 parser.add_argument("--output", type=Path, required=True)
 parser.add_argument("--stop-file", type=Path)
 parser.add_argument("--rmw", default="rmw_zenoh_cpp")
 parser.add_argument("--max-wall-seconds", type=float, default=600)
-parser.add_argument("--task", choices=["integration", "tending"], default="integration")
+parser.add_argument("--task", choices=["integration", "tending", "plantwide"], default="integration")
+parser.add_argument("--plant-config",type=Path,default=ROOT/"configs/robot/plantwide_robot_v1.json")
+parser.add_argument("--plant-seed",type=int)
+parser.add_argument("--jobs",type=int)
 parser.add_argument("--fault", choices=["none", "no_grip", "pose_offset", "infeed_stopped"], default="none")
 parser.add_argument("--controller",choices=["in_process","external_topics"],default="in_process")
 args = parser.parse_args()
 spec = json.loads(args.config.read_text())
-if args.task == "tending":
+if args.task in ("tending","plantwide"):
     spec["asset_relative_path"] = "/Isaac/Robots_Multiphysics/UniversalRobots/ur10/ur10.usda"
 os.environ.update(ROS_DOMAIN_ID=str(spec["ros_domain_id"]), RMW_IMPLEMENTATION=args.rmw, ROS_DISTRO="jazzy", OMNI_KIT_ACCEPT_EULA="YES", KMP_DUPLICATE_LIB_OK="TRUE")
 args.output.mkdir(parents=True, exist_ok=False)
@@ -40,7 +44,8 @@ from controller_manager_msgs.srv import ConfigureController, LoadController, Swi
 from sensor_msgs.msg import JointState
 from std_msgs.msg import String
 from std_srvs.srv import SetBool, Trigger
-for message in (JointState, String):
+from control_msgs.msg import JointTrajectoryControllerState
+for message in (JointState, String, JointTrajectoryControllerState):
     check_is_valid_msg_type(message)
 for service in (ConfigureController, LoadController, SwitchController, UnloadController, SetBool, Trigger):
     check_is_valid_srv_type(service)
@@ -70,6 +75,7 @@ def main():
     bridge = None
     timeline = omni.timeline.get_timeline_interface()
     trace = []
+    controller_trace = []
     try:
         for extension in ("isaacsim.ros2.core", "isaacsim.ros2.bridge", "isaacsim.ros2.control", "isaacsim.robot.surface_gripper"):
             app_utils.enable_extension(extension)
@@ -84,7 +90,7 @@ def main():
         root = app.run_coroutine(get_assets_root_path_async())
         asset = root + spec["asset_relative_path"]
         stage_utils.add_reference_to_stage(usd_path=asset, path=spec["robot_prim"])
-        if args.task == "tending":
+        if args.task in ("tending","plantwide"):
             variants = stage.GetPrimAtPath(spec["robot_prim"]).GetVariantSets().GetVariantSet("Gripper")
             if "short_suction" not in variants.GetVariantNames():
                 raise ValueError(f"Expected suction variant, available: {variants.GetVariantNames()}")
@@ -99,9 +105,15 @@ def main():
             geom.CreateDisplayColorAttr([Gf.Vec3f(*color)])
             UsdPhysics.CollisionAPI.Apply(geom.GetPrim())
         box("/World/Floor", (0, 0, -0.06), (4, 4, .1), (.2, .23, .27))
-        if args.task == "tending":
+        if args.task == "plantwide":
+            from sim.plantwide.robot_coupling import CoupledTendingCell
+            coupling=json.loads(args.plant_config.read_text())
+            if args.plant_seed is not None:coupling['plant_seed']=args.plant_seed
+            if args.jobs is not None:coupling['jobs']=args.jobs
+            cell=CoupledTendingCell(stage,spec,args.output,args.fault,coupling_config=coupling)
+        elif args.task == "tending":
             from sim.robotcell.tending import TendingCell
-            cell = TendingCell(stage, spec, args.output, args.fault)
+            cell = TendingCell(stage, spec, args.output, args.fault,cell_config=json.loads(args.cell_config.read_text()) if args.cell_config else None)
         else:
             box("/World/LeftFixture", (.6, -.65, .04), (.25, .25, .08), (.18, .5, .6))
             box("/World/RightFixture", (.6, .65, .04), (.25, .25, .08), (.6, .4, .2))
@@ -117,6 +129,13 @@ def main():
         SimulationManager.setup_simulation(dt=spec["physics_dt_s"], device="cpu")
         rclpy.init()
         node = rclpy.create_node("cps_robotcell_sim_monitor")
+        def on_controller_state(msg):
+            def point(value):
+                return {"positions":list(value.positions),"velocities":list(value.velocities),"accelerations":list(value.accelerations)}
+            controller_trace.append({"received_sim_s":SimulationManager.get_simulation_time(),
+                "stamp_s":msg.header.stamp.sec+msg.header.stamp.nanosec*1e-9,"names":list(msg.joint_names),
+                "reference":point(msg.reference),"feedback":point(msg.feedback),"error":point(msg.error),"output":point(msg.output)})
+        node.create_subscription(JointTrajectoryControllerState,f'/{spec["ros_namespace"]}/arm_controller/controller_state',on_controller_state,10)
         def on_state(msg):
             trace.append({"stamp_s": msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9,
                           "names": list(msg.name), "positions": list(msg.position), "velocities": list(msg.velocity)})
@@ -204,6 +223,9 @@ def main():
         with (args.output / "joint_states.jsonl").open("w", encoding="utf-8") as stream:
             for row in trace:
                 stream.write(json.dumps(row) + "\n")
+        for name,rows in (("controller_states",controller_trace),("joint_commands",bridge.command_trace if bridge else [])):
+            with (args.output/(name+".jsonl")).open("w",encoding="utf-8") as stream:
+                for row in rows:stream.write(json.dumps(row)+"\n")
         # Match the extension's own integration-test teardown: release its physics
         # subscriptions/hardware interfaces before stopping and destroying physics.
         if controllers_active:

@@ -16,6 +16,7 @@ def main():
     parser.add_argument("--output",type=Path,required=True)
     parser.add_argument("--plan",type=Path,required=True)
     parser.add_argument("--rmw",default="rmw_zenoh_cpp")
+    parser.add_argument("--initial-anchor",action="store_true")
     args=parser.parse_args()
     spec=json.loads((ROOT/"configs/robot/ur10_cell.json").read_text())
     cell_spec=json.loads((ROOT/"configs/robot/tending_cell.json").read_text())
@@ -56,15 +57,23 @@ def main():
         goal=plan[name]
         initial=[latest[n] for n in spec["joints"]]
         duration=max(goal["duration_s"],1.875*max(abs(a-b) for a,b in zip(initial,goal["positions"]))/cell_spec["motion"]["peak_joint_velocity_rad_s"])
-        admit_trajectory(spec["joints"],[{"positions":goal["positions"],"time_from_start_s":duration}],initial,spec)
+        anchor_s=.001 if args.initial_anchor else 0.0
+        admission=([{"positions":initial,"time_from_start_s":anchor_s}] if anchor_s else [])+[{"positions":goal["positions"],"time_from_start_s":duration+anchor_s}]
+        admit_trajectory(spec["joints"],admission,initial,spec)
         msg=FollowJointTrajectory.Goal()
         msg.trajectory.joint_names=spec["joints"]
         point=JointTrajectoryPoint(positions=goal["positions"])
         point.velocities=[0.0]*len(spec["joints"])
         point.accelerations=[0.0]*len(spec["joints"])
-        point.time_from_start.sec=int(duration)
-        point.time_from_start.nanosec=round((duration-int(duration))*1e9)
-        msg.trajectory.points=[point]
+        nanos=round((duration+anchor_s)*1e9)
+        point.time_from_start.sec=nanos//1000000000
+        point.time_from_start.nanosec=nanos%1000000000
+        if anchor_s:
+            start=JointTrajectoryPoint(positions=initial,velocities=[0.0]*len(initial),accelerations=[0.0]*len(initial))
+            start.time_from_start.nanosec=1000000
+            msg.trajectory.points=[start,point]
+        else:msg.trajectory.points=[point]
+        events.append({"event":"motion_started","name":name,"time_s":state.get("time_s"),"initial":initial,"target":goal["positions"],"duration_s":duration,"initial_anchor_s":anchor_s})
         future=action.send_goal_async(msg)
         wait(future.done)
         handle=future.result()

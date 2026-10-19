@@ -21,9 +21,10 @@ For any modelling / simulation / control task, load the `plclab3d` skill first
 - `sim/batchline/` — S1/S2 nominal recipe mixing/thermal/buffering/filling process. Contract and engineering
   results live in `docs/scenarios/`; versioned assumptions and I/O in `configs/scenarios/`. No attack adapter
   yet; preserve the event-time convergence limitation when planning fine timing comparisons.
-- `sim/plantwide/` — coupled dual-line/shared-utility/finite-downstream model. M1 qualification and limits in
-  `docs/scenarios/PLANTWIDE_M1_RESULTS.md`; active next stages are CIP and real ROS2/Isaac product handling.
-  Event-service completions are not robot evidence. Preserve frozen M1 artifacts and timing failure.
+- `sim/plantwide/` — coupled dual-line/shared-utility/finite-downstream model, finite-resource CIP and actual
+  ROS2/Isaac product handling. Read its README and `docs/scenarios/PLANTWIDE_*RESULTS.md` for stage-specific
+  evidence. Event-service completions are not robot evidence; preserve M1 timing failure, native development
+  failures and original/revised prefix audits. Whole-plant attacker/detector adapters are not implemented.
 - `sim/robotcell/` — UR10 physical tending prototype with ROS2 Jazzy / external ros2_control / Isaac Sim 6.2.
   Isolated runtime `C:\cps-envs\robot-platform`; configs in `configs/robot`, headless entry point
   `setup/run_robotcell.py --task tending`. Read its README and `docs/scenarios/ROBOTCELL_*` first. Single-part

@@ -10,6 +10,7 @@ class JointTopicBridge:
         self.names=list(robot.dof_names)
         self.publisher=node.create_publisher(JointState,"/cps_cell/raw_joint_states",10)
         self.commands=0
+        self.command_trace=[]
         def receive(message):
             if len(message.name)!=len(message.position) or len(set(message.name))!=len(message.name):return
             values=dict(zip(message.name,message.position))
@@ -19,6 +20,9 @@ class JointTopicBridge:
                 if name in values:target[0,i]=values[name]
             self.robot.set_dof_position_targets(target)
             self.commands+=1
+            self.command_trace.append({"received_sim_s":SimulationManager.get_simulation_time(),
+                "message_stamp_s":message.header.stamp.sec+message.header.stamp.nanosec*1e-9,
+                "names":list(message.name),"positions":list(message.position),"velocities":list(message.velocity)})
         self.subscription=node.create_subscription(JointState,"/cps_cell/joint_command",receive,10)
 
     def step(self):

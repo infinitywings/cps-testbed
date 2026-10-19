@@ -13,8 +13,10 @@ def main():
     parser.add_argument("--urdf",type=Path,required=True)
     parser.add_argument("--output",type=Path,required=True)
     parser.add_argument("--stop-file",type=Path,required=True)
+    parser.add_argument("--controllers",type=Path)
     args=parser.parse_args()
     root=Path(__file__).resolve().parents[2]
+    args.controllers=args.controllers or root/"configs/robot/ur10_controllers.yaml"
     spec=json.loads((root/"configs/robot/ur10_cell.json").read_text())
     os.environ.update(ROS_DISTRO="jazzy",RMW_IMPLEMENTATION="rmw_zenoh_cpp",ROS_DOMAIN_ID=str(spec["ros_domain_id"]))
     import rclpy
@@ -45,7 +47,7 @@ def main():
     executable=prefix/"lib/controller_manager/ros2_control_node.exe"
     if not executable.exists():raise FileNotFoundError(executable)
     logfile=(args.output/"controller_manager.log").open("w")
-    command=[str(executable),"--ros-args","-r","__ns:=/cps_cell","--params-file",str(root/"configs/robot/ur10_controllers.yaml"),"--params-file",str(args.output/"hardware_params.yaml")]
+    command=[str(executable),"--ros-args","-r","__ns:=/cps_cell","--params-file",str(args.controllers.resolve()),"--params-file",str(args.output/"hardware_params.yaml")]
     process=subprocess.Popen(command,stdout=logfile,stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW)
     rclpy.init();node=rclpy.create_node("cps_controller_supervisor")
     qos=QoSProfile(depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL,reliability=ReliabilityPolicy.RELIABLE)

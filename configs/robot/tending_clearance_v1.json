@@ -1,0 +1,87 @@
+{
+  "version": "tending-grasp-frame-clearance-v1",
+  "basis": "Engineering prototype assumptions; vendor robot geometry is separate. No physical vacuum-seal or machining calibration.",
+  "stations": {
+    "input": [
+      0.65,
+      -0.35,
+      0.14
+    ],
+    "machine": [
+      0.65,
+      0.25,
+      0.14
+    ],
+    "output": [
+      0.35,
+      0.65,
+      0.14
+    ]
+  },
+  "part": {
+    "size_m": [
+      0.06,
+      0.06,
+      0.04
+    ],
+    "mass_kg": 0.2
+  },
+  "fixture": {
+    "size_m": [
+      0.25,
+      0.25,
+      0.12
+    ],
+    "surface_z_m": 0.12
+  },
+  "conveyor": {
+    "center_m": [
+      0.9,
+      -0.35,
+      0.06
+    ],
+    "size_m": [
+      0.7,
+      0.25,
+      0.12
+    ],
+    "spawn_x_m": 1.1,
+    "speed_m_s": -0.08,
+    "stop_margin_m": 0.005
+  },
+  "gripper": {
+    "ray_distance_m": 0.02,
+    "coaxial_limit_n": 30.0,
+    "shear_limit_n": 30.0,
+    "retry_s": 0.5
+  },
+  "motion": {
+    "hover_z_m": 0.45,
+    "pick_above_part_top_m": 0.0265,
+    "place_above_part_center_m": 0.05,
+    "minimum_duration_s": 4.0,
+    "peak_joint_velocity_rad_s": 0.6,
+    "time_law": "quintic with zero endpoint velocity and acceleration"
+  },
+  "inspection": {
+    "dwell_s": 3.0,
+    "position_tolerance_m": 0.035,
+    "speed_tolerance_m_s": 0.05,
+    "robot_clearance_m": 0.2,
+    "model": "logical occupancy/robot-clear interlocks and timed inspection; clamp/door flags do not model mechanical forces"
+  },
+  "oracle": {
+    "minimum_lift_m": 0.1,
+    "output_position_tolerance_m": 0.035,
+    "output_speed_tolerance_m_s": 0.03,
+    "stable_output_s": 0.5
+  },
+  "pose_offset_fault_m": 0.08,
+  "parameter_provenance": {
+    "ray_axis_and_frame": "Read from native USD attachment and aligned using commissioning joint/link measurements; saved per run.",
+    "release_height": "Development v11 measured held part center about 0.0464 m below attachment; 0.05 m commanded offset provides about 3.6 mm release clearance.",
+    "grip_force": "Declared prototype cap; unchanged through trajectory and placement repairs.",
+    "conveyor": "Native PhysX contact surface velocity, finite stopping point; part motion must be observed, never scripted.",
+    "pick_clearance": "Native attachment at ee_link X=0.1585 m versus official UR10 ToolConfig grasp frame X=0.17 m; retain 0.015 m requested grasp-frame clearance plus 0.0115 m frame offset. Trial requires physical validation."
+  }
+}

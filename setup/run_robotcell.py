@@ -19,14 +19,23 @@ def main():
     parser.add_argument("--runtime", type=Path, default=Path("C:/cps-envs/robot-platform"))
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--smoke-only", action="store_true")
-    parser.add_argument("--task", choices=["integration","tending"],default="integration")
+    parser.add_argument("--task", choices=["integration","tending","plantwide"],default="integration")
     parser.add_argument("--fault",choices=["none","no_grip","pose_offset","infeed_stopped"],default="none")
     parser.add_argument("--rmw",choices=["rmw_zenoh_cpp","rmw_fastrtps_cpp"],default="rmw_zenoh_cpp")
     parser.add_argument("--controller",choices=["in_process","external_topics"])
+    parser.add_argument("--initial-anchor",action="store_true")
+    parser.add_argument("--controllers",type=Path)
+    parser.add_argument("--cell-config",type=Path)
+    parser.add_argument("--plant-config",type=Path,default=ROOT/"configs/robot/plantwide_robot_v1.json")
+    parser.add_argument("--plant-seed",type=int)
+    parser.add_argument("--jobs",type=int,choices=range(1,9))
     args = parser.parse_args()
-    args.controller=args.controller or ("external_topics" if args.task=="tending" else "in_process")
-    if args.controller=="external_topics" and (args.task!="tending" or args.rmw!="rmw_zenoh_cpp"):
-        parser.error("external_topics is qualified only for tending with rmw_zenoh_cpp")
+    args.controller=args.controller or ("external_topics" if args.task!="integration" else "in_process")
+    args.controllers=args.controllers or ROOT/"configs/robot"/("ur10_controllers_desired.yaml" if args.task=="plantwide" else "ur10_controllers.yaml")
+    if args.task=='plantwide' and (args.cell_config or args.initial_anchor or args.controller!='external_topics'):
+        parser.error('plantwide requires external_topics and uses plant-config; cell-config/initial-anchor are tending-only')
+    if args.controller=="external_topics" and (args.task=="integration" or args.rmw!="rmw_zenoh_cpp"):
+        parser.error("external_topics requires tending/plantwide with rmw_zenoh_cpp")
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
     runtime = args.runtime.resolve()
@@ -65,7 +74,11 @@ def main():
         if not path.exists():
             raise TimeoutError(f"Timed out waiting for {path.name}")
     source = list((ROOT / "sim/robotcell").glob("*.py")) + list((ROOT / "configs/robot").rglob("*.*")) + [Path(__file__),ROOT/"setup/robot_runtime_inventory.py",ROOT/"setup/robot_runtime.ps1"]
-    manifest = {"runtime": str(runtime), "scope": "Actual ROS2 + simulated industrial-articulation qualification", "source_hashes": {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in source}, "smoke_only": args.smoke_only,"task":args.task,"fault":args.fault,"rmw":args.rmw,"controller":args.controller}
+    if args.task=='plantwide':source += list((ROOT/'sim/plantwide').glob('*.py'))+list((ROOT/'sim/batchline').glob('*.py'))+[ROOT/'configs/scenarios'/n for n in ('batchline_v1.json','plantwide_runtime_v1.json','plantwide_cip_v1.json')]
+    manifest = {"runtime": str(runtime), "scope": "Actual ROS2 + simulated industrial-articulation qualification", "source_hashes": {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in source}, "smoke_only": args.smoke_only,"task":args.task,"fault":args.fault,"rmw":args.rmw,"controller":args.controller,"initial_anchor":args.initial_anchor}
+    manifest["controllers_path"]=str(args.controllers.resolve())
+    manifest["cell_config_path"]=str(args.cell_config.resolve()) if args.cell_config else None
+    manifest.update(plant_config_path=str(args.plant_config.resolve()) if args.task=='plantwide' else None,plant_seed_override=args.plant_seed,jobs_override=args.jobs)
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2))
     for path in source:
         dest = out / "source" / path.relative_to(ROOT)
@@ -85,15 +98,23 @@ def main():
             code = smoke.wait(timeout=900)
             result = {"passed": code == 0, "smoke_exit": code, "scope": "Official one-joint in-process ros2_control smoke, not industrial-cell validation"}
         else:
-            simulator = start("simulator", prefix + ["python", str(ROOT / "sim/robotcell/isaac_server.py"), "--output", str(out / "server"), "--stop-file", str(out / "stop"),"--task",args.task,"--fault",args.fault,"--rmw",args.rmw,"--controller",args.controller])
+            sim_command=prefix + ["python", str(ROOT / "sim/robotcell/isaac_server.py"), "--output", str(out / "server"), "--stop-file", str(out / "stop"),"--task",args.task,"--fault",args.fault,"--rmw",args.rmw,"--controller",args.controller,"--controllers",str(args.controllers.resolve())]
+            if args.cell_config:sim_command += ["--cell-config",str(args.cell_config.resolve())]
+            if args.task=='plantwide':
+                sim_command += ['--plant-config',str(args.plant_config.resolve())]
+                if args.plant_seed is not None:sim_command += ['--plant-seed',str(args.plant_seed)]
+                if args.jobs is not None:sim_command += ['--jobs',str(args.jobs)]
+            simulator = start("simulator",sim_command)
             wait_file(out / "server/ready.json", simulator, 900)
             print("ROBOT_SIM_READY", flush=True)
             control=None
             if args.controller=="external_topics":
-                control=start("control",prefix+["python",str(ROOT/"sim/robotcell/external_control.py"),"--urdf",str(out/"server/robot.urdf"),"--output",str(out/"control"),"--stop-file",str(out/"control_stop")])
+                control=start("control",prefix+["python",str(ROOT/"sim/robotcell/external_control.py"),"--urdf",str(out/"server/robot.urdf"),"--output",str(out/"control"),"--stop-file",str(out/"control_stop"),"--controllers",str(args.controllers.resolve())])
                 wait_file(out/"control/ready.json",control,120)
-            client_args=["python",str(ROOT/"sim/robotcell"/("tending_client.py" if args.task=="tending" else "ros_client.py")),"--output",str(out/"client"),"--rmw",args.rmw]
-            if args.task=="tending":client_args += ["--plan",str(out/"server/planned_goals.json")]
+            client_path=ROOT/'sim/plantwide/ros_supervisor.py' if args.task=='plantwide' else ROOT/'sim/robotcell'/('tending_client.py' if args.task=='tending' else 'ros_client.py')
+            client_args=["python",str(client_path),"--output",str(out/"client"),"--rmw",args.rmw]
+            if args.task in ('tending','plantwide'):client_args += ["--plan",str(out/"server/planned_goals.json")]
+            if args.task=="tending" and args.initial_anchor:client_args += ["--initial-anchor"]
             client = start("client", prefix + client_args)
             deadline=time.monotonic()+300
             while client.poll() is None and time.monotonic()<deadline:
@@ -122,6 +143,18 @@ def main():
                     expected="input_not_ready" if args.fault=="infeed_stopped" else "grasp_not_established"
                     result["passed"]=bool(result.get("failure_kind")==expected and result.get("safe_abort_completed") and oracle.get("task_success") is False and not oracle.get("ever_physically_held") and code==2)
                 result["expected_fault"]=args.fault
+            elif args.task=='plantwide':
+                integrated_path=out/'server/integrated_result.json'
+                integrated=json.loads(integrated_path.read_text()) if integrated_path.exists() else {}
+                result['integration']=integrated
+                if args.fault=='none':
+                    result['passed']=bool(result.get('task_success') and integrated.get('passed') and code==0)
+                else:
+                    expected='input_not_ready' if args.fault=='infeed_stopped' else 'grasp_not_established'
+                    balance=integrated.get('plant_balance',{}).get('relative',[float('inf')])
+                    dry=integrated.get('dry_packaging',{}).get('residual_kg',float('inf'))
+                    accounting=bool(max(balance)<1e-6 and abs(dry)<1e-9 and -1e-6<integrated.get('clock_lag_min_s',-1) and integrated.get('clock_lag_max_s',1)<.100001)
+                    result['passed']=bool(result.get('failure_kind')==expected and result.get('recovery_sequence_completed') and integrated.get('physical_deliveries')==0 and integrated.get('custody_valid') and accounting and code==2)
             result["passed"] = bool(result.get("passed") and result["simulator_exit"] == 0)
             if control:result["passed"] &= result["control_supervisor_exit"]==0
     except Exception as exc:

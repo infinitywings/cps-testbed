@@ -13,8 +13,15 @@ connects water supply, shared hot/cold utilities, dual recipe lines, filling/pac
 CIP/recovery with material/energy, finite queues and cross-controller handshakes. PI then approved staged
 implementation. M1 in `sim/plantwide` now couples dual S2 lines, shared finite utilities/supply and downstream
 queues: 9 runs / 80 h passed primary checks; [M1 results](scenarios/PLANTWIDE_M1_RESULTS.md) retain the failed
-event-time criterion (up to 29.2 s). CIP and actual robot coupling are the next stages of the active goal.
-M1 event-service evidence is not physical robot qualification; component results do not transfer automatically.
+event-time criterion (up to 29.2 s). Finite-resource CIP then passed 8 runs / 46 h; actual plant/ROS2/Isaac
+coupling now has 6 native cases plus an active-CIP supplementary case: 8 physical deliveries and 3 controlled
+zero-delivery faults, with independent custody/balance/clock audits and 30 component regressions. See
+[CIP results](scenarios/PLANTWIDE_CIP_RESULTS.md) and [native results](scenarios/PLANTWIDE_ROBOT_RESULTS.md).
+The original strict-float prefix-audit failure and all development failures are preserved; the corrected audit
+is versioned separately. Event-service capacity does not transfer to native robots, and none of these results
+establish empirical physical accuracy. [Backend assessment](PHYSICS_BACKEND_ASSESSMENT.md) recommends a
+Modelica thermal/hydraulic reference first; no new reference backend was installed. Whole-plant attacker,
+detector and knowledge/threat-policy adapters remain future work.
 See [FRAMEWORK_ARCHITECTURE.md](FRAMEWORK_ARCHITECTURE.md). The comparison-reliability and scalability study in
 [RESEARCH_DESIGN.md](RESEARCH_DESIGN.md) remains one candidate research track, not the platform's only scope.
 The first unified implementation now runs in `sim/runner`; see [UNIFIED_RUNNER.md](UNIFIED_RUNNER.md) for

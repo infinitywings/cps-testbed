@@ -45,6 +45,8 @@ flowchart TB
 
 同一个物理状态只能由一个引擎推进，不能让PhysX和Chrono同时积分同一刚体。共享流体回路应优先在一个连续求解器内解决强耦合的压力—流量方程，再向外暴露控制与测量；“每个泵一个FMU”可能引入代数环和耦合误差。Wetter等的原文具体分析了热流体FMU的流向、压力/流量与直接输入输出依赖，不能把“导出成FMU”视为已经完成耦合验证。[原文§2–4](https://build.openmodelica.org/Documentation/BuildSysPro%203.7.0/IBPSA/Resources/Images/Fluid/FMI/UsersGuide/2015-WetterFuchsNouidui.pdf)
 
+对于benchmark公平性，后端是独立配置轴，不能随tester偷偷变化。同一比较单元内Random、GA、Qwen应共享物理版本、参数、初态、控制扫描/通信步长和复现实验预算，仍分别执行信息与动作权限。跨精度比较应事先固定抽样规则和参考工况，包含成功、失败与临界事件，不能只挑对某一方法有利的攻击重放。分别报告物理交互次数与墙钟成本；CFD运行更慢不代表给其调用者额外免费试验。若不同后端使物理后果或方法排序改变，应报告模型敏感性，而非把复杂后端直接指定为真值。这里是研究设计建议，尚无全厂跨后端结果。
+
 首个FMU原型建议先验证FMI 2.0能力；所读OpenModelica导出API明确给出ME/CS选项。实际使用的求解器、事件处理、可变通信步长和state save/reset必须在锁定版本上探测，不能从FMI规范的能力推定每个工具都实现了。此处不声称本机已安装OpenModelica或已完成FMU兼容性测试。[导出API](https://build.openmodelica.org/Documentation/OpenModelica.Scripting.buildModelFMU.html)、[FMPy项目](https://github.com/CATIA-Systems/FMPy)、[FMI标准组织](https://fmi-standard.org/)
 
 ## 近期实施建议

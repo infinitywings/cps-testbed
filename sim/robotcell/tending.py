@@ -1,6 +1,7 @@
 """Isaac-side tending cell, native surface gripping and independent part oracle."""
 import json
 import gc
+import copy
 import numpy as np
 from scipy.spatial.transform import Rotation
 from pathlib import Path
@@ -15,9 +16,9 @@ from sim.robotcell.kinematics import URDFKinematics, transform
 
 class TendingCell:
     PART = "/World/Workpiece"
-    def __init__(self, stage, spec, output, fault="none"):
+    def __init__(self, stage, spec, output, fault="none", cell_config=None):
         self.stage, self.spec, self.output, self.fault = stage, spec, output, fault
-        self.config=json.loads((Path(__file__).resolve().parents[2]/"configs/robot/tending_cell.json").read_text())
+        self.config=copy.deepcopy(cell_config) if cell_config is not None else json.loads((Path(__file__).resolve().parents[2]/"configs/robot/tending_cell.json").read_text())
         self.stations={k:np.array(v) for k,v in self.config["stations"].items()}
         self.history, self.events = [], []
         self.process_started = None
@@ -184,7 +185,7 @@ class TendingCell:
         self.stable_output_since=(now if self.stable_output_since is None else self.stable_output_since) if output else None
         if now-self.last_publish>=.05:
             self.publisher.publish(self.String(data=json.dumps(self.state())))
-            self.history.append({"time_s":now,"part_position":part.tolist(),"part_velocity":velocity.tolist(),"tcp_position":tcp[:3,3].tolist(),"held_objects":list(held),"process_complete":self.process_complete,"input_ready":self.arrived})
+            self.history.append({"time_s":now,"part_position":part.tolist(),"part_orientation_wxyz":self.part.get_world_poses()[1].numpy()[0].astype(float).tolist(),"part_velocity":velocity.tolist(),"tcp_position":tcp[:3,3].tolist(),"tcp_rotation":tcp[:3,:3].tolist(),"held_objects":list(held),"process_complete":self.process_complete,"input_ready":self.arrived})
             self.last_publish=now
 
     def save(self):
@@ -194,6 +195,8 @@ class TendingCell:
                  "process_complete":self.process_complete,"infeed_arrived":self.arrived,"arrival_time_s":self.arrival_time,"initial_part_position":self.initial_part_position.tolist(),"final_part_position":part.tolist(),"final_speed_m_s":float(np.linalg.norm(velocity)),"fault":self.fault,
                  "model_limit":"Native surface adhesion; machine clamp/door are logical interlocks and dwell, not a cutting or clamp-force model."}
         (self.output/"task_oracle.json").write_text(json.dumps(summary,indent=2))
+        attachments=self.stage.GetPrimAtPath(self.gripper_path).GetRelationship(robot_schema.Relations.ATTACHMENT_POINTS.name).GetTargets()
+        (self.output/"attachment_details.json").write_text(json.dumps({str(path):{a.GetName():str(a.Get()) for a in self.stage.GetPrimAtPath(path).GetAttributes()} for path in attachments},indent=2))
         for name,rows in (("part_trace",self.history),("cell_events",self.events)):
             with (self.output/(name+".jsonl")).open("w") as stream:
                 for row in rows:stream.write(json.dumps(row)+"\n")

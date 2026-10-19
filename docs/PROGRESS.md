@@ -12,9 +12,15 @@ Nine frozen runs / 80 simulated hours passed primary conservation, capacity and 
 unit/component regressions passed. See [M1 results](scenarios/PLANTWIDE_M1_RESULTS.md). Event refinement failed
 (up to 29.2 s per-machine differences); fine timing remains unqualified. CIP now passes its own 8-run/46 h
 engineering study and 19 unit/component checks; see [CIP results](scenarios/PLANTWIDE_CIP_RESULTS.md).
-The next stage is actual ROS2/Isaac product handling. M1/CIP use event service; new carrier payload and full
-physical coupling remain pending. [Physics backend assessment](PHYSICS_BACKEND_ASSESSMENT.md) recommends
-separately qualified Modelica and contact/CFD references; none newly installed or validated by that research.
+Actual ROS2/Isaac coupling now passes 6 native cases plus an active-CIP supplementary case: 8 physical
+deliveries, 3 controlled zero-delivery faults, independent ledger/custody/clock audits and 30 regressions.
+See [native results](scenarios/PLANTWIDE_ROBOT_RESULTS.md). Matched no-extraction process controls confirm
+local queue/production feedback but not upstream recovery within the short windows. The original v1 strict-float
+prefix audit failed once by 9.09e-13 s; frozen evidence is retained and revised audit v2 adds complete prefix
+identity checking plus 1 ns boundary tolerance. Native long-run capacity remains unqualified.
+[Physics backend assessment](PHYSICS_BACKEND_ASSESSMENT.md) recommends separately qualified Modelica and
+contact/CFD references; none newly installed or validated by that research. Whole-plant adversarial and
+detector interfaces are still future work; existing two-tank results remain separate.
 
 **Previous component work (2026-10-18):** add an industrial robot/arm, preferably ROS2
 and Isaac; PI selected manipulator tending. The UR10 single-part prototype now executes conveyor feed,

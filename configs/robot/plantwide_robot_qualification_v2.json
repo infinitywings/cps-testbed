@@ -1,0 +1,53 @@
+{
+  "version": "plantwide-native-robot-qualification-v2",
+  "scope": "Actual ROS2/Isaac handling of plant-generated rigid packages; low-order event-service warmup is excluded. Proxy physics and short windows, no empirical plant/robot fidelity or sustained robot capacity claim.",
+  "criteria": {
+    "relative_balance_max": 1e-06,
+    "lift_m_min": 0.1,
+    "output_error_m_max": 0.035,
+    "output_speed_m_s_max": 0.03,
+    "stable_sampled_s_min": 0.45,
+    "reference_envelope_excess_rad_max": 0.001,
+    "reference_velocity_tolerance_rad_s": 0.005,
+    "prefix_time_tolerance_s": 1e-09
+  },
+  "runs": [
+    {
+      "id": "nominal_200",
+      "seed": 200,
+      "jobs": 2,
+      "fault": "none"
+    },
+    {
+      "id": "nominal_201",
+      "seed": 201,
+      "jobs": 2,
+      "fault": "none"
+    },
+    {
+      "id": "nominal_202",
+      "seed": 202,
+      "jobs": 2,
+      "fault": "none"
+    },
+    {
+      "id": "no_grip_200",
+      "seed": 200,
+      "jobs": 2,
+      "fault": "no_grip"
+    },
+    {
+      "id": "pose_offset_200",
+      "seed": 200,
+      "jobs": 2,
+      "fault": "pose_offset"
+    },
+    {
+      "id": "infeed_stopped_200",
+      "seed": 200,
+      "jobs": 2,
+      "fault": "infeed_stopped"
+    }
+  ],
+  "audit_revision_note": "Require exact modeled-prefix records plus 1 ns handoff rounding tolerance. Historical v1 strict-float failure is retained."
+}
