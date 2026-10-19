@@ -16,5 +16,6 @@
   "tolerance": "ME master relativeTolerance=1e-10; state nominal values scale absolute tolerances. Original CS fixtures require embedded Modelica experiment tolerance and are retained separately.",
   "state_snapshots": false,
   "reset": "ME analytic fixture v3 verifies exact fresh-reset replay including input, time and state events. Full campaigns use fresh instances.",
-  "scope": "Actual compiler/FMI master, finite physical circuits and dual-line integration. Frozen base qualification is running; consult its audit, not this runtime file, for validity. Original HeatingSystem and CS circuit failures are retained."
+  "independent_phase_property_audit": "iapws1.5.5, separately pinned in phase_reference.lock; does not drive the FMU simulation",
+  "scope": "Base gate v2 passed with original failures and stronger corrected checks retained. Actual phase-change module is under its own frozen qualification. Consult stage-specific audits for validity; prior CIP/native robot evidence remains separate."
 }

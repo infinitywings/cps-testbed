@@ -14,14 +14,14 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--output',type=Path,required=True);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--output',type=Path,required=True);p.add_argument('--exclude-prefix',action='append',default=[]);a=p.parse_args()
     out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
     tracked=subprocess.check_output(['git','ls-files'],cwd=ROOT,text=True).splitlines()
     source=[ROOT/name for name in tracked if any(word in name for word in ('processnet','modelica','MODELICA','CONCENTRATION'))]
     source += [ROOT/'docs/PROJECT_CONTEXT.md',ROOT/'docs/PROGRESS.md']
     groups={'implementation':source}
     for directory in sorted((ROOT/'outputs').glob('processnet*')):
-        if not directory.is_dir() or directory==out or out.is_relative_to(directory):continue
+        if not directory.is_dir() or directory==out or out.is_relative_to(directory) or any(directory.name.startswith(prefix) for prefix in a.exclude_prefix):continue
         if 'qualification' in directory.name:
             groups[directory.name+'_metadata']=[f for f in directory.iterdir() if f.is_file()]
             for child in directory.iterdir():
@@ -48,6 +48,8 @@ def main():
         bundles.append({'path':str(target.relative_to(ROOT)),'bytes':target.stat().st_size,
                         'sha256':hashlib.sha256(target.read_bytes()).hexdigest(),'members':members})
     manifest={'commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
+              'working_tree_status':subprocess.check_output(['git','status','--short'],cwd=ROOT,text=True).strip(),
+              'excluded_prefixes':a.exclude_prefix,
               'scope':'Implementation and retained experiments, including failures. Consult each study audit for qualification.',
               'bundles':bundles,'total_bytes':sum(b['bytes'] for b in bundles)}
     (out/'manifest.json').write_text(json.dumps(manifest,indent=2))
