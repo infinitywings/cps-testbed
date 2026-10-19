@@ -8,10 +8,9 @@ from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
 PROJECT='prj_01M5315F5HGSWTYBAS18P17E7C'
-MISSION='mis_01M5AHNHFJTQJPSZTB4Y1VSYR9'
 
 
-async def register(folder):
+async def register(folder,mission):
     from mcp import ClientSession,StdioServerParameters
     from mcp.client.stdio import stdio_client
     import httpx
@@ -31,7 +30,7 @@ async def register(folder):
                             'operation':'register_source','project_id':PROJECT,'source_kind':'file','filepath':str(path),
                             'title':'OpenModelica process implementation/evidence: '+path.stem,'registered_by':'executor',
                             'ownership_kind':'unknown','ownership_note':'Project implementation/evidence with compiled open-source Modelica/FMPy dependencies where included.',
-                            'expected_content_hash':digest,'provenance':{'commit':manifest['commit'],'mission_id':MISSION,'scope':manifest['scope']}}})
+                            'expected_content_hash':digest,'provenance':{'commit':manifest['commit'],'mission_id':mission,'scope':manifest['scope']}}})
                         if response.isError:raise RuntimeError(response)
                         value=(response.structuredContent or {}).get('result') or '\n'.join(getattr(c,'text','') for c in response.content)
                         saved[bundle['path']]=json.loads(value);receipts.write_text(json.dumps(saved,indent=2))
@@ -47,4 +46,4 @@ async def register(folder):
 
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--archive',type=Path,required=True);a=p.parse_args();asyncio.run(register(a.archive.resolve()))
+    p=argparse.ArgumentParser();p.add_argument('--archive',type=Path,required=True);p.add_argument('--mission',required=True);a=p.parse_args();asyncio.run(register(a.archive.resolve(),a.mission))

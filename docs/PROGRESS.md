@@ -6,6 +6,15 @@ section. Commit hashes refer to branch `main`.
 
 ## Where things stand
 
+**Combined CIP/native FMU stage, in progress (2026-10-19):** implementation checkpoint `1e5d430`
+adds a fourth physical branch, finite CIP day tank, actual heat settlement, preserved failed-cycle retries,
+and a persistent WSL/Windows bridge to the existing native ROS2/Isaac cell. The normal development pilot
+is producing and conserving mass/energy; 34 selected component/regression checks pass. The frozen
+five-case whole-factory study, longer matched waste-outage supplement and first actual native episode
+are running. No combined qualification verdict yet. RKA mission `mis_01M5B0WMMMPNYJV25NH51E1G1D`.
+The [contract](scenarios/MODELICA_FACTORY_CONTRACT.md) explicitly separates clean utility fluids from wash
+liquid; the legacy wastewater-to-utility replacement configuration remains preserved separately.
+
 **OpenModelica stage, validated (2026-10-19):** [base gate v2 passed](scenarios/MODELICA_BASE_RESULTS.md).
 Six frozen whole-plant runs/10h pass individual audits; first-cycle timing differs<=0.2s under refinement.
 The original gate's unsafe-reset expectation and confounded controller/solver-clock comparison are retained

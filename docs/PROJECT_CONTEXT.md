@@ -27,7 +27,12 @@ retaining original v1 failures and versioned corrections. An actual IF97 concent
 now passes five frozen cases/6h with independent IAPWS/balance/property checks, matched resource effects,
 fixed-clock refinement and retained original audit failures; see its
 [results](scenarios/CONCENTRATION_RESULTS.md) and [contract](scenarios/CONCENTRATION_CONTRACT.md). Prior CIP/native robot evidence
-does not automatically transfer to this backend. Whole-plant detector/search adapters remain future work.
+does not automatically transfer to this backend. The PI has now approved joining CIP and native robots
+to this backend. An independent fourth branch, finite CIP day tank, guarded failed-cycle retries and a
+persistent WSL/Windows process bridge are implemented; the combined qualification is in progress under
+mission `mis_01M5B0WMMMPNYJV25NH51E1G1D`. See the
+[combined contract](scenarios/MODELICA_FACTORY_CONTRACT.md). No combined-backend qualification or native
+success is claimed until its actual experiments and audits finish. Whole-plant detector/search adapters remain future work.
 The [HAI/NoBOOM design review](scenarios/HAI_NOBOOM_DESIGN_REVIEW.md) compares original process/control
 diagrams, phase labels and released artifacts against this implementation. It recommends hydraulic/device
 dynamics, richer normal campaigns and a concentration/condensation module. The PI subsequently approved

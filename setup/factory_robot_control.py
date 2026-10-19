@@ -19,8 +19,8 @@ def main():
         plant,repeated=prepare(config,a.output/'process_manifest')
         result['prefix_equal']=prefix==repeated
         if not result['prefix_equal']:raise RuntimeError('Native/control FMU prefix differs')
-        save_factory(plant,a.output/'warmup')
         job=plant.downstream.claim(plant.time,'hold-control')
+        save_factory(plant,a.output/'warmup')
         result['held_job']=job
         native_birth=json.loads((server/'actor_events.jsonl').read_text().splitlines()[0])
         if job['id']!=native_birth['job_id'] or job['items']!=native_birth['items']:raise RuntimeError('Control custody does not match native first payload')

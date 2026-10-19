@@ -14,10 +14,10 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--output',type=Path,required=True);p.add_argument('--exclude-prefix',action='append',default=[]);p.add_argument('--include-prefix',action='append',default=[]);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--output',type=Path,required=True);p.add_argument('--exclude-prefix',action='append',default=[]);p.add_argument('--include-prefix',action='append',default=[]);p.add_argument('--skip-runtime-diagnostics',action='store_true');a=p.parse_args()
     out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
     tracked=subprocess.check_output(['git','ls-files'],cwd=ROOT,text=True).splitlines()
-    source=[ROOT/name for name in tracked if any(word in name.lower() for word in ('processnet','modelica','concentration'))]
+    source=[ROOT/name for name in tracked if any(word in name.lower() for word in ('processnet','modelica','concentration','factory')) or name.startswith(('sim/plantwide/','sim/batchline/','sim/robotcell/','configs/robot/')) or name=='setup/run_robotcell.py']
     source += [ROOT/'docs/PROJECT_CONTEXT.md',ROOT/'docs/PROGRESS.md']
     groups={'implementation':source}
     for directory in sorted((ROOT/'outputs').glob('processnet*')):
@@ -30,8 +30,9 @@ def main():
         else:groups[directory.name]=list(directory.rglob('*'))
     # Installer archives/layers are reproducible from recorded publisher digests;
     # retain their metadata and diagnostic traces, not a redundant OS-image upload.
-    groups['runtime_diagnostics']=[f for f in (ROOT/'outputs/modelica_stage').rglob('*')
-        if f.is_file() and f.suffix in ('.json','.jsonl','.txt','.log','.mos','.mo','.pem')]
+    if not a.skip_runtime_diagnostics:
+        groups['runtime_diagnostics']=[f for f in (ROOT/'outputs/modelica_stage').rglob('*')
+            if f.is_file() and f.suffix in ('.json','.jsonl','.txt','.log','.mos','.mo','.pem')]
     bundles=[]
     for name,paths in groups.items():
         paths=sorted(set(f.resolve() for f in paths if f.is_file() and f.suffix!='.pyc'))
