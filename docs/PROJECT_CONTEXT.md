@@ -24,8 +24,9 @@ Modelica thermal/hydraulic reference first. A new isolated OpenModelica1.27.1/MS
 installed. `sim/processnet` couples actual FMI physical water/shared utility circuits to both recipe lines,
 with PI control, separate latched protection and capability-scoped campaigns. [Base gate v2 passed](scenarios/MODELICA_BASE_RESULTS.md),
 retaining original v1 failures and versioned corrections. An actual IF97 concentration/condensation module
-now completes a development cycle and is under separate frozen qualification; see its
-[contract](scenarios/CONCENTRATION_CONTRACT.md). Prior CIP/native robot evidence
+now passes five frozen cases/6h with independent IAPWS/balance/property checks, matched resource effects,
+fixed-clock refinement and retained original audit failures; see its
+[results](scenarios/CONCENTRATION_RESULTS.md) and [contract](scenarios/CONCENTRATION_CONTRACT.md). Prior CIP/native robot evidence
 does not automatically transfer to this backend. Whole-plant detector/search adapters remain future work.
 The [HAI/NoBOOM design review](scenarios/HAI_NOBOOM_DESIGN_REVIEW.md) compares original process/control
 diagrams, phase labels and released artifacts against this implementation. It recommends hydraulic/device

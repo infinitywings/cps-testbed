@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import math
 import shutil
 from pathlib import Path
 import time
@@ -35,6 +36,24 @@ def points(phase=False):
     return registry if phase else [p for p in registry if not (p.name.startswith(('phase','command.phase')) or p.name=='reset.phase')]
 
 
+def point_values(plant, registry):
+    """Resolve the declared sensor/SP/command interfaces before view projection."""
+    values=dict(plant.physical)
+    for point in registry:
+        name=point.name
+        if name.startswith('command.'):
+            values[name]=plant.last_command[name[8:]]
+        elif name.startswith('sp.'):
+            values[name]=plant.control_log[name[3:]]['sp']
+        elif name.startswith('pv.'):
+            values[name]=plant.control_log[name[3:]]['pv']
+        elif name.startswith('reset.'):
+            values[name]=plant.actions.get(name,0.)
+        elif name=='fault.filter_factor':
+            values[name]=plant.actions.get(name,1.)
+    return values
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--fmu', type=Path, required=True)
@@ -48,6 +67,8 @@ def main():
     parser.add_argument('--phase-off', action='store_true')
     parser.add_argument('--phase-start', type=float, default=400.)
     args = parser.parse_args()
+    if not all(math.isfinite(x) and x>0 for x in (args.seconds,args.dt,args.tolerance)) or abs(args.seconds/args.dt-round(args.seconds/args.dt))>1e-7:
+        parser.error('Positive finite duration/dt/tolerance and a duration aligned to dt are required')
     out = args.output.resolve(); out.mkdir(parents=True, exist_ok=False)
     spec = json.loads(args.campaign.read_text()) if args.campaign else {'id': 'nominal-development', 'changes': []}
     campaign = Campaign([Change(**c) for c in spec['changes']], scan_s=.2)
@@ -102,7 +123,7 @@ def main():
                 plant.step()
                 if len(plant.trace) > previous:
                     row = plant.trace[-1]
-                    row['attacker_view'] = view.project(plant.physical)
+                    row['attacker_view'] = view.project(point_values(plant,registry))
                     stream.write(json.dumps(row)+'\n')
                 if tick % round(100/args.dt) == 0:
                     print(json.dumps({'sim_s': plant.time, 'wall_s': time.monotonic()-started,

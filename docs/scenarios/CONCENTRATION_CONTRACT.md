@@ -1,7 +1,7 @@
 # Concentration/condensation module contract
 
-Implemented after the verified base gate v2. Development cycle complete; the frozen phase qualification
-is still running. Its result must be read separately from the base qualification.
+Implemented after the verified base gate v2. The five-case frozen phase qualification has passed;
+see [results and exact scope](CONCENTRATION_RESULTS.md). Its evidence remains separate from the base qualification.
 
 ## P&ID and ownership
 
@@ -88,8 +88,8 @@ refinement, no-heat negative control and condenser-cooling-loss recovery. Criter
 factory/phase/tracer/collector balances, property reconstruction, pressure/volume domain, concentration
 quality/custody, positive pump work, and cross-line heating/cooling effects.
 
-Development v3 completes at2803.8s and gives1.157142kg product at2.001149ppm, with1.710465kg condensate gain.
+Development v3 and the matching frozen active case complete at2803.8s and give1.157142kg product at2.001149ppm, with1.710465kg condensate gain.
 Its maximum phase mass/energy residuals are1.77e-6kg/3.03J; independent property reconstruction errors are
-about3.55e-15kg and9.90e-5J. These numbers do not substitute for the frozen study. Earlier compile,
+about3.55e-15kg and9.90e-5J. The complete frozen-study results are linked above. Earlier compile,
 initialization and JSON-serialization failures are preserved. The auditor's scalar-conversion correction
 changes JSON representation only; the frozen equations and acceptance thresholds remain unchanged.

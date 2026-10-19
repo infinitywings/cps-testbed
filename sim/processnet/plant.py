@@ -208,7 +208,7 @@ class PhysicalPlant(WholePlant):
 
     def summary(self):
         result = super().summary()
-        result.update(qualified_scope='Development physical-water/shared-utility backend; base gate pending. Event-service downstream. CIP/native robot evidence remains on separate legacy backend.',
+        result.update(qualified_scope='Modelica liquid water/shared utilities with recipe and event-service components. Qualification is configuration/campaign-specific; consult versioned reports. CIP/native robot evidence remains separate.',
                       modelica_events=self.model.events, final_physical=self.physical)
         return result
 

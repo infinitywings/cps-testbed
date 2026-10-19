@@ -6,14 +6,16 @@ section. Commit hashes refer to branch `main`.
 
 ## Where things stand
 
-**OpenModelica stage, in progress (2026-10-19):** [base gate v2 passed](scenarios/MODELICA_BASE_RESULTS.md).
+**OpenModelica stage, validated (2026-10-19):** [base gate v2 passed](scenarios/MODELICA_BASE_RESULTS.md).
 Six frozen whole-plant runs/10h pass individual audits; first-cycle timing differs<=0.2s under refinement.
 The original gate's unsafe-reset expectation and confounded controller/solver-clock comparison are retained
 as failures, with stricter versioned supplements and unchanged numerical thresholds. Shared heat-source
 loss delays B's first heating774.6s; planned downstream restart resumes delivery after21.3s.
 The actual IF97 evaporator/condenser now completes a development cycle with1.157142kg concentrate at2.001149ppm
 and1.710465kg collected condensate, and passes independent development property/balance checks.
-The five-case frozen phase study is active. See [phase contract](scenarios/CONCENTRATION_CONTRACT.md).
+The five-case frozen phase study/6h also passed: independent phase/property reconstruction, no-heat
+negative control, cooling-loss recovery and fixed-clock refinement (identical phase-event times,
+0.10g product difference). See [phase results](scenarios/CONCENTRATION_RESULTS.md).
 
 Runtime details: installed isolated OpenModelica1.27.1 and maintained
 MSL4.1.0; actual FMI2 Model Exchange circuits now drive dual recipe lines. The liquid-only network retains
@@ -26,7 +28,8 @@ reset checks. Preserved failures include CS output-derivative solver failures, f
 an initial thermal tuning run with no shipment by3600s. Retuning is explicit in processnet_runtime_v1.
 The original base study remains under `outputs/processnet_base_qualification_v1`; its accepted revision is
 `outputs/processnet_base_gate_v2`. Phase qualification is `outputs/processnet_phase_qualification_v1`.
-RKA mission `mis_01M5AHNHFJTQJPSZTB4Y1VSYR9` remains active until the phase gate and archive/closeout finish.
+RKA mission `mis_01M5AHNHFJTQJPSZTB4Y1VSYR9` tracks this stage. The completed base/development archive
+contains69 readback-verified source bundles; final phase evidence and verified closeout are recorded separately.
 
 **Latest PI priority (2026-10-19):** implement the coupled ICS design in stages under an active goal. M1 now
 runs two S2 production lines with shared finite utilities/supply and finite downstream custody/backpressure.

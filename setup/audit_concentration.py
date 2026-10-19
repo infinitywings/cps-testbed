@@ -74,7 +74,9 @@ def first_heat(path):
     return next(e['time_s'] for e in events if e['machine']=='b' and e['to']=='HOLD')-next(e['time_s'] for e in events if e['machine']=='b' and e['to']=='HEAT')
 
 
-def final_audit(study):
+def final_audit(study, output_name='audit.json'):
+    if Path(output_name).name!=output_name or not output_name.endswith('.json'):
+        raise ValueError('Audit output must be a JSON basename')
     plan=json.loads((study/'plan.json').read_text());c=plan['criteria'];reference=reference_properties()
     runs={r['id']:audit_run(study/r['id'],c,r['id'] in ('active','refinement','cooling_loss')) for r in plan['runs']}
     traces={name:{r['time_s']:r for r in rows(study/name/'trace.jsonl')} for name in runs}
@@ -96,8 +98,8 @@ def final_audit(study):
     report={'passed':all(checks.values()),'checks':checks,'runs':runs,'reference':reference,
         'effects':{'prefix_abs_error':prefix,'B_heat_delay_s':delay,'max_cold_resource_delta_k':cold_delta,'max_condenser_pressure_delta_pa':cond_delta},
         'refinement':{'same_phase_sequence':same,'max_phase_time_delta_s':event_delta,'product_mass_delta_kg':product_delta},'scope':plan['scope']}
-    (study/'audit.json').write_text(json.dumps(report,indent=2));return report
+    (study/output_name).write_text(json.dumps(report,indent=2));return report
 
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--study',type=Path,required=True);a=p.parse_args();print(json.dumps(final_audit(a.study),indent=2))
+    p=argparse.ArgumentParser();p.add_argument('--study',type=Path,required=True);p.add_argument('--output-name',default='audit.json');a=p.parse_args();print(json.dumps(final_audit(a.study,a.output_name),indent=2))

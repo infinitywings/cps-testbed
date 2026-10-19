@@ -2,7 +2,7 @@
 
 Actual OpenModelica/MSL circuits, FMI2 Model Exchange, dual recipe production, independent protection,
 capability-scoped actions and normal/intervention campaigns. Base gate v2 passed with retained original
-failures; consult its exact scope. The actual concentration module is under separate frozen qualification.
+failures; consult its exact scope. The actual concentration module also passes its five-case frozen qualification.
 Existing CIP/ROS2 evidence remains separate.
 
 The isolated WSL runtime is `CPS-OpenModelica-1.27.1`; see `configs/modelica/runtime.json` for pinned versions.
@@ -22,6 +22,9 @@ Inside the workspace on that distro:
 For the phase module, compile `CPSProcess.ConcentratingNetwork` and use `sim.processnet.run --phase`.
 `--phase-off` keeps the same apparatus and initial state as a matched inactive control.
 `setup/qualify_concentration.py` requires the passing base-gate artifact before starting its study.
+Results: `docs/scenarios/MODELICA_BASE_RESULTS.md` and `docs/scenarios/CONCENTRATION_RESULTS.md`.
+The retained phase audit v1 serialization failure is repaired reproducibly by
+`setup/recheck_concentration_audit.py`; the thresholds and frozen data are unchanged.
 
 Output directories must be new. `--campaign path.json` specifies operator/fault/attack intervals, profile
 observations/actions, independent knowledge and normal recipe/demand/stop options. Unauthorized attack

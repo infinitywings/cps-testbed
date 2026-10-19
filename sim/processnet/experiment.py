@@ -24,7 +24,7 @@ class CapabilityView:
         if len(self.points)!=len(points):raise ValueError('Duplicate point definition')
         unknown=(set(self.observations)|self.actions)-set(self.points)
         if unknown:raise ValueError('Unknown capability points: '+str(sorted(unknown)))
-        if any(self.points[name].layer=='oracle' for name in self.actions):raise ValueError('Evaluator outputs are not writable action points')
+        if any(self.points[name].layer in ('oracle','observation') for name in self.actions):raise ValueError('Read-only outputs are not writable action points')
         self.knowledge={} if knowledge is None else dict(knowledge)
 
     def project(self,values):

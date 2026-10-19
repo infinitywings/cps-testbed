@@ -114,7 +114,7 @@ class ConcentratingPlant(PhysicalPlant):
 
     def summary(self):
         result = super().summary(); p = self.physical
-        result.update(qualified_scope='Development equilibrium phase-change module coupled to Modelica liquid circuits; separate phase qualification required.',
+        result.update(qualified_scope='IF97 equilibrium phase module with dilute tracer coupled to Modelica liquid circuits. Consult versioned phase reports for qualified configurations; no empirical mixture/cavitation/vacuum-startup claim.',
             concentration={'phase':self.phase_state,'transitions':self.phase_events,'product_kg':p['phaseProductM'],
                 'product_tracer_fraction':p['phaseProductTracer']/p['phaseProductM'] if p['phaseProductM']>1e-12 else None,
                 'condensate_liquid_gain_kg':p['phaseCondensateM']-self.initial_collector,
