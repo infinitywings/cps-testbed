@@ -2,7 +2,9 @@
 
 2026-10-19。PI 原话：“这几个场景还是太简单了，我需要把几种流程穿起来，形成多流程的ics （比如HAI那样的）。”
 
-**目标实验单位改为整厂。** two-tank、S1/S2 batchline、UR10 tending 保留为组件及回归夹具；它们单独通过不构成整厂资格。本文落实系统架构、耦合合同、复杂度检验和实现顺序；六工段集成尚未实现。机器可读拓扑在 `configs/scenarios/plantwide_ics_v0.json`，状态为设计草案。
+**目标实验单位改为整厂。** two-tank、S1/S2 batchline、UR10 tending 保留为组件及回归夹具；它们单独通过不构成整厂资格。本文是初版目标架构，机器可读拓扑在 `configs/scenarios/plantwide_ics_v0.json`，其中仍包含未实现细节。
+
+**状态更新（2026-10-19，基线c5662c2）：** 双线/共享公用工程、有限资源CIP、ROS2/Isaac物料交接已分阶段实现并验证，见M1、CIP、ROBOT结果报告。此前“六工段集成尚未实现”的状态说明已过时；本文的泵压网络、过滤、物性和部分控制/保护细节仍是设计目标。新一轮原文对照与建议见[HAI/NoBOOM设计评估](HAI_NOBOOM_DESIGN_REVIEW.md)。
 
 ## 1. HAI 的原文依据与复用边界
 

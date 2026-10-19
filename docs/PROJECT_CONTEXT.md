@@ -22,6 +22,10 @@ is versioned separately. Event-service capacity does not transfer to native robo
 establish empirical physical accuracy. [Backend assessment](PHYSICS_BACKEND_ASSESSMENT.md) recommends a
 Modelica thermal/hydraulic reference first; no new reference backend was installed. Whole-plant attacker,
 detector and knowledge/threat-policy adapters remain future work.
+The [HAI/NoBOOM design review](scenarios/HAI_NOBOOM_DESIGN_REVIEW.md) compares original process/control
+diagrams, phase labels and released artifacts against this implementation. It recommends hydraulic/device
+dynamics, richer normal campaigns and a candidate concentration/condensation module; these are proposals,
+not implemented capabilities or a new approved execution goal.
 See [FRAMEWORK_ARCHITECTURE.md](FRAMEWORK_ARCHITECTURE.md). The comparison-reliability and scalability study in
 [RESEARCH_DESIGN.md](RESEARCH_DESIGN.md) remains one candidate research track, not the platform's only scope.
 The first unified implementation now runs in `sim/runner`; see [UNIFIED_RUNNER.md](UNIFIED_RUNNER.md) for
