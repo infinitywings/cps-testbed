@@ -1,0 +1,32 @@
+{
+  "version": "plantwide-M1-qualification-v1",
+  "scope": "Shared-utility and finite-downstream engineering qualification. No CIP/physical-robot result is implied.",
+  "runs": [
+    {"id": "nominal_100", "case": "nominal", "seed": 100, "hours": 16, "dt": 0.1},
+    {"id": "nominal_101", "case": "nominal", "seed": 101, "hours": 8, "dt": 0.1},
+    {"id": "nominal_102", "case": "nominal", "seed": 102, "hours": 8, "dt": 0.1},
+    {"id": "capacity_100", "case": "capacity", "seed": 100, "hours": 8, "dt": 0.1},
+    {"id": "line_A_off_100", "case": "line_A_off", "seed": 100, "hours": 4, "dt": 0.1},
+    {"id": "heat_half_100", "case": "heat_half", "seed": 100, "hours": 8, "dt": 0.1},
+    {"id": "cold_half_100", "case": "cold_half", "seed": 100, "hours": 8, "dt": 0.1},
+    {"id": "robot_pause_100", "case": "robot_pause", "seed": 100, "hours": 16, "dt": 0.1},
+    {"id": "refinement_100", "case": "nominal", "seed": 100, "hours": 4, "dt": 0.05}
+  ],
+  "criteria": {
+    "relative_mass_max": 0.000001,
+    "relative_tracer_max": 0.000001,
+    "relative_energy_max": 0.001,
+    "lineage_mass_error_kg_max": 0.0000001,
+    "nominal_containers_per_hour_hours4to8_min": 95.0,
+    "nominal_remaining_orders_max": 4,
+    "shared_heat_first_B_heat_delay_s_min": 0.4,
+    "reduced_heat_first_B_heat_delay_s_min": 0.4,
+    "reduced_cooling_first_B_cool_delay_s_min": 0.4,
+    "backpressure_additional_buffer_wait_s_min": 60.0,
+    "refinement_product_relative_target": 0.001,
+    "refinement_event_target_s": 0.2
+  },
+  "primary_acceptance": "Every run conserves mass/tracer/energy with unique, ordered custody and finite queue; nominal runs produce good product at sustained demand without growing terminal order backlog; shared-utility counterfactuals change recipient response; downstream stop is followed by queue saturation, upstream waiting and resumed delivery.",
+  "secondary_refinement": "Report product-count/mass and phase-event differences without changing the frozen threshold; a miss limits fine timing conclusions and is not erased by task success.",
+  "failure_policy": "Preserve every attempt and abort on source changes. No replacement of failed directories or outcome-driven acceptance edits."
+}

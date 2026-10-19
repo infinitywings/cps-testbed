@@ -10,10 +10,11 @@ detectors, threat policies, knowledge, model services and testers interchangeabl
 **PI scope correction, 2026-10-19:** the standalone scenes are too simple as the primary benchmark. Build an
 interconnected multi-process ICS, using HAI as an architectural precedent. The new [plant-wide design](scenarios/PLANTWIDE_ICS_DESIGN.md)
 connects water supply, shared hot/cold utilities, dual recipe lines, filling/packaging, robot handling and
-CIP/recovery with material/energy, finite queues and cross-controller handshakes. Its JSON topology is a
-design contract, not an executable or validated integrated plant. Existing scenes remain component fixtures;
-their qualifications do not transfer to this new system. Design the coupled system now, with robot dynamics
-and batchline event-time repairs required before their relevant integrated conclusions.
+CIP/recovery with material/energy, finite queues and cross-controller handshakes. PI then approved staged
+implementation. M1 in `sim/plantwide` now couples dual S2 lines, shared finite utilities/supply and downstream
+queues: 9 runs / 80 h passed primary checks; [M1 results](scenarios/PLANTWIDE_M1_RESULTS.md) retain the failed
+event-time criterion (up to 29.2 s). CIP and actual robot coupling are the next stages of the active goal.
+M1 event-service evidence is not physical robot qualification; component results do not transfer automatically.
 See [FRAMEWORK_ARCHITECTURE.md](FRAMEWORK_ARCHITECTURE.md). The comparison-reliability and scalability study in
 [RESEARCH_DESIGN.md](RESEARCH_DESIGN.md) remains one candidate research track, not the platform's only scope.
 The first unified implementation now runs in `sim/runner`; see [UNIFIED_RUNNER.md](UNIFIED_RUNNER.md) for

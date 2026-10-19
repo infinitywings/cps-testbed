@@ -1,0 +1,22 @@
+{
+  "version": "plantwide-runtime-v1",
+  "basis": "Engineering assumptions on top of batchline-v1; low-order utilities/supply, not pressure-network or physical factory calibration.",
+  "component_spec": "configs/scenarios/batchline_v1.json",
+  "plant_dt_s": 0.1,
+  "line_order_interval_s": 72.0,
+  "line_overrides": {"feed_initial": 30.0},
+  "utilities": {
+    "hot_mass_kg": 40.0, "hot_initial_c": 75.0, "hot_target_c": 75.0,
+    "cold_mass_kg": 30.0, "cold_initial_c": 20.0, "cold_target_c": 20.0,
+    "heater_w": 9000.0, "chiller_w": 3000.0, "chiller_cop": 3.0,
+    "hot_branch_ua_w_k": 300.0, "hot_branch_limit_w": 9000.0,
+    "cold_branch_ua_w_k": 250.0, "cold_branch_limit_w": 5000.0,
+    "ambient_ua_w_k": 4.0,
+    "provenance": "Finite stored energy and power; water-like cp inherited. Shared 9 kW/3 kW source retains the previous one-line source capacity, making competition explicit."
+  },
+  "water": {"initial_kg": 100.0, "capacity_kg": 150.0, "refill_low_kg": 60.0, "refill_high_kg": 140.0, "raw_supply_kg_s": 0.6, "header_capacity_kg_s": 0.6, "temperature_c": 25.0, "concentrate_capacity_kg_s": 0.5, "model": "finite tank and shared flow capacity; no pressure/filter dynamics claim"},
+  "downstream": {"queue_slots": 12, "items_per_job": 2, "carrier_tare_kg": 0.1, "service_cycle_s": 60.0, "model": "declared event service model; real robot backend must replace completion, not relabel it"},
+  "logging": {"period_s": 1.0},
+  "normal_qualification": {"relative_mass_max": 0.000001, "relative_tracer_max": 0.000001, "relative_energy_max": 0.001},
+  "scope": "M1 executable dual-line/shared-utility/backpressure model. CIP and actual robot completion are subsequent staged extensions."
+}

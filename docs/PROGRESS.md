@@ -6,12 +6,13 @@ section. Commit hashes refer to branch `main`.
 
 ## Where things stand
 
-**Latest PI priority (2026-10-19):** connect the scenes into a multi-process ICS similar in architectural intent
-to HAI. [PLANTWIDE_ICS_DESIGN.md](scenarios/PLANTWIDE_ICS_DESIGN.md) specifies six process areas, seven required
-coupling mechanisms, control/physical boundaries, timing and staged qualification. Original HAI 2020/2021
-process/control sections were revisited; no novelty or HAI-equivalent fidelity claim. JSON topology and static
-capacity checks expose the current 100 containers/h demand versus 60 robot cycles/h mismatch. Proposed carrier
-payload is unvalidated. No integrated plant has been run; component evidence and previous failures remain.
+**Latest PI priority (2026-10-19):** implement the coupled ICS design in stages under an active goal. M1 now
+runs two S2 production lines with shared finite utilities/supply and finite downstream custody/backpressure.
+Nine frozen runs / 80 simulated hours passed primary conservation, capacity and propagation checks; 16
+unit/component regressions passed. See [M1 results](scenarios/PLANTWIDE_M1_RESULTS.md). Event refinement failed
+(up to 29.2 s per-machine differences); fine timing remains unqualified. Next are finite-resource CIP and
+actual ROS2/Isaac jobs. M1 uses a declared event service, not a physical robot. The complete six-area task and
+new carrier payload are still pending; existing evidence and failures remain preserved.
 
 **Previous component work (2026-10-18):** add an industrial robot/arm, preferably ROS2
 and Isaac; PI selected manipulator tending. The UR10 single-part prototype now executes conveyor feed,
