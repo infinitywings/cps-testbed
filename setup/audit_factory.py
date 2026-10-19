@@ -4,12 +4,22 @@ import hashlib
 import json
 from pathlib import Path
 import numpy as np
+import math
 
 
 def rows(path):return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
 
-def audit(root,supplement=None):
+def same_records(a,b):
+    if isinstance(a,bool) or isinstance(b,bool):return type(a)==type(b) and a==b
+    if isinstance(a,(int,float)) and isinstance(b,(int,float)):
+        return math.isfinite(a) and math.isfinite(b) and abs(a-b)<=1e-9
+    if isinstance(a,dict) and isinstance(b,dict):return a.keys()==b.keys() and all(same_records(a[k],b[k]) for k in a)
+    if isinstance(a,list) and isinstance(b,list):return len(a)==len(b) and all(same_records(x,y) for x,y in zip(a,b))
+    return a==b
+
+
+def audit(root,supplement=None,clock=None):
     plan=json.loads((root/'plan.json').read_text());threshold=plan['thresholds'];checks={};metrics={};runs={}
     checks['source_hashes']=all(hashlib.sha256((root/'frozen_source'/n).read_bytes()).hexdigest()==h for n,h in plan['sources'].items())
     checks['fmu_hash']=hashlib.sha256((root/'ProcessNet.fmu').read_bytes()).hexdigest()==plan['fmu_sha256']
@@ -20,8 +30,19 @@ def audit(root,supplement=None):
         checks['supplement_fmu']=hashlib.sha256((supplement/'ProcessNet.fmu').read_bytes()).hexdigest()==plan['fmu_sha256']==extension['fmu_sha256']
         checks['supplement_sources']=all(hashlib.sha256((supplement/'frozen_source'/n).read_bytes()).hexdigest()==h for n,h in plan['sources'].items())
         plan['runs'].update(extension['runs']);supplemented=set(extension['runs'])
+    if clock:
+        clocks=json.loads((clock/'clock_plan.json').read_text())
+        checks['clock_source_hashes']=all(hashlib.sha256((clock/'frozen_source'/n).read_bytes()).hexdigest()==h for n,h in clocks['sources'].items())
+        checks['clock_fmu_hash']=hashlib.sha256((clock/'ProcessNet.fmu').read_bytes()).hexdigest()==plan['fmu_sha256']==clocks['fmu_sha256']
+        horizon=clocks['runs']['coarse']['seconds']
+        checks['default_clock_trace_unchanged']=same_records([r for r in rows(root/'nominal/trace.jsonl') if r['time_s']<=horizon],rows(clock/'coarse/trace.jsonl'))
+        for filename in ('jobs','cip_cycles'):
+            checks['default_clock_'+filename+'_unchanged']=same_records([r for r in rows(root/'nominal'/(filename+'.jsonl')) if r['completed_at']<=horizon],rows(clock/'coarse'/(filename+'.jsonl')))
+        checks['clock_coarse_completed']=json.loads((clock/'coarse/result.json').read_text())['completed']
+        plan['runs']['refinement']=clocks['runs']['fine']
     for name,cfg in plan['runs'].items():
-        folder=(supplement if name in supplemented else root)/name;result=json.loads((folder/'result.json').read_text());s=result.get('summary',{});trace=rows(folder/'trace.jsonl');cycles=rows(folder/'cip_cycles.jsonl');jobs=rows(folder/'jobs.jsonl');events=rows(folder/'events.jsonl')
+        folder=clock/'fine' if clock and name=='refinement' else (supplement if name in supplemented else root)/name
+        result=json.loads((folder/'result.json').read_text());s=result.get('summary',{});trace=rows(folder/'trace.jsonl');cycles=rows(folder/'cip_cycles.jsonl');jobs=rows(folder/'jobs.jsonl');events=rows(folder/'events.jsonl')
         manifest=json.loads((folder/'manifest.json').read_text())
         checks[name+'_configuration']=manifest['configuration']==cfg and manifest['fmu_sha256']==plan['fmu_sha256']
         runs[name]={'summary':s,'trace':trace,'cycles':cycles,'jobs':jobs,'events':events}
@@ -67,12 +88,13 @@ def audit(root,supplement=None):
         'accepted_retries':[e for e in recovery['events'] if e['event']=='cip_retry_request'],
         'all_failed_equipment_cleaned_s':recovery_time,'first_two_post_clean_delivery_times_s':[j['completed_at'] for j in restored_jobs[:2]],
         'interpretation':'Engineering event/custody recovery labels, not detector alarms or proof of recovered nominal throughput.'}
-    return {'passed':all(checks.values()),'checks':checks,'metrics':metrics}
+    return {'passed':all(checks.values()),'checks':checks,'metrics':metrics,
+        'evidence_sets':{'base':str(root),'recovery_supplement':str(supplement) if supplement else None,'fixed_clock_pair':str(clock) if clock else None}}
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--study',type=Path,required=True);p.add_argument('--supplement',type=Path);p.add_argument('--output',type=Path);a=p.parse_args()
-    result=audit(a.study,a.supplement);dest=a.output or a.study/'audit.json'
+    p=argparse.ArgumentParser();p.add_argument('--study',type=Path,required=True);p.add_argument('--supplement',type=Path);p.add_argument('--clock',type=Path);p.add_argument('--output',type=Path);a=p.parse_args()
+    result=audit(a.study,a.supplement,a.clock);dest=a.output or a.study/'audit.json'
     with dest.open('x') as stream:json.dump(result,stream,indent=2)
     print(json.dumps(result,indent=2));return 0 if result['passed'] else 1
 

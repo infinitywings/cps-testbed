@@ -36,12 +36,14 @@ class RecoverableCIP(CIPManager):
         return accepted
 
     def after_step(self):
+        if self.plant.tick%self.plant.cip_scan_ticks:return
+        dt=self.plant.cip_scan_s
         task = self.active
         if task and task['phase'] == 'RECOVERY_DRAIN':
             for i in self.indices(task['machine']):
-                task['line'].inv.move(i, 'waste', self.spec['drain_rate_kg_s']*self.plant.dt/len(self.indices(task['machine'])))
+                task['line'].inv.move(i, 'waste', self.spec['drain_rate_kg_s']*dt/len(self.indices(task['machine'])))
             if self.liquid(task)[0] < 1e-10: self._phase('FILL')
-        super().after_step()
+        super().after_step(dt=dt)
 
 
 class FactoryPlant(ConcentratingPlant):
@@ -52,6 +54,7 @@ class FactoryPlant(ConcentratingPlant):
         self._retry_held = False
         self.cip_refilling = True
         self.cip_target = None
+        self.held_cip_commands={}
         super().__init__(*args, **kwargs)
         if 'waterCumOutM[4]' not in self.physical:
             self.close(); raise ValueError('FactoryNetwork with four physical branches required')
@@ -69,6 +72,10 @@ class FactoryPlant(ConcentratingPlant):
             line.inv.__dict__.update(old.__dict__)
             line.controller = CIPController(line.controller,line)
         self.cip = RecoverableCIP(self,spec,cip_options or {})
+        self.cip_scan_s=.1
+        self.cip_scan_ticks=round(self.cip_scan_s/self.dt)
+        if self.cip_scan_ticks<1 or abs(self.cip_scan_ticks*self.dt-self.cip_scan_s)>1e-10:
+            self.close();raise ValueError('Physical step must divide the fixed CIP scan')
         self.initial = self.inventory().copy()
         self.maximum_residual = np.zeros(3)
         self.trace.clear(); self._record()
@@ -94,9 +101,12 @@ class FactoryPlant(ConcentratingPlant):
 
     def process_commands(self,command,state):
         command = super().process_commands(command,state)
-        if self.cip_buffer[0] < 2.: self.cip_refilling=True
-        if self.cip_buffer[0] >= 4.: self.cip_refilling=False
-        command['waterValves[4]']=float(self.cip_refilling)
+        scan=self.tick%self.cip_scan_ticks==0
+        if scan:
+            if self.cip_buffer[0] < 2.: self.cip_refilling=True
+            if self.cip_buffer[0] >= 4.: self.cip_refilling=False
+            command['waterValves[4]']=float(self.cip_refilling)
+        else:command.update(self.held_cip_commands)
         self.cip_target=None
         port=self.cip.heat_port()
         if port:
@@ -107,9 +117,12 @@ class FactoryPlant(ConcentratingPlant):
                 # Metered process recirculation through the indirect exchanger.
                 # Physical wall state limits available heat; no clipped settlement.
                 gap=max(0.,state['cipWallT']-temperature)
-                command.update({'hotValves[4]':float(power>0), 'loadT[4]':temperature,
-                    'wet[4]':min(self.cip.spec['heat_ua_w_k']/600.,power/max(1.,600.*gap)) if gap>0 else 0.})
+                command['loadT[4]']=temperature
+                if scan:
+                    command.update({'hotValves[4]':float(power>0),
+                        'wet[4]':min(self.cip.spec['heat_ua_w_k']/600.,power/max(1.,600.*gap)) if gap>0 else 0.})
                 self.cip_target=(line,indices,liquid[0])
+        if scan:self.held_cip_commands={k:command[k] for k in ('waterValves[4]','hotValves[4]','coldValves[4]','wet[4]')}
         return command
 
     def process_ports(self,previous,current):

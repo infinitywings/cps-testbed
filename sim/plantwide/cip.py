@@ -132,14 +132,15 @@ class CIPManager:
         self.plant.event("cip_complete" if success else "cip_failed", self.plant.time, **result)
         self.active = None
 
-    def _exchange(self, line, machine, rate):
+    def _exchange(self, line, machine, rate, dt=None):
+        dt = self.plant.dt if dt is None else dt
         indices = self.indices(machine)
         fluid = line.inv.x[list(indices)].sum(axis=0)
         film = self.films[(line.name, machine)]
         mass, film_mass = fluid[0], film[0]
         if mass <= 1e-10:
             return
-        amount = mass * film_mass / (mass + film_mass) * (-math.expm1(-rate * (1 / mass + 1 / film_mass) * self.plant.dt))
+        amount = mass * film_mass / (mass + film_mass) * (-math.expm1(-rate * (1 / mass + 1 / film_mass) * dt))
         incoming = film * (amount / film_mass)
         outgoing = fluid * (amount / mass)
         tags = self.film_lineage[(line.name, machine)]
@@ -159,7 +160,7 @@ class CIPManager:
         # Thin-film heat conduction is distinct from material exchange/removal.
         liquid_energy = sum(line.inv.x[i,2] for i in indices)
         cm, cf = mass * self.plant.cp, film_mass * self.plant.cp
-        q = (liquid_energy/cm - film[2]/cf) * cm*cf/(cm+cf) * (-math.expm1(-self.spec["film_thermal_ua_w_k"]*(1/cm+1/cf)*self.plant.dt))
+        q = (liquid_energy/cm - film[2]/cf) * cm*cf/(cm+cf) * (-math.expm1(-self.spec["film_thermal_ua_w_k"]*(1/cm+1/cf)*dt))
         film[2] += q
         for i in indices: line.inv.x[i,2] -= q * line.inv.x[i,0]/mass
         if q >= 0: line.inv.heat_out += q
@@ -168,12 +169,12 @@ class CIPManager:
         self.film_lineage[(line.name,machine)] = {k:v for k,v in tags.items() if v > 1e-14}
         for i in indices: line.inv.lineage[i] = {k:v for k,v in line.inv.lineage[i].items() if v > 1e-14}
 
-    def after_step(self):
-        p, cfg, dt = self.plant, self.spec, self.plant.dt
+    def after_step(self, dt=None):
+        p, cfg, dt = self.plant, self.spec, self.plant.dt if dt is None else dt
         for line in p.lines:
             for machine in ("a", "b"):
                 cleaning = self.active and self.active["line"] is line and self.active["machine"] == machine and self.active["phase"] in ("CIRCULATE", "RINSE")
-                self._exchange(line, machine, cfg["cleaning_exchange_kg_s"] if cleaning else cfg["production_exchange_kg_s"])
+                self._exchange(line, machine, cfg["cleaning_exchange_kg_s"] if cleaning else cfg["production_exchange_kg_s"], dt=dt)
             film = self.films[(line.name, "b")]
             recipe = line.controller.recipe_b
             if recipe and line.controller.b in ("HEAT", "HOLD") and line.true_hold >= recipe["hold_s"]:

@@ -38,12 +38,23 @@ an external loss. Initial films, all utility/wall stores, phase inventories,
 day tank, queue and active robot payload contents belong to factory inventory.
 Dry packaging has a separate mass ledger. FMU energy includes source, ambient,
 pump work and vessel mechanical exchange with consistent reference enthalpies.
+This energy boundary covers the process liquids, utility circuits, phase vessels
+and their declared thermal stores. Sealed packages carry their recorded sensible
+energy through downstream custody without heat exchange. Isaac validates rigid
+body mass, motion and contact; robot motor electrical power and contact/damping
+heat are not instrumented or coupled into the liquid thermal ledger. Consequently
+process energy closure is not a claim of total plant electrical/mechanical energy
+closure. Adding motor-current or thermal-contact studies requires additional
+measured work/heat boundaries.
 
 ## Control, protection and recovery
 
-Recipe scan is 0.2 s, utility/protection scan 0.1 s, phase scan 0.2 s. Physical
-coupling is 0.1 s with a 0.05 s refinement experiment. CIP volume/film transport
-is advanced at the physical coupling step. CIP leases prevent a failed or
+Recipe scan is 0.2 s, utility/protection scan 0.1 s, phase scan 0.2 s, and CIP
+control/film/drain/waste exchange scan 0.1 s. Physical coupling is 0.1 s with a
+0.05 s refinement experiment; actual temperature boundaries update every physical
+step. The original fine run also accelerated CIP scans and is retained as a
+composite-step diagnostic; the corrected fixed-clock pair has its own frozen
+source and verifies the unchanged default path. CIP leases prevent a failed or
 incomplete clean from releasing equipment to production. A timeout appends an
 immutable failed-cycle record. `reset.cip` is a separate operator/protection
 capability; an attacker must have explicit permission to use it.
@@ -80,6 +91,13 @@ operator service after a detected timeout. The same active actor and product
 custody remain; no pose reset fabricates recovery. A subsequent physically
 accepted delivery establishes functional recovery for that task window, not
 sustained factory capacity or a certified robot safety claim.
+The first repair attempt restored surface velocity but left the settled payload
+stationary. A separate native contact fixture diagnoses sleep/wake behavior.
+The revised repair calls the documented PhysX simulation `wake_up` operation on
+the existing body and records sleep state and pose before/after; it applies no
+pose, velocity, mass or gripping-force override. The full episode must still
+pass the physical oracle and continuous-position audit. API basis:
+[Omni Physics simulation interface](https://docs.omniverse.nvidia.com/kit/docs/omni_physics/107.3/extensions/runtime/source/omni.physx/docs/api/python.html).
 
 ## Evidence gates
 

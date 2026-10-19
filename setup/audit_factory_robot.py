@@ -33,7 +33,7 @@ def main():
         'native_new_deliveries':integrated['physical_deliveries']==integrated['expected_jobs']>=2,
         'transaction_order':all(r['request']['sequence']==i+1 and r['response']['sequence']==i+1 and r['response']['ok'] for i,r in enumerate(transactions)),
         'control_conservation':max(cs['balance']['relative'])<1e-6 and cs['custody_valid'],
-        'no_pose_reset_of_active_payload':len([r for r in births if r['event']=='actor_spawn'])==integrated['physical_deliveries'],
+        'actor_lifecycle_count':len([r for r in births if r['event']=='actor_spawn'])==integrated['physical_deliveries']+int(integrated['active_job'] is not None),
         'job_protocol_idempotence':native.get('wrong_job_rejected') is True and native.get('duplicate_ack_checked') is True}
     ns=rows(n/'plant_final/trace.jsonl')[-1];ct=rows(c/'final/trace.jsonl')[-1]
     produced_delta=sum(ns[l]['produced_kg']-ct[l]['produced_kg'] for l in ('A','B'))
@@ -44,6 +44,17 @@ def main():
         repairs=[r for r in rows(n/'cell_events.jsonl') if r.get('event')=='operator_infeed_repair']
         checks['detected_repaired_and_delivered']=bool(recoveries and repairs and native.get('recovery_sequence_completed') and all(r['input_recovered_at_s']>r['time_s'] for r in recoveries))
         checks['repair_kept_actor']=all(r['position_unchanged'] and r['job_id']==recoveries[0]['job_id'] for r in repairs)
+        checks['repair_wake_activity_verified']=bool(repairs) and all(r.get('sleeping_before') is True and r.get('sleeping_after') is False and
+            r.get('position_before')==r.get('position_after') and 'position_before' in r for r in repairs)
+        history=rows(n/'part_trace.jsonl');speed=abs(read(n/'resolved_cell_config.json')['conveyor']['speed_m_s'])
+        continuous=True
+        for repair in repairs:
+            window=[r for r in history if abs(r['global_time_s']-repair['global_time_s'])<=.5]
+            continuous &= len(window)>=3 and all(r['job_id']==repair['job_id'] and r['generation']==1 for r in window)
+            for before,after in zip(window,window[1:]):
+                distance=math.dist(before['part_position'],after['part_position'])
+                continuous &= distance<=1.2*speed*(after['global_time_s']-before['global_time_s'])+.005
+        checks['repair_position_continuity']=bool(repairs and continuous)
     report={'passed':all(checks.values()),'checks':checks,'metrics':{'native_delivery_count':integrated['physical_deliveries'],
         'native_shipped_kg':integrated['physical_shipped_kg'],'prefix_service_jobs_excluded':integrated['prefix']['event_service_jobs'],
         'window_s':final['seconds']-integrated['prefix']['plant_time_s'],'production_difference_kg':produced_delta,'queue_difference_items':queue_delta,

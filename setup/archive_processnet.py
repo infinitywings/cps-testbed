@@ -17,7 +17,7 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--output',type=Path,required=True);p.add_argument('--exclude-prefix',action='append',default=[]);p.add_argument('--include-prefix',action='append',default=[]);p.add_argument('--skip-runtime-diagnostics',action='store_true');a=p.parse_args()
     out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
     tracked=subprocess.check_output(['git','ls-files'],cwd=ROOT,text=True).splitlines()
-    source=[ROOT/name for name in tracked if any(word in name.lower() for word in ('processnet','modelica','concentration','factory')) or name.startswith(('sim/plantwide/','sim/batchline/','sim/robotcell/','configs/robot/')) or name=='setup/run_robotcell.py']
+    source=[ROOT/name for name in tracked if any(word in name.lower() for word in ('processnet','modelica','concentration','factory')) or name.startswith(('sim/plantwide/','sim/batchline/','sim/robotcell/','configs/robot/','THIRD_PARTY_LICENSES/')) or name in ('setup/run_robotcell.py','THIRD_PARTY.md')]
     source += [ROOT/'docs/PROJECT_CONTEXT.md',ROOT/'docs/PROGRESS.md']
     groups={'implementation':source}
     for directory in sorted((ROOT/'outputs').glob('processnet*')):
