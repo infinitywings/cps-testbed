@@ -11,9 +11,15 @@ from .run import save as save_plant
 
 
 class CoupledTendingCell(TendingCell):
+    def prepare_process(self,config,output):
+        return prepare_plant(config)
+
+    def save_process(self,plant,output):
+        save_plant(plant,output)
+
     def __init__(self, stage, robot_spec, output, fault='none', coupling_config=None):
         self.coupling=copy.deepcopy(coupling_config) if coupling_config else json.loads((ROOT/'configs/robot/plantwide_robot_v1.json').read_text())
-        self.plant,self.prefix=prepare_plant(self.coupling)
+        self.plant,self.prefix=self.prepare_process(self.coupling,output)
         self.epoch=self.plant.time
         self.physics_origin=None
         self.completed_physical=[]
@@ -33,7 +39,7 @@ class CoupledTendingCell(TendingCell):
         config['motion']['place_above_part_center_m']=self.coupling['place_above_center_m']
         config['motion']['peak_joint_velocity_rad_s']=self.coupling['joint_profile_peak_rad_s']
         warmup=output/'plant_warmup';warmup.mkdir()
-        save_plant(self.plant,warmup)
+        self.save_process(self.plant,warmup)
         (output/'coupling_config.json').write_text(json.dumps(self.coupling,indent=2))
         (output/'warmup_boundary.json').write_text(json.dumps(self.prefix,indent=2))
         (output/'resolved_cell_config.json').write_text(json.dumps(config,indent=2))
@@ -135,7 +141,7 @@ class CoupledTendingCell(TendingCell):
 
     def save(self):
         super().save()
-        output=self.output/'plant_final';output.mkdir(exist_ok=True);save_plant(self.plant,output)
+        output=self.output/'plant_final';output.mkdir(exist_ok=True);self.save_process(self.plant,output)
         dry_inventory=self.current_job['tare_kg'] if self.current_job else 0.0
         dry={'incoming_kg':self.dry_in,'outgoing_kg':self.dry_out,'inventory_kg':dry_inventory,'residual_kg':self.dry_in-self.dry_out-dry_inventory}
         result={'expected_jobs':self.coupling['jobs'],'physical_jobs':self.completed_physical,'prefix':self.prefix,

@@ -96,6 +96,15 @@ def main():
             wait(lambda:state.get('job') and state['job']['id'] not in result['completed_jobs'],120)
             job_id=state['job']['id'];started=state['time_s']
             wait(lambda:state.get('input_ready') or state['time_s']-started>=15,40)
+            if not state.get('input_ready') and config.get('recover_infeed',False):
+                result.setdefault('recovered_failures',[]).append({'failure_kind':'input_not_ready','job_id':job_id,'time_s':state['time_s']})
+                move('home')
+                repair=node.create_client(Trigger,'/cps_cell/repair_infeed')
+                response=service(repair,Trigger.Request());node.destroy_client(repair)
+                if not response.success:raise RuntimeError('Infeed repair rejected: '+response.message)
+                wait(lambda:state.get('input_ready'),40)
+                result['recovered_failures'][-1]['input_recovered_at_s']=state['time_s']
+                result['recovery_sequence_completed']=True
             if not state.get('input_ready'):raise ValueError('input_not_ready')
             move('input_hover');move('input_pick');grip(True);move('input_hover');move('machine_hover');move('machine_place');grip(False);move('machine_hover')
             response=service(machine,Trigger.Request())

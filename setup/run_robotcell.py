@@ -30,6 +30,7 @@ def main():
     parser.add_argument("--plant-seed",type=int)
     parser.add_argument("--jobs",type=int,choices=range(1,9))
     args = parser.parse_args()
+    modelica_task=args.task=='plantwide' and json.loads(args.plant_config.read_text()).get('process_backend')=='openmodelica'
     args.controller=args.controller or ("external_topics" if args.task!="integration" else "in_process")
     args.controllers=args.controllers or ROOT/"configs/robot"/("ur10_controllers_desired.yaml" if args.task=="plantwide" else "ur10_controllers.yaml")
     if args.task=='plantwide' and (args.cell_config or args.initial_anchor or args.controller!='external_topics'):
@@ -75,6 +76,8 @@ def main():
             raise TimeoutError(f"Timed out waiting for {path.name}")
     source = list((ROOT / "sim/robotcell").glob("*.py")) + list((ROOT / "configs/robot").rglob("*.*")) + [Path(__file__),ROOT/"setup/robot_runtime_inventory.py",ROOT/"setup/robot_runtime.ps1"]
     if args.task=='plantwide':source += list((ROOT/'sim/plantwide').glob('*.py'))+list((ROOT/'sim/batchline').glob('*.py'))+[ROOT/'configs/scenarios'/n for n in ('batchline_v1.json','plantwide_runtime_v1.json','plantwide_cip_v1.json')]
+    if args.task=='plantwide' and json.loads(args.plant_config.read_text()).get('process_backend')=='openmodelica':
+        source+=list((ROOT/'sim/processnet').glob('*.py'))+[ROOT/'models/processnet/CPSProcess.mo',ROOT/'configs/scenarios/processnet_runtime_v1.json']
     manifest = {"runtime": str(runtime), "scope": "Actual ROS2 + simulated industrial-articulation qualification", "source_hashes": {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in source}, "smoke_only": args.smoke_only,"task":args.task,"fault":args.fault,"rmw":args.rmw,"controller":args.controller,"initial_anchor":args.initial_anchor}
     manifest["controllers_path"]=str(args.controllers.resolve())
     manifest["cell_config_path"]=str(args.cell_config.resolve()) if args.cell_config else None
@@ -105,7 +108,7 @@ def main():
                 if args.plant_seed is not None:sim_command += ['--plant-seed',str(args.plant_seed)]
                 if args.jobs is not None:sim_command += ['--jobs',str(args.jobs)]
             simulator = start("simulator",sim_command)
-            wait_file(out / "server/ready.json", simulator, 900)
+            wait_file(out / "server/ready.json", simulator, 2100 if modelica_task else 900)
             print("ROBOT_SIM_READY", flush=True)
             control=None
             if args.controller=="external_topics":
@@ -116,7 +119,7 @@ def main():
             if args.task in ('tending','plantwide'):client_args += ["--plan",str(out/"server/planned_goals.json")]
             if args.task=="tending" and args.initial_anchor:client_args += ["--initial-anchor"]
             client = start("client", prefix + client_args)
-            deadline=time.monotonic()+300
+            deadline=time.monotonic()+(600 if modelica_task else 300)
             while client.poll() is None and time.monotonic()<deadline:
                 if simulator.poll() is not None:raise RuntimeError("Simulator exited while production client was active")
                 time.sleep(.25)
@@ -147,8 +150,13 @@ def main():
                 integrated_path=out/'server/integrated_result.json'
                 integrated=json.loads(integrated_path.read_text()) if integrated_path.exists() else {}
                 result['integration']=integrated
+                recover_infeed=json.loads(args.plant_config.read_text()).get('recover_infeed',False)
                 if args.fault=='none':
                     result['passed']=bool(result.get('task_success') and integrated.get('passed') and code==0)
+                elif args.fault=='infeed_stopped' and recover_infeed:
+                    failures=result.get('recovered_failures',[])
+                    result['passed']=bool(result.get('task_success') and integrated.get('passed') and code==0 and failures and
+                        all(f['failure_kind']=='input_not_ready' and f.get('input_recovered_at_s',0)>f['time_s'] for f in failures))
                 else:
                     expected='input_not_ready' if args.fault=='infeed_stopped' else 'grasp_not_established'
                     balance=integrated.get('plant_balance',{}).get('relative',[float('inf')])

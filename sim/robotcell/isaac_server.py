@@ -108,6 +108,9 @@ def main():
         if args.task == "plantwide":
             from sim.plantwide.robot_coupling import CoupledTendingCell
             coupling=json.loads(args.plant_config.read_text())
+            if coupling.get('process_backend')=='openmodelica':
+                from sim.processnet.robot_coupling import FactoryTendingCell
+                CoupledTendingCell=FactoryTendingCell
             if args.plant_seed is not None:coupling['plant_seed']=args.plant_seed
             if args.jobs is not None:coupling['jobs']=args.jobs
             cell=CoupledTendingCell(stage,spec,args.output,args.fault,coupling_config=coupling)

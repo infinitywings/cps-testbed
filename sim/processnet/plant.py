@@ -24,9 +24,12 @@ def initial_inputs():
 
 
 class PhysicalPlant(WholePlant):
+    def initial_inputs(self):
+        return initial_inputs()
+
     def __init__(self, fmu, *, dt=.1, tolerance=1e-10, parameters=None, **kwargs):
         self.physical_ready = False
-        self.model = ModelExchange(fmu, inputs=initial_inputs(), parameters=parameters,
+        self.model = ModelExchange(fmu, inputs=self.initial_inputs(), parameters=parameters,
                                    tolerance=tolerance, max_step=dt)
         self.output_names = [n for n, v in self.model.variables.items()
                              if v.causality == 'output' and v.type == 'Real']
@@ -92,7 +95,7 @@ class PhysicalPlant(WholePlant):
 
     def _utilities(self):
         old = self.physical
-        command = initial_inputs()
+        command = self.initial_inputs()
         sp = {'level': 1., 'water_pressure': 70000., 'hot_pressure': 60000.,
               'cold_pressure': 60000., 'hot_temperature': 75., 'cold_temperature': 20.}
         pv = {'level': old['waterLevel'], 'water_pressure': old['waterP'],

@@ -20,6 +20,7 @@ package CPSProcess "Physical circuits for the coupled process benchmark"
 
   model SupplyCircuit
     "Finite open reservoir, pump curve, filter loss and three physical branches"
+    parameter Integer nBranches(min=3)=3;
     inner Modelica.Fluid.System system(
       p_ambient=100000,T_ambient=298.15,m_flow_small=1e-5,
       energyDynamics=Modelica.Fluid.Types.Dynamics.FixedInitial);
@@ -29,7 +30,7 @@ package CPSProcess "Physical circuits for the coupled process benchmark"
     Modelica.Fluid.Interfaces.FluidPort_b thirdPort(redeclare package Medium=Water) if exposeThird;
     Modelica.Blocks.Interfaces.RealInput inletCommand(start=0);
     Modelica.Blocks.Interfaces.RealInput pumpCommand(start=0.7);
-    Modelica.Blocks.Interfaces.RealInput branchCommand[3](each start=0);
+    Modelica.Blocks.Interfaces.RealInput branchCommand[nBranches](each start=0);
     Modelica.Blocks.Interfaces.RealInput filterFactor(start=1);
     Modelica.Fluid.Sources.Boundary_pT source(redeclare package Medium=Water,
       nPorts=1,p=sourcePressure,T=298.15);
@@ -54,29 +55,30 @@ package CPSProcess "Physical circuits for the coupled process benchmark"
       length=3,diameter=.03,roughness=2.5e-5,allowFlowReversal=false);
     Modelica.Fluid.Valves.ValveIncompressible bypass(redeclare package Medium=Water,
       m_flow_nominal=.03,dp_nominal=100000,checkValve=true,allowFlowReversal=false);
-    Modelica.Fluid.Valves.ValveIncompressible branch[3](redeclare each package Medium=Water,
-      m_flow_nominal={.5,.5,.2},each dp_nominal=80000,each checkValve=true,each allowFlowReversal=false);
-    Modelica.Fluid.Pipes.StaticPipe pipe[3](redeclare each package Medium=Water,
+    Modelica.Fluid.Valves.ValveIncompressible branch[nBranches](redeclare each package Medium=Water,
+      m_flow_nominal=cat(1,{.5,.5},fill(.2,nBranches-2)),each dp_nominal=80000,each checkValve=true,each allowFlowReversal=false);
+    Modelica.Fluid.Pipes.StaticPipe pipe[nBranches](redeclare each package Medium=Water,
       each length=6,each diameter=.02,each roughness=2.5e-5,each allowFlowReversal=false);
     Modelica.Fluid.Sources.Boundary_pT sink[2](redeclare each package Medium=Water,
       each nPorts=1,each p=100000,each T=298.15);
     Modelica.Fluid.Sources.Boundary_pT thirdSink(redeclare package Medium=Water,
       nPorts=1,p=100000,T=298.15) if not exposeThird;
+    Modelica.Fluid.Sources.Boundary_pT extraSink[nBranches-3](redeclare each package Medium=Water, each nPorts=1,each p=100000,each T=298.15);
     Actuator inletDrive;
     Actuator pumpDrive(initialPosition=.7,tau=1,rate=.3);
-    Actuator valveDrive[3];
+    Actuator valveDrive[nBranches];
     output Modelica.Units.SI.Mass waterMass;
     output Modelica.Units.SI.Energy waterEnergy;
     output Modelica.Units.SI.Length level;
     output Modelica.Units.SI.Pressure pressure;
     output Modelica.Units.SI.Temperature temperature;
-    output Modelica.Units.SI.MassFlowRate branchFlow[3];
-    output Real valvePosition[3];
+    output Modelica.Units.SI.MassFlowRate branchFlow[nBranches];
+    output Real valvePosition[nBranches];
     output Real pumpPosition;
     output Modelica.Units.SI.Mass inletMass(start=0,fixed=true);
     output Modelica.Units.SI.Energy inletEnergy(start=0,fixed=true,nominal=1e5);
-    output Modelica.Units.SI.Mass deliveredMass[3](each start=0,each fixed=true);
-    output Modelica.Units.SI.Energy deliveredEnergy[3](each start=0,each fixed=true,each nominal=1e5);
+    output Modelica.Units.SI.Mass deliveredMass[nBranches](each start=0,each fixed=true);
+    output Modelica.Units.SI.Energy deliveredEnergy[nBranches](each start=0,each fixed=true,each nominal=1e5);
     output Modelica.Units.SI.Energy pumpWork(start=0,fixed=true,nominal=1e4);
     output Modelica.Units.SI.Energy mechanicalExchange(start=0,fixed=true,nominal=1e3);
   equation
@@ -88,7 +90,7 @@ package CPSProcess "Physical circuits for the coupled process benchmark"
     inletDrive.command=inletCommand;inlet.opening=inletDrive.position;
     pumpDrive.command=pumpCommand;pump.N_in=pump.N_nominal*pumpDrive.position;
     filter.opening=1/sqrt(noEvent(max(1,filterFactor)));
-    for i in 1:3 loop
+    for i in 1:nBranches loop
       connect(header.port_b,branch[i].port_a);connect(branch[i].port_b,pipe[i].port_a);
       valveDrive[i].command=branchCommand[i];branch[i].opening=valveDrive[i].position;
       branchFlow[i]=branch[i].port_a.m_flow;valvePosition[i]=valveDrive[i].position;
@@ -103,6 +105,9 @@ package CPSProcess "Physical circuits for the coupled process benchmark"
     else
       connect(pipe[3].port_b,thirdSink.ports[1]);
     end if;
+    for i in 4:nBranches loop
+      connect(pipe[i].port_b,extraSink[i-3].ports[1]);
+    end for;
     waterMass=tank.m+pump.m;waterEnergy=tank.U+pump.U;
     level=tank.level;pressure=header.port_b.p-100000;temperature=tank.medium.T;
     pumpPosition=pumpDrive.position;
@@ -133,6 +138,7 @@ package CPSProcess "Physical circuits for the coupled process benchmark"
 
   model ThermalCircuit
     "Closed recirculating utility with three dynamic jackets and metal walls"
+    parameter Integer nBranches(min=3)=3;
     replaceable package UtilityWater=Modelica.Media.Water.StandardWater
       constrainedby Modelica.Media.Interfaces.PartialMedium;
     inner Modelica.Fluid.System system(p_ambient=100000,T_ambient=298.15,
@@ -144,18 +150,18 @@ package CPSProcess "Physical circuits for the coupled process benchmark"
       "Declared pump-casing thermal connection; validate sensitivity, not equipment calibration";
     parameter Real heatSign(unit="1")=1;
     parameter Boolean exposeLoads=false "Physical heat ports replace prescribed load temperatures";
-    Modelica.Thermal.HeatTransfer.Interfaces.HeatPort_b loadPort[3] if exposeLoads;
+    Modelica.Thermal.HeatTransfer.Interfaces.HeatPort_b loadPort[nBranches] if exposeLoads;
     Modelica.Blocks.Interfaces.RealInput sourceCommand(start=0);
     Modelica.Blocks.Interfaces.RealInput pumpCommand(start=.8);
-    Modelica.Blocks.Interfaces.RealInput branchCommand[3](each start=0);
-    Modelica.Blocks.Interfaces.RealInput loadTemperature[3](each unit="K",each start=298.15);
-    Modelica.Blocks.Interfaces.RealInput wettedFraction[3](each start=1);
+    Modelica.Blocks.Interfaces.RealInput branchCommand[nBranches](each start=0);
+    Modelica.Blocks.Interfaces.RealInput loadTemperature[nBranches](each unit="K",each start=298.15);
+    Modelica.Blocks.Interfaces.RealInput wettedFraction[nBranches](each start=1);
     Modelica.Fluid.Vessels.OpenTank reservoir(redeclare package Medium=UtilityWater,
       crossArea=.1,height=1.5,level_start=reservoirMass/(UtilityWater.density_pTX(100000,initialTemperature,UtilityWater.X_default)*reservoir.crossArea),
-      nPorts=5,T_start=initialTemperature,use_HeatTransfer=true,
+      nPorts=nBranches+2,T_start=initialTemperature,use_HeatTransfer=true,
       level(stateSelect=StateSelect.always),medium(h(stateSelect=StateSelect.always)),
       massDynamics=Modelica.Fluid.Types.Dynamics.FixedInitial,
-      portsData=fill(Modelica.Fluid.Vessels.BaseClasses.VesselPortsData(diameter=.03),5));
+      portsData=fill(Modelica.Fluid.Vessels.BaseClasses.VesselPortsData(diameter=.03),nBranches+2));
     Modelica.Fluid.Machines.PrescribedPump pump(redeclare package Medium=UtilityWater,
       N_nominal=1800,use_N_in=true,checkValve=true,allowFlowReversal=false,V=0,m_flow_start=.03,
       use_HeatTransfer=true,
@@ -168,47 +174,47 @@ package CPSProcess "Physical circuits for the coupled process benchmark"
     Modelica.Fluid.Pipes.StaticPipe supply(redeclare package Medium=UtilityWater,length=3,diameter=.03,allowFlowReversal=false);
     Modelica.Fluid.Valves.ValveIncompressible bypass(redeclare package Medium=UtilityWater,
       m_flow_nominal=.03,dp_nominal=100000,checkValve=true,allowFlowReversal=false);
-    Modelica.Fluid.Valves.ValveIncompressible valves[3](redeclare each package Medium=UtilityWater,
-      m_flow_nominal={.35,.35,.15},each dp_nominal=80000,each checkValve=true,each allowFlowReversal=false);
-    Modelica.Fluid.Vessels.ClosedVolume jackets[3](redeclare each package Medium=UtilityWater,
+    Modelica.Fluid.Valves.ValveIncompressible valves[nBranches](redeclare each package Medium=UtilityWater,
+      m_flow_nominal=cat(1,{.35,.35},fill(.15,nBranches-2)),each dp_nominal=80000,each checkValve=true,each allowFlowReversal=false);
+    Modelica.Fluid.Vessels.ClosedVolume jackets[nBranches](redeclare each package Medium=UtilityWater,
       each V=.0005,each nPorts=2,each use_portsData=false,each use_HeatTransfer=true,
       each T_start=298.15,each p_start=100000+system.g*reservoirMass/reservoir.crossArea,
       each medium(p(stateSelect=StateSelect.always),h(stateSelect=StateSelect.always)),
       each energyDynamics=Modelica.Fluid.Types.Dynamics.FixedInitial);
-    Modelica.Fluid.Pipes.StaticPipe returns[3](redeclare each package Medium=UtilityWater,
+    Modelica.Fluid.Pipes.StaticPipe returns[nBranches](redeclare each package Medium=UtilityWater,
       each length=4,each diameter=.02);
-    Modelica.Thermal.HeatTransfer.Components.ThermalConductor fluidWall[3](each G=300);
-    Modelica.Thermal.HeatTransfer.Components.HeatCapacitor wall[3](each C=5000,
+    Modelica.Thermal.HeatTransfer.Components.ThermalConductor fluidWall[nBranches](each G=300);
+    Modelica.Thermal.HeatTransfer.Components.HeatCapacitor wall[nBranches](each C=5000,
       each T(start=298.15,fixed=true,stateSelect=StateSelect.always));
-    WetContact contact[3];
-    Modelica.Thermal.HeatTransfer.Sources.PrescribedTemperature loadBoundary[3] if not exposeLoads;
+    WetContact contact[nBranches];
+    Modelica.Thermal.HeatTransfer.Sources.PrescribedTemperature loadBoundary[nBranches] if not exposeLoads;
     Modelica.Thermal.HeatTransfer.Sources.PrescribedHeatFlow source;
     Modelica.Thermal.HeatTransfer.Components.ThermalConductor pumpCooling(G=pumpReservoirConductance);
     Modelica.Thermal.HeatTransfer.Components.ThermalConductor ambientLoss(G=4);
     Modelica.Thermal.HeatTransfer.Sources.FixedTemperature ambient(T=298.15);
     Actuator sourceDrive(tau=2,rate=.5);
     Actuator pumpDrive(initialPosition=.8,tau=1,rate=.3);
-    Actuator valveDrive[3];
+    Actuator valveDrive[nBranches];
     output Modelica.Units.SI.Mass waterMass;
     output Modelica.Units.SI.Energy storedEnergy;
     output Modelica.Units.SI.Temperature reservoirTemperature;
     output Modelica.Units.SI.Pressure pressure;
-    output Modelica.Units.SI.MassFlowRate branchFlow[3];
-    output Modelica.Units.SI.HeatFlowRate heatToLoad[3];
-    output Modelica.Units.SI.Energy deliveredHeat[3](each start=0,each fixed=true,each nominal=1e5);
+    output Modelica.Units.SI.MassFlowRate branchFlow[nBranches];
+    output Modelica.Units.SI.HeatFlowRate heatToLoad[nBranches];
+    output Modelica.Units.SI.Energy deliveredHeat[nBranches](each start=0,each fixed=true,each nominal=1e5);
     output Modelica.Units.SI.Energy sourceHeat(start=0,fixed=true,nominal=1e5);
     output Modelica.Units.SI.Energy ambientHeat(start=0,fixed=true,nominal=1e4);
     output Modelica.Units.SI.Energy pumpWork(start=0,fixed=true,nominal=1e4);
     output Modelica.Units.SI.Energy mechanicalExchange(start=0,fixed=true,nominal=1e3);
   equation
     connect(reservoir.ports[1],pump.port_a);connect(pump.port_b,supply.port_a);
-    connect(supply.port_b,bypass.port_a);connect(bypass.port_b,reservoir.ports[5]);
+    connect(supply.port_b,bypass.port_a);connect(bypass.port_b,reservoir.ports[nBranches+2]);
     bypass.opening=1;pumpDrive.command=pumpCommand;pump.N_in=pump.N_nominal*pumpDrive.position;
     sourceDrive.command=sourceCommand;source.Q_flow=heatSign*maximumPower*sourceDrive.position;
     connect(source.port,reservoir.heatPort);
     connect(pump.heatPort,pumpCooling.port_a);connect(pumpCooling.port_b,reservoir.heatPort);
     connect(reservoir.heatPort,ambientLoss.port_a);connect(ambientLoss.port_b,ambient.port);
-    for i in 1:3 loop
+    for i in 1:nBranches loop
       connect(supply.port_b,valves[i].port_a);connect(valves[i].port_b,jackets[i].ports[1]);
       connect(jackets[i].ports[2],returns[i].port_a);connect(returns[i].port_b,reservoir.ports[i+1]);
       connect(jackets[i].heatPort,fluidWall[i].port_a);connect(fluidWall[i].port_b,wall[i].port);
@@ -225,7 +231,7 @@ package CPSProcess "Physical circuits for the coupled process benchmark"
       der(deliveredHeat[i])=heatToLoad[i];
     end for;
     waterMass=reservoir.m+sum(jackets.m);
-    storedEnergy=reservoir.U+sum(jackets.U)+sum({wall[i].C*(wall[i].T-273.15) for i in 1:3});
+    storedEnergy=reservoir.U+sum(jackets.U)+sum({wall[i].C*(wall[i].T-273.15) for i in 1:nBranches});
     reservoirTemperature=reservoir.medium.T;pressure=supply.port_b.p-reservoir.ports[1].p;
     der(sourceHeat)=source.Q_flow;der(ambientHeat)=ambientLoss.port_b.Q_flow;der(pumpWork)=pump.W_total;
     der(mechanicalExchange)=reservoir.Wb_flow+sum(reservoir.ports_E_flow);
@@ -245,22 +251,23 @@ package CPSProcess "Physical circuits for the coupled process benchmark"
 
   model CircuitNetwork
     "One solver owns all supply/utility states; cumulative outputs define transfers"
+    parameter Integer nBranches(min=3)=3;
     replaceable package UtilityMedium=Modelica.Media.Water.StandardWater
       constrainedby Modelica.Media.Interfaces.PartialMedium;
-    SupplyCircuit supply;
-    ThermalCircuit hot(redeclare package UtilityWater=UtilityMedium);
-    ThermalCircuit cold(redeclare package UtilityWater=UtilityMedium,
+    SupplyCircuit supply(nBranches=nBranches);
+    ThermalCircuit hot(nBranches=nBranches,redeclare package UtilityWater=UtilityMedium);
+    ThermalCircuit cold(nBranches=nBranches,redeclare package UtilityWater=UtilityMedium,
       reservoirMass=30,initialTemperature=293.15,maximumPower=3000,heatSign=-1);
-    Modelica.Blocks.Interfaces.RealInput waterInlet(start=0),waterPump(start=.7),waterValves[3](each start=0),waterFilterFactor(start=1);
-    Modelica.Blocks.Interfaces.RealInput hotSource(start=0),hotPump(start=.8),hotValves[3](each start=0);
-    Modelica.Blocks.Interfaces.RealInput coldSource(start=0),coldPump(start=.8),coldValves[3](each start=0);
-    Modelica.Blocks.Interfaces.RealInput loadT[3](each unit="K",each start=298.15);
-    Modelica.Blocks.Interfaces.RealInput wet[3](each start=0);
+    Modelica.Blocks.Interfaces.RealInput waterInlet(start=0),waterPump(start=.7),waterValves[nBranches](each start=0),waterFilterFactor(start=1);
+    Modelica.Blocks.Interfaces.RealInput hotSource(start=0),hotPump(start=.8),hotValves[nBranches](each start=0);
+    Modelica.Blocks.Interfaces.RealInput coldSource(start=0),coldPump(start=.8),coldValves[nBranches](each start=0);
+    Modelica.Blocks.Interfaces.RealInput loadT[nBranches](each unit="K",each start=298.15);
+    Modelica.Blocks.Interfaces.RealInput wet[nBranches](each start=0);
     output Modelica.Units.SI.Time clockTime;
-    output Real waterMass,waterE,waterLevel,waterP,waterT,waterFlow[3];
-    output Real waterCumInM,waterCumInE,waterCumOutM[3],waterCumOutE[3],waterPumpWork,waterMechanical;
-    output Real hotM,hotE,hotT,hotP,hotFlow[3],hotHeat[3],hotCumHeat[3],hotSourceHeat,hotAmbientHeat,hotPumpWork,hotMechanical;
-    output Real coldM,coldE,coldT,coldP,coldFlow[3],coldHeat[3],coldCumHeat[3],coldSourceHeat,coldAmbientHeat,coldPumpWork,coldMechanical;
+    output Real waterMass,waterE,waterLevel,waterP,waterT,waterFlow[nBranches];
+    output Real waterCumInM,waterCumInE,waterCumOutM[nBranches],waterCumOutE[nBranches],waterPumpWork,waterMechanical;
+    output Real hotM,hotE,hotT,hotP,hotFlow[nBranches],hotHeat[nBranches],hotCumHeat[nBranches],hotSourceHeat,hotAmbientHeat,hotPumpWork,hotMechanical;
+    output Real coldM,coldE,coldT,coldP,coldFlow[nBranches],coldHeat[nBranches],coldCumHeat[nBranches],coldSourceHeat,coldAmbientHeat,coldPumpWork,coldMechanical;
   equation
     supply.inletCommand=waterInlet;supply.pumpCommand=waterPump;supply.branchCommand=waterValves;supply.filterFactor=waterFilterFactor;
     hot.sourceCommand=hotSource;hot.pumpCommand=hotPump;hot.branchCommand=hotValves;
@@ -389,5 +396,15 @@ package CPSProcess "Physical circuits for the coupled process benchmark"
     phaseSteamM=concentration.steamMass;phaseSteamE=concentration.steamEnergy;phasePumpWork=concentration.pumpWork;
     annotation(experiment(Tolerance=1e-9));
   end ConcentratingNetwork;
+  model FactoryNetwork
+    "Phase branch three plus independent indirect-heating CIP branch four"
+    extends ConcentratingNetwork(nBranches=4);
+    Modelica.Thermal.HeatTransfer.Sources.PrescribedTemperature cipHot,cipCold;
+    output Real cipWallT;
+  equation
+    cipHot.T=loadT[4];cipCold.T=loadT[4];
+    connect(hot.loadPort[4],cipHot.port);connect(cold.loadPort[4],cipCold.port);
+    cipWallT=hot.wall[4].T;
+  end FactoryNetwork;
   annotation(uses(Modelica(version="4.1.0")));
 end CPSProcess;

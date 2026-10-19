@@ -1,0 +1,27 @@
+{
+  "version": "modelica-factory-robot-v1",
+  "plant_seed": 200,
+  "jobs": 2,
+  "warmup_max_s": 7200.0,
+  "warmup_mode": "Fresh actual FMU prefix; full queue, no active service job, two completed CIP cycles, active CIP. Prefix service jobs excluded from native delivery evidence.",
+  "package_size_m": [
+    0.16,
+    0.12,
+    0.08
+  ],
+  "pick_above_top_m": 0.003,
+  "place_above_center_m": 0.07,
+  "joint_profile_peak_rad_s": 0.35,
+  "unloaded_joint_profile_peak_rad_s": 0.6,
+  "trajectory_initialization": "JTC interpolate_from_desired_state=true; zero velocity and acceleration endpoint, no measured-position anchor. Reduced pickup gap qualified separately with unchanged 30 N gripper limits.",
+  "model": "Uniform rigid closed package proxy. Mass equals actual queued process contents plus declared dry packaging tare. No liquid sloshing or vacuum-seal model.",
+  "actor_reuse": "Retire after independent physical delivery acceptance; respawn the pooled actor only for a new job with reset pose/velocity and new mass/inertia. Never reposition an active job to create success.",
+  "process_backend": "openmodelica",
+  "require_active_cip": true,
+  "fmu_linux": "/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/processnet_factory_me_dev_v1/ProcessNet.fmu",
+  "process": {
+    "dt": 0.1,
+    "phase_enabled": true
+  },
+  "recover_infeed": true
+}
