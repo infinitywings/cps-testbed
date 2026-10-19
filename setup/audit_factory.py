@@ -9,12 +9,21 @@ import numpy as np
 def rows(path):return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
 
-def audit(root):
+def audit(root,supplement=None):
     plan=json.loads((root/'plan.json').read_text());threshold=plan['thresholds'];checks={};metrics={};runs={}
     checks['source_hashes']=all(hashlib.sha256((root/'frozen_source'/n).read_bytes()).hexdigest()==h for n,h in plan['sources'].items())
     checks['fmu_hash']=hashlib.sha256((root/'ProcessNet.fmu').read_bytes()).hexdigest()==plan['fmu_sha256']
+    supplemented=set()
+    if supplement:
+        extension=json.loads((supplement/'supplement_plan.json').read_text())
+        checks['supplement_parent']=extension['base_plan_sha256']==hashlib.sha256((root/'plan.json').read_bytes()).hexdigest()
+        checks['supplement_fmu']=hashlib.sha256((supplement/'ProcessNet.fmu').read_bytes()).hexdigest()==plan['fmu_sha256']==extension['fmu_sha256']
+        checks['supplement_sources']=all(hashlib.sha256((supplement/'frozen_source'/n).read_bytes()).hexdigest()==h for n,h in plan['sources'].items())
+        plan['runs'].update(extension['runs']);supplemented=set(extension['runs'])
     for name,cfg in plan['runs'].items():
-        folder=root/name;result=json.loads((folder/'result.json').read_text());s=result.get('summary',{});trace=rows(folder/'trace.jsonl');cycles=rows(folder/'cip_cycles.jsonl');jobs=rows(folder/'jobs.jsonl');events=rows(folder/'events.jsonl')
+        folder=(supplement if name in supplemented else root)/name;result=json.loads((folder/'result.json').read_text());s=result.get('summary',{});trace=rows(folder/'trace.jsonl');cycles=rows(folder/'cip_cycles.jsonl');jobs=rows(folder/'jobs.jsonl');events=rows(folder/'events.jsonl')
+        manifest=json.loads((folder/'manifest.json').read_text())
+        checks[name+'_configuration']=manifest['configuration']==cfg and manifest['fmu_sha256']==plan['fmu_sha256']
         runs[name]={'summary':s,'trace':trace,'cycles':cycles,'jobs':jobs,'events':events}
         relative=np.max([r['relative_balance'] for r in trace]+[s['balance']['relative']],axis=0)
         checks[name+'_complete']=result['completed'] and abs(s['seconds']-cfg['seconds'])<1e-7
@@ -53,7 +62,8 @@ def audit(root):
     phase_shift=max((abs(a['time_s']-b['time_s']) for a,b in zip(pc,pf)),default=0)
     checks['refinement_phase']=len(pc)==len(pf) and all(a['to']==b['to'] for a,b in zip(pc,pf)) and phase_shift<=threshold['refinement_phase_time_s']
     metrics['refinement_comparison']={'product_difference_kg':delta,'cip_completion_shift_max_s':max(shifts,default=None),'phase_shift_max_s':phase_shift,'matched_cycle_identities':matched}
-    metrics['recovery_labels']={'waste_fault_applied_s':0.,'waste_fault_removed_s':4200.,'failed_attempt_times_s':[c['completed_at'] for c in failed],
+    closed=plan['runs']['waste_recovery']['cip_options']['waste_closed'][0]
+    metrics['recovery_labels']={'waste_fault_applied_s':closed[0],'waste_fault_removed_s':closed[1],'failed_attempt_times_s':[c['completed_at'] for c in failed],
         'accepted_retries':[e for e in recovery['events'] if e['event']=='cip_retry_request'],
         'all_failed_equipment_cleaned_s':recovery_time,'first_two_post_clean_delivery_times_s':[j['completed_at'] for j in restored_jobs[:2]],
         'interpretation':'Engineering event/custody recovery labels, not detector alarms or proof of recovered nominal throughput.'}
@@ -61,8 +71,8 @@ def audit(root):
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--study',type=Path,required=True);a=p.parse_args()
-    result=audit(a.study);dest=a.study/'audit.json'
+    p=argparse.ArgumentParser();p.add_argument('--study',type=Path,required=True);p.add_argument('--supplement',type=Path);p.add_argument('--output',type=Path);a=p.parse_args()
+    result=audit(a.study,a.supplement);dest=a.output or a.study/'audit.json'
     with dest.open('x') as stream:json.dump(result,stream,indent=2)
     print(json.dumps(result,indent=2));return 0 if result['passed'] else 1
 
