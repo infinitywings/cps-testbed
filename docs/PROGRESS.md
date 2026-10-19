@@ -10,9 +10,11 @@ section. Commit hashes refer to branch `main`.
 runs two S2 production lines with shared finite utilities/supply and finite downstream custody/backpressure.
 Nine frozen runs / 80 simulated hours passed primary conservation, capacity and propagation checks; 16
 unit/component regressions passed. See [M1 results](scenarios/PLANTWIDE_M1_RESULTS.md). Event refinement failed
-(up to 29.2 s per-machine differences); fine timing remains unqualified. Next are finite-resource CIP and
-actual ROS2/Isaac jobs. M1 uses a declared event service, not a physical robot. The complete six-area task and
-new carrier payload are still pending; existing evidence and failures remain preserved.
+(up to 29.2 s per-machine differences); fine timing remains unqualified. CIP now passes its own 8-run/46 h
+engineering study and 19 unit/component checks; see [CIP results](scenarios/PLANTWIDE_CIP_RESULTS.md).
+The next stage is actual ROS2/Isaac product handling. M1/CIP use event service; new carrier payload and full
+physical coupling remain pending. [Physics backend assessment](PHYSICS_BACKEND_ASSESSMENT.md) recommends
+separately qualified Modelica and contact/CFD references; none newly installed or validated by that research.
 
 **Previous component work (2026-10-18):** add an industrial robot/arm, preferably ROS2
 and Isaac; PI selected manipulator tending. The UR10 single-part prototype now executes conveyor feed,

@@ -1,0 +1,29 @@
+{
+  "version": "plantwide-cip-v1",
+  "basis": "Lumped non-reactive cleaning and film-exchange proxy; not sterilization, biological contamination or chemistry validation.",
+  "charge_kg": 2.0,
+  "fill_rate_kg_s": 0.2,
+  "heat_target_c": 45.0,
+  "heat_band_k": 1.0,
+  "heater_limit_w": 1500.0,
+  "heat_ua_w_k": 100.0,
+  "circulation_s": 60.0,
+  "rinse_s": 20.0,
+  "outlet_fraction_limit": 0.001,
+  "film_mass_kg": 0.03,
+  "film_thermal_ua_w_k": 5.0,
+  "film_clean_fraction_limit": 0.001,
+  "production_exchange_kg_s": 0.0002,
+  "cleaning_exchange_kg_s": 0.005,
+  "drain_rate_kg_s": 0.5,
+  "cycle_timeout_s": 900.0,
+  "waste_capacity_kg": 12.0,
+  "waste_discharge_kg_s": 0.03,
+  "recovery_fraction_limit": 0.01,
+  "utility_replacement_kg_s_each": 0.001,
+  "provenance": {
+    "film": "Finite persistent liquid film exchanges equal fluid masses with equipment contents; the original two-volume mixing identity preserves species and energy.",
+    "cleaning": "2 kg water charge and 45 C/60 s wash/20 s rinse are prototype assumptions, to be qualified before comparisons.",
+    "recovery": "Non-product utility replacement only; B fraction threshold is a declared engineering proxy, not a water-quality standard."
+  }
+}

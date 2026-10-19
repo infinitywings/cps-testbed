@@ -1,0 +1,18 @@
+{
+  "version": "plantwide-CIP-qualification-v1",
+  "scope": "Lumped CIP/film/shared resource model engineering checks; no actual cleaning chemistry or physical robot claim.",
+  "runs": [
+    {"id": "nominal_200", "case": "nominal", "seed": 200, "hours": 8},
+    {"id": "nominal_201", "case": "nominal", "seed": 201, "hours": 8},
+    {"id": "nominal_202", "case": "nominal", "seed": 202, "hours": 8},
+    {"id": "heat_half_200", "case": "heat_half", "seed": 200, "hours": 8},
+    {"id": "water_low_200", "case": "water_low", "seed": 200, "hours": 4},
+    {"id": "short_clean_200", "case": "short_clean", "seed": 200, "hours": 4},
+    {"id": "waste_closed_200", "case": "waste_closed", "seed": 200, "hours": 4},
+    {"id": "cip_heat_off_200", "case": "cip_heat_off", "seed": 200, "hours": 2}
+  ],
+  "criteria": {"relative_mass_max": 0.000001, "relative_tracer_max": 0.000001, "relative_energy_max": 0.001, "lineage_error_kg_max": 0.0000001, "nominal_containers_per_h_min": 95.0, "nominal_terminal_orders_max": 4, "nominal_clean_completions_min": 20, "resource_first_cycle_delay_s_min": 30.0},
+  "primary_acceptance": "Every case preserves physical balance and unique custody. Normal cases have no cleaning timeout or proxy false-clean completion, produce good product and sustain nominal demand with concurrent production/cleaning and measured water/heat use. Lower cleaning heat or shared water extends first cleaning cycle or yields an explicit timeout. Heat-off and full effluent cause explicit cleaning failure/isolation. Short cleaning exposes residual-film proxy failure despite completion; do not require or fabricate bad-product labels.",
+  "limits": "Fixed assumed film/removal coefficients, ideal CIP outlet sensor and lumped thermal model. Passing these tests is not empirical physical validation; M1 event-time limitation persists.",
+  "execution": "Two independent CPU processes at most, no shared plant state; source/config hashes frozen and all failures retained."
+}

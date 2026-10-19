@@ -16,6 +16,10 @@ def save(plant, output):
                 "hot_energy_j": plant.hot_energy, "cold_energy_j": plant.cold_energy, "water_kg": plant.water_mass,
                 "water_c": plant.spec["water"]["temperature_c"], "cp": plant.cp,
                 "queue_ids": list(plant.downstream.queue), "active_job": plant.downstream.active}
+    if getattr(plant, "cip", None) is not None:
+        physical["cip"] = plant.cip.physical_state()
+        with (output / "cip_cycles.jsonl").open("w") as stream:
+            for row in plant.cip.cycles: stream.write(json.dumps(row) + "\n")
     (output / "final_physical_state.json").write_text(json.dumps(physical, indent=2))
     for name, rows in (("trace", plant.trace), ("events", plant.events), ("jobs", plant.downstream.completed)):
         with (output / (name + ".jsonl")).open("w", encoding="utf-8") as stream:
