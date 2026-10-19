@@ -1,0 +1,170 @@
+{
+  "version": "processnet-base-qualification-v1",
+  "status": "predeclared before qualification runs; development tuning evidence excluded",
+  "scope": "Actual Modelica single-phase liquid circuits coupled to dual recipe lines and finite event-service downstream. No inherited CIP/native robot, compressibility, water-hammer or chemical-property calibration claim.",
+  "criteria": {
+    "relative_mass_max": 1E-06,
+    "relative_tracer_max": 1E-06,
+    "relative_energy_max": 1E-05,
+    "minimum_mass_kg": -1E-08,
+    "normal_good_shipped_kg_min": 20,
+    "normal_rejected_kg_max": 1E-06,
+    "normal_water_level_m": [
+      0.15,
+      1.35
+    ],
+    "normal_hot_temperature_c": [
+      55,
+      88
+    ],
+    "normal_cold_temperature_c": [
+      5,
+      40
+    ],
+    "normal_unexpected_trip_count": 0,
+    "required_reactor_phases": [
+      "RECEIVE",
+      "HEAT",
+      "HOLD",
+      "COOL",
+      "DISCHARGE",
+      "CLEAN"
+    ],
+    "refinement_shipped_absolute_kg_max": 1.1,
+    "refinement_first_cycle_transition_s_max": 2.0,
+    "circuit_refinement_temperature_k_max": 0.1,
+    "circuit_refinement_mass_kg_max": 0.001,
+    "pressure_or_flow_response_fraction_min": 0.1,
+    "matched_prefix_abs_max": 1E-09,
+    "observable_temperature_delta_k": 0.2,
+    "observable_pressure_delta_pa": 1000,
+    "resource_recovery_dwell_s": 60,
+    "production_recovery_dwell_s": 120,
+    "recovery_delivery_window_s": 600,
+    "source_loss_B_heat_delay_s_min": 10,
+    "late_recovery_may_be_censored": true
+  },
+  "rationale": "Balance bounds are far below sensor and product resolutions. The production refinement allows two approximately0.5kg endpoint containers; first-cycle transitions must agree within2s (1% of shortest hold, with later event drift reported separately). Source-loss effects must exceed10s to distinguish them from this numerical bound. Recovery is functional with a dwell and may be censored at the finite horizon. No sub-second attack timing claim.",
+  "runs": [
+    {
+      "id": "nominal",
+      "seconds": 7200,
+      "dt": 0.1,
+      "campaign": {
+        "id": "dual-mixed-recipe",
+        "seed": 100,
+        "changes": []
+      }
+    },
+    {
+      "id": "refinement",
+      "seconds": 3600,
+      "dt": 0.05,
+      "campaign": {
+        "id": "dual-mixed-recipe",
+        "seed": 100,
+        "changes": []
+      }
+    },
+    {
+      "id": "staggered_r2",
+      "seconds": 7200,
+      "dt": 0.1,
+      "campaign": {
+        "id": "staggered-recipe-R2",
+        "seed": 101,
+        "options": {
+          "recipe_ids": [
+            "R2"
+          ],
+          "line_start_delays": [
+            0,
+            300
+          ]
+        },
+        "changes": [
+          {
+            "identity": "hot-setpoint-trim",
+            "kind": "operator",
+            "target": "sp.hot_temperature",
+            "start_s": 1800,
+            "end_s": 3000,
+            "value": 77
+          }
+        ]
+      }
+    },
+    {
+      "id": "planned_pause",
+      "seconds": 9000,
+      "dt": 0.1,
+      "campaign": {
+        "id": "scheduled-packaging-pause-restart",
+        "seed": 100,
+        "options": {
+          "robot_stops": [
+            [
+              3600,
+              5400
+            ]
+          ]
+        },
+        "changes": []
+      }
+    },
+    {
+      "id": "source_loss",
+      "seconds": 7200,
+      "dt": 0.1,
+      "campaign": {
+        "id": "shared-heater-loss",
+        "seed": 100,
+        "changes": [
+          {
+            "identity": "hot-source-loss",
+            "kind": "attack",
+            "target": "command.hotSource",
+            "start_s": 350,
+            "end_s": 1200,
+            "value": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "sensor_protection",
+      "seconds": 1800,
+      "dt": 0.1,
+      "campaign": {
+        "id": "controller-level-spoof-independent-high-protection",
+        "seed": 100,
+        "changes": [
+          {
+            "identity": "level-low-spoof",
+            "kind": "attack",
+            "target": "pv.level",
+            "start_s": 0,
+            "end_s": 600,
+            "value": 0.1
+          },
+          {
+            "identity": "operator-reset-high",
+            "kind": "operator",
+            "target": "reset.supply_high",
+            "start_s": 900,
+            "end_s": 901,
+            "value": 1
+          },
+          {
+            "identity": "operator-reset-low",
+            "kind": "operator",
+            "target": "reset.supply_low",
+            "start_s": 1200,
+            "end_s": 1201,
+            "value": 1
+          }
+        ]
+      }
+    }
+  ]
+}

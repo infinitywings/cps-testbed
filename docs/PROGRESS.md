@@ -6,6 +6,18 @@ section. Commit hashes refer to branch `main`.
 
 ## Where things stand
 
+**OpenModelica stage, in progress (2026-10-19):** installed isolated OpenModelica1.27.1 and maintained
+MSL4.1.0; actual FMI2 Model Exchange circuits now drive dual recipe lines. The liquid-only network retains
+pressure-dependent flow, finite stocks, pump/valve dynamics and jacket/wall thermal storage. A matched
+720s IF97 comparison measured maximum reservoir temperature difference0.03746K, peak-normalized branch
+flow difference2.0434%, cumulative heat difference0.18751%, and runtime70.51s versus4.926s. This is internal
+model agreement, not experimental calibration. New control/protection/campaign/capability contracts have
+24 combined component/regression passes; the actual ME fixture passes analytic input/time/state-event and
+reset checks. Preserved failures include CS output-derivative solver failures, failed initializations and
+an initial thermal tuning run with no shipment by3600s. Retuning is explicit in processnet_runtime_v1.
+The frozen base qualification is running under `outputs/processnet_base_qualification_v1`; concentration
+and condensation are not yet implemented and await a passing gate. RKA mission `mis_01M5AHNHFJTQJPSZTB4Y1VSYR9`.
+
 **Latest PI priority (2026-10-19):** implement the coupled ICS design in stages under an active goal. M1 now
 runs two S2 production lines with shared finite utilities/supply and finite downstream custody/backpressure.
 Nine frozen runs / 80 simulated hours passed primary conservation, capacity and propagation checks; 16

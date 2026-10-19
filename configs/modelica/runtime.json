@@ -1,0 +1,20 @@
+{
+  "compiler": "OpenModelica 1.27.1",
+  "standard_library": "Modelica 4.1.0",
+  "wsl_distribution": "CPS-OpenModelica-1.27.1",
+  "image": "openmodelica/openmodelica:v1.27.1-minimal",
+  "linux_amd64_digest": "sha256:1fa776fd2f03cdcfc03db6f6ac69888dd48c8eca442034495b178dc73b96dc40",
+  "msl_archive_sha256": "5409cfa17797c52d866dc9d2675badc1378b4bbf88066e60899a489cb1cb8a2d",
+  "python": "3.13.13",
+  "fmpy": "0.3.32",
+  "python_executable": "/opt/cps-modelica/venv/bin/python",
+  "library_path": "/opt/cps-modelica/libraries_om/OpenModelica-ModelicaStandardLibrary-8df0769a9cee6ad04ddfff95faee64cd70f662ec",
+  "maintained_msl_commit": "8df0769a9cee6ad04ddfff95faee64cd70f662ec",
+  "maintained_msl_archive_sha256": "ba66dd3acc0753caf51d4e0d38be4392080462257e6baebd5139b60668a45d04",
+  "fmi": "2.0 Model Exchange",
+  "solver": "FMPy CVODE BDF with explicit input/state/time event handling",
+  "tolerance": "ME master relativeTolerance=1e-10; state nominal values scale absolute tolerances. Original CS fixtures require embedded Modelica experiment tolerance and are retained separately.",
+  "state_snapshots": false,
+  "reset": "ME analytic fixture v3 verifies exact fresh-reset replay including input, time and state events. Full campaigns use fresh instances.",
+  "scope": "Actual compiler/FMI master, finite physical circuits and dual-line integration. Frozen base qualification is running; consult its audit, not this runtime file, for validity. Original HeatingSystem and CS circuit failures are retained."
+}

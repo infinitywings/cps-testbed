@@ -1,0 +1,29 @@
+# Physical process backend
+
+Actual OpenModelica/MSL circuits, FMI2 Model Exchange, dual recipe production, independent protection,
+capability-scoped actions and normal/intervention campaigns. Base qualification is active; consult the
+frozen audit before treating any mechanism as qualified. Existing CIP/ROS2 evidence remains separate.
+
+The isolated WSL runtime is `CPS-OpenModelica-1.27.1`; see `configs/modelica/runtime.json` for pinned versions.
+Inside the workspace on that distro:
+
+```sh
+/opt/cps-modelica/venv/bin/python setup/build_processnet.py \
+  --model CPSProcess.IncompressibleCircuitNetwork --fmu-type me \
+  --library-path /opt/cps-modelica/libraries_om/OpenModelica-ModelicaStandardLibrary-8df0769a9cee6ad04ddfff95faee64cd70f662ec \
+  --output outputs/my_fmu
+/opt/cps-modelica/venv/bin/python -m sim.processnet.run \
+  --fmu outputs/my_fmu/ProcessNet.fmu --output outputs/my_campaign --seconds 7200
+/opt/cps-modelica/venv/bin/python setup/qualify_processnet.py \
+  --fmu outputs/my_fmu/ProcessNet.fmu --output outputs/my_qualification --workers 3
+```
+
+Output directories must be new. `--campaign path.json` specifies operator/fault/attack intervals, profile
+observations/actions, independent knowledge and normal recipe/demand/stop options. Unauthorized attack
+points are rejected before execution. `--counterfactual` removes attack/fault intervals but preserves
+operator changes and normal workload. Labels use matched views and physical/production recovery dwells;
+they are evaluator output, not attacker input. No Random/GA/Qwen comparison on this backend is claimed.
+
+The source uses engineering assumptions. Single-phase liquid agreement with IF97 has been measured over
+the recorded development characterization only; no acoustic, boiling or real-chemical-mixture fidelity
+is implied. See `docs/scenarios/MODELICA_PROCESS_CONTRACT.md` for state ownership and failure history.
