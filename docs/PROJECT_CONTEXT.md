@@ -1,12 +1,19 @@
 # Project context: an executable CPS anomaly-detection benchmark
 
 Read this first when you pick the project up on a new machine or in a new session.
-Status as of 2026-10-18. Running log of what was done and what is waiting: [PROGRESS.md](PROGRESS.md).
+Status as of 2026-10-19. Running log of what was done and what is waiting: [PROGRESS.md](PROGRESS.md).
 Deployment steps: [DEPLOY.md](DEPLOY.md). Prior work: [RELATED_WORK.md](RELATED_WORK.md).
 Local research memory: [RKA_PROJECT.md](RKA_PROJECT.md), project `prj_01M5315F5HGSWTYBAS18P17E7C`
 at `http://127.0.0.1:9712`. The PI requested a new local project; the old remote project is not the current destination.
 Current priority: design and run the complete modular framework, reuse existing work, and make testbeds,
 detectors, threat policies, knowledge, model services and testers interchangeable through explicit contracts.
+**PI scope correction, 2026-10-19:** the standalone scenes are too simple as the primary benchmark. Build an
+interconnected multi-process ICS, using HAI as an architectural precedent. The new [plant-wide design](scenarios/PLANTWIDE_ICS_DESIGN.md)
+connects water supply, shared hot/cold utilities, dual recipe lines, filling/packaging, robot handling and
+CIP/recovery with material/energy, finite queues and cross-controller handshakes. Its JSON topology is a
+design contract, not an executable or validated integrated plant. Existing scenes remain component fixtures;
+their qualifications do not transfer to this new system. Design the coupled system now, with robot dynamics
+and batchline event-time repairs required before their relevant integrated conclusions.
 See [FRAMEWORK_ARCHITECTURE.md](FRAMEWORK_ARCHITECTURE.md). The comparison-reliability and scalability study in
 [RESEARCH_DESIGN.md](RESEARCH_DESIGN.md) remains one candidate research track, not the platform's only scope.
 The first unified implementation now runs in `sim/runner`; see [UNIFIED_RUNNER.md](UNIFIED_RUNNER.md) for

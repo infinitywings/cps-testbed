@@ -1,5 +1,7 @@
 # 可组合的 CPS 测试与评估框架
 
+2026-10-19 范围修订：主实验单位提升为相互耦合的多流程ICS。现有独立场景保留为组件回归；整厂方案见 [PLANTWIDE_ICS_DESIGN.md](scenarios/PLANTWIDE_ICS_DESIGN.md)。新增跨工段物料/热量双边账本、工件身份与有限队列、共享资源和统一时钟；物理耦合、消息权限、知识与detector视图分别配置。当前是设计合同，尚无整厂执行结果。
+
 2026-10-17 更新。当前优先级是先设计并跑通完整框架，利用已有 testbed、detector、知识提取和测试策略，再在可运行平台上确定研究贡献。相关工作用于选择可复用组件和设计对照；已有方法覆盖某个模块，不意味着应删除这个模块或缩小平台用途。
 
 用户确认的是这一方向，以及 testbed、detector、threat model、知识应可替换。首个v0闭环现已在 `sim/runner` 落地：two-tank、GDN/MinMax、Random/GA、可配置权限和None/JSON知识provider，含搜索、选择、独立确认及日志。[UNIFIED_RUNNER.md](UNIFIED_RUNNER.md) 给出实际接口、命令、验证和限制。下文仍是更广的平台目标；在线agent、多后端、独立controller等尚未全部实现。[RESEARCH_DESIGN.md](RESEARCH_DESIGN.md) 保留比较可靠性与多保真确认这条候选研究线。

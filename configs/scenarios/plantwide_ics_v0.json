@@ -1,0 +1,83 @@
+{
+  "version": "plantwide-ics-design-v0",
+  "status": "design_only_not_executable_plant",
+  "date": "2026-10-19",
+  "scope": "Non-reactive aqueous recipe demonstrator with coupled water, thermal utilities, dual production, packaging, robot handling and CIP/recovery.",
+  "specification": "docs/scenarios/PLANTWIDE_ICS_DESIGN.md",
+  "processes": [
+    {"id": "P1", "name": "water_treatment_supply", "controller": "PLC-W", "state": "planned", "physical_states": ["raw_inventory", "clean_inventory", "filter_load", "header_pressure", "tracer_mass"]},
+    {"id": "P2", "name": "shared_hot_cold_utilities", "controller": "PLC-U", "state": "planned_extract_from_batchline", "physical_states": ["hot_inventory", "hot_energy", "cold_inventory", "cold_energy", "branch_flows"]},
+    {"id": "P3", "name": "dual_recipe_thermal_lines", "controller": ["PLC-A", "PLC-B"], "state": "planned_refactor_batchline", "physical_states": ["line_inventories", "species_mass", "energy", "treatment_history", "residue", "batch_lineage"]},
+    {"id": "P4", "name": "buffer_filling_sealing_weighing", "controller": "PLC-P", "state": "planned_refactor_S2", "physical_states": ["segregated_buffer_inventory", "dosing_head", "container_contents", "sealed_state", "finite_carrier_queue"]},
+    {"id": "P5", "name": "robot_inspection_handling_sorting", "controller": "PLC-R_and_ROS2", "state": "existing_standalone_prototype_needs_integration", "physical_states": ["robot_joints", "held_item", "item_poses", "fixture_occupancy", "carrier_inventory"]},
+    {"id": "P6", "name": "CIP_effluent_recovery", "controller": "PLC-CIP", "state": "planned", "physical_states": ["cleaning_inventory", "cleaning_energy", "residue_mass", "effluent_inventory", "recovery_quality"]}
+  ],
+  "coordinator": {"id": "SUP", "role": "orders_recipes_resource_reservations", "reads_private_oracle": false, "unlimited_resources": false},
+  "edges": [
+    {"id": "water_product", "from": "P1", "to": "P3", "kind": "material", "contract": "fluid", "capacity": "finite"},
+    {"id": "water_cip", "from": "P1", "to": "P6", "kind": "material", "contract": "fluid", "capacity": "finite"},
+    {"id": "water_utility", "from": "P1", "to": "P2", "kind": "material", "contract": "fluid", "capacity": "finite"},
+    {"id": "production_heat", "from": "P2", "to": "P3", "kind": "energy", "contract": "signed_heat", "capacity": "finite", "bidirectional_exchange": true, "product_mass_exchange": false},
+    {"id": "cip_heat", "from": "P2", "to": "P6", "kind": "energy", "contract": "signed_heat", "capacity": "finite", "bidirectional_exchange": true, "product_mass_exchange": false},
+    {"id": "treated_product", "from": "P3", "to": "P4", "kind": "material", "contract": "fluid_with_batch_identity", "capacity": "finite"},
+    {"id": "packaged_items", "from": "P4", "to": "P5", "kind": "items", "contract": "custody_transfer", "capacity": "finite"},
+    {"id": "carrier_return", "from": "P5", "to": "P4", "kind": "items", "contract": "empty_carrier_custody", "capacity": "finite"},
+    {"id": "robot_backpressure", "from": "P5", "to": "P4", "kind": "control", "contract": "timestamped_permit"},
+    {"id": "buffer_backpressure", "from": "P4", "to": "P3", "kind": "control", "contract": "timestamped_permit"},
+    {"id": "cip_production_supply", "from": "P6", "to": "P3", "kind": "material", "contract": "isolated_cleaning_route", "capacity": "finite"},
+    {"id": "production_effluent", "from": "P3", "to": "P6", "kind": "material", "contract": "fluid_with_residue", "capacity": "finite"},
+    {"id": "cip_packaging_supply", "from": "P6", "to": "P4", "kind": "material", "contract": "isolated_cleaning_route", "capacity": "finite"},
+    {"id": "packaging_effluent", "from": "P4", "to": "P6", "kind": "material", "contract": "fluid_with_residue", "capacity": "finite"},
+    {"id": "recovered_nonproduct_water", "from": "P6", "to": "P2", "kind": "material", "contract": "qualified_utility_makeup", "capacity": "finite"}
+  ],
+  "boundary_ports": [
+    {"id": "raw_water_in", "node": "P1", "direction": "in", "contract": "metered_fluid"},
+    {"id": "concentrate_B_in", "node": "P3", "direction": "in", "contract": "metered_species_energy"},
+    {"id": "electricity_in", "node": "P2", "direction": "in", "contract": "metered_power_with_declared_capacity"},
+    {"id": "auxiliary_electricity", "node": ["P1", "P3", "P4", "P5", "P6"], "direction": "in", "contract": "metered_energy_models_to_specify"},
+    {"id": "ambient_heat_exchange", "node": ["P1", "P2", "P3", "P4", "P6"], "direction": "bidirectional", "contract": "signed_heat"},
+    {"id": "chiller_heat_rejection", "node": "P2", "direction": "out", "contract": "removed_process_heat_plus_chiller_electricity"},
+    {"id": "container_and_carrier_supply", "node": "P4", "direction": "in", "contract": "finite_count_and_tare_ledger"},
+    {"id": "shipped_or_rejected_items", "node": "P5", "direction": "out", "contract": "physical_delivery_and_unique_item_ledger"},
+    {"id": "waste_and_spill", "node": ["P1", "P3", "P4", "P5", "P6"], "direction": "out", "contract": "metered_species_energy_material"}
+  ],
+  "required_couplings": [
+    {"id": "C1", "mechanism": "water_competition", "path": ["P6", "P1", "P3"], "test": "overlapping_vs_staggered_CIP_at_finite_supply"},
+    {"id": "C2", "mechanism": "shared_heating", "path": ["P3", "P2", "P3"], "test": "line_A_heating_changes_line_B_response"},
+    {"id": "C3", "mechanism": "shared_cooling", "path": ["P3", "P2", "P3", "P4", "P5"], "test": "cooling_capacity_binds_release_and_downstream_starvation"},
+    {"id": "C4", "mechanism": "downstream_backpressure", "path": ["P5", "P4", "P3"], "test": "bounded_robot_pause_fills_queue_then_blocks_upstream"},
+    {"id": "C5", "mechanism": "cleaning_quality_memory", "path": ["P6", "P3", "P4", "P5"], "test": "cleaning_history_changes_next_batch_tracer_or_delay"},
+    {"id": "C6", "mechanism": "effluent_recovery_constraint", "path": ["P6", "P2", "P3"], "test": "effluent_capacity_or_recovery_rejection_changes_available_resources"},
+    {"id": "C7", "mechanism": "cross_zone_handshake", "path": ["P5", "P4", "P3"], "test": "stale_permit_vs_physical_shortage_separate_controls"}
+  ],
+  "candidate_sizing": {
+    "status": "unvalidated_design_point_not_runtime_defaults",
+    "aggregate_order_kg_h": 50.0,
+    "production_lines": 2,
+    "order_per_line_kg_h": 25.0,
+    "contents_per_container_kg": 0.5,
+    "containers_per_carrier": 2,
+    "carrier_tare_kg": 0.1,
+    "robot_cycle_assumption_s": 60.0,
+    "existing_validated_robot_payload_kg": 0.2,
+    "required_new_robot_payload_kg": 1.1,
+    "new_payload_qualified": false,
+    "coupled_capacity_qualified": false
+  },
+  "time_contract": {"integer_tick_s": "1/600", "plant_steps_to_compare_s": [0.1, 0.05, 0.025], "plc_scan_s": 0.2, "robot_step_s": "1/60", "authoritative_clock": "plantwide_coordinator", "runtime_implemented": false},
+  "security_contract": {
+    "observation_permissions_separate_from_actions": true,
+    "knowledge_separate_from_permissions": true,
+    "physical_edge_does_not_grant_write_access": true,
+    "detector_view_separate_from_attacker_view": true,
+    "private_ledger_visible_to_attacker_by_default": false,
+    "independent_protection_writable_by_default": false
+  },
+  "validation": {"static_topology_is_not_dynamic_validation": true, "required": ["whole_plant_conservation", "viable_sustained_production", "C1_to_C7_paired_controls", "no_duplicate_custody", "load_and_changeover_coverage", "reset_and_time_convergence", "robot_payload_and_path_qualification", "separate_baseline_and_attack_views"]},
+  "sources": [
+    {"url": "https://www.usenix.org/system/files/cset20-paper-shin.pdf", "read_scope": "sections 2.1-2.2", "use": "signal-level HIL coupling precedent; not numerical parameters"},
+    {"url": "https://cset21.isi.edu/papers/cset21-1.pdf", "read_scope": "sections 2,3.1-3.3 and Table 2", "use": "coupling/control/normal-mode co-validation"},
+    {"path": "docs/scenarios/BATCHLINE_RESULTS.md", "use": "component throughput anchor only"},
+    {"path": "docs/scenarios/ROBOTCELL_RESULTS.md", "use": "component cycle/payload limitations only"}
+  ]
+}

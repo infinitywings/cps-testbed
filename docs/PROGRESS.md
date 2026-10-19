@@ -1,12 +1,19 @@
 # Progress log
 
-Last updated 2026-10-18. Goal, architecture and positioning are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md);
+Last updated 2026-10-19. Goal, architecture and positioning are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md);
 this file records what has been done, what state it is in, and what is waiting. Newest first within each
 section. Commit hashes refer to branch `main`.
 
 ## Where things stand
 
-**Latest PI priority (2026-10-18):** continue platform work and add an industrial robot/arm, preferably ROS2
+**Latest PI priority (2026-10-19):** connect the scenes into a multi-process ICS similar in architectural intent
+to HAI. [PLANTWIDE_ICS_DESIGN.md](scenarios/PLANTWIDE_ICS_DESIGN.md) specifies six process areas, seven required
+coupling mechanisms, control/physical boundaries, timing and staged qualification. Original HAI 2020/2021
+process/control sections were revisited; no novelty or HAI-equivalent fidelity claim. JSON topology and static
+capacity checks expose the current 100 containers/h demand versus 60 robot cycles/h mismatch. Proposed carrier
+payload is unvalidated. No integrated plant has been run; component evidence and previous failures remain.
+
+**Previous component work (2026-10-18):** add an industrial robot/arm, preferably ROS2
 and Isaac; PI selected manipulator tending. The UR10 single-part prototype now executes conveyor feed,
 physical gripping, interlocked inspection dwell and stable output. See [robot results](scenarios/ROBOTCELL_RESULTS.md)
 and [module/ROS2 contract](scenarios/ROBOTCELL_SPEC.md). Intermediate trajectory variation remains a limitation;
