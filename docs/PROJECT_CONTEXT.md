@@ -37,7 +37,12 @@ exactly and bounds observed CIP timing changes to 0.2 s. Original failed gate, c
 sleeping-conveyor recovery failure are retained. See the
 [combined results](scenarios/MODELICA_FACTORY_RESULTS.md) and
 [contract](scenarios/MODELICA_FACTORY_CONTRACT.md). This is process energy/material and native task-window
-qualification, not total motor-energy closure or steady native capacity. Whole-plant detector/search adapters remain future work.
+qualification, not total motor-energy closure or steady native capacity. The PI has now authorized the
+whole-plant runner/detector/search integration. Its actual-FMU prototype and short replay tests pass;
+factory-specific normal data and full-window qualification are in progress. The
+[factory runner protocol](scenarios/FACTORY_RUNNER_PROTOCOL.md) defines the 24-cell GDN/MinMax ×
+Random/GA/Qwen × knowledge × repeat pilot, explicit threat permissions and paired delivery-delay
+consequences. This matrix uses event-service downstream completion; no new native robot results are implied.
 After qualification, isolated-distro cold starts hit `HCS_E_CONNECTION_TIMEOUT`; the user explicitly
 authorized a full WSL restart. Cold startup, an actual FMU smoke and a second cold process-bridge launch
 now pass; 40 runtime files still match the qualified snapshots and accepted evidence hashes are intact.

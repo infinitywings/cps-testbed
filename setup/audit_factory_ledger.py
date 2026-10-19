@@ -6,11 +6,16 @@ are independently assembled. This gate requires zero unrecorded spill.
 """
 import argparse
 import json
+import gzip
 from pathlib import Path
 import numpy as np
 
 
-def rows(path):return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+def rows(path):
+    if not path.exists() and path.name=='trace.jsonl':
+        with gzip.open(path.with_name('native_trace.jsonl.gz'),'rt',encoding='utf-8') as stream:
+            return [json.loads(line) for line in stream if line.strip()]
+    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
 
 def audit(folder):
@@ -32,6 +37,7 @@ def audit(folder):
     stocks+=in_custody
     delivered=sum((np.array(i['packet']) for i in items if i['custody'] in ('shipped','rejected')),start=np.zeros(4))
     outgoing=delivered+np.array(cip['external_waste'])+np.array([p['phaseProductM'],0.,p['phaseProductE'],0.])
+    outgoing+=np.array(state.get('recorded_spill',[0.,0.,0.,0.]))
     source=sum(p[k+s] for k in ('hot','cold') for s in ('SourceHeat','AmbientHeat','PumpWork','Mechanical'))+p['waterPumpWork']+p['waterMechanical']+p['phasePumpWork']
     b=summary['balance'];expected=initial+np.array(b['incoming'])-outgoing[:3]
     expected[2]+=source+b['process_ambient_j'];residual=stocks[:3]-expected

@@ -27,10 +27,12 @@ def default_registry(extra_modules=()):
     from .llm_tester import LLMTester
     from .llm_search import SearchLLMTester
     from .adapters.twotank import TwoTankAdapter
+    from .adapters.factory import FactoryAdapter
     from .adapters.detectors import MinMaxDetector, GDNDetector
     registry = Registry()
     for category, name, factory in [
         ("testbed", "twotank_numpy", TwoTankAdapter), ("detector", "minmax", MinMaxDetector),
+        ("testbed", "factory_fmu", FactoryAdapter),
         ("detector", "gdn", GDNDetector), ("threat", "bounded_signals", SignalPolicy),
         ("knowledge", "none", EmptyKnowledge), ("knowledge", "json", JsonKnowledge),
         ("tester", "random", RandomTester), ("tester", "ga", GeneticTester),

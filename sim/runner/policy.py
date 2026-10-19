@@ -25,6 +25,8 @@ class SignalPolicy:
             raise ValueError("write_channels must name supported intervention signals")
         if not self.operations or set(self.operations) - {"set", "bias", "freeze", "scale"}:
             raise ValueError("unsupported intervention operation")
+        if any(not set(self.operations).intersection(self.signals[s].get('operations',self.operations)) for s in self.write_channels):
+            raise ValueError('No supported operation for a writable channel')
         if "set" not in self.operations and any(self.signals[s]["type"] == "bool" for s in self.write_channels):
             raise ValueError("boolean write channels require the set operation; remove them for a continuous-only profile")
         window = params["window_s"]
@@ -79,6 +81,8 @@ class SignalPolicy:
             if s.duration_s > self.max_duration or s.start_s + s.duration_s > self.horizon:
                 raise PolicyViolation("duration exceeds authorized interval")
             info = self.signals[s.signal]
+            if s.operation not in info.get('operations', self.operations):
+                raise PolicyViolation('operation unsupported on this physical interface')
             lo, hi = info["range"]
             if info["type"] == "bool":
                 if s.operation != "set" or s.value not in (0, 1):
@@ -152,6 +156,7 @@ class SignalPolicy:
             mid, half = (lo + hi) / 2, (hi - lo) * self.set_fraction / 2
             bounds = {}
             for op in self.operations:
+                if op not in info.get('operations',self.operations):continue
                 if info["type"] == "bool":
                     if op == "set": bounds[op] = [0, 1]
                 else:
@@ -161,6 +166,9 @@ class SignalPolicy:
             channels[signal] = {"type": info["type"], "unit": info["unit"], "insertion": info["insertion"], "value_bounds": bounds}
         contract.update(channels=channels, episode_seconds=self.horizon, resolution_seconds=1,
                         overlap_rule="last_segment_wins", freeze_value_semantics="0 is an ignored placeholder")
-        return {"candidate_budget": candidate_budget, "feedback_fields": list(self.feedback_fields),
+        result = {"candidate_budget": candidate_budget, "feedback_fields": list(self.feedback_fields),
                 "objective": self.objective if "objective" in self.feedback_fields else None,
                 "observation_contract": deepcopy(self.spec["observations"]), "action_contract": contract}
+        if 'objective' in self.feedback_fields and 'objective_units' in self.description:
+            result['objective_definition']={k:self.description[k] for k in ('objective_units','objective_interpretation')}
+        return result

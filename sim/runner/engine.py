@@ -32,6 +32,8 @@ def source_manifest():
              *(ROOT / "sim/detectors/gdn").rglob("*.py"), ROOT / "pyproject.toml", ROOT / "uv.lock",
              ROOT / "sim/detectors/gdn/requirements-lock.txt",
              ROOT / "sim/bench/genome.py", ROOT / "sim/bench/search.py", ROOT / "sim/bench/baselines.py", ROOT / "sim/bench/gdn_batch.py"]
+    for folder in ('sim/processnet','sim/plantwide','sim/batchline','configs/scenarios'):
+        paths.extend(p for p in (ROOT/folder).rglob('*') if p.suffix in ('.py','.json'))
     try:
         revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, stderr=subprocess.DEVNULL).strip()
     except (OSError, subprocess.CalledProcessError):
@@ -73,7 +75,7 @@ class Experiment:
         self.output = Path(output).resolve()
         self.progress = progress
         self.registry = registry or default_registry(self.config["plugins"])
-        self.testbed = self.registry.create("testbed", self.config["testbed"])
+        self.testbed = self.registry.create("testbed", self.config["testbed"], base=self.base)
         self.description = self.testbed.describe()
         if self.description["telemetry_period_s"] != 1:
             raise ValueError("v1 adapters must provide canonical 1 Hz telemetry; resample explicitly in the adapter")
@@ -283,6 +285,8 @@ class Experiment:
         finally:
             write_json(self.output / "manifest.json", manifest)
             write_json(self.output / "budget.json", self.ledger.to_dict())
+            if hasattr(self.testbed, 'accounting'):
+                write_json(self.output / 'backend_accounting.json', self.testbed.accounting)
 
     def _report_text(self, r):
         c, clean = r["confirmation"], r["clean_evaluation"]

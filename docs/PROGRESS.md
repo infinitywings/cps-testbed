@@ -6,6 +6,16 @@ section. Commit hashes refer to branch `main`.
 
 ## Where things stand
 
+**Factory runner integration, in progress (2026-10-19):** `factory_fmu` now connects actual
+OpenModelica physics to the common runner, with generic bounded Random/GA schedules and the existing
+Qwen policy interface. Delivery-delay kg·s is a paired, evaluator-only consequence; spill/reject kg stay
+separate. Independent physical-interface operation restrictions are enforced. The actual short smoke
+completed, short prefix/fresh/cache qualification passed 17 checks, and 67 runner tests passed in the
+GDN environment. A synthetic one-epoch training smoke verifies episode-isolated factory GDN fitting.
+Full production/CIP-window replay qualification and normal-data generation are running. The
+[predeclared protocol](scenarios/FACTORY_RUNNER_PROTOCOL.md) specifies 24 matched-budget cells;
+no comparison conclusions yet. RKA mission `mis_01M5B88Z5A6PT7W55ES1HY1X4G`.
+
 **Combined CIP/native FMU stage, validated (2026-10-19):** the four-branch physical network, finite CIP,
 guarded retries and persistent WSL/Windows native bridge pass the combined engineering gate:
 25 aggregate checks, including 63 process checks, nine frozen process cases / 19 h, independent
