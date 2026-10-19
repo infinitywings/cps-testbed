@@ -38,9 +38,10 @@ sleeping-conveyor recovery failure are retained. See the
 [combined results](scenarios/MODELICA_FACTORY_RESULTS.md) and
 [contract](scenarios/MODELICA_FACTORY_CONTRACT.md). This is process energy/material and native task-window
 qualification, not total motor-energy closure or steady native capacity. Whole-plant detector/search adapters remain future work.
-After qualification, isolated-distro cold-start probes hit `HCS_E_CONNECTION_TIMEOUT`; a scoped stop did
-not resolve it. Scientific evidence is accepted, but current WSL cold-start availability is unresolved.
-Do not globally shut down WSL without confirmation: a separate `Ubuntu-22.04` distro reports running.
+After qualification, isolated-distro cold starts hit `HCS_E_CONNECTION_TIMEOUT`; the user explicitly
+authorized a full WSL restart. Cold startup, an actual FMU smoke and a second cold process-bridge launch
+now pass; 40 runtime files still match the qualified snapshots and accepted evidence hashes are intact.
+Keep the original timeout evidence separate from `outputs/processnet_runtime_recovery_v2`.
 The [HAI/NoBOOM design review](scenarios/HAI_NOBOOM_DESIGN_REVIEW.md) compares original process/control
 diagrams, phase labels and released artifacts against this implementation. It recommends hydraulic/device
 dynamics, richer normal campaigns and a concentration/condensation module. The PI subsequently approved

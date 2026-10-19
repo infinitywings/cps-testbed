@@ -17,9 +17,11 @@ Native clock lag is at most 0.083333 s. A sleeping-conveyor repair failure, its 
 the original short-outage gate failure and composite-step diagnostic remain preserved. 34 selected
 component/regression checks pass. See [results](scenarios/MODELICA_FACTORY_RESULTS.md) and
 `outputs/processnet_factory_gate_v3/gate.json`. RKA mission `mis_01M5B0WMMMPNYJV25NH51E1G1D`.
-Post-run operational issue: cold startup of the isolated WSL distro times out after all tests completed.
-A scoped stop did not resolve it. Global WSL restart needs confirmation because `Ubuntu-22.04` is running;
-no other distro was stopped. See `outputs/processnet_runtime_health_v1`.
+Post-run cold-start issue resolved after the user's explicit full-WSL-restart authorization. Both distros
+started successfully; a 10 s actual-FMU smoke, independent ledger and a second cold bridge launch pass.
+All 12 recovery/integrity checks pass, including 40 runtime source hashes matching qualified snapshots.
+Original timeouts remain in `outputs/processnet_runtime_health_v1`; recovery is in
+`outputs/processnet_runtime_recovery_v2`. No scientific evidence was overwritten.
 The [contract](scenarios/MODELICA_FACTORY_CONTRACT.md) explicitly separates clean utility fluids from wash
 liquid; the legacy wastewater-to-utility replacement configuration remains preserved separately.
 

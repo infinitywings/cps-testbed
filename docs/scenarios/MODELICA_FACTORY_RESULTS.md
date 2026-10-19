@@ -185,14 +185,23 @@ physical thresholds. Reproduction commands are in `sim/processnet/README.md`.
 
 ## Post-run runtime health
 
-After all experiments completed, three cold-start health probes of the dedicated
-WSL distro returned `HCS_E_CONNECTION_TIMEOUT`. Stopping only
-`CPS-OpenModelica-1.27.1` succeeded, but a direct root command from outside
-OneDrive still timed out. Host WSL/HCS services report running; a separate
-`Ubuntu-22.04` distro also reports running. A global WSL restart could interrupt
-that environment, so it has not been performed without user permission.
-The accepted scientific artifacts remain intact, but cold-start availability is
-currently unresolved. Diagnostics are in `outputs/processnet_runtime_health_v1`.
+After all experiments completed, three cold-start probes of the dedicated WSL
+distro returned `HCS_E_CONNECTION_TIMEOUT`; a scoped stop did not resolve it.
+Those diagnostics remain in `outputs/processnet_runtime_health_v1`.
+
+The user then explicitly authorized a full WSL restart on 2026-10-19. Shutdown
+succeeded, and both the CPS distro and the previously running Ubuntu distro
+started successfully. The actual four-branch FMU completed a fresh 10 s run;
+independent mass/energy residuals were 1.095e-8 kg / 0.137 J. After another scoped
+stop, a cold Windows-to-WSL bridge launch again loaded the FMU and correctly
+rejected an intentionally premature handoff. Current cold-start availability is
+restored. Both distros subsequently returned to normal idle stopped state;
+this does not assert that prior interactive Ubuntu jobs resumed automatically.
+
+`outputs/processnet_runtime_recovery_v2/completion_audit.json` passes all 12 checks:
+40 runtime files match qualified snapshots, the FMU hash is unchanged, and the
+original accepted evidence hashes remain intact. These startup checks supplement
+the 19 h qualification rather than replacing it.
 
 No empirical cleaning efficacy, slosh, vacuum-seal accuracy, complete motor-energy
 balance or certified robot safety is claimed. Earlier backend failures and
