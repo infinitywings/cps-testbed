@@ -29,10 +29,18 @@ fixed-clock refinement and retained original audit failures; see its
 [results](scenarios/CONCENTRATION_RESULTS.md) and [contract](scenarios/CONCENTRATION_CONTRACT.md). Prior CIP/native robot evidence
 does not automatically transfer to this backend. The PI has now approved joining CIP and native robots
 to this backend. An independent fourth branch, finite CIP day tank, guarded failed-cycle retries and a
-persistent WSL/Windows process bridge are implemented; the combined qualification is in progress under
-mission `mis_01M5B0WMMMPNYJV25NH51E1G1D`. See the
-[combined contract](scenarios/MODELICA_FACTORY_CONTRACT.md). No combined-backend qualification or native
-success is claimed until its actual experiments and audits finish. Whole-plant detector/search adapters remain future work.
+persistent WSL/Windows process bridge now pass the combined engineering gate: nine frozen process cases /
+19 h, 63 process checks and independent ledgers, plus four actual rigid-payload deliveries across two
+native episodes with matched hold controls. Both timed-out CIP leases recover through explicit retry;
+B's next-batch product remains censored at 9,000 s. Fixed-CIP-clock refinement reproduces the default path
+exactly and bounds observed CIP timing changes to 0.2 s. Original failed gate, composite-step run and native
+sleeping-conveyor recovery failure are retained. See the
+[combined results](scenarios/MODELICA_FACTORY_RESULTS.md) and
+[contract](scenarios/MODELICA_FACTORY_CONTRACT.md). This is process energy/material and native task-window
+qualification, not total motor-energy closure or steady native capacity. Whole-plant detector/search adapters remain future work.
+After qualification, isolated-distro cold-start probes hit `HCS_E_CONNECTION_TIMEOUT`; a scoped stop did
+not resolve it. Scientific evidence is accepted, but current WSL cold-start availability is unresolved.
+Do not globally shut down WSL without confirmation: a separate `Ubuntu-22.04` distro reports running.
 The [HAI/NoBOOM design review](scenarios/HAI_NOBOOM_DESIGN_REVIEW.md) compares original process/control
 diagrams, phase labels and released artifacts against this implementation. It recommends hydraulic/device
 dynamics, richer normal campaigns and a concentration/condensation module. The PI subsequently approved

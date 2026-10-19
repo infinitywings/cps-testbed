@@ -1,9 +1,10 @@
 # OpenModelica factory, CIP and native handling results
 
-Status: implementation and several validation stages completed; fixed-clock
-refinement, downstream-pause qualification and the repaired native recovery
-episode are still running. This document is an evidence record, not a claim
-that the complete gate has passed.
+Status: the combined engineering gate passed on 2026-10-19. The accepted artifact
+is `outputs/processnet_factory_gate_v3/gate.json`: 25 aggregate checks, including
+63 process checks, independent ledgers and two accepted native episodes. Nine
+frozen process cases cover 19 simulated hours. Original failed experiments and
+audits remain available; acceptance is limited to the declared configuration.
 
 The implementation connects two production lines, finite supply and shared
 utilities, IF97 concentration/condensation, finite CIP and packaged-product
@@ -50,8 +51,9 @@ All rows below have the same 9,000 s horizon, initial state, model and seed.
 | Short outage, retry commands | 0–4,200 s | 84.418793 | 10 | 0 | 0 |
 | Long outage, no retry | 0–6,000 s | 59.240256 | 4 | 2 | 2 |
 | Long outage, safe retry | 0–6,000 s | 66.289014 | 8 | 2 | 0 |
+| Downstream service paused | none; service paused 3,000–5,400 s | 59.231745 | 10 | 0 | 0 |
 
-All five completed cases have zero rejected product and zero false-clean
+All six 9,000 s cases have zero rejected product and zero false-clean
 releases. Their independent persisted-ledger reconstructions pass. The largest
 recorded mass residual is 1.49e-7 kg and energy residual is about 2.93 J.
 The energy boundary covers process liquids, utility/phase circuits and declared
@@ -87,6 +89,12 @@ does not erase the 18.129779 kg campaign loss relative to normal operation.
 Both affected equipment units resume processing, but the next B batch has not
 produced a recorded container by the horizon. These results do not establish
 recovery of nominal steady throughput.
+
+The downstream pause propagates beyond the product queue. B's second reactor
+cycle waits in READY for 150.4 s (5,921.6–6,072.0 s), versus zero waiting in the
+matched normal run. Delivery resumes at 5,460.1 s after service restoration at
+5,400 s. Later reactor waits remain censored at the 9,000 s endpoint. This
+separates resumed service from complete removal of upstream backlog.
 
 ## Observation and recovery labels
 
@@ -139,7 +147,19 @@ then contact motion carried it 0.445204 m. The revised repair uses this operatio
 on the existing actor and records sleep/pose before and after. It does not set
 payload velocity, position, mass or gripping force. See the
 [NVIDIA API reference](https://docs.omniverse.nvidia.com/kit/docs/omni_physics/107.3/extensions/runtime/source/omni.physx/docs/api/python.html)
-and `outputs/processnet_conveyor_wake_probe_v1`. Full recovery v2 is still pending.
+and `outputs/processnet_conveyor_wake_probe_v1`.
+
+Full recovery v2 subsequently passed, with the failed v1 retained. The actual
+repair records sleeping true → false and identical before/after positions.
+Input readiness returns at Isaac time 41.5167 s after detection at 28.1667 s.
+The same active job proceeds through physical handling; two deliveries ship
+2.006324 kg over a 169.7 s window. The matched hold audit passes full prefix,
+initial stock, transaction, clock, actor identity, wake-state and continuous
+position checks. Upstream production again differs by 1.002589 kg.
+
+There are four accepted physical deliveries across two independent episodes,
+not four jobs from one continuous plant campaign. Seeded prefix identities repeat
+intentionally. All prefixes and the zero-delivery failed recovery remain separate.
 
 ## Refinement and retained limitations
 
@@ -149,7 +169,30 @@ It is retained as a composite-step diagnostic. A corrected pair fixes CIP at
 path must reproduce the original full nominal prefix within 1e-9 numerical
 tolerance. Original product, clean-completion and phase-transition tolerances
 remain 0.1 kg, 2 s and 1 s. The pair and its source are frozen in
-`outputs/processnet_factory_clock_v2`; the gate is still pending.
+`outputs/processnet_factory_clock_v2`; all checks passed. The default 0.1 s path
+reproduces all 4,801 trace records, five clean cycles and 19 jobs exactly.
+At 0.05 s, shipment differs by 0.012964 kg, CIP completion by at most 0.2 s,
+and phase transition times are identical. Across the frozen process cases,
+maximum sampled mass and energy residuals are 2.20e-7 kg and 4.575 J.
+These bounds apply to this campaign, not all parameter regimes or arbitrary
+attack timing near a switching threshold.
+
+The original combined audit remains failed because the short outage did not
+produce a failed clean; no failure/retry benefit could be asserted from that
+case. The accepted audit uses the longer matched outage and the corrected clock
+pair, checks their source/FMU hashes and parent plan, and retains all original
+physical thresholds. Reproduction commands are in `sim/processnet/README.md`.
+
+## Post-run runtime health
+
+After all experiments completed, three cold-start health probes of the dedicated
+WSL distro returned `HCS_E_CONNECTION_TIMEOUT`. Stopping only
+`CPS-OpenModelica-1.27.1` succeeded, but a direct root command from outside
+OneDrive still timed out. Host WSL/HCS services report running; a separate
+`Ubuntu-22.04` distro also reports running. A global WSL restart could interrupt
+that environment, so it has not been performed without user permission.
+The accepted scientific artifacts remain intact, but cold-start availability is
+currently unresolved. Diagnostics are in `outputs/processnet_runtime_health_v1`.
 
 No empirical cleaning efficacy, slosh, vacuum-seal accuracy, complete motor-energy
 balance or certified robot safety is claimed. Earlier backend failures and

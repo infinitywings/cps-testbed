@@ -6,12 +6,20 @@ section. Commit hashes refer to branch `main`.
 
 ## Where things stand
 
-**Combined CIP/native FMU stage, in progress (2026-10-19):** implementation checkpoint `1e5d430`
-adds a fourth physical branch, finite CIP day tank, actual heat settlement, preserved failed-cycle retries,
-and a persistent WSL/Windows bridge to the existing native ROS2/Isaac cell. The normal development pilot
-is producing and conserving mass/energy; 34 selected component/regression checks pass. The frozen
-five-case whole-factory study, longer matched waste-outage supplement and first actual native episode
-are running. No combined qualification verdict yet. RKA mission `mis_01M5B0WMMMPNYJV25NH51E1G1D`.
+**Combined CIP/native FMU stage, validated (2026-10-19):** the four-branch physical network, finite CIP,
+guarded retries and persistent WSL/Windows native bridge pass the combined engineering gate:
+25 aggregate checks, including 63 process checks, nine frozen process cases / 19 h, independent
+material/thermal ledgers and two accepted native episodes / four physical deliveries. Normal production
+is 84.418793 kg/9,000 s; long-outage retry yields 66.289014 kg versus 59.240256 kg without retry.
+Both failed equipment units resume, while B's next-batch product is censored at 9,000 s. The fixed-CIP-clock
+refinement differs by 12.96 g shipment, at most 0.2 s CIP completion, and zero phase-transition time.
+Native clock lag is at most 0.083333 s. A sleeping-conveyor repair failure, its native reproduction,
+the original short-outage gate failure and composite-step diagnostic remain preserved. 34 selected
+component/regression checks pass. See [results](scenarios/MODELICA_FACTORY_RESULTS.md) and
+`outputs/processnet_factory_gate_v3/gate.json`. RKA mission `mis_01M5B0WMMMPNYJV25NH51E1G1D`.
+Post-run operational issue: cold startup of the isolated WSL distro times out after all tests completed.
+A scoped stop did not resolve it. Global WSL restart needs confirmation because `Ubuntu-22.04` is running;
+no other distro was stopped. See `outputs/processnet_runtime_health_v1`.
 The [contract](scenarios/MODELICA_FACTORY_CONTRACT.md) explicitly separates clean utility fluids from wash
 liquid; the legacy wastewater-to-utility replacement configuration remains preserved separately.
 
