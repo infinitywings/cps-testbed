@@ -19,6 +19,23 @@ Inside the workspace on that distro:
   --fmu outputs/my_fmu/ProcessNet.fmu --output outputs/my_qualification --workers 3
 ```
 
+The v1 base driver deliberately retains its original unsafe-reset acceptance check and therefore reports
+that check as failed. Complete the current gate with the stronger reset supplement and versioned audit;
+the latter also checks every unchanged physical criterion, so other failures cannot be hidden:
+
+```sh
+/opt/cps-modelica/venv/bin/python setup/qualify_processnet_reset.py \
+  --study outputs/my_qualification --output outputs/my_reset
+/opt/cps-modelica/venv/bin/python setup/amend_processnet_gate.py \
+  --study outputs/my_qualification --reset-study outputs/my_reset \
+  --circuit-coarse outputs/my_qualification/circuits_liquid \
+  --circuit-fine outputs/my_qualification/circuits_refinement --output outputs/my_base_gate
+```
+
+The current circuit helper holds its controller scan fixed. The retained original study's confounded
+refinement and separate corrected reruns remain in the archived evidence. Use `my_base_gate/audit.json`
+as the phase qualification prerequisite; inspect its `passed` field.
+
 For the phase module, compile `CPSProcess.ConcentratingNetwork` and use `sim.processnet.run --phase`.
 `--phase-off` keeps the same apparatus and initial state as a matched inactive control.
 `setup/qualify_concentration.py` requires the passing base-gate artifact before starting its study.
