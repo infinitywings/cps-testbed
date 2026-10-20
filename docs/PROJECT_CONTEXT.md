@@ -39,7 +39,8 @@ sleeping-conveyor recovery failure are retained. See the
 [contract](scenarios/MODELICA_FACTORY_CONTRACT.md). This is process energy/material and native task-window
 qualification, not total motor-energy closure or steady native capacity. The PI has now authorized the
 whole-plant runner/detector/search integration. Its actual-FMU prototype and short replay tests pass;
-factory-specific normal data and full-window qualification are in progress. The
+factory-specific normal data and full-window qualification are partly complete and now paused at the
+PI's request. All study processes stopped; see [saved state and resume steps](FACTORY_RUNNER_HANDOFF.md). The
 [factory runner protocol](scenarios/FACTORY_RUNNER_PROTOCOL.md) defines the 24-cell GDN/MinMax ×
 Random/GA/Qwen × knowledge × repeat pilot, explicit threat permissions and paired delivery-delay
 consequences. This matrix uses event-service downstream completion; no new native robot results are implied.

@@ -6,15 +6,18 @@ section. Commit hashes refer to branch `main`.
 
 ## Where things stand
 
-**Factory runner integration, in progress (2026-10-19):** `factory_fmu` now connects actual
+**Factory runner integration, paused by PI (2026-10-19):** `factory_fmu` now connects actual
 OpenModelica physics to the common runner, with generic bounded Random/GA schedules and the existing
 Qwen policy interface. Delivery-delay kg·s is a paired, evaluator-only consequence; spill/reject kg stay
 separate. Independent physical-interface operation restrictions are enforced. The actual short smoke
 completed, short prefix/fresh/cache qualification passed 17 checks, and 67 runner tests passed in the
 GDN environment. A synthetic one-epoch training smoke verifies episode-isolated factory GDN fitting.
-Full production/CIP-window replay qualification and normal-data generation are running. The
+Four normal worlds and three full-window qualification episodes completed. The remaining runs were
+stopped at the PI's explicit request; interruption diagnostics are retained and the full gate is incomplete. The
 [predeclared protocol](scenarios/FACTORY_RUNNER_PROTOCOL.md) specifies 24 matched-budget cells;
-no comparison conclusions yet. RKA mission `mis_01M5B88Z5A6PT7W55ES1HY1X4G`.
+no comparison conclusions yet. Both restricted live-Qwen knowledge conditions passed. No study processes
+remain running. See [pause and resume handoff](FACTORY_RUNNER_HANDOFF.md).
+RKA mission `mis_01M5B88Z5A6PT7W55ES1HY1X4G` remains unfinished.
 
 **Combined CIP/native FMU stage, validated (2026-10-19):** the four-branch physical network, finite CIP,
 guarded retries and persistent WSL/Windows native bridge pass the combined engineering gate:
