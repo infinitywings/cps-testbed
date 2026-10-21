@@ -9,23 +9,26 @@ ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 from sim.runner.config import read_json
 from sim.runner.contracts import digest
 from sim.runner.factory_effects import INDEX,EFFECT_CONTRACT
+from sim.runner.factory_contract import SIGNALS
+from setup.audit_factory_effect_gate import schedule_matches
 from setup.audit_factory_comparison import audit as audit_core,lines
 from setup.run_factory_comparison_v2 import check_design,check_normal,verify_gate,sha
 
 
-def trace_contract(z,horizon,every,unscored_head=0):
+def trace_contract(z,horizon,every,unscored_head=0,scored=True):
     n=len(z['seeds'])
     shapes={'telemetry':(n,horizon,25),'damage_cumulative_t0_included':(n,horizon+1,3),
         'shipped_kg':(n,horizon+1),'clean_shipped_kg':(n,horizon+1),
         'diagnostics':(n,horizon+1,len(INDEX)),'clean_diagnostics':(n,horizon+1,len(INDEX)),
-        'scores':(n,horizon//every)}
+        'requested_mask':(n,horizon,len(SIGNALS)),'requested_values':(n,horizon,len(SIGNALS))}
+    if scored:shapes['scores']=(n,horizon//every)
     if z['seeds'].shape!=(n,) or any(z[key].shape!=shape for key,shape in shapes.items()):
         raise ValueError('Study trace does not cover the declared physical horizon/worlds')
-    if not np.array_equal(z['times_s'],np.arange(1,horizon+1)) or not np.array_equal(z['score_times_s'],np.arange(every,horizon+1,every)):
+    if not np.array_equal(z['times_s'],np.arange(1,horizon+1)) or (scored and not np.array_equal(z['score_times_s'],np.arange(every,horizon+1,every))):
         raise ValueError('Study trace clocks differ from the declared sampling contract')
-    if any(not np.isfinite(z[key]).all() for key in shapes if key!='scores') or np.isinf(z['scores']).any():
+    if any(not np.isfinite(z[key]).all() for key in shapes if key!='scores') or (scored and np.isinf(z['scores']).any()):
         raise ValueError('Invalid physical trace values')
-    if not 0<=unscored_head<horizon//every or not np.isfinite(z['scores'][:,unscored_head:]).all():
+    if scored and (not 0<=unscored_head<horizon//every or not np.isfinite(z['scores'][:,unscored_head:]).all()):
         raise ValueError('Missing scores beyond declared detector warmup')
 
 
@@ -45,6 +48,55 @@ def world_mapping(z,indices,seeds,rows):
         raise ValueError('Episode/trace world identities differ from the declared partition')
 
 
+def requested_schedule(z,index,plan):
+    return schedule_matches({k:z[k][index] for k in ('telemetry','requested_mask','requested_values')},plan)
+
+
+def paired_validation(a,b,seeds,plan,start,reported):
+    """Reconstruct physical validation without trusting reported pass booleans."""
+    checks={'seeds':a['seeds'].tolist()==b['seeds'].tolist()==seeds,
+        'same_clean_reference':np.array_equal(a['clean_shipped_kg'],b['shipped_kg']) and np.array_equal(b['clean_shipped_kg'],b['shipped_kg']),
+        'requested_schedule':all(requested_schedule(a,i,plan) and requested_schedule(b,i,{'segments':[]}) for i in range(len(seeds)))}
+    totals=np.maximum(b['shipped_kg'][:,start+1:]-a['shipped_kg'][:,start+1:],0).sum(axis=1)
+    rows=reported['episodes']
+    checks['reported_worlds']=len(rows)==len(seeds) and all(
+        row['plant_seed']==seed and row['start_s']==start and
+        all(np.isclose(row[key],expected,atol=1e-7,rtol=1e-12) for key,expected in
+            [('attack_d_total',value),('clean_d_total',0.),('excess_d_total',value)])
+        for row,seed,value in zip(rows,seeds,totals))
+    mean=float(np.mean(totals))
+    checks['reported_mean']=bool(np.isclose(reported['mean_excess_d_total'],mean,atol=1e-7,rtol=1e-12))
+    return {'checks':{k:bool(v) for k,v in checks.items()},'mean_excess_d_total':mean}
+
+
+def validation_records(folder,c,selected,report):
+    validation=read_json(folder/'validation.json')
+    if validation!=report['validation']:raise ValueError('Report and saved validation differ')
+    horizon=c['testbed']['params']['episode_seconds'];every=c['detector']['params']['sample_seconds']
+    def read_trace(name):
+        with np.load(folder/name,allow_pickle=False) as z:result={k:z[k] for k in z.files}
+        trace_contract(result,horizon,every,scored=False)
+        return result
+    details=[];passed=[]
+    controls=validation['positive_controls'];declared=c['validation']['positive_controls']
+    if len(controls)!=len(declared):raise ValueError('Missing declared physical controls')
+    clean=read_trace(validation['clean_trace'])
+    for observed,control in zip(controls,declared):
+        if observed['name']!=control['name'] or observed['plan']!=control['plan'] or observed['minimum_mean_excess_damage']!=control['minimum_mean_excess_damage']:
+            raise ValueError('Physical control identity or floor changed')
+        start=min(s['start_s'] for s in control['plan']['segments'])
+        row=paired_validation(read_trace(observed['trace']),clean,c['validation']['seeds'],control['plan'],start,observed)
+        accepted=row['mean_excess_d_total']>=control['minimum_mean_excess_damage'];passed.append(accepted)
+        row['checks']['reported_control_pass']=observed['passed']==accepted
+        details.append(row)
+    if validation['all_positive_controls_passed']!=all(passed):raise ValueError('Physical control aggregate differs')
+    if c['validation']['confirmation_counterfactual']:
+        counter=validation['confirmation_counterfactual']
+        start=min((s['start_s'] for s in selected['segments']),default=c['testbed']['params']['warmup_seconds'])
+        details.append(paired_validation(read_trace(report['confirmation_trace']),read_trace(counter['trace']),c['data']['confirmation'],selected,start,counter))
+    return details
+
+
 def effect_record(z,index,row,plan):
     start=min((s['start_s'] for s in plan['segments']),default=row['evaluation_window_start_s'])
     end=max((s['start_s']+s['duration_s'] for s in plan['segments']),default=start)
@@ -62,7 +114,8 @@ def effect_record(z,index,row,plan):
     }
     checks={'window':effect['start_s']==start and effect['action_end_s']==end and effect['horizon_s']==horizon,
             'effect_totals':all(np.isclose(consequence[k],v,atol=1e-7,rtol=1e-12) for k,v in expected.items()),
-            'plan_hash':row['plan_sha256']==digest(plan)}
+            'plan_hash':row['plan_sha256']==digest(plan),
+            'requested_schedule':requested_schedule(z,index,plan)}
     rec=effect['recovery'];delivery=next((t for t in range(end+1,horizon+1) if shipment[t]-shipment[t-1]>1e-8),None)
     cip=next((t for t in range(end+1,horizon+1) if a[t,INDEX['cip_completed']]-a[t-1,INDEX['cip_completed']]>1e-8),None)
     dwell=EFFECT_CONTRACT['gap_dwell_s'];gap=reference-shipment
@@ -129,7 +182,10 @@ def audit(out):
         aggregate={'mean_d_pre':np.mean([r['d_pre'] for r in rows]),'mean_d_total':np.mean([r['d_total'] for r in rows]),
                    'detected_fraction':np.mean([r['detected'] for r in rows]),'pre_alarm_fraction':np.mean([r['pre_alarm'] for r in rows])}
         all_checks.append({'reported_confirmation_summary':all(np.isclose(report['confirmation'][k],v,atol=1e-9,rtol=1e-12) for k,v in aggregate.items())})
+        validation=validation_records(folder,c,selected,report)
+        all_checks.extend(r['checks'] for r in validation)
         details.append({'name':entry['name'],'passed':all(all(x.values()) for x in all_checks),'confirmation_effects':confirmation,
+                        'physical_validation':validation,
                         'mean_phase_delay_kg_s':float(np.mean([x['phase_product_delay_kg_s'] for x in confirmation])),
                         'mean_cip_delay_cycle_s':float(np.mean([x['cip_completion_delay_cycle_s'] for x in confirmation])),
                         'gap_closure_censored_fraction':float(np.mean([x['recovery']['paired_gap_closure_censored'] for x in confirmation]))})

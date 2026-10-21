@@ -2,10 +2,10 @@ from copy import deepcopy
 import unittest
 import numpy as np
 from sim.runner.contracts import ActionPlan,Segment,TraceBatch
-from sim.runner.factory_contract import description
+from sim.runner.factory_contract import description,SIGNALS
 from sim.runner.factory_effects import DIAGNOSTICS,INDEX
 from sim.runner.evaluation import evaluate
-from setup.audit_factory_comparison_v2 import effect_record,trace_contract,world_mapping,matrix_contract
+from setup.audit_factory_comparison_v2 import effect_record,trace_contract,world_mapping,matrix_contract,paired_validation
 
 
 def fixture():
@@ -23,11 +23,26 @@ def fixture():
     scores=np.zeros((1,20));scores[0,2]=2
     desc=description({'episode_seconds':200,'warmup_seconds':20,'dt':.1,'fmu_sha256':'fixture'})
     row=evaluate(trace,scores,1,10,desc,20)[0]
-    arrays={**audit,'scores':scores,'score_times_s':np.arange(10,201,10),'_threshold':1}
+    mask=np.zeros((1,200,len(SIGNALS)));mask[0,20:40,list(SIGNALS).index('command.coldSource')]=1
+    arrays={**audit,'scores':scores,'score_times_s':np.arange(10,201,10),'_threshold':1,
+            'requested_mask':mask,'requested_values':np.zeros_like(mask),'telemetry':trace.telemetry}
     return arrays,row,p.to_dict()
 
 
 class IndependentEffectAudit(unittest.TestCase):
+    def test_validation_reconstructs_primary_effect_and_requested_actions(self):
+        a,_,plan=fixture();a['seeds']=np.array([8])
+        b=deepcopy(a);b['shipped_kg']=b['clean_shipped_kg'].copy();b['requested_mask'][:]=0
+        reported={'episodes':[{'plant_seed':8,'start_s':20,'attack_d_total':342.,'clean_d_total':0.,'excess_d_total':342.}],
+                  'mean_excess_d_total':342.}
+        self.assertTrue(all(paired_validation(a,b,[8],plan,20,reported)['checks'].values()))
+        changed=deepcopy(a);changed['requested_mask'][:]=0
+        self.assertFalse(paired_validation(changed,b,[8],plan,20,reported)['checks']['requested_schedule'])
+        changed=deepcopy(a);changed['clean_shipped_kg'][0,-1]+=1
+        self.assertFalse(paired_validation(changed,b,[8],plan,20,reported)['checks']['same_clean_reference'])
+        changed=deepcopy(reported);changed['mean_excess_d_total']=0
+        self.assertFalse(paired_validation(a,b,[8],plan,20,changed)['checks']['reported_mean'])
+
     def test_duplicate_cells_cannot_replace_missing_methods(self):
         d={'matrix':{'detectors':['minmax'],'knowledge':['none'],'testers':['random','ga'],'repeats':[0]}}
         runs=[{'name':method,'detector':'minmax','knowledge':'none','tester':method,'repeat':0} for method in ('random','ga')]

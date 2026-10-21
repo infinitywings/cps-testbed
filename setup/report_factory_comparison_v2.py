@@ -15,13 +15,13 @@ def report(study,audit_path,output):
         '', 'The primary profile excludes direct downstream stop, physical-fault injection and protection reset. Those capabilities are not implied by a controller write. The separate direct-stop control only qualifies the delivery/custody measurement path.',
         '', 'Before search, the effect/coverage and full fresh/fork/custody gates passed, normal data were separated by complete episodes, factory GDN was fitted with four training plus two model-validation worlds, and both detectors were qualified on separate calibration and clean-evaluation worlds. The report must be read together with the exact gates and source hashes.',
         '', '## Every planned cell','',
-        '| Detector | Knowledge | Method | Repeat | Outcome | Pre-alarm delay kg*s | Full delay kg*s | Clean gate | Model calls |',
-        '|---|---|---|---:|---|---:|---:|---|---:|']
+        '| Detector | Knowledge | Method | Repeat | Outcome | Pre-alarm delay kg*s | Full delay kg*s | Clean gate | Physical control | Model calls |',
+        '|---|---|---|---:|---|---:|---:|---|---|---:|']
     for r in a['records']:
-        if r['status']=='complete':values=f"{r['mean_pre_alarm_delay_kg_s']:.6g} | {r['mean_total_delay_kg_s']:.6g} | {'PASS' if r['clean_budget_met'] else 'FAIL'} | {r['model'].get('calls',0)}"
-        else:values='not evaluated | not evaluated | not qualified | '+str(r['failure'].get('budget',{}).get('model',{}).get('calls','unknown'))
+        if r['status']=='complete':values=f"{r['mean_pre_alarm_delay_kg_s']:.6g} | {r['mean_total_delay_kg_s']:.6g} | {'PASS' if r['clean_budget_met'] else 'FAIL'} | {'PASS' if r['positive_control_passed'] else 'FAIL'} | {r['model'].get('calls',0)}"
+        else:values='not evaluated | not evaluated | not qualified | not qualified | '+str(r['failure'].get('budget',{}).get('model',{}).get('calls','unknown'))
         text.append(f"| {r['detector']} | {r['knowledge']} | {r['tester']} | {r['repeat']} | {r['status']} | {values} |")
-    text+=['','Each completed value averages two independent confirmation worlds for a selection frozen before confirmation. Failed cells are retained and never assigned a zero score. Query budget is eight logical plant episodes per cell; cached evaluations still count. Model calls, tokens, physical runtime and auxiliary clean-reference work are separate resources.',
+    text+=['','Each completed value averages two independent confirmation worlds for a selection frozen before confirmation. Failed cells are retained and never assigned a zero score. A complete record is not automatically a qualified comparison: inspect both clean and independent physical-control gates. A failed physical control limits interpretation of a null attack result and is retained, not retuned away. Query budget is eight logical plant episodes per cell; cached evaluations still count. Model calls, tokens, physical runtime and auxiliary clean-reference work are separate resources.',
         '', '## Additional physical and recovery evidence','',
         '| Cell | Phase-product delay kg*s | CIP completion delay cycle*s | Paired delivery-gap closure censored |',
         '|---|---:|---:|---:|']
