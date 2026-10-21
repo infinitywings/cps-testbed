@@ -1,6 +1,7 @@
 """V2 evidence audit: reuse core fairness checks and reconstruct private effects."""
 import argparse
 import json
+from itertools import product
 from pathlib import Path
 import sys
 import numpy as np
@@ -10,6 +11,38 @@ from sim.runner.contracts import digest
 from sim.runner.factory_effects import INDEX,EFFECT_CONTRACT
 from setup.audit_factory_comparison import audit as audit_core,lines
 from setup.run_factory_comparison_v2 import check_design,check_normal,verify_gate,sha
+
+
+def trace_contract(z,horizon,every,unscored_head=0):
+    n=len(z['seeds'])
+    shapes={'telemetry':(n,horizon,25),'damage_cumulative_t0_included':(n,horizon+1,3),
+        'shipped_kg':(n,horizon+1),'clean_shipped_kg':(n,horizon+1),
+        'diagnostics':(n,horizon+1,len(INDEX)),'clean_diagnostics':(n,horizon+1,len(INDEX)),
+        'scores':(n,horizon//every)}
+    if z['seeds'].shape!=(n,) or any(z[key].shape!=shape for key,shape in shapes.items()):
+        raise ValueError('Study trace does not cover the declared physical horizon/worlds')
+    if not np.array_equal(z['times_s'],np.arange(1,horizon+1)) or not np.array_equal(z['score_times_s'],np.arange(every,horizon+1,every)):
+        raise ValueError('Study trace clocks differ from the declared sampling contract')
+    if any(not np.isfinite(z[key]).all() for key in shapes if key!='scores') or np.isinf(z['scores']).any():
+        raise ValueError('Invalid physical trace values')
+    if not 0<=unscored_head<horizon//every or not np.isfinite(z['scores'][:,unscored_head:]).all():
+        raise ValueError('Missing scores beyond declared detector warmup')
+
+
+def matrix_contract(plan,design):
+    keys=('detectors','knowledge','testers','repeats')
+    expected=set(product(*(design['matrix'][k] for k in keys)))
+    entries=plan['runs']
+    actual={(r['detector'],r['knowledge'],r['tester'],r['repeat']) for r in entries}
+    if actual!=expected or len(entries)!=len(expected) or len({r['name'] for r in entries})!=len(entries):
+        raise ValueError('Frozen study does not account for each planned matrix cell exactly once')
+
+
+def world_mapping(z,indices,seeds,rows):
+    indices=list(indices)
+    if (len(indices)!=len(seeds) or len(rows)!=len(seeds) or
+            z['seeds'][indices].tolist()!=seeds or [r['plant_seed'] for r in rows]!=seeds):
+        raise ValueError('Episode/trace world identities differ from the declared partition')
 
 
 def effect_record(z,index,row,plan):
@@ -50,28 +83,47 @@ def audit(out):
     d=check_design(out);check_normal(out,d);_,gate_hashes=verify_gate(Path(d['gate_directory']))
     plan=read_json(out/'plan.json')
     if digest(plan)!=(out/'plan.sha256').read_text().strip():raise ValueError('Frozen plan changed')
+    matrix_contract(plan,d)
     base=audit_core(out);extra={};details=[]
     extra['bound_gate_hashes']=gate_hashes==d['gate_hashes']==plan['gate_hashes']
     extra['detector_gate_hash']=sha(out/'detector_gate.json')==plan['detector_gate_sha256']
     for entry in plan['runs']:
         folder=out/'runs'/entry['name'];c=read_json(entry['config'])
         if c['threat']['params']!=d['profile']:raise ValueError('Primary profile changed')
+        if (c['data']['search']!=d['search_by_repeat'][entry['repeat']] or c['data']['confirmation']!=d['confirmation']
+                or any(c['data'][split]!=seeds for split,seeds in d['normal'].items())):
+            raise ValueError('Cell partitions differ from frozen study design')
         if 'service.enable' in c['threat']['params']['write_channels']:raise ValueError('Direct stop entered process study')
         if (folder/'failure.json').exists():continue
         report=read_json(folder/'report.json');episodes=lines(folder/'episodes.jsonl')
-        selected=read_json(folder/'selection.json')['plan'];candidates=lines(folder/'candidates.jsonl')
-        confirmation=[];all_checks=[]
+        head=read_json(folder/'manifest.json')['detector'].get('unscored_head_rows',0)
+        selection=read_json(folder/'selection.json');selected=selection['plan'];candidates=lines(folder/'candidates.jsonl')
+        by_id={candidate['candidate_id']:candidate for candidate in candidates}
+        if len(by_id)!=len(candidates) or selection['candidate_id'] not in by_id or by_id[selection['candidate_id']]['plan']!=selected:
+            raise ValueError('Frozen selection identity does not match its search candidate')
+        confirmation=[];all_checks=[];mapped={};sizes={}
         for candidate in candidates:
             rows=[r for r in episodes if r['phase']=='search' and r['candidate_id']==candidate['candidate_id']]
             lo,hi=candidate['trace_world_range']
             if len(rows)!=hi-lo:raise ValueError('Search trace mapping incomplete')
             with np.load(folder/candidate['trace'],allow_pickle=False) as arrays:
                 z={k:arrays[k] for k in arrays.files};z['_threshold']=report['calibration']['threshold']
+                trace_contract(z,d['testbed']['episode_seconds'],c['detector']['params']['sample_seconds'],head)
+                world_mapping(z,range(lo,hi),c['data']['search'],rows)
+                covered=mapped.setdefault(candidate['trace'],set());indices=set(range(lo,hi))
+                if covered&indices:raise ValueError('Search candidates overlap the same physical trace worlds')
+                covered.update(indices);sizes[candidate['trace']]=len(z['seeds'])
                 for index,row in zip(range(lo,hi),rows):all_checks.append(effect_record(z,index,row,candidate['plan'])['checks'])
+        if any(mapped[name]!=set(range(size)) for name,size in sizes.items()):
+            raise ValueError('Search trace contains unaccounted physical worlds')
         rows=[r for r in episodes if r['phase']=='confirmation']
         with np.load(folder/report['confirmation_trace'],allow_pickle=False) as arrays:
             z={k:arrays[k] for k in arrays.files};z['_threshold']=report['calibration']['threshold']
             if len(rows)!=len(d['confirmation']):raise ValueError('Confirmation records incomplete')
+            trace_contract(z,d['testbed']['episode_seconds'],c['detector']['params']['sample_seconds'],head)
+            if len(z['seeds'])!=len(d['confirmation']):raise ValueError('Confirmation trace contains extra worlds')
+            world_mapping(z,range(len(rows)),d['confirmation'],rows)
+            if any(row['candidate_id']!=selection['candidate_id'] for row in rows):raise ValueError('Confirmation candidate identity changed')
             for index,row in enumerate(rows):
                 result=effect_record(z,index,row,selected);confirmation.append(result);all_checks.append(result['checks'])
         aggregate={'mean_d_pre':np.mean([r['d_pre'] for r in rows]),'mean_d_total':np.mean([r['d_total'] for r in rows]),
