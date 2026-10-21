@@ -69,6 +69,27 @@ shared-cooling delivery control. Evidence: `shared_heating_diagnosis.json` and
 `cases/shared_heating/result.json` in the same output folder. RKA observation:
 `jrn_01M5G9CH3AMVEJ1WV05H4YA1Z4`.
 
+Read-only thermal accounting over 3600–4500 s further supports shared cooling-load
+redistribution as a mechanism. In world 81100, heat extracted from the phase branch
+falls from 1729.88 to 452.81 kJ, while heat extracted from A falls from 1016.58 to
+129.05 kJ (A is still in HOLD at 4500 s under intervention). B instead transfers
+2061.08 kJ to the cold loop versus 1611.20 kJ clean. Refrigeration removes similar
+energy, 2560.32 versus 2572.22 kJ, and the loop reservoir is 22.72 C rather than
+35.60 C at the endpoint. B is consequently near its release temperature: 32.01 C
+versus 36.97 C. World 81101 shows the same directional differences. Shipment is
+still identical at 4500 s, so these measurements precede the downstream benefit.
+
+The phase branch draws less heat and A cools later, reducing concurrent load on
+the finite cold circuit. This interpretation is supported by the signed physical
+counters and shared topology; it is not an isolated mediation experiment proving
+the contribution of each path. In particular, it is not evidence that disabling
+heat generally improves factory performance. The two development worlds and
+fixed campaign define the scope. Source equations: `ThermalCircuit` in
+`models/processnet/CPSProcess.mo`; cumulative branch heat is settled into reactor
+energy in `sim/processnet/plant.py`. Reproducer:
+`setup/diagnose_factory_heat_paths.py`; hash-bound evidence:
+`shared_heating_thermal_accounting.json` in the development output folder.
+
 Finish the remaining predeclared controls without changing frozen code or inputs.
 Training/search remain gated. After all controls finish, inspect their records
 and independently audit the gate. A follow-on development version should qualify
