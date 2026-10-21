@@ -15,6 +15,10 @@ def snapshot(folder):
     sources=dict(m['source']['files'])
     sources['setup/run_factory_effect_gate.py']=m['script_sha256']
     sources['setup/audit_factory_effect_gate.py']=m['auditor_sha256']
+    if 'batch_coverage' in m:
+        sources['setup/factory_batch_coverage.py']=m['batch_coverage']['script_sha256']
+    if 'preparer_sha256' in m:
+        sources['setup/prepare_factory_effect_extension.py']=m['preparer_sha256']
     contents={}
     for name,expected in sources.items():
         path=(ROOT/name).resolve()

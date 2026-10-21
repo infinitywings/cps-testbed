@@ -20,6 +20,7 @@ from sim.runner.factory_effects import DIAGNOSTICS
 from sim.runner.engine import Experiment,source_manifest,write_json
 from setup.audit_factory_effect_gate import audit as audit_effects,verified_raw
 from setup.audit_factory_ledger import audit as audit_ledger
+from setup.factory_batch_coverage import coverage as batch_coverage
 
 
 def sha(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
@@ -64,9 +65,19 @@ def verify_gate(folder):
             raw,receipt=verified_raw(Path(row['directory']))
             verify_record_scope(raw,receipt,m,row['seed'],case['plan'])
     baseline=next(r for r in gate['results'] if r['case']['name']=='clean')
+    if 'batch_coverage' in m and sha(ROOT/'setup/factory_batch_coverage.py')!=m['batch_coverage']['script_sha256']:
+        raise ValueError('Qualified batch coverage source changed')
     for row in baseline['rows']:
         if not all(row['coverage'][k] for k in ('phase_active','cip_active','production_active')) or row['coverage']['first_shipment_s'] is None:
             raise ValueError('Required normal operating coverage missing')
+        if 'batch_coverage' in m:
+            rule=m['batch_coverage'];covered=batch_coverage(Path(row['directory']),rule['onset_s'])
+            for line in ('A','B'):
+                value=covered[line]
+                if (value is None or value['delivered_batch_mass_kg']<rule['minimum_delivered_kg_per_line']
+                        or value['first_delivery_s'] is None
+                        or value['first_delivery_s']>m['testbed']['episode_seconds']-rule['minimum_tail_after_first_delivery_s']):
+                    raise ValueError('Clean onset-batch delivery coverage missing: '+line)
     for result in gate['results']:
         role=result['case']['role']
         for row in result['rows']:
