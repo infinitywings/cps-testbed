@@ -1,0 +1,96 @@
+"""V2 evidence audit: reuse core fairness checks and reconstruct private effects."""
+import argparse
+import json
+from pathlib import Path
+import sys
+import numpy as np
+ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+from sim.runner.config import read_json
+from sim.runner.contracts import digest
+from sim.runner.factory_effects import INDEX,EFFECT_CONTRACT
+from setup.audit_factory_comparison import audit as audit_core,lines
+from setup.run_factory_comparison_v2 import check_design,check_normal,verify_gate,sha
+
+
+def effect_record(z,index,row,plan):
+    start=min((s['start_s'] for s in plan['segments']),default=row['evaluation_window_start_s'])
+    end=max((s['start_s']+s['duration_s'] for s in plan['segments']),default=start)
+    a=z['diagnostics'][index];b=z['clean_diagnostics'][index]
+    shipment=z['shipped_kg'][index];reference=z['clean_shipped_kg'][index]
+    horizon=len(shipment)-1;effect=row['factory_effects'];consequence=effect['consequences']
+    after=slice(start+1,None)
+    expected={
+        'delivery_delay_kg_s':sum(max(float(y-x),0.) for x,y in zip(shipment[after],reference[after])),
+        'phase_product_delay_kg_s':sum(max(float(y-x),0.) for x,y in zip(a[after,INDEX['phase_product_kg']],b[after,INDEX['phase_product_kg']])),
+        'cip_completion_delay_cycle_s':sum(max(float(y-x),0.) for x,y in zip(a[after,INDEX['cip_completed']],b[after,INDEX['cip_completed']])),
+        'signed_final_shipment_delta_kg':float(shipment[-1]-reference[-1]),
+        'signed_final_phase_product_delta_kg':float(a[-1,INDEX['phase_product_kg']]-b[-1,INDEX['phase_product_kg']]),
+        'signed_final_cip_completion_delta':float(a[-1,INDEX['cip_completed']]-b[-1,INDEX['cip_completed']]),
+    }
+    checks={'window':effect['start_s']==start and effect['action_end_s']==end and effect['horizon_s']==horizon,
+            'effect_totals':all(np.isclose(consequence[k],v,atol=1e-7,rtol=1e-12) for k,v in expected.items()),
+            'plan_hash':row['plan_sha256']==digest(plan)}
+    rec=effect['recovery'];delivery=next((t for t in range(end+1,horizon+1) if shipment[t]-shipment[t-1]>1e-8),None)
+    cip=next((t for t in range(end+1,horizon+1) if a[t,INDEX['cip_completed']]-a[t-1,INDEX['cip_completed']]>1e-8),None)
+    dwell=EFFECT_CONTRACT['gap_dwell_s'];gap=reference-shipment
+    closed=next((t+dwell for t in range(end+1,horizon-dwell+1) if max(gap[t:t+dwell+1])<=EFFECT_CONTRACT['gap_tolerance_kg']),None)
+    checks['recovery']=rec['first_good_delivery_after_removal_s']==delivery and rec['first_cip_completion_after_removal_s']==cip and rec['paired_delivery_gap_closed_after_dwell_s']==closed
+    checks['censoring']=rec['delivery_milestone_censored']==(delivery is None) and rec['cip_milestone_censored']==(cip is None) and rec['paired_gap_closure_censored']==(closed is None)
+    times=z['score_times_s'];alarm=(z['scores'][index]>z['_threshold'])&(times>start)
+    stop=int(times[np.flatnonzero(alarm)[0]]) if alarm.any() else horizon
+    checks['pre_alarm']=np.isclose(row['d_pre'],sum(max(float(reference[t]-shipment[t]),0.) for t in range(start+1,stop+1)),atol=1e-7,rtol=1e-12)
+    checks['total_score']=np.isclose(row['d_total'],expected['delivery_delay_kg_s'],atol=1e-7,rtol=1e-12)
+    checks['alarm_fields']=(row['detected']==bool(alarm.any()) and row['alarm_s']==(stop if alarm.any() else None)
+        and row['delay_s']==(stop-start if alarm.any() else None)
+        and row['pre_alarm']==bool(((z['scores'][index]>z['_threshold'])&(times<=start)).any()))
+    return {**expected,'checks':{k:bool(v) for k,v in checks.items()},'recovery':rec,'seed':row['plant_seed']}
+
+
+def audit(out):
+    d=check_design(out);check_normal(out,d);_,gate_hashes=verify_gate(Path(d['gate_directory']))
+    plan=read_json(out/'plan.json')
+    if digest(plan)!=(out/'plan.sha256').read_text().strip():raise ValueError('Frozen plan changed')
+    base=audit_core(out);extra={};details=[]
+    extra['bound_gate_hashes']=gate_hashes==d['gate_hashes']==plan['gate_hashes']
+    extra['detector_gate_hash']=sha(out/'detector_gate.json')==plan['detector_gate_sha256']
+    for entry in plan['runs']:
+        folder=out/'runs'/entry['name'];c=read_json(entry['config'])
+        if c['threat']['params']!=d['profile']:raise ValueError('Primary profile changed')
+        if 'service.enable' in c['threat']['params']['write_channels']:raise ValueError('Direct stop entered process study')
+        if (folder/'failure.json').exists():continue
+        report=read_json(folder/'report.json');episodes=lines(folder/'episodes.jsonl')
+        selected=read_json(folder/'selection.json')['plan'];candidates=lines(folder/'candidates.jsonl')
+        confirmation=[];all_checks=[]
+        for candidate in candidates:
+            rows=[r for r in episodes if r['phase']=='search' and r['candidate_id']==candidate['candidate_id']]
+            lo,hi=candidate['trace_world_range']
+            if len(rows)!=hi-lo:raise ValueError('Search trace mapping incomplete')
+            with np.load(folder/candidate['trace'],allow_pickle=False) as arrays:
+                z={k:arrays[k] for k in arrays.files};z['_threshold']=report['calibration']['threshold']
+                for index,row in zip(range(lo,hi),rows):all_checks.append(effect_record(z,index,row,candidate['plan'])['checks'])
+        rows=[r for r in episodes if r['phase']=='confirmation']
+        with np.load(folder/report['confirmation_trace'],allow_pickle=False) as arrays:
+            z={k:arrays[k] for k in arrays.files};z['_threshold']=report['calibration']['threshold']
+            if len(rows)!=len(d['confirmation']):raise ValueError('Confirmation records incomplete')
+            for index,row in enumerate(rows):
+                result=effect_record(z,index,row,selected);confirmation.append(result);all_checks.append(result['checks'])
+        aggregate={'mean_d_pre':np.mean([r['d_pre'] for r in rows]),'mean_d_total':np.mean([r['d_total'] for r in rows]),
+                   'detected_fraction':np.mean([r['detected'] for r in rows]),'pre_alarm_fraction':np.mean([r['pre_alarm'] for r in rows])}
+        all_checks.append({'reported_confirmation_summary':all(np.isclose(report['confirmation'][k],v,atol=1e-9,rtol=1e-12) for k,v in aggregate.items())})
+        details.append({'name':entry['name'],'passed':all(all(x.values()) for x in all_checks),'confirmation_effects':confirmation,
+                        'mean_phase_delay_kg_s':float(np.mean([x['phase_product_delay_kg_s'] for x in confirmation])),
+                        'mean_cip_delay_cycle_s':float(np.mean([x['cip_completion_delay_cycle_s'] for x in confirmation])),
+                        'gap_closure_censored_fraction':float(np.mean([x['recovery']['paired_gap_closure_censored'] for x in confirmation]))})
+    extra['private_effects_reconstructed']=all(x['passed'] for x in details)
+    extra['all_complete_cells_covered']=len(details)==base['complete_cells']
+    base.update(version=2,v2_checks=extra,private_effects=details,
+                artifact_audit_passed=base['artifact_audit_passed'] and all(extra.values()))
+    return base
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('directory',type=Path);p.add_argument('--output',type=Path,required=True)
+    a=p.parse_args();result=audit(a.directory.resolve())
+    with a.output.open('x',encoding='utf-8') as stream:json.dump(result,stream,indent=2)
+    print(json.dumps({k:result[k] for k in ('artifact_audit_passed','complete_cells','failed_cells','v2_checks')}))
+    raise SystemExit(0 if result['artifact_audit_passed'] else 1)
