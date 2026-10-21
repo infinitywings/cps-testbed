@@ -15,12 +15,32 @@ from sim.runner.adapters.detectors import MinMaxDetector,GDNDetector
 from sim.runner.calibration import calibrate,alarm_statistics
 from sim.runner.config import read_json,validate_config
 from sim.runner.contracts import ActionPlan,digest
+from sim.runner.factory_contract import SIGNALS,TELEMETRY
+from sim.runner.factory_effects import DIAGNOSTICS
 from sim.runner.engine import Experiment,source_manifest,write_json
 from setup.audit_factory_effect_gate import audit as audit_effects,verified_raw
 from setup.audit_factory_ledger import audit as audit_ledger
 
 
 def sha(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def verify_record_scope(raw,receipt,manifest,seed,plan):
+    """Hash integrity alone cannot prove that a record covers the qualified run."""
+    horizon=manifest['testbed']['episode_seconds']
+    if (receipt['backend_id']!=manifest['backend_id'] or receipt['seed']!=seed
+            or receipt['plan']!=plan or not receipt['custody_valid']):
+        raise ValueError('Physical record identity/custody differs from qualification')
+    if not np.isclose(receipt['fmu_time_s'],horizon,atol=1e-5,rtol=0):
+        raise ValueError('Physical record does not reach the qualified horizon')
+    shapes={'telemetry':(horizon,len(TELEMETRY)),'relative_balance':(horizon,3),
+        'applied_commands':(horizon,6),'true_water_level':(horizon,),
+        'diagnostics':(horizon+1,len(DIAGNOSTICS)),
+        'requested_mask':(horizon,len(SIGNALS)),'requested_values':(horizon,len(SIGNALS)),
+        'all_applied_commands':(horizon,sum(k.startswith('command.') for k in SIGNALS)),
+        **{key:(horizon+1,) for key in ('shipped_kg','spill_kg','rejected_kg')}}
+    if set(raw)!=set(shapes) or any(raw[k].shape!=shape or not np.isfinite(raw[k]).all() for k,shape in shapes.items()):
+        raise ValueError('Physical record arrays do not cover the complete qualified contract')
 
 
 def verify_gate(folder):
@@ -34,6 +54,15 @@ def verify_gate(folder):
     if not gate['passed'] or not all(gate['checks'].values()) or not replay['passed'] or not all(replay['checks'].values()):
         raise ValueError('Both full effect and replay gates must pass')
     if not audit_effects(folder)['passed']:raise ValueError('Effect reconstruction failed')
+    # Bind the reported gate to every declared case and seed, not a convenient subset.
+    persisted=[read_json(folder/'cases'/case['name']/'result.json') for case in m['controls']]
+    if gate['results']!=persisted:raise ValueError('Gate totals differ from independently audited case records')
+    for case,result in zip(m['controls'],persisted):
+        if result['case']!=case or [r['seed'] for r in result['rows']]!=m['seeds']:
+            raise ValueError('Gate case/seed coverage differs from manifest')
+        for row in result['rows']:
+            raw,receipt=verified_raw(Path(row['directory']))
+            verify_record_scope(raw,receipt,m,row['seed'],case['plan'])
     baseline=next(r for r in gate['results'] if r['case']['name']=='clean')
     for row in baseline['rows']:
         if not all(row['coverage'][k] for k in ('phase_active','cip_active','production_active')) or row['coverage']['first_shipment_s'] is None:
@@ -46,8 +75,17 @@ def verify_gate(folder):
                 key='phase_product_delay_kg_s' if role=='positive_phase' else 'delivery_delay_kg_s'
                 if row['consequences'][key]<=m['criteria']['delay_floor_kg_s']:raise ValueError('Required effect control failed')
     records=replay['records']
-    a,_=verified_raw(Path(records['fork']['directory']));b,_=verified_raw(Path(records['fresh']['directory']))
-    c,_=verified_raw(Path(records['clean']['directory']));cached,_=verified_raw(Path(records['cache']['directory']))
+    plan=next(case['plan'] for case in m['controls'] if case['name']=='shared_cooling')
+    replay_raw={}
+    for name in ('fork','fresh','clean','cache'):
+        raw,receipt=verified_raw(Path(records[name]['directory']))
+        verify_record_scope(raw,receipt,m,m['seeds'][0],ActionPlan().to_dict() if name=='clean' else plan)
+        if name in ('fork','fresh') and receipt['fresh']!=(name=='fresh'):
+            raise ValueError('Replay fresh/fork execution provenance differs')
+        replay_raw[name]=raw
+    if Path(records['fresh']['directory']).resolve()==Path(records['fork']['directory']).resolve():
+        raise ValueError('Fresh execution must have a separate physical record')
+    a,b,c,cached=(replay_raw[k] for k in ('fork','fresh','clean','cache'))
     for name in a:
         if not np.allclose(a[name],b[name],atol=1e-8,rtol=1e-10) or not np.array_equal(a[name],cached[name]):
             raise ValueError('Full-window replay/cache reconstruction failed: '+name)

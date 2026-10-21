@@ -3,10 +3,11 @@ from copy import deepcopy
 from pathlib import Path
 import tempfile
 import unittest
+import numpy as np
 from unittest.mock import patch
 from sim.runner.config import read_json
 from sim.runner.contracts import digest
-from setup.run_factory_comparison_v2 import build_config,knowledge_asset,prepare
+from setup.run_factory_comparison_v2 import build_config,knowledge_asset,prepare,verify_record_scope
 
 
 def design():
@@ -20,6 +21,29 @@ def design():
 
 
 class V2Suite(unittest.TestCase):
+    def test_gate_record_requires_full_physical_scope(self):
+        # Independent small record with the published v2 25-channel/20-diagnostic layout.
+        n=10
+        raw={key:np.zeros(shape) for key,shape in {
+            'telemetry':(n,25),'relative_balance':(n,3),'applied_commands':(n,6),
+            'true_water_level':(n,),'shipped_kg':(n+1,),'spill_kg':(n+1,),
+            'rejected_kg':(n+1,),'diagnostics':(n+1,20),
+            'requested_mask':(n,22),'requested_values':(n,22),'all_applied_commands':(n,18)}.items()}
+        plan={'segments':[]}
+        manifest={'testbed':{'episode_seconds':n},'backend_id':'qualified'}
+        receipt={'backend_id':'qualified','seed':81100,'plan':plan,'custody_valid':True,'fmu_time_s':n}
+        verify_record_scope(raw,receipt,manifest,81100,plan)
+        for mutation in ({'backend_id':'other'},{'seed':81101},{'fmu_time_s':9},
+                         {'custody_valid':False},{'plan':{'segments':[{'wrong':'plan'}]}}):
+            with self.subTest(mutation=mutation),self.assertRaises(ValueError):
+                verify_record_scope(raw,{**receipt,**mutation},manifest,81100,plan)
+        for key in raw:
+            changed={**raw,key:raw[key][:-1]}
+            with self.subTest(truncated=key),self.assertRaises(ValueError):
+                verify_record_scope(changed,receipt,manifest,81100,plan)
+        changed=deepcopy(raw);changed['diagnostics'][-1,0]=np.nan
+        with self.assertRaises(ValueError):verify_record_scope(changed,receipt,manifest,81100,plan)
+
     def test_methods_have_identical_physical_and_permission_budgets(self):
         d=design();before=deepcopy(d)
         for detector in ('gdn','minmax'):

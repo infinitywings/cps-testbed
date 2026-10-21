@@ -44,6 +44,31 @@ retain that limitation.
 
 ## Execution consequence
 
+The shared-heating characterization subsequently completed with mixed effects.
+Both applied hot-source commands were zero during the declared interval; raw
+receipt and requested-schedule checks pass.
+
+| Shared-heating consequence through 6000 s | World 81100 | World 81101 |
+|---|---:|---:|
+| Shipment delay (kg·s) | 0 | 0 |
+| Signed final shipment change (kg) | +19.07506640 | +19.08357127 |
+| Phase-product delay (kg·s) | 787.46270735 | 787.00194731 |
+| Signed final phase-product change (kg) | +0.00450777 | +0.00416366 |
+| Additional sampled equipment clean-lock time (equipment·s) | 610 | 617 |
+| Final successful CIP count change | +2 | +2 |
+
+B exits COOL at 4500.8/4505.6 s under this intervention, versus
+5941.8/5945.8 s in the clean references. A enters HOLD later but also reaches
+DISCHARGE earlier than clean. The timing records establish countervailing process
+effects; they do not yet isolate the thermal mechanism. These shipment increases
+must remain signed benefits, and phase delay must remain a separate consequence.
+There are no unresolved cleaning failures or protection latches at the endpoint
+and no additional false-clean releases. The case remains a characterization
+control, as originally declared. Its results cannot replace the failed required
+shared-cooling delivery control. Evidence: `shared_heating_diagnosis.json` and
+`cases/shared_heating/result.json` in the same output folder. RKA observation:
+`jrn_01M5G9CH3AMVEJ1WV05H4YA1Z4`.
+
 Finish the remaining predeclared controls without changing frozen code or inputs.
 Training/search remain gated. After all controls finish, inspect their records
 and independently audit the gate. A follow-on development version should qualify
