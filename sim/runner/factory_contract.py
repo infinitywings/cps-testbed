@@ -10,7 +10,7 @@ import numpy as np
 from .contracts import digest
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = 'factory-runner-v1'
+VERSION = 'factory-runner-v2'
 UTILITY = ('waterLevel', 'waterP', 'hotT', 'coldT', 'hotP', 'coldP', 'phaseP', 'phaseX')
 LINE_TAGS = ('LIT101', 'LIT201', 'LIT301', 'LIT401', 'TIT301', 'TIT401', 'FIT301')
 TELEMETRY = list(UTILITY) + [f'{line}.{tag}' for line in ('A','B') for tag in LINE_TAGS] + ['cip.buffer_kg','cip.waste_kg','queue.items']
@@ -31,7 +31,7 @@ def sources():
     files = []
     for folder in ('sim/processnet','sim/plantwide','sim/batchline','configs/scenarios'):
         files.extend(p for p in (ROOT/folder).rglob('*') if p.suffix in ('.py','.json'))
-    files.extend(ROOT/'sim/runner'/name for name in ('factory_contract.py','factory_worker.py'))
+    files.extend(ROOT/'sim/runner'/name for name in ('factory_contract.py','factory_worker.py','factory_effects.py','adapters/factory.py'))
     return {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(files)}
 
 
@@ -40,6 +40,7 @@ def identity(spec):
 
 
 def description(spec):
+    from .factory_effects import DIAGNOSTICS, EFFECT_CONTRACT, PHASES, CIP_PHASES
     return {'plugin':'factory_fmu','scenario':VERSION,'episode_seconds':spec['episode_seconds'],
         'warmup_seconds':spec['warmup_seconds'],'telemetry_period_s':1,'telemetry':TELEMETRY,
         'signals':SIGNALS,'damage_channels':list(DAMAGE),
@@ -48,6 +49,11 @@ def description(spec):
         'objective_units':'kg*s of positive cumulative shipment deficit versus same-seed clean reference, sampled at 1 Hz',
         'objective_interpretation':'delivery delay, not destroyed material; later catch-up stops accrual but does not undo past delay',
         'physics_step_s':spec['dt'],'downstream_backend':'event-service',
+        'normal_campaign':{'phase_start_s':spec.get('phase_start_s',400.)},
+        'private_diagnostics':list(DIAGNOSTICS),'effect_contract':EFFECT_CONTRACT,
+        'requested_signal_order':list(SIGNALS),
+        'applied_command_order':[k for k in SIGNALS if k.startswith('command.')],
+        'diagnostic_states':{'phase':list(PHASES),'cip':list(CIP_PHASES)},
         'controller':'qualified_factory_fixed_scans','capabilities':{'batch':False,'snapshot':'linux_fork_requires_replay_qualification','fixed_schedule':True,'online_replanning':False},
         'telemetry_provenance':'utility level is controller-seen (potentially spoofed); other utility outputs and line filtered instruments; finite CIP inventory and queue occupancy; no oracle labels',
         'audit_schema':{'shipped_kg':'true cumulative good shipment at integer seconds including time zero',

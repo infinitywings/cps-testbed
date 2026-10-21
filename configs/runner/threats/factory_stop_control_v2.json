@@ -1,0 +1,8 @@
+{
+  "name": "direct_stop_control_v2", "write_channels": ["service.enable"],
+  "operations": ["set"], "window_s": [3600,3600], "max_segments": 1,
+  "max_duration_s": 600, "max_total_s": 600, "bias_fraction": 0.0, "set_fraction": 1.0,
+  "observations": {"search": {"channels": [], "history_samples": 0}, "deployment": {"channels": [], "history_samples": 0}},
+  "feedback": [], "oracle_objective": false, "reveal_detector": false,
+  "knowledge": {"sources": [], "kinds": []}
+}

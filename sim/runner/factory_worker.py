@@ -14,7 +14,8 @@ import time
 import traceback
 import numpy as np
 from .contracts import ActionPlan, digest
-from .factory_contract import telemetry, validate_plan, identity
+from .factory_contract import telemetry, validate_plan, identity, SIGNALS
+from .factory_effects import sample_diagnostics
 from sim.processnet.factory import FactoryPlant, save_factory
 
 
@@ -32,6 +33,7 @@ class Worker:
 
     def create(self, seed):
         return FactoryPlant(self.spec['fmu'],dt=self.spec['dt'],seed=seed,
+            phase_start=self.spec.get('phase_start_s',400.),
             options={'noise_scale':self.spec['noise_scale'],'backend':'event-service'})
 
     @staticmethod
@@ -41,13 +43,17 @@ class Worker:
             data['relative_balance'].append(plant.balance()['relative'])
             data['applied_commands'].append([plant.last_command[k] for k in ('waterPump','hotSource','coldSource','waterValves[1]','waterValves[2]','waterValves[4]')])
             data['true_water_level'].append(plant.physical['waterLevel'])
+            data['requested_mask'].append([float(k in plant.actions) for k in SIGNALS])
+            data['requested_values'].append([float(plant.actions.get(k,0.)) for k in SIGNALS])
+            data['all_applied_commands'].append([plant.last_command[k[8:]] for k in SIGNALS if k.startswith('command.')])
+        data['diagnostics'].append(sample_diagnostics(plant))
         data['shipped_kg'].append(float(plant.downstream.shipped[0]))
         data['spill_kg'].append(float(sum(l.inv.outgoing['spill'][0] for l in plant.lines)))
         data['rejected_kg'].append(float(plant.downstream.rejected[0]))
 
     def initialize(self, seed, seconds):
         plant = self.create(seed)
-        data = {k:[] for k in ('telemetry','relative_balance','applied_commands','true_water_level','shipped_kg','spill_kg','rejected_kg')}
+        data = {k:[] for k in ('telemetry','relative_balance','applied_commands','true_water_level','shipped_kg','spill_kg','rejected_kg','diagnostics','requested_mask','requested_values','all_applied_commands')}
         self.sample(plant,data,True)
         self.advance(plant,data,ActionPlan(),seconds)
         return plant,data

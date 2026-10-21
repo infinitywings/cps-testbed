@@ -1,5 +1,10 @@
 # Paused factory runner work
 
+Historical v1 handoff. On 2026-10-21 the PI approved the v2 goal revision and
+explicitly resumed work. See [the v2 execution contract](scenarios/FACTORY_EFFECT_PROTOCOL_V2.md).
+The v1 interruption/results below remain historical and must not be overwritten
+or reclassified as passed. V2 mission: `mis_01M5G603YD040GBXGPHAMFF4AH`.
+
 Paused at the PI's explicit request on 2026-10-19 (local time):
 “你先把当前状态commit并保存，我以后再继续”.
 No study Python/FMU workers or continuation helper remain running. The app goal

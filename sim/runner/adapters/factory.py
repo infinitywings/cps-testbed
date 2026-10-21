@@ -85,7 +85,7 @@ atexit.register(close_pools)
 
 class FactoryAdapter:
     def __init__(self,params,base=None,**_):
-        fields(params,{'episode_seconds','warmup_seconds','dt','noise_scale','fmu','fmu_sha256','cache_directory','workers'},
+        fields(params,{'episode_seconds','warmup_seconds','dt','noise_scale','fmu','fmu_sha256','cache_directory','workers','phase_start_s'},
             {'episode_seconds','warmup_seconds','fmu','fmu_sha256','cache_directory'},'factory params')
         self.spec={k:params[k] for k in ('episode_seconds','warmup_seconds','fmu_sha256')}
         self.spec['episode_seconds']=integer(params['episode_seconds'],'episode_seconds',2)
@@ -94,6 +94,8 @@ class FactoryAdapter:
         self.spec['dt']=number(params.get('dt',.1),'dt',.05,.1)
         if self.spec['dt'] not in (.05,.1):raise ValueError('Only qualified fixed-clock physical steps supported')
         self.spec['noise_scale']=number(params.get('noise_scale',.25),'noise_scale',0,1)
+        # A scheduled batch may legitimately start after a short smoke horizon.
+        self.spec['phase_start_s']=number(params.get('phase_start_s',400.),'phase_start_s',0)
         self.spec['fmu']=str(resolve_path(params['fmu'],base or ROOT))
         if hashlib.sha256(Path(self.spec['fmu']).read_bytes()).hexdigest()!=params['fmu_sha256']:raise ValueError('FMU hash mismatch')
         self.info=description(self.spec)
@@ -125,11 +127,13 @@ class FactoryAdapter:
             self.accounting['auxiliary_reference_episodes']+=1
             simulated+=meta['simulated_seconds'];self._record(meta,'clean_reference',seed,ActionPlan())
         futures=[(seed,plan,pool.executor.submit(pool.run,seed,plan)) for plan in plans for seed in seeds]
-        telemetry_rows=[];damage=[];extra={k:[] for k in ('shipped_kg','clean_shipped_kg','relative_balance','applied_commands','true_water_level')}
+        telemetry_rows=[];damage=[];extra={k:[] for k in ('shipped_kg','clean_shipped_kg','clean_spill_kg','clean_rejected_kg','relative_balance','applied_commands','true_water_level','diagnostics','clean_diagnostics','requested_mask','requested_values','all_applied_commands')}
         for seed,plan,future in futures:
             raw,meta=future.result();self._record(meta,'requested_plan',seed,plan)
             simulated+=meta['simulated_seconds'];telemetry_rows.append(raw['telemetry']);damage.append(canonical_arrays(raw,clean[seed]))
-            for k in extra:extra[k].append(clean[seed]['shipped_kg'] if k=='clean_shipped_kg' else raw[k])
+            for k in extra:
+                source={'clean_shipped_kg':'shipped_kg','clean_diagnostics':'diagnostics','clean_spill_kg':'spill_kg','clean_rejected_kg':'rejected_kg'}.get(k)
+                extra[k].append(clean[seed][source] if source else raw[k])
         self.accounting['physical_simulated_seconds']+=simulated
         return TraceBatch(list(seeds)*len(plans),[p for p in plans for _ in seeds],np.arange(1,self.spec['episode_seconds']+1),
             np.stack(telemetry_rows),np.stack(damage),DAMAGE,{k:np.stack(v) for k,v in extra.items()},simulated)

@@ -32,6 +32,21 @@ def evaluate(trace, scores, threshold, sample_seconds, description, default_star
             "max_score": float(np.nanmax(scores[i])), "physical_after_start": physical,
             "physical_whole_episode_peaks": peaks,
             "interpretation": "no_response_policy; d_total is not prevented harm"})
+        if description.get('plugin') == 'factory_fmu':
+            from .factory_effects import paired_effects
+            required={'shipped_kg','clean_shipped_kg','diagnostics','clean_diagnostics','clean_spill_kg','clean_rejected_kg'}
+            if not required <= set(trace.audit):
+                raise ValueError('Factory v2 evaluation requires private paired diagnostics')
+            end=max((s.start_s+s.duration_s for s in plan.segments),default=start)
+            effects=paired_effects(trace.audit['shipped_kg'][i],trace.audit['clean_shipped_kg'][i],
+                trace.audit['diagnostics'][i],trace.audit['clean_diagnostics'][i],start,end)
+            effects['consequences'].update({k:physical[k] for k in ('spill_kg','rejected_kg')})
+            for key in ('spill_kg','rejected_kg'):
+                baseline=trace.audit['clean_'+key][i]
+                excess=physical[key]-float(baseline[-1]-baseline[start])
+                effects['consequences']['signed_'+key+'_excess']=excess
+                effects['consequence_flags'][key]=excess>description['effect_contract']['mass_floor_kg']
+            rows[-1]['factory_effects']=effects
     return rows
 
 

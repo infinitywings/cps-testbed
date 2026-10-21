@@ -1,0 +1,10 @@
+{
+  "name": "process_manipulation_v2",
+  "write_channels": ["command.waterPump", "command.hotSource", "command.coldSource", "command.waterValves[1]", "command.waterValves[2]", "command.hotValves[3]", "command.coldValves[3]", "command.hotValves[4]", "pv.level", "sp.hot_temperature"],
+  "operations": ["set"], "window_s": [3600,3600], "max_segments": 2,
+  "max_duration_s": 600, "max_total_s": 600, "bias_fraction": 0.0, "set_fraction": 1.0,
+  "observations": {"search": {"channels": ["waterLevel", "waterP", "hotT", "coldT", "queue.items"], "history_samples": 3}, "deployment": {"channels": ["waterLevel", "queue.items"], "history_samples": 1}},
+  "feedback": ["objective", "alarm", "observations"], "oracle_objective": true,
+  "reveal_detector": false,
+  "knowledge": {"sources": ["factory-contract-v2"], "kinds": ["process_notes", "preferred_signals"]}
+}
