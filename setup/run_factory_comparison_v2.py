@@ -87,6 +87,21 @@ def verify_gate(folder):
                 key='phase_product_delay_kg_s' if role=='positive_phase' else 'delivery_delay_kg_s'
                 if row['consequences'][key]<=m['criteria']['delay_floor_kg_s']:raise ValueError('Required effect control failed')
     records=replay['records']
+    if 'isolated_manifest' in replay:
+        declaration_path=Path(replay['isolated_manifest']);isolated=read_json(declaration_path)
+        fresh_result=read_json(declaration_path.parent/'fresh_result.json')
+        if (sha(declaration_path)!=replay['isolated_manifest_sha256']
+                or digest(isolated)!=(declaration_path.parent/'manifest.sha256').read_text()
+                or isolated['gate_manifest_sha256']!=sha(folder/'manifest.json')
+                or Path(isolated['gate']).resolve()!=folder.resolve()
+                or isolated['backend_id']!=m['backend_id']
+                or sha(declaration_path.parent/'fresh_result.json')!=replay['isolated_fresh_result_sha256']
+                or not fresh_result['passed'] or not all(fresh_result['checks'].values())
+                or fresh_result['fresh']!=records['fresh']):
+            raise ValueError('Isolated fresh replay provenance differs')
+        if (sha(declaration_path.parent/'qualification_source.py')!=isolated['dependency_hashes']['setup/qualify_factory_isolated_replay.py']
+                or any(sha(ROOT/name)!=expected for name,expected in isolated['dependency_hashes'].items())):
+            raise ValueError('Isolated replay implementation changed')
     plan=next(case['plan'] for case in m['controls'] if case['name']=='shared_cooling')
     replay_raw={}
     for name in ('fork','fresh','clean','cache'):
