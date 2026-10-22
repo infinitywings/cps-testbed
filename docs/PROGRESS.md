@@ -6,6 +6,37 @@ section. Older entries refer to `main`; current work is on `codex/factory-effect
 
 ## Where things stand
 
+**Forced whole-model Jacobian candidate rejected (2026-10-22):**
+Build 9437 completed successfully. The v4e artifact generated 24 analytic NLS
+callbacks, including the three supply systems with unchanged iteration variables.
+Both nominal component cases nevertheless failed at internal time 0.02630617 s
+with CVODE -3/error-test failure, before the first completed 0.1 s communication
+step or pump-off action. No speedup or physical qualification is established.
+The candidate is rejected; build, FMU, compiler inspection (including the first
+failed equation-number lookup), logs and both failures are preserved in
+`outputs/factory_analytic_jac_v4e_failed_archive_20261022`; RKA source
+`src_01M5JVQEGRKJ527QA7XVFWHDT3`, 7,762,740 bytes, stored bytes verified.
+No physics, tolerance,
+permissions or acceptance thresholds were changed. All listed regression/build/
+component processes are now terminal. Further numerical diagnosis remains open;
+the full goal and requalification requirements are unchanged.
+
+**v4d terminal regression and analytic-Jacobian diagnostic (2026-10-22):**
+Session 85250 ended exit 1. Seed 94000 completed 9000 s in 3437.82 integration/
+observation wall seconds and passed full physical schedule, restart, temperature,
+storage, trajectory-balance and independent final ledger/custody readback.
+Seed 94001 recovered flow after 4200 s but reached the 3600 s wall deadline at
+6496.2 simulated seconds. Its CVODE -6 follows the guarded deadline interruption;
+this is an incomplete run, not an independent spontaneous physical failure.
+The two-world gate is false and cannot admit the next effect gate. All terminal
+records and partial traces are archived in two RKA bundles, 64,692,791 bytes,
+with actual stored-byte verification (`src_01M5JVE24QZN3YKAQP0FF5RZV0`,
+`src_01M5JVE2PKTSXG2E9HV06CQZSS`). A separately versioned build from identical
+Modelica sources with `-d=forceNLSanalyticJacobian` is running in session 9437.
+First inspect whether the target loop gains a Jacobian; compilation alone is
+not qualification. Retain failures and require all physical/replay checks before
+adopting any numerical implementation change. No new comparison has begun.
+
 **Equal-prefix physical readback (2026-10-22):**
 Frozen 0-3900 s native prefixes from both live v4d worlds contain 3901 rows each.
 Independent supply/utility stock-and-boundary reconstruction finds maximum water

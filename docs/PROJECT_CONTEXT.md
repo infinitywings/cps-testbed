@@ -26,10 +26,18 @@ timed out, and 1e-9 failed in the normal prefix. No solver change was adopted.
 Native profiling identified repeated pump-curve coefficient solves inside the
 supply nonlinear block. The versioned v4d coefficient cache preserves the MSL
 piecewise curve: 72 dynamic reference samples match, and all six component trace
-files are byte-identical to v4c. Full 9000 s observed fresh regressions are now
-running in session 85250. Follow
+files are byte-identical to v4c. Full observed fresh regression session 85250 is
+now terminal (exit 1): seed 94000 completed 9000 s and passed separate physical
+readback, while seed 94001 recovered flow but reached the declared wall deadline
+at 6496.2 s. The two-world gate is false. Both records and partial traces are
+archived in two RKA bundles with stored-byte verification. A separate identical-
+equation build with `-d=forceNLSanalyticJacobian` compiled and generated callbacks,
+but both nominal component cases failed at 0.0263 s, before pump intervention.
+That v4e candidate is rejected and retained. No solver tolerance or physical
+change has been adopted. No regression/component process is currently live;
+further numerical diagnosis is required before requalification. Follow
 `outputs/factory_pump_observed_regression_v4d_20261022/EXECUTION_STATE.md` and the
-actual handle. Full-factory qualification remains unproven.
+terminal records. Full-factory qualification remains unproven.
 Current component evidence is in
 `outputs/supply_pump_storage_qualification_v4d_20261022`; the original v4c records
 remain preserved. Do not infer full factory
