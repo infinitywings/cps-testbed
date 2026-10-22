@@ -18,10 +18,12 @@ def main():
         or p in ('docs/PROJECT_CONTEXT.md','docs/PROGRESS.md','pyproject.toml','uv.lock','THIRD_PARTY.md')
         or 'factory' in p.lower()]
     paths.append(ROOT/'outputs/processnet_factory_me_dev_v1/ProcessNet.fmu')
-    for folder in args.include:
-        folder=folder.resolve()
-        if not folder.is_relative_to(ROOT) or out.is_relative_to(folder):raise ValueError('Out-of-scope or recursive archive')
-        paths.extend(p for p in folder.rglob('*') if p.is_file() and p.suffix!='.pyc')
+    for item in args.include:
+        item=item.resolve()
+        if not item.is_relative_to(ROOT) or out.is_relative_to(item):raise ValueError('Out-of-scope or recursive archive')
+        if item.is_file():paths.append(item)
+        elif item.is_dir():paths.extend(p for p in item.rglob('*') if p.is_file() and p.suffix!='.pyc')
+        else:raise FileNotFoundError('Archive input missing: '+str(item))
     paths=sorted(set(paths));bundles=[];part=0;archive=None;members={};target=None;central_bytes=0
     def finish():
         archive.close()
