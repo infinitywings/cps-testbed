@@ -6,6 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from setup.run_factory_storage_v4 import partitions,validate_design,execute,verify_qualification
+from setup.audit_factory_pump_regression import execution_driver
 
 
 def design():
@@ -20,6 +21,14 @@ def design():
 
 
 class StorageStudyAdmission(unittest.TestCase):
+    def test_observed_driver_and_deadline_contract_are_explicit(self):
+        self.assertEqual(execution_driver({}),'setup/replay_factory_pump_failure.py')
+        m={'execution_driver':'setup/replay_factory_pump_observed.py','execution_mode':'observed_fresh_linux',
+           'execution_contract':'observed-fresh-deadline-v1','episode_wall_limit_s':3600}
+        self.assertEqual(execution_driver(m),m['execution_driver'])
+        for key,value in [('execution_driver','unknown.py'),('execution_mode','rpc'),('execution_contract','unchecked'),('episode_wall_limit_s',7200)]:
+            with self.subTest(key=key),self.assertRaises(ValueError):execution_driver({**m,key:value})
+
     def test_scope_mutations_are_rejected(self):
         baseline=design();validate_design(baseline)
         changes=[('search','candidates',7),('search','qwen_calls',25),

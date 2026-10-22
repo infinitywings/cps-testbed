@@ -122,3 +122,32 @@ pressure at zero flow without adding a flow bypass or minimum attacker command.
 This mechanism is a hypothesis until verified; all six cases must run again,
 including the failed 0.25 L case. Add measured pump/filter continuity and
 nonnegative pump-flow checks. Do not relax restart or conservation criteria.
+
+## Runtime evidence and curve-coefficient specialization
+
+The first complete-factory v4c attempt hit the existing one-hour RPC limit.
+A separately instrumented 1e-10 run retained data through 3687.8 s before its
+1800 s diagnostic wall limit. Temperature remained finite; integration became
+slow after zero flow. A 1e-9 tolerance trial failed IF97 evaluation before the
+intervention, and 1e-8 also hit its diagnostic wall limit. Neither is adopted.
+
+A 10 s py-spy native profile (249 samples, zero collection errors) of the owned
+1e-8 process located approximately 99.2% of samples in the generated supply
+hydraulic nonlinear system 4448, and 60.6% in the supply-pump flow-characteristic
+call. These overlapping inclusive fractions are not additive and do not establish
+a whole-episode runtime ratio. The 14 iteration variables include tank-port
+variables, branch/filter/pipe pressure drops, pump flow and an outlet enthalpy.
+
+Installed MSL 4.1.0 `quadraticFlow` solves a 3x3 system for fixed nominal points on
+every evaluation. Candidate `CPSFactoryCurveCache.Factory` moves that solve to
+parameter initialization and inlines the same piecewise characteristic, including
+linear extrapolation below and above the nominal flow interval. Nominal points,
+fluid properties, pump storage, clocks, action permissions and 1e-10 integration
+tolerance remain unchanged. This is a proposed computational specialization,
+not a declared physical repair or speedup result.
+
+Before use, dynamically compare it with the original library function across
+negative flow, interpolation, very large normalized flow and knot neighborhoods
+(absolute head difference <=1e-9 plus relative1e-12). Then repeat all six component
+tests and the full 9000 s regressions/gates. Preserve all earlier functions,
+compiled FMUs, failures and traces. No criterion is relaxed by this candidate.

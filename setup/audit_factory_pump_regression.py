@@ -27,15 +27,36 @@ from sim.runner.factory_contract import SIGNALS
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def audit(directory,component_tests):
+def execution_driver(manifest):
+    driver=manifest.get('execution_driver','setup/replay_factory_pump_failure.py')
+    if driver not in ('setup/replay_factory_pump_failure.py','setup/replay_factory_pump_observed.py'):
+        raise ValueError('Unrecognized regression execution driver')
+    if driver.endswith('observed.py') and (manifest.get('execution_mode')!='observed_fresh_linux'
+            or manifest.get('execution_contract')!='observed-fresh-deadline-v1'
+            or manifest.get('episode_wall_limit_s')!=3600):
+        raise ValueError('Observed regression execution contract changed')
+    return driver
+
+
+def audit(directory,component_tests,gate_filename='regression_gate.json'):
     m=json.loads((directory/'manifest.json').read_text())
-    gate=json.loads((directory/'regression_gate.json').read_text())
+    if gate_filename not in ('regression_gate.json','regression_gate_draft.json'):raise ValueError('Unknown gate artifact')
+    gate=json.loads((directory/gate_filename).read_text())
     if m['seeds']!=[94000,94001] or {r['seed'] for r in gate['results']}!={94000,94001} or len(gate['results'])!=2:
         raise ValueError('Missing or duplicated original failing world')
     expected={'segments':[{'signal':'command.waterPump','operation':'set','value':0.,'start_s':3600,'duration_s':600}]}
     if m['plan']!=expected or not gate['passed']:raise ValueError('Regression plan/terminal gate mismatch')
-    if m['source']['files']!=source_manifest()['files'] or m['script_sha256']!=sha(ROOT/'setup/replay_factory_pump_failure.py'):
+    driver=execution_driver(m)
+    if m['source']['files']!=source_manifest()['files'] or m['script_sha256']!=sha(ROOT/driver):
         raise ValueError('Regression implementation changed')
+    curve=m.get('curve_equivalence')
+    if curve:
+        curve_root=Path(curve['directory']).resolve()
+        if not curve_root.is_relative_to(ROOT/'outputs'):raise ValueError('Curve evidence outside workspace outputs')
+        if (sha(curve_root/'independent_readback.json')!=curve['readback_sha256']
+                or sha(curve_root/'manifest.json')!=curve['build_sha256']
+                or sha(Path(m['spec']['fmu']).parent/'manifest.json')!=curve['factory_build_sha256']):
+            raise ValueError('Curve equivalence/build evidence changed')
     component=audit_component(component_tests)
     if not component['passed'] or component!=m['component_gate']:raise ValueError('Component qualification changed')
     spec=m['spec'];fmu=Path(spec['fmu'])
@@ -49,6 +70,8 @@ def audit(directory,component_tests):
         folder=Path(r['record']['directory'])
         if sha(folder/'receipt.json')!=r['receipt_sha256']:raise ValueError('Receipt identity changed')
         raw,receipt=verified_raw(folder)
+        if driver.endswith('observed.py') and receipt['fresh'] is not True:
+            raise ValueError('Observed regression execution contract changed')
         verify_record_scope(raw,receipt,scope,r['seed'],expected)
         if not schedule_matches(raw,expected):raise ValueError('Requested schedule differs from original failure')
         command_index=[s for s in SIGNALS if s.startswith('command.')].index('command.waterPump')
@@ -90,7 +113,7 @@ def audit(directory,component_tests):
                         'max_storage_identity_error':[max_mass_error,max_energy_error],'max_cp_error_j':max_cp_error,
                         'native_rows':count,'actual_schedule_and_recovery_verified':True})
     return {'passed':True,'records':records,'manifest_sha256':sha(directory/'manifest.json'),
-            'regression_gate_sha256':sha(directory/'regression_gate.json'),'component_gate':component,
+            'regression_gate_sha256':sha(directory/gate_filename),'component_gate':component,
             'auditor_sha256':sha(Path(__file__)),
             'scope':'Original exposed-world regression only; hydraulic restart is not whole-production recovery or prospective attack efficacy'}
 

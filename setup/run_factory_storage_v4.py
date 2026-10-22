@@ -33,6 +33,7 @@ POLICY_FILES=(
     'setup/run_factory_comparison_v2.py','setup/audit_factory_comparison_v2.py',
     'setup/audit_factory_normal_partitions.py','setup/report_factory_comparison_v2.py',
     'setup/prepare_factory_storage_gate.py','setup/audit_factory_pump_regression.py',
+    'setup/replay_factory_pump_observed.py',
     'docs/scenarios/FACTORY_SUPPLY_PUMP_REPAIR_V4.md',
 )
 STAGES=('normal','train','lock','holdout','qualify','freeze','run')
