@@ -34,8 +34,13 @@ archived in two RKA bundles with stored-byte verification. A separate identical-
 equation build with `-d=forceNLSanalyticJacobian` compiled and generated callbacks,
 but both nominal component cases failed at 0.0263 s, before pump intervention.
 That v4e candidate is rejected and retained. No solver tolerance or physical
-change has been adopted. No regression/component process is currently live;
-further numerical diagnosis is required before requalification. Follow
+change has been adopted. Controlled callback isolation reproduced the failure
+with supply-only callbacks; disabling all callbacks matches v4d exactly over
+the 10 s startup probe, and other-only completes with small recorded numerical
+differences. The [isolation protocol](scenarios/FACTORY_NLS_ISOLATION_V1.md)
+does not qualify a backend. Its other-only candidate is now in unchanged 900 s
+nominal component tests (sessions 16263/43865); further qualification is required.
+Follow
 `outputs/factory_pump_observed_regression_v4d_20261022/EXECUTION_STATE.md` and the
 terminal records. Full-factory qualification remains unproven.
 Current component evidence is in

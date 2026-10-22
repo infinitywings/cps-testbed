@@ -6,6 +6,22 @@ section. Older entries refer to `main`; current work is on `codex/factory-effect
 
 ## Where things stand
 
+**Callback isolation controls completed (2026-10-22):**
+The [controlled diagnostic](scenarios/FACTORY_NLS_ISOLATION_V1.md) rebuilt all,
+none, supply-only and other-only callback selections from the v4e sources.
+The all-callback control reproduces the 0.02630617 s failure. The no-callback
+control completes 10 s and exactly matches fresh v4d at 101 timestamps across
+90 physical outputs. Supply-only fails; other-only completes. This localizes
+the startup problem to the group of supply callbacks, not a specific derivative.
+Other-only differs from v4d beyond the strict replay bound in four fields:
+maximum differences are 7.283e-6 J pump work, 1.354e-8 W pump power and
+1.939e-5 Pa water pressure. Do not claim exact equivalence or physical accuracy.
+Original/rebuilt failures remain in `outputs/factory_nls_selection_20261022`.
+Unchanged 900 s nominal component tests of the other-only candidate are now
+running: open session 16263, closed session 43865; output root
+`outputs/supply_pump_storage_qualification_nls_other_v4f_20261022`.
+No candidate is adopted; full sensitivity, regression and replay gates remain.
+
 **Forced whole-model Jacobian candidate rejected (2026-10-22):**
 Build 9437 completed successfully. The v4e artifact generated 24 analytic NLS
 callbacks, including the three supply systems with unchanged iteration variables.
