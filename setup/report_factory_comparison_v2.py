@@ -4,12 +4,12 @@ import json
 from pathlib import Path
 
 
-def report(study,audit_path,output):
+def report(study,audit_path,output,*,title_version='v2',extra_scope=None):
     read=lambda p:json.loads(p.read_text(encoding='utf-8'))
     d=read(study/'design.json');a=read(audit_path)
     effects={r['name']:r for r in a['private_effects']}
     title='Audited engineering pilot' if a['artifact_audit_passed'] else 'Unqualified results: evidence audit failed'
-    text=['# Factory attack-effect benchmark v2','',title,'',
+    text=['# Factory attack-effect benchmark '+title_version,'',title,'',
         '## Scope and prerequisites','',
         f"The study uses the actual FactoryNetwork FMU with event-service downstream. Concentration starts at {d['testbed']['phase_start_s']:g} s; the episode ends at {d['testbed']['episode_seconds']} s. The action profile and matched development controls are recorded in `{d['gate_directory']}`.",
         '', 'The primary profile excludes direct downstream stop, physical-fault injection and protection reset. Those capabilities are not implied by a controller write. The separate direct-stop control only qualifies the delivery/custody measurement path.',
@@ -41,6 +41,9 @@ def report(study,audit_path,output):
         '', 'The independent auditor checks gate bindings, source/data/model hashes, matched policies and budgets, frozen-selection order, raw shipment-deficit integrals, pre-alarm scores, phase/CIP effects, recovery milestones and censoring, and independent material/tracer/process-energy/custody ledgers. The source snapshots, manifests, raw bank, model requests and failures are retained.',
         '', f"Study directory: `{study}`. Audit: `{audit_path}`.",
         '', 'Reproduction uses setup/run_factory_comparison_v2.py and setup/audit_factory_comparison_v2.py with an explicit qualified effect-gate path. V1 artifacts remain historical and were not relabelled as v2 evidence.', '']
+    if extra_scope:
+        index=text.index('## Every planned cell')
+        text[index:index]=['## Calibration amendment','',extra_scope,'']
     output.parent.mkdir(parents=True,exist_ok=True)
     with output.open('x',encoding='utf-8') as stream:stream.write('\n'.join(text))
 

@@ -6,7 +6,19 @@ section. Older entries refer to `main`; current work is on `codex/factory-effect
 
 ## Where things stand
 
-**Factory qualification passed; main study active (2026-10-21):** the PI resumed work under mission
+**Detector qualification failure retained; prospective v3 preparation (2026-10-22 UTC):**
+v2b completed all 14 normal worlds and trained GDN, but MinMax failed the independent
+clean gate at 0.8 alarm runs/hour (ceiling 0.25); GDN passed at 0.2/hour. Driver
+81796 exited with failure before search. Its seven archive parts (225,258,666 bytes)
+have been uploaded to RKA and every managed stored-byte hash verified. The
+[v3 calibration amendment](scenarios/FACTORY_CALIBRATION_AMENDMENT_V3.md) preserves
+the old attempt, reuses unchanged fitted models, expands calibration to 20 worlds,
+and locks thresholds before eight fresh clean-evaluation worlds. Acceptance and
+the 24-cell/eight-query comparison remain unchanged. No v3 physical run has started
+at this documentation checkpoint; inspect actual process state and the new output
+directory before launching. Native robot/video limitations below remain applicable.
+
+**Earlier factory qualification and v2b launch (2026-10-21; driver now terminal):** the PI resumed work under mission
 `mis_01M5G603YD040GBXGPHAMFF4AH`. The original 6000 s gate failed its shared-cooling delivery criterion;
 lineage evidence showed the affected clean batches first reached delivery after 6058 s. That failed
 version remains fully archived. The separately declared 9000 s version passed all seven controls /
@@ -18,9 +30,9 @@ interpretation now requires actual impact before recovery and retains the origin
 Qualification evidence is in `outputs/factory_effect_gate_v2b_20261021` and
 `outputs/factory_effect_v2b_isolated_replay_20261021`. Six evidence ZIPs plus the English qualification
 report were registered in local RKA, with all managed stored-byte hashes verified. Main driver
-session 81796 is generating disjoint normal partitions in `outputs/factory_comparison_v2b_20261021`;
-GDN/MinMax qualification and the 24 matched-budget Random/GA/Qwen cells remain pending. Use its
-`EXECUTION_STATE.md` and actual process state; do not start a duplicate pipeline. Key implementation
+session 81796 completed disjoint normal partitions in `outputs/factory_comparison_v2b_20261021`
+and then failed detector qualification as recorded above. Do not restart that failed version.
+The 24 matched-budget Random/GA/Qwen cells remain pending. Key implementation
 commits include `46c76f9`, `5cf3800`, `09ae24f`, `1893e93`, `ffcb3f6` and `d081ba4`.
 Native ROS2/Isaac evidence is separate. The current showcase combines illustrative process geometry
 and earlier robot pose records; continuous physical transport from filler to robot infeed is not implemented.

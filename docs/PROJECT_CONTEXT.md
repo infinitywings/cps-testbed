@@ -11,9 +11,13 @@ detectors, threat policies, knowledge, model services and testers interchangeabl
 **Current execution:** the PI resumed work and approved a new active goal. The 9000 s factory
 qualification now passes all seven development controls, independent ledgers/custody, onset-batch
 delivery coverage and full fresh/fork/cache equivalence. The failed 6000 s gate remains preserved.
-The main study is generating disjoint normal data; trained factory GDN/MinMax assets and the 24-cell
-comparison are still pending. Follow the [active execution state](../outputs/factory_comparison_v2b_20261021/EXECUTION_STATE.md)
-and inspect the actual process before starting anything. The October 19 pause instructions below are
+The v2b study completed normal data and GDN training, then stopped at MinMax clean
+qualification (0.8 false-alarm runs/hour versus the 0.25 ceiling). Driver 81796 is
+terminal; its complete failed attempt is archived in RKA. The prospective
+[v3 calibration amendment](scenarios/FACTORY_CALIBRATION_AMENDMENT_V3.md) keeps the
+models and acceptance budgets, expands calibration and uses eight fresh holdout
+worlds. The full 24-cell comparison remains pending. Inspect actual process state
+before launching anything; never restart the retained v2b failure. October 19 pause instructions below are
 historical, not authorization to stop or restart the current study. RKA mission:
 `mis_01M5G603YD040GBXGPHAMFF4AH`.
 **PI scope correction, 2026-10-19:** the standalone scenes are too simple as the primary benchmark. Build an

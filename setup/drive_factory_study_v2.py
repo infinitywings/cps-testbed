@@ -21,18 +21,25 @@ def main():
     if not out.is_relative_to(ROOT/'outputs') or not gate.is_relative_to(ROOT/'outputs'):raise ValueError('Use workspace output directories')
     effect=json.loads((gate/'effect_gate.json').read_text())
     if not effect['passed']:raise ValueError('Effect gate has not passed; do not launch study stages')
+    suite='setup/run_factory_comparison_v2.py';auditor='setup/audit_factory_comparison_v2.py';reporter='setup/report_factory_comparison_v2.py'
+    if (out/'design.json').exists():
+        design=json.loads((out/'design.json').read_text());policy=design.get('calibration_policy')
+        if policy:
+            if policy['contract']['id']!='finite_calibration_envelope_v1':raise ValueError('Unknown declared calibration policy')
+            if a.from_stage in ('replay','prepare'):raise ValueError('Prepare calibration amendment explicitly, then start at normal')
+            suite='setup/run_factory_calibration_v3.py';auditor='setup/audit_factory_calibration_v3.py';reporter='setup/report_factory_calibration_v3.py'
     control=ROOT/'outputs'/('pipeline-'+out.name+'-'+str(time.time_ns()));control.mkdir(exist_ok=False)
     python=sys.executable
     stages=[
         ('replay',['setup/run_factory_effect_gate.py','replay',str(gate)]),
-        ('prepare',['setup/run_factory_comparison_v2.py','prepare',str(out),'--effect-gate',str(gate)]),
-        ('normal',['setup/run_factory_comparison_v2.py','normal',str(out)]),
-        ('train',['setup/run_factory_comparison_v2.py','train',str(out)]),
-        ('qualify',['setup/run_factory_comparison_v2.py','qualify',str(out)]),
-        ('freeze',['setup/run_factory_comparison_v2.py','freeze',str(out)]),
-        ('run',['setup/run_factory_comparison_v2.py','run',str(out)]),
-        ('audit',['setup/audit_factory_comparison_v2.py',str(out),'--output',str(out/'audit_v2.json')]),
-        ('report',['setup/report_factory_comparison_v2.py',str(out),'--audit',str(out/'audit_v2.json'),'--output',str(out/'REPORT.md')]),
+        ('prepare',[suite,'prepare',str(out),'--effect-gate',str(gate)]),
+        ('normal',[suite,'normal',str(out)]),
+        ('train',[suite,'train',str(out)]),
+        ('qualify',[suite,'qualify',str(out)]),
+        ('freeze',[suite,'freeze',str(out)]),
+        ('run',[suite,'run',str(out)]),
+        ('audit',[auditor,str(out),'--output',str(out/'audit_v2.json')]),
+        ('report',[reporter,str(out),'--audit',str(out/'audit_v2.json'),'--output',str(out/'REPORT.md')]),
     ]
     index=next(i for i,(name,_) in enumerate(stages) if name==a.from_stage)
     def state(stage,**details):

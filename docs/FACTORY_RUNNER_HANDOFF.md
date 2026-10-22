@@ -1,9 +1,11 @@
 # Historical v1 factory runner pause
 
 Current work is active. The 9000 s v2b qualification and full fresh/fork/cache
-checks passed and were archived with verified RKA readback. The main pipeline is
-generating normal data. Follow
-[the current execution state](../outputs/factory_comparison_v2b_20261021/EXECUTION_STATE.md).
+checks passed and were archived with verified RKA readback. The v2b main pipeline
+finished normal data and GDN training, then failed MinMax clean qualification;
+driver 81796 is terminal. Follow the prospective
+[v3 amendment](scenarios/FACTORY_CALIBRATION_AMENDMENT_V3.md) and inspect actual
+process state before launching. The failed attempt and its RKA archive are retained.
 The pause/no-running-process statements below describe the October 19 snapshot;
 they are not current instructions and must not trigger a duplicate restart.
 
