@@ -6,7 +6,36 @@ section. Older entries refer to `main`; current work is on `codex/factory-effect
 
 ## Where things stand
 
-**Supply-pump repair before renewed comparison (2026-10-22):** PI explicitly
+**Original pilot archived; full-pump runtime diagnosis (2026-10-22):**
+Original v3 session 16470 ended exit 0. All 24 outcomes are accounted for:
+16 completed Random/GA cells and eight inconclusive Qwen simulator failures;
+the artifact audit passed. All 32 completed-cell confirmation worlds had no
+pre-intervention alarm. `REPORT.md` remains unchanged; separate corrected and
+reviewed English reports fix the inherited reproduction commands and disclose
+the pool race and interpretation limits. Complete raw and cell evidence was
+archived in 103 bounded parts (4,270,610,359 bytes); every RKA stored copy was
+verified. Source index: `src_01M5JJB0QFF85B2WGWPBHTFYY9`; reviewed report:
+`src_01M5JJB0RNRXM4BQQ18SMWZMRA`.
+
+Pump v4c's first full 9000 s regression did not pass: session 45863 reached the
+predeclared one-hour RPC timeout and then an EOF error during cleanup. No full
+physical receipt or partial native trace survived, and no worker remained.
+Failure evidence: `src_01M5JJB0SMZ6D6RPRTJJB65S9T`. A separately versioned direct
+Linux diagnostic (session 98064) now streams heartbeat and partial native records
+through the original exposed seed's 3600-4200 s pump-off window. Its target is
+4300 s with a 1800 s wall limit; this locates the bottleneck and cannot qualify
+the full factory. Do not restart the terminal regression or duplicate the live
+diagnostic based on old status files.
+
+Fresh-backend data/training/lock/holdout/qualification wrappers and independent
+regression admission are implemented but no new study was launched. Thirteen
+scope, calibration and stage-order tests pass after resolving Windows sandbox
+TEMP permissions; a real failed-regression admission test correctly creates no
+gate directory. The initial environment-error test invocation is not counted as
+passing. The PI-prioritized English report/video update is complete; see
+[SHOWCASE_EN.md](SHOWCASE_EN.md). The full research goal remains active.
+
+**Earlier supply-pump component checkpoint (2026-10-22):** PI explicitly
 resumed the goal and kept the original Qwen endpoint; authenticated generation
 returned valid JSON. The away-network endpoint timed out and is not used.
 The app goal is now active. See the

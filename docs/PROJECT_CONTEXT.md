@@ -16,14 +16,24 @@ old records, declares finite storage and requalification gates, and separates
 new-backend results from v3. The first candidate failed input events; v4b failed
 the 0.25 L restart sensitivity at both timesteps. Both are retained. Candidate
 v4c uses finite pump storage, algebraic pressure and the downstream filter's
-existing nonreturn valve. All six component tests and independent readback now
-pass; the two original full-window failure regressions are running in session
-45863, `outputs/factory_pump_failure_regression_v4c_20261022`. Component evidence is in
+existing nonreturn valve. All six component tests and independent readback pass.
+The first full-window regression (session 45863) is terminal after the declared
+one-hour RPC timeout; no physical receipts or partial traces survived. All its
+workers exited. The retained attempt is
+`outputs/factory_pump_failure_regression_v4c_20261022`. A separate instrumented
+diagnostic is running in session 98064, with persistent heartbeat and partial
+trace under `outputs/factory_pump_runtime_diagnostic_v4c_20261022`. It is a
+4300 s / 1800 wall-second diagnostic, not the required 9000 s qualification.
+Component evidence is in
 `outputs/supply_pump_storage_qualification_v4c_20261022`; do not infer full factory
-qualification from a component result. The original 24-cell v3 attempt is still
-running independently (14 complete, 6 failed, 2 active and 2 unstarted at this
-checkpoint). Its source/configuration bindings remain unchanged. Do not launch
-a duplicate or combine its baseline results with corrected-backend Qwen results.
+qualification from a component result. The original 24-cell v3 attempt is now
+terminal: 16 complete and 8 failed, with artifact audit passed. Its complete
+103-part archive (4,270,610,359 bytes) has verified RKA stored-byte readback.
+Do not restart it or combine its baselines with corrected-backend Qwen results.
+New study admission/lock guards pass 13 unit tests; an actual failed-regression
+admission check rejects this attempt before creating an effect-gate directory.
+The updated [English report and video](SHOWCASE_EN.md) are delivered snapshots,
+not live execution status. The corrected-backend study has not started.
 
 **Earlier qualification:** the 9000 s factory
 qualification now passes all seven development controls, independent ledgers/custody, onset-batch

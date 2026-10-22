@@ -12,6 +12,7 @@ from setup.audit_supply_pump_storage import audit as audit_components
 from setup.run_factory_comparison_v2 import verify_gate
 from setup.audit_factory_effect_gate import verified_raw
 from setup.audit_factory_ledger import audit as audit_ledger
+from setup.audit_factory_pump_regression import audit as audit_regression
 from sim.runner.adapters.factory import FactoryAdapter
 from sim.runner.contracts import ActionPlan,Segment,digest
 from sim.runner.engine import source_manifest,write_json
@@ -30,6 +31,8 @@ def prepare(parent,component_tests,regression,out):
         raise ValueError('Pump component/regression gates have not passed')
     if set(r['seed'] for r in gate['results'])!={94000,94001}:raise ValueError('Original failures not covered')
     if reg['component_gate']!=component:raise ValueError('Component evidence changed')
+    independent=audit_regression(regression,component_tests)
+    if not independent['passed']:raise ValueError('Independent physical regression audit failed')
     for r in gate['results']:
         folder=Path(r['record']['directory']);_,receipt=verified_raw(folder)
         if not r['passed'] or not all(r['checks'].values()) or sha(folder/'receipt.json')!=r['receipt_sha256']:
@@ -53,6 +56,7 @@ def prepare(parent,component_tests,regression,out):
                       'component_tests':str(component_tests),'component_gate':component,
                       'exposed_regression_seeds':[94000,94001],
                       'protocol_sha256':sha(ROOT/'docs/scenarios/FACTORY_SUPPLY_PUMP_REPAIR_V4.md')}
+    m['pump_repair']['independent_regression_audit']=independent
     plan=ActionPlan((Segment('command.waterPump','set',0.,3600,600),)).to_dict()
     m['controls'].append({'name':'supply_pump_stop','profile':'process','role':'characterize','plan':plan})
     for c in m['controls']:
