@@ -7,6 +7,11 @@ For any modelling / simulation / control task, load the `plclab3d` skill first
 
 ## Layout
 
+- `sim/processnet/` and `sim/runner/` — the primary multi-process factory FMU backend and unified
+  benchmark adapter. The declared 9000 s effect/coverage/full-replay gates passed; the active main study
+  is generating normal data. See `docs/PROJECT_CONTEXT.md` and
+  `outputs/factory_comparison_v2b_20261021/EXECUTION_STATE.md` before launching work. Preserve frozen
+  source/configuration hashes and all earlier failed/interrupted versions; do not start duplicate workers.
 - `models/<station>/` — one folder per station = one PLC-Lab project:
   `build.py` (Blender build script, the source of truth), `<station>.blend`, `<station>.fbx`,
   `station0.symbols.csv` (I/O table), `control.py` (soft-PLC program), plus files PLC-Lab writes.
@@ -24,7 +29,9 @@ For any modelling / simulation / control task, load the `plclab3d` skill first
 - `sim/plantwide/` — coupled dual-line/shared-utility/finite-downstream model, finite-resource CIP and actual
   ROS2/Isaac product handling. Read its README and `docs/scenarios/PLANTWIDE_*RESULTS.md` for stage-specific
   evidence. Event-service completions are not robot evidence; preserve M1 timing failure, native development
-  failures and original/revised prefix audits. Whole-plant attacker/detector adapters are not implemented.
+  failures and original/revised prefix audits. This legacy backend has no separate unified attack adapter;
+  the implemented OpenModelica factory adapter is in `sim/runner/adapters/factory.py`. Factory GDN/MinMax
+  training and the matched search pilot remain pending in the active main study.
 - `sim/robotcell/` — UR10 physical tending prototype with ROS2 Jazzy / external ros2_control / Isaac Sim 6.2.
   Isolated runtime `C:\cps-envs\robot-platform`; configs in `configs/robot`, headless entry point
   `setup/run_robotcell.py --task tending`. Read its README and `docs/scenarios/ROBOTCELL_*` first. Single-part
@@ -79,5 +86,6 @@ BLENDER="/c/Users/missi/AppData/Local/Programs/Blender/Blender 5.2/blender.exe"
   into `models/` first.
 - PLC-Lab is a trial licence valid until 2026-10-30 on the desktop (2026-10-29 on the laptop); mention it
   if work depends on it after that.
-- The repo is on branch `main` with no remote: commit finished work with clear messages, and ask before
+- Inspect the actual Git branch and remote state; current research work is on `codex/factory-effect-v2`
+  with no configured remote as of 2026-10-21. Commit finished work with clear messages, and ask before
   pushing anywhere.

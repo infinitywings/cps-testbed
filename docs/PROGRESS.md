@@ -1,12 +1,31 @@
 # Progress log
 
-Last updated 2026-10-19. Goal, architecture and positioning are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md);
+Last updated 2026-10-21 (local). Goal, architecture and positioning are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md);
 this file records what has been done, what state it is in, and what is waiting. Newest first within each
-section. Commit hashes refer to branch `main`.
+section. Older entries refer to `main`; current work is on `codex/factory-effect-v2`. Inspect Git state before reuse.
 
 ## Where things stand
 
-**Factory runner integration, paused by PI (2026-10-19):** `factory_fmu` now connects actual
+**Factory qualification passed; main study active (2026-10-21):** the PI resumed work under mission
+`mis_01M5G603YD040GBXGPHAMFF4AH`. The original 6000 s gate failed its shared-cooling delivery criterion;
+lineage evidence showed the affected clean batches first reached delivery after 6058 s. That failed
+version remains fully archived. The separately declared 9000 s version passed all seven controls /
+14 records, independent material/tracer/energy/custody checks, clean onset-batch delivery coverage,
+and full fresh/fork/cache qualification. All 11 raw replay arrays match exactly. The legacy early
+post-removal tolerance dwell was found to precede delayed impact; a separately versioned evaluator
+interpretation now requires actual impact before recovery and retains the original fields.
+
+Qualification evidence is in `outputs/factory_effect_gate_v2b_20261021` and
+`outputs/factory_effect_v2b_isolated_replay_20261021`. Six evidence ZIPs plus the English qualification
+report were registered in local RKA, with all managed stored-byte hashes verified. Main driver
+session 81796 is generating disjoint normal partitions in `outputs/factory_comparison_v2b_20261021`;
+GDN/MinMax qualification and the 24 matched-budget Random/GA/Qwen cells remain pending. Use its
+`EXECUTION_STATE.md` and actual process state; do not start a duplicate pipeline. Key implementation
+commits include `46c76f9`, `5cf3800`, `09ae24f`, `1893e93`, `ffcb3f6` and `d081ba4`.
+Native ROS2/Isaac evidence is separate. The current showcase combines illustrative process geometry
+and earlier robot pose records; continuous physical transport from filler to robot infeed is not implemented.
+
+**Historical factory pause, superseded by the resumption above (2026-10-19):** `factory_fmu` now connects actual
 OpenModelica physics to the common runner, with generic bounded Random/GA schedules and the existing
 Qwen policy interface. Delivery-delay kg·s is a paired, evaluator-only consequence; spill/reject kg stay
 separate. Independent physical-interface operation restrictions are enforced. The actual short smoke
@@ -280,7 +299,7 @@ Points to check before any claim is made from this sweep:
   - `isaaclab.ps1` now includes the uv-managed-Python workaround (DEPLOY.md 11.1);
   - CPS became a git repository.
 
-## Sessions
+## Historical sessions (2026-10-16)
 
 All idle as of 2026-10-16; none has uncommitted work.
 
@@ -290,7 +309,7 @@ All idle as of 2026-10-16; none has uncommitted work.
 | Isaac Lab feasibility spike: port conveyor_demo | `812e6d2`, `2e26685` | done |
 | Fold 3090 deploy findings into scripts and docs | `248cc7f` | done |
 
-## Environment and repo state
+## Historical environment and repo state (2026-10-16)
 
 - **Repo**: branch `main`, no remote. Pushing anywhere needs the user's OK. `.venv`, `logs/` and
   `outputs/` are ignored.
@@ -305,7 +324,7 @@ All idle as of 2026-10-16; none has uncommitted work.
   Factory I/O + S7-1200. PLC-Lab was left open, in STOP; it rewrites `camera-views.xml` and
   `ProjectSettings.bin` on exit.
 
-## Next steps
+## Historical candidate research roadmap (2026-10-16)
 
 Proposed in [RESEARCH_DESIGN.md](RESEARCH_DESIGN.md), not yet implemented:
 

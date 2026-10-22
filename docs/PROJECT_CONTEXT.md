@@ -1,12 +1,21 @@
 # Project context: an executable CPS anomaly-detection benchmark
 
 Read this first when you pick the project up on a new machine or in a new session.
-Status as of 2026-10-19. Running log of what was done and what is waiting: [PROGRESS.md](PROGRESS.md).
+Status as of 2026-10-21 (local). Running log of what was done and what is waiting: [PROGRESS.md](PROGRESS.md).
 Deployment steps: [DEPLOY.md](DEPLOY.md). Prior work: [RELATED_WORK.md](RELATED_WORK.md).
 Local research memory: [RKA_PROJECT.md](RKA_PROJECT.md), project `prj_01M5315F5HGSWTYBAS18P17E7C`
 at `http://127.0.0.1:9712`. The PI requested a new local project; the old remote project is not the current destination.
 Current priority: design and run the complete modular framework, reuse existing work, and make testbeds,
 detectors, threat policies, knowledge, model services and testers interchangeable through explicit contracts.
+
+**Current execution:** the PI resumed work and approved a new active goal. The 9000 s factory
+qualification now passes all seven development controls, independent ledgers/custody, onset-batch
+delivery coverage and full fresh/fork/cache equivalence. The failed 6000 s gate remains preserved.
+The main study is generating disjoint normal data; trained factory GDN/MinMax assets and the 24-cell
+comparison are still pending. Follow the [active execution state](../outputs/factory_comparison_v2b_20261021/EXECUTION_STATE.md)
+and inspect the actual process before starting anything. The October 19 pause instructions below are
+historical, not authorization to stop or restart the current study. RKA mission:
+`mis_01M5G603YD040GBXGPHAMFF4AH`.
 **PI scope correction, 2026-10-19:** the standalone scenes are too simple as the primary benchmark. Build an
 interconnected multi-process ICS, using HAI as an architectural precedent. The new [plant-wide design](scenarios/PLANTWIDE_ICS_DESIGN.md)
 connects water supply, shared hot/cold utilities, dual recipe lines, filling/packaging, robot handling and
@@ -38,12 +47,18 @@ sleeping-conveyor recovery failure are retained. See the
 [combined results](scenarios/MODELICA_FACTORY_RESULTS.md) and
 [contract](scenarios/MODELICA_FACTORY_CONTRACT.md). This is process energy/material and native task-window
 qualification, not total motor-energy closure or steady native capacity. The PI has now authorized the
-whole-plant runner/detector/search integration. Its actual-FMU prototype and short replay tests pass;
-factory-specific normal data and full-window qualification are partly complete and now paused at the
-PI's request. All study processes stopped; see [saved state and resume steps](FACTORY_RUNNER_HANDOFF.md). The
-[factory runner protocol](scenarios/FACTORY_RUNNER_PROTOCOL.md) defines the 24-cell GDN/MinMax ×
-Random/GA/Qwen × knowledge × repeat pilot, explicit threat permissions and paired delivery-delay
-consequences. This matrix uses event-service downstream completion; no new native robot results are implied.
+whole-plant runner/detector/search integration. The actual `factory_fmu` adapter, bounded Random/GA/Qwen
+interfaces and configurable permissions/knowledge are implemented. The resumed
+[v2 protocol](scenarios/FACTORY_EFFECT_PROTOCOL_V2.md),
+[observation amendment](scenarios/FACTORY_EFFECT_V2B_OBSERVATION_AMENDMENT.md) and
+[recovery refinement](scenarios/FACTORY_RECOVERY_INTERPRETATION_V1.md) govern the active study.
+Fourteen 9000 s control records pass the declared effect gate; one independent full-horizon replay
+matches all 11 raw arrays exactly, with actual cache hits and independent ledgers verified afterward.
+The 6000 s failure exposed an observation window that ended before the affected clean batches reached
+delivery. Those records and the earlier [v1 pause handoff](FACTORY_RUNNER_HANDOFF.md) remain historical.
+The main 24-cell GDN/MinMax × Random/GA/Qwen × knowledge × repeat pilot has started normal-data
+generation but has no method-comparison result yet. This matrix uses event-service downstream
+completion; no new native robot results are implied.
 After qualification, isolated-distro cold starts hit `HCS_E_CONNECTION_TIMEOUT`; the user explicitly
 authorized a full WSL restart. Cold startup, an actual FMU smoke and a second cold process-bridge launch
 now pass; 40 runtime files still match the qualified snapshots and accepted evidence hashes are intact.
@@ -95,14 +110,15 @@ PLC-controlled manufacturing line (Siemens S7-1200 + Factory I/O). Candidate det
 
 | Component | Role | Status |
 |---|---|---|
-| Plant simulation | Physics, sensors, actuators. Scenes come from Blender `build.py` scripts | **Works** in PLC-Lab 3D Studio (`models/conveyor_demo`) |
-| Controller | Legitimate control program (scan-cycle soft-PLC) | **Works**: `plc_mqtt.py` + `control.py` over MQTT |
+| Factory simulation | OpenModelica hydraulic/thermal/phase circuits, dual recipe lines, finite CIP and downstream custody | **Qualified for the declared runner envelope**; 9000 s control and replay gates passed |
+| Legacy 3D stations | Blender geometry and station I/O | **Works** in PLC-Lab 3D Studio (`models/conveyor_demo`); separate from the factory physics qualification |
+| Controller | Legitimate fixed-scan control and separate protection | **Works** in the factory backend; PLC-Lab fixtures separately use `plc_mqtt.py` + `control.py` over MQTT |
 | Robot production cell | UR10 conveyor/grip/inspection/output task over actual ROS2 and external ros2_control | **Prototype runs** in Isaac Sim; independent part oracle; see robot qualification; not yet a unified-runner adapter |
-| Attack interface | Between plant and controller: spoof sensor values, tamper commands, within declared limits (signals, magnitude, timing, duration, shape) | **Works** in the simulated tiers (override segments with declared capabilities, `sim/bench/genome.py`). For PLC-Lab: to build, as an MQTT man-in-the-middle |
-| Damage oracle | Ground-truth consequence from the simulator: dropped/misrouted parts, collisions, jams, overflow; graded, not binary | **Works**, graded, for conveyor_demo and the two-tank station; weights provisional |
-| Detector under test | Sees only operator-visible telemetry (possibly tampered); fit on clean data, causal score + alarm | **Works**: GDN and MinMax in unified runner; legacy SIMPLE-like / mean-distance / random baselines remain separate. Empirical calibration budgets and independent clean qualification are reported separately |
+| Attack interface | Controller measurements, setpoints and commands within declared limits; observation, feedback and knowledge permissions are independent | **Works** through `sim/runner/policy.py` and configured factory process/direct-stop profiles; legacy genomes remain separate. PLC-Lab MQTT interception is future work |
+| Physical-effect oracle | Paired factory shipment delay, signed changes, phase/CIP effects and separate recovery interpretation | **Qualified in declared development controls**; legacy conveyor/two-tank oracles remain separate |
+| Detector under test | Sees only operator-visible telemetry (possibly tampered); fit on clean data, causal score + alarm | **Implemented**: GDN and MinMax in unified runner; factory-specific fitted assets are pending in the active study. Legacy baselines remain separate; empirical calibration and independent clean qualification are reported separately |
 | AI attacker | Maximise damage under an alarm constraint; RL, optimiser/falsifier, or LLM agent | **Partial**: scripted, Random/GA, bounded Qwen between-episode tester and legacy event-triggered genomes. RL, BO and within-episode LLM replanning remain future work |
-| Episode runner | reset(seed) -> run -> log -> score; matched pairs; fresh-episode confirmation | **Works** on the exact tiers (two-tank ODE, MuJoCo C); PLC-Lab has no automated reset |
+| Episode runner | reset(seed) -> run -> log -> score; matched pairs; fresh-episode confirmation | **Works** on two-tank, MuJoCo C and the factory FMU; full factory replay qualified, main comparison pending; PLC-Lab has no automated reset |
 
 ### Simulation tiers (plan)
 
@@ -157,10 +173,14 @@ as a single instance on Windows. The trial licence ends 2026-10-30 on the deskto
 
 ## Next steps
 
-The scenario contract and nominal S1/S2 implementation/engineering study are complete. Next, resolve the event
-timing precision limit, then add gated observations/actions/knowledge and retrained/calibrated detectors for
-the new process before attack comparisons.
-The sequence below records the continuing framework work, not a requirement to finish Qwen ablations first.
+The active sequence is normal data generation, factory detector fitting and independent clean
+qualification, a frozen matched-budget 24-cell search/confirmation study, then independent audit and
+verified RKA archival. The driver stops on a failed prerequisite and before final archival/closeout.
+Do not shrink the matrix, tune on confirmation outcomes, or overwrite earlier failures. The full goal
+is not complete until these stages and all planned outcomes are accounted for.
+
+The following broader framework sequence is historical context and future scope, not a replacement
+for the active factory study or a requirement to finish Qwen ablations first.
 
 1. The first CPU loop is implemented and verified: two-tank, GDN/MinMax, Random/GA, bounded-signal policies,
    None/JSON knowledge, total budgets, exact threshold sweep and independent confirmation.

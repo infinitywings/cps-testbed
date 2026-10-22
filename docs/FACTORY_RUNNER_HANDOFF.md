@@ -1,4 +1,11 @@
-# Paused factory runner work
+# Historical v1 factory runner pause
+
+Current work is active. The 9000 s v2b qualification and full fresh/fork/cache
+checks passed and were archived with verified RKA readback. The main pipeline is
+generating normal data. Follow
+[the current execution state](../outputs/factory_comparison_v2b_20261021/EXECUTION_STATE.md).
+The pause/no-running-process statements below describe the October 19 snapshot;
+they are not current instructions and must not trigger a duplicate restart.
 
 Historical v1 handoff. On 2026-10-21 the PI approved the v2 goal revision and
 explicitly resumed work. See [the v2 execution contract](scenarios/FACTORY_EFFECT_PROTOCOL_V2.md).
