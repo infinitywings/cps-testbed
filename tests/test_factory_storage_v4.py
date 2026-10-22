@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from setup.run_factory_storage_v4 import partitions,validate_design,execute,verify_qualification
 from setup.audit_factory_pump_regression import execution_driver
+from setup.factory_curve_binding import verify_curve_binding
 
 
 def design():
@@ -21,6 +22,20 @@ def design():
 
 
 class StorageStudyAdmission(unittest.TestCase):
+    def test_all_curve_reference_requires_both_families_and_complete_sources(self):
+        sources={n:n+'-hash' for n in ('CPSFactorySupplyStorage.mo','CPSFactoryCurveCache.mo','CPSFactoryAllCurveCache.mo')}
+        build={'model':'CPSFactoryAllCurveCache.Factory','source_sha256':'base','extra_source_sha256':sources,'compiler_options':''}
+        reference={**build,'model':'CPSFactoryAllCurveCache.CurveEquivalence'}
+        checked={'curves':{'utility':{},'product':{}}}
+        self.assertEqual(verify_curve_binding(build,reference,checked),'all-curves-v1')
+        for mutation in ('missing_product','changed_source','changed_base','analytic_override'):
+            b,r,c=deepcopy(build),deepcopy(reference),deepcopy(checked)
+            if mutation=='missing_product':del c['curves']['product']
+            elif mutation=='changed_source':r['extra_source_sha256']['CPSFactoryAllCurveCache.mo']='different'
+            elif mutation=='changed_base':r['source_sha256']='different'
+            else:b['compiler_options']='-d=forceNLSanalyticJacobian'
+            with self.subTest(mutation=mutation),self.assertRaises(ValueError):verify_curve_binding(b,r,c)
+
     def test_observed_driver_and_deadline_contract_are_explicit(self):
         self.assertEqual(execution_driver({}),'setup/replay_factory_pump_failure.py')
         m={'execution_driver':'setup/replay_factory_pump_observed.py','execution_mode':'observed_fresh_linux',

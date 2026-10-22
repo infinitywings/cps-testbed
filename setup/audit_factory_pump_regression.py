@@ -50,6 +50,9 @@ def audit(directory,component_tests,gate_filename='regression_gate.json'):
     if m['source']['files']!=source_manifest()['files'] or m['script_sha256']!=sha(ROOT/driver):
         raise ValueError('Regression implementation changed')
     curve=m.get('curve_equivalence')
+    factory_build=json.loads((Path(m['spec']['fmu']).parent/'manifest.json').read_text())
+    if factory_build['model'].startswith(('CPSFactoryCurveCache.','CPSFactoryAllCurveCache.')) and not curve:
+        raise ValueError('Cached-curve reference evidence is required')
     if curve:
         curve_root=Path(curve['directory']).resolve()
         if not curve_root.is_relative_to(ROOT/'outputs'):raise ValueError('Curve evidence outside workspace outputs')
@@ -57,6 +60,14 @@ def audit(directory,component_tests,gate_filename='regression_gate.json'):
                 or sha(curve_root/'manifest.json')!=curve['build_sha256']
                 or sha(Path(m['spec']['fmu']).parent/'manifest.json')!=curve['factory_build_sha256']):
             raise ValueError('Curve equivalence/build evidence changed')
+        if factory_build['model'].startswith('CPSFactoryAllCurveCache.'):
+            from setup.factory_curve_binding import verify_curve_binding
+            from setup.audit_factory_all_curve_reference import audit as audit_curves
+            reference=json.loads((curve_root/'manifest.json').read_text())
+            readback=json.loads((curve_root/'independent_readback.json').read_text())
+            if (verify_curve_binding(factory_build,reference,readback)!=curve.get('contract')
+                    or audit_curves(curve_root)!=readback):
+                raise ValueError('Independent two-curve contract failed')
     component=audit_component(component_tests)
     if not component['passed'] or component!=m['component_gate']:raise ValueError('Component qualification changed')
     spec=m['spec'];fmu=Path(spec['fmu'])

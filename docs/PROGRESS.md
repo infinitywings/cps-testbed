@@ -6,6 +6,21 @@ section. Older entries refer to `main`; current work is on `codex/factory-effect
 
 ## Where things stand
 
+**All-pump coefficient cache v4g ready for full regression (2026-10-22):**
+The separate [v4g protocol](scenarios/FACTORY_ALL_CURVE_CACHE_V4G.md) retains
+finite differences and caches the remaining utility/product-pump curve
+coefficients. Independent 72-row dual-curve readback passes both tails and
+actual-knot neighborhoods; utility differences are zero, product differences
+at most 1.066e-14 m. Generated-source inspection confirms all four curve bodies
+avoid coefficient solves and the FMU has zero analytic NLS callbacks.
+Both 180 s canonical Worker viability checks completed with independent ledgers
+and exactly match retained v4d native prefixes (181 rows x 90 outputs each).
+All six unchanged 900 s component cases and independent audit pass; every
+component trace file is byte-identical to v4d. Fifteen admission/calibration
+tests pass, including dual-curve/source/compiler binding rejection checks.
+No whole-factory qualification or speedup is claimed. Full 9000 s regressions
+with original seeds, intervention, tolerance and deadline remain the next gate.
+
 **v4f rejected by full-factory normal operation (2026-10-22):**
 Seed 94001 failed at 71 s, before intervention, with a non-timeout CVODE -8 and
 IF97 pressure evaluation below the valid domain. The last accepted native row
