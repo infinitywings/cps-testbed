@@ -16,11 +16,14 @@ qualification (0.8 false-alarm runs/hour versus the 0.25 ceiling). Driver 81796 
 terminal; its complete failed attempt is archived in RKA. The prospective
 [v3 calibration amendment](scenarios/FACTORY_CALIBRATION_AMENDMENT_V3.md) keeps the
 models and acceptance budgets, expands calibration and uses eight fresh holdout
-worlds. V3 driver session 16470 is generating normal data; eight of sixteen new
-calibration worlds have completed and passed independent physical checks at this
-checkpoint. Follow [the v3 execution state](../outputs/factory_comparison_v3_20261022/EXECUTION_STATE.md)
-and actual process handles. Threshold locking, fresh clean qualification and the
-full 24-cell comparison remain pending. Never restart the retained v2b failure
+worlds. All 34 normal worlds now pass independent data/physical audits. Both
+detectors pass fresh clean qualification: MinMax 0 and GDN 0.1 alarm runs/hour
+over 20 hours, under thresholds locked before evaluation. The complete 24-cell
+plan is frozen and driver session 16470 is running the first two Random cells.
+Fourteen qualification archives have verified actual RKA stored-byte readback.
+Follow [the v3 execution state](../outputs/factory_comparison_v3_20261022/EXECUTION_STATE.md)
+and actual process handles. Full comparison, confirmation and final closeout
+remain pending. Never restart the retained v2b failure
 or duplicate the live v3 pipeline. October 19 pause instructions below are
 historical, not authorization to stop or restart the current study. RKA mission:
 `mis_01M5G603YD040GBXGPHAMFF4AH`.

@@ -6,7 +6,7 @@ section. Older entries refer to `main`; current work is on `codex/factory-effect
 
 ## Where things stand
 
-**V3 normal-data generation active; detector qualification still pending (2026-10-22):**
+**V3 detectors qualified; frozen 24-cell pilot active (2026-10-22):**
 v2b completed all 14 normal worlds and trained GDN, but MinMax failed the independent
 clean gate at 0.8 alarm runs/hour (ceiling 0.25); GDN passed at 0.2/hour. Driver
 81796 exited with failure before search. Its seven archive parts (225,258,666 bytes)
@@ -14,22 +14,32 @@ have been uploaded to RKA and every managed stored-byte hash verified. The
 [v3 calibration amendment](scenarios/FACTORY_CALIBRATION_AMENDMENT_V3.md) preserves
 the old attempt, reuses unchanged fitted models, expands calibration to 20 worlds,
 and locks thresholds before eight fresh clean-evaluation worlds. Acceptance and
-the 24-cell/eight-query comparison remain unchanged. V3 driver session 16470
-(PID 35340, normal child 38060) launched at 2026-10-22T03:54:27Z. At this checkpoint,
-eight of sixteen new calibration worlds (92010–92017) completed all 9000 s and
-passed independent raw/hash/scope/ledger/custody checks. Each has ten successful
-CIP cycles and no rejects, spills or failed/false-clean cycles. Four reused
-calibration worlds bring available calibration records to twelve of twenty.
-The remaining eight new calibration worlds precede threshold locking; eight fresh
-clean-evaluation worlds follow. No v3 detector qualification or attack search is
-yet claimed. Follow [the v3 execution state](../outputs/factory_comparison_v3_20261022/EXECUTION_STATE.md)
+the 24-cell/eight-query comparison remain unchanged. All 34 normal worlds (85
+modeled hours) passed independent raw-data identity, partition, trajectory/final
+conservation and custody audits. Thresholds were locked before the eight fresh
+evaluation worlds: MinMax 0.01706202560765615; GDN 14.783177654373908. Independent
+rescoring and direct alarm-run counting confirmed MinMax 0 events / 20 hours and
+GDN 2 events / 20 hours (0.1/hour), with occupancy 0% and 0.027778%. Both pass the
+unchanged 0.25/hour and 5% ceilings. This is empirical qualification, not a
+population false-alarm guarantee or evidence of improved sensitivity.
+
+V3 driver session 16470 (PID 35340, run child 57504) advanced to search at
+2026-10-22T06:54:24Z. The first two MinMax/none/Random cells entered their first
+four-episode batches; no cell is complete at this checkpoint. The complete
+24-cell plan is frozen. Follow [the v3 execution state](../outputs/factory_comparison_v3_20261022/EXECUTION_STATE.md)
 and actual live handles; never launch a duplicate based on this timestamped note.
+The [qualification report](../outputs/factory_comparison_v3_20261022/DETECTOR_QUALIFICATION_EN.md)
+and [v3 reproduction instructions](../outputs/factory_comparison_v3_20261022/REPRODUCTION_V3.md)
+describe the required calibration adapter. Fourteen qualification archive parts
+(546,408,812 bytes), including all 34 raw records and frozen assets, were uploaded
+to RKA and every actual stored-byte hash verified. Search/confirmation, final
+all-outcome auditing, final archives and mission closeout remain pending.
 
 Calibration implementation is frozen at `3ca22e0`. Read-only auditor `89b64fe`
 independently checks normal NPZ-to-raw identity, partition membership and ledgers;
 its positive validation used all fourteen retained v2b normal worlds, and four
-malformed metadata controls were rejected. The full 34-record v3 audit remains
-pending. All 24 prospective cell configurations passed matching/permission checks.
+malformed metadata controls were rejected. The full 34-record v3 audit then passed.
+All 24 cell configurations passed matching/permission checks.
 A consolidated readback verified all 24 historical archive files (657,432,061 bytes),
 their ZIP members and actual RKA stored copies. The first v2 smoke still lacks its
 original error log and four historical source-byte versions; this limitation is

@@ -4,8 +4,10 @@ Current work is active. The 9000 s v2b qualification and full fresh/fork/cache
 checks passed and were archived with verified RKA readback. The v2b main pipeline
 finished normal data and GDN training, then failed MinMax clean qualification;
 driver 81796 is terminal. The [v3 amendment](scenarios/FACTORY_CALIBRATION_AMENDMENT_V3.md)
-is running as session 16470, with eight of sixteen new calibration worlds completed
-at the October 22 checkpoint. Follow [its execution state](../outputs/factory_comparison_v3_20261022/EXECUTION_STATE.md)
+is running as session 16470. All 34 normal worlds and both detector qualification
+audits passed; the frozen 24-cell pilot has started its first two Random cells.
+No comparison cell is complete at this checkpoint. Qualification assets are
+archived in RKA with verified stored-byte readback. Follow [its execution state](../outputs/factory_comparison_v3_20261022/EXECUTION_STATE.md)
 and inspect actual process handles before any action. Do not start a duplicate.
 The failed attempt and its RKA archive are retained.
 The pause/no-running-process statements below describe the October 19 snapshot;

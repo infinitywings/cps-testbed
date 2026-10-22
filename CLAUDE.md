@@ -10,8 +10,9 @@ For any modelling / simulation / control task, load the `plclab3d` skill first
 - `sim/processnet/` and `sim/runner/` — the primary multi-process factory FMU backend and unified
   benchmark adapter. The declared 9000 s effect/coverage/full-replay gates passed. The v2b main study
   finished normal data and GDN training but failed MinMax clean qualification; driver 81796 is terminal.
-  See `docs/PROJECT_CONTEXT.md` and `docs/scenarios/FACTORY_CALIBRATION_AMENDMENT_V3.md`
-  for the prospective fresh-holdout amendment before launching work. Preserve frozen
+  V3 completed all 34 normal worlds and qualified both detectors on fresh clean data; session 16470
+  is running the frozen 24-cell pilot. See `docs/PROJECT_CONTEXT.md` and the v3 `EXECUTION_STATE.md`
+  before launching work. Preserve frozen
   source/configuration hashes and all earlier failed/interrupted versions; do not start duplicate workers.
 - `models/<station>/` — one folder per station = one PLC-Lab project:
   `build.py` (Blender build script, the source of truth), `<station>.blend`, `<station>.fbx`,
@@ -32,7 +33,7 @@ For any modelling / simulation / control task, load the `plclab3d` skill first
   evidence. Event-service completions are not robot evidence; preserve M1 timing failure, native development
   failures and original/revised prefix audits. This legacy backend has no separate unified attack adapter;
   the implemented OpenModelica factory adapter is in `sim/runner/adapters/factory.py`. Factory GDN/MinMax
-  clean qualification is being amended; the full matched search pilot remains pending.
+  clean qualification passed in v3; the full matched search pilot is now running.
 - `sim/robotcell/` — UR10 physical tending prototype with ROS2 Jazzy / external ros2_control / Isaac Sim 6.2.
   Isolated runtime `C:\cps-envs\robot-platform`; configs in `configs/robot`, headless entry point
   `setup/run_robotcell.py --task tending`. Read its README and `docs/scenarios/ROBOTCELL_*` first. Single-part
