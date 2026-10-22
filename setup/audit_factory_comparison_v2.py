@@ -11,6 +11,7 @@ from sim.runner.contracts import digest
 from sim.runner.factory_effects import INDEX,EFFECT_CONTRACT
 from sim.runner.factory_contract import SIGNALS
 from setup.audit_factory_effect_gate import schedule_matches
+from setup.factory_recovery_analysis import post_impact_recovery
 from setup.audit_factory_comparison import audit as audit_core,lines
 from setup.run_factory_comparison_v2 import check_design,check_normal,verify_gate,sha
 
@@ -129,7 +130,8 @@ def effect_record(z,index,row,plan):
     checks['alarm_fields']=(row['detected']==bool(alarm.any()) and row['alarm_s']==(stop if alarm.any() else None)
         and row['delay_s']==(stop-start if alarm.any() else None)
         and row['pre_alarm']==bool(((z['scores'][index]>z['_threshold'])&(times<=start)).any()))
-    return {**expected,'checks':{k:bool(v) for k,v in checks.items()},'recovery':rec,'seed':row['plant_seed']}
+    return {**expected,'checks':{k:bool(v) for k,v in checks.items()},'recovery':rec,
+            'post_impact_recovery':post_impact_recovery(shipment,reference,start,end),'seed':row['plant_seed']}
 
 
 def audit(out):
@@ -184,11 +186,14 @@ def audit(out):
         all_checks.append({'reported_confirmation_summary':all(np.isclose(report['confirmation'][k],v,atol=1e-9,rtol=1e-12) for k,v in aggregate.items())})
         validation=validation_records(folder,c,selected,report)
         all_checks.extend(r['checks'] for r in validation)
+        impacted=[r['post_impact_recovery'] for r in confirmation if r['post_impact_recovery']['impact_observed']]
         details.append({'name':entry['name'],'passed':all(all(x.values()) for x in all_checks),'confirmation_effects':confirmation,
                         'physical_validation':validation,
                         'mean_phase_delay_kg_s':float(np.mean([x['phase_product_delay_kg_s'] for x in confirmation])),
                         'mean_cip_delay_cycle_s':float(np.mean([x['cip_completion_delay_cycle_s'] for x in confirmation])),
-                        'gap_closure_censored_fraction':float(np.mean([x['recovery']['paired_gap_closure_censored'] for x in confirmation]))})
+                        'legacy_gap_closure_censored_fraction':float(np.mean([x['recovery']['paired_gap_closure_censored'] for x in confirmation])),
+                        'post_impact_worlds':len(impacted),
+                        'terminal_gap_recovery_censored_fraction':float(np.mean([r['terminal_recovery_censored'] for r in impacted])) if impacted else None})
     extra['private_effects_reconstructed']=all(x['passed'] for x in details)
     extra['all_complete_cells_covered']=len(details)==base['complete_cells']
     base.update(version=2,v2_checks=extra,private_effects=details,

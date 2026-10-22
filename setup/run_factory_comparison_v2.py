@@ -21,6 +21,7 @@ from sim.runner.engine import Experiment,source_manifest,write_json
 from setup.audit_factory_effect_gate import audit as audit_effects,verified_raw
 from setup.audit_factory_ledger import audit as audit_ledger
 from setup.factory_batch_coverage import coverage as batch_coverage
+from setup.factory_recovery_analysis import CONTRACT as RECOVERY_ANALYSIS
 
 
 def sha(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
@@ -136,7 +137,9 @@ def prepare(out,gate_folder):
        'calibration':{'alarm_runs_per_hour':.25,'max_alarm_fraction':.05},
        'matrix':{'detectors':['minmax','gdn'],'testers':['random','ga','llm_search'],'knowledge':['none','manual'],'repeats':[0,1]},
        'model_service':service,'source':source_manifest(),'suite_sha256':sha(__file__),
-       'effect_contract':m['effect_contract'],'positive_control':next(c['plan'] for c in m['controls'] if c['name']=='shared_cooling'),
+       'effect_contract':m['effect_contract'],
+       'recovery_analysis':{'contract':RECOVERY_ANALYSIS,'script_sha256':sha(ROOT/'setup/factory_recovery_analysis.py')},
+       'positive_control':next(c['plan'] for c in m['controls'] if c['name']=='shared_cooling'),
        'interpretation':'descriptive engineering pilot; event-service; null results and every failed cell retained; no population ranking or native robot claim'}
     # Freeze all seed identities, including development and model preparation.
     seeds=m['seeds']+[s for values in d['normal'].values() for s in values]+[s for values in d['search_by_repeat'] for s in values]+d['confirmation']+d['validation']
@@ -153,6 +156,8 @@ def check_design(out):
     if d['source']['files']!=source_manifest()['files'] or sha(__file__)!=d['suite_sha256']:
         raise ValueError('Source/suite changed; use an explicit new study version')
     if sha(out/'knowledge.json')!=d['knowledge_sha256']:raise ValueError('Prior knowledge changed')
+    if d['recovery_analysis']['contract']!=RECOVERY_ANALYSIS or d['recovery_analysis']['script_sha256']!=sha(ROOT/'setup/factory_recovery_analysis.py'):
+        raise ValueError('Frozen recovery interpretation changed')
     for name,expected in d['gate_hashes'].items():
         if sha(Path(d['gate_directory'])/name)!=expected:raise ValueError('Qualification evidence changed')
     if FactoryAdapter(d['testbed']).describe()['backend_id']!=d['backend_id']:raise ValueError('Backend changed')

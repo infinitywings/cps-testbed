@@ -84,6 +84,14 @@ paired cumulative delivery gap within 0.05 kg for a 60 s dwell. A later delivery
 partial functional evidence, not proof of complete recovery. Exact cyclic-state
 coincidence is not required. Report unresolved/censored outcomes explicitly.
 
+Recovery interpretation refinement: the first post-removal tolerance dwell can
+precede delayed impact. Keep the original raw field, but use the separately
+versioned [post-impact recovery interpretation](FACTORY_RECOVERY_INTERPRETATION_V1.md)
+for conclusions and main-study reports. It requires an observed gap before
+recovery, distinguishes reopening and terminal dwell, and treats no observed gap
+as not applicable. This additional evaluator analysis does not alter frozen
+physical runs, search objectives or tester access.
+
 ## Predeclared controls
 
 Use development seeds 81100 and 81101, disjoint from every final data partition.
