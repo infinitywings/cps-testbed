@@ -6,6 +6,29 @@ section. Older entries refer to `main`; current work is on `codex/factory-effect
 
 ## Where things stand
 
+**Equal-prefix physical readback (2026-10-22):**
+Frozen 0-3900 s native prefixes from both live v4d worlds contain 3901 rows each.
+Independent supply/utility stock-and-boundary reconstruction finds maximum water
+mass residual below 1.72e-10 kg and maximum circuit energy residual 0.0271 J.
+Pump storage identities, heat capacity, temperature, non-reversal and actual
+post-onset stop command checks pass. This is a partial diagnostic, not full
+qualification, independent whole-plant custody audit or post-removal recovery.
+Closed prefix files and script: `outputs/factory_pump_prefix_readback_3900_v4d_20261022`;
+RKA `src_01M5JT7KKFEGFMGCR7RR3X9J7R` (11,322,922 bytes; stored bytes verified).
+
+**Additional numerical source inspection (2026-10-22):**
+While the same full v4d regression remains live, read-only inspection of its
+actual FMU found `OMC_MINIMAL_RUNTIME=1`, default `NLS_HOMOTOPY`, and no analytic
+Jacobian for the 14-variable supply loop 4448. KINSOL/hybrid allocation is excluded
+in this build; generic executable solver flags are not an established ME remedy.
+Installed compiler help exposes `-d=forceNLSanalyticJacobian`. A separate build
+with this option is a possible diagnostic if runtime remains a barrier after the
+current regression terminates, not an adopted change or demonstrated speedup.
+Require an actual generated Jacobian and all component/full/replay checks before
+adoption. Current execution was not modified. Source inspection and compiler help:
+`outputs/factory_nls_source_inspection_20261022`, RKA
+`src_01M5JSTM4CZGGQNMZ8XZ50QMQP` (135,617 bytes; stored bytes verified).
+
 **Curve-equivalent optimization and observed full regressions (2026-10-22):**
 The 1e-8 trial also reached its 1800 s wall limit (3804.4 s simulated); no tolerance
 change was adopted. A scoped native profile collected 249 samples with zero
