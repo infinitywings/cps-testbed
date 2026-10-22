@@ -8,7 +8,24 @@ at `http://127.0.0.1:9712`. The PI requested a new local project; the old remote
 Current priority: design and run the complete modular framework, reuse existing work, and make testbeds,
 detectors, threat policies, knowledge, model services and testers interchangeable through explicit contracts.
 
-**Current execution:** the PI resumed work and approved a new active goal. The 9000 s factory
+**Current priority, 2026-10-22:** the PI resumed the current goal, retained the original
+Qwen service (authenticated JSON readiness verified), and requested a supply-pump
+zero-flow correction before a new fair comparison. App goal is confirmed active.
+The [v4 repair protocol](scenarios/FACTORY_SUPPLY_PUMP_REPAIR_V4.md) preserves all
+old records, declares finite storage and requalification gates, and separates
+new-backend results from v3. The first candidate failed input events; v4b failed
+the 0.25 L restart sensitivity at both timesteps. Both are retained. Candidate
+v4c uses finite pump storage, algebraic pressure and the downstream filter's
+existing nonreturn valve. All six component tests and independent readback now
+pass; the two original full-window failure regressions are running in session
+45863, `outputs/factory_pump_failure_regression_v4c_20261022`. Component evidence is in
+`outputs/supply_pump_storage_qualification_v4c_20261022`; do not infer full factory
+qualification from a component result. The original 24-cell v3 attempt is still
+running independently (14 complete, 6 failed, 2 active and 2 unstarted at this
+checkpoint). Its source/configuration bindings remain unchanged. Do not launch
+a duplicate or combine its baseline results with corrected-backend Qwen results.
+
+**Earlier qualification:** the 9000 s factory
 qualification now passes all seven development controls, independent ledgers/custody, onset-batch
 delivery coverage and full fresh/fork/cache equivalence. The failed 6000 s gate remains preserved.
 The v2b study completed normal data and GDN training, then stopped at MinMax clean
@@ -19,7 +36,7 @@ models and acceptance budgets, expands calibration and uses eight fresh holdout
 worlds. All 34 normal worlds now pass independent data/physical audits. Both
 detectors pass fresh clean qualification: MinMax 0 and GDN 0.1 alarm runs/hour
 over 20 hours, under thresholds locked before evaluation. The complete 24-cell
-plan is frozen and driver session 16470 is running the first two Random cells.
+plan is frozen and driver session 16470 remains the original v3 execution handle.
 Fourteen qualification archives have verified actual RKA stored-byte readback.
 Follow [the v3 execution state](../outputs/factory_comparison_v3_20261022/EXECUTION_STATE.md)
 and actual process handles. Full comparison, confirmation and final closeout

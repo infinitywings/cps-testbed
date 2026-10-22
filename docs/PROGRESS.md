@@ -6,7 +6,38 @@ section. Older entries refer to `main`; current work is on `codex/factory-effect
 
 ## Where things stand
 
-**V3 detectors qualified; frozen 24-cell pilot active (2026-10-22):**
+**Supply-pump repair before renewed comparison (2026-10-22):** PI explicitly
+resumed the goal and kept the original Qwen endpoint; authenticated generation
+returned valid JSON. The away-network endpoint timed out and is not used.
+The app goal is now active. See the
+[repair protocol](scenarios/FACTORY_SUPPLY_PUMP_REPAIR_V4.md) for full assumptions,
+test order, unchanged fair-comparison budgets and fresh prospective seeds.
+
+Original v3 failures are legal pump-off plans with successful model requests,
+followed by a zero-volume pump temperature/domain failure. They are inconclusive
+simulation outcomes. Four MinMax/Qwen failed cells and two physical failures
+were archived in ten bounded parts (371,565,124 bytes); every actual RKA stored
+copy was verified. Six Qwen cells have now failed in the original study; 14
+other cells are complete and the two manual/GDN/GA cells are active, with two
+manual/GDN/Qwen cells not yet started at this checkpoint. These counts are
+historical snapshots, not permission to restart the original driver.
+
+Finite-storage candidate v4 compiled but failed input-event solving. Selecting
+temperature as the state and keeping incompressible pressure algebraic produced
+v4b. Most component cases passed, but 0.25 L failed restart at both 0.1/0.05 s.
+The failing candidates, full traces and source snapshots are retained and
+archived in RKA (`src_01M5JDRN4PH5Y2EKQP81DKYHG7`, 19,908,505 bytes; stored bytes
+verified). Candidate v4c removes the redundant internal pump check valve while
+retaining the adjacent filter check valve; continuity prevents reverse flow.
+All six 900 s component cases and independent readback passed, including volume
+sensitivity, timestep refinement, mass/energy conservation, restart and reverse
+flow checks. Four synthetic corrupted read views were rejected by the auditor
+without editing real traces. The two original 9000 s failure regressions have
+started in session 45863, `outputs/factory_pump_failure_regression_v4c_20261022`.
+No complete corrected-factory regression or new attack comparison is yet claimed.
+Scripts reject failed prerequisite gates and retain separate output directories.
+
+**Earlier: v3 detectors qualified; frozen 24-cell pilot launched (2026-10-22):**
 v2b completed all 14 normal worlds and trained GDN, but MinMax failed the independent
 clean gate at 0.8 alarm runs/hour (ceiling 0.25); GDN passed at 0.2/hour. Driver
 81796 exited with failure before search. Its seven archive parts (225,258,666 bytes)
