@@ -22,7 +22,7 @@ def main():
         folder=folder.resolve()
         if not folder.is_relative_to(ROOT) or out.is_relative_to(folder):raise ValueError('Out-of-scope or recursive archive')
         paths.extend(p for p in folder.rglob('*') if p.is_file() and p.suffix!='.pyc')
-    paths=sorted(set(paths));bundles=[];part=0;archive=None;members={};target=None
+    paths=sorted(set(paths));bundles=[];part=0;archive=None;members={};target=None;central_bytes=0
     def finish():
         archive.close()
         with zipfile.ZipFile(target) as check:
@@ -34,12 +34,20 @@ def main():
             'sha256':hashlib.sha256(target.read_bytes()).hexdigest(),'members':members.copy()})
     for path in paths:
         if path.name.startswith('.env'):raise ValueError('Credential file excluded')
-        if not archive or archive.fp.tell()>40*1024**2:
+        name=path.relative_to(ROOT).as_posix();name_bytes=len(name.encode('utf-8'))
+        size=path.stat().st_size
+        # 9000 s compressed traces exceed 12 MiB. Checking only the current
+        # 40 MiB position can produce a >50 MiB upload after one more member.
+        # Reserve a conservative deflate/header bound and central-directory size.
+        next_member_bound=size+size//1000+1024+name_bytes*2
+        projected=(archive.fp.tell() if archive else 0)+next_member_bound+central_bytes+128+name_bytes
+        if not archive or archive.fp.tell()>40*1024**2 or projected>48*1024**2:
             if archive:finish()
-            part+=1;target=out/f'evidence-{part:03d}.zip';members={}
+            part+=1;target=out/f'evidence-{part:03d}.zip';members={};central_bytes=0
             archive=zipfile.ZipFile(target,'x',zipfile.ZIP_DEFLATED)
-        name=path.relative_to(ROOT).as_posix();members[name]=hashlib.sha256(path.read_bytes()).hexdigest()
+        members[name]=hashlib.sha256(path.read_bytes()).hexdigest()
         archive.write(path,name)
+        central_bytes+=128+name_bytes
     if archive:finish()
     if args.report:
         report=args.report.resolve();target=out/report.name;shutil.copyfile(report,target)
