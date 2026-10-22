@@ -42,14 +42,22 @@ def registrations(text):
     return all_ids,supply
 
 
-def build(out,variant):
+def build(out,variant,parent=None,expected=None):
     if os.name=='nt' or not out.is_relative_to(ROOT/'outputs'):raise ValueError('Use isolated Linux build and workspace outputs')
-    if sha(PARENT)!=PARENT_SHA:raise ValueError('Parent diagnostic FMU changed')
+    parent=PARENT if parent is None else parent.resolve()
+    expected=PARENT_SHA if expected is None else expected
+    if not parent.is_relative_to(ROOT/'outputs') or sha(parent)!=expected:raise ValueError('Parent diagnostic FMU changed')
+    original=json.loads((parent.parent/'manifest.json').read_text())
+    if (original['artifact_sha256']!=expected or original['compiler_options']!='-d=forceNLSanalyticJacobian'
+            or original['model'] not in ('CPSFactoryCurveCache.Factory','CPSFactoryCurveCache.QuarterLitre','CPSFactoryCurveCache.OneLitre')
+            or original['source_sha256']!=sha(ROOT/'models/processnet/CPSProcess.mo')
+            or original['extra_source_sha256']!={name:sha(ROOT/'models/processnet'/name) for name in ('CPSFactorySupplyStorage.mo','CPSFactoryCurveCache.mo')}):
+        raise ValueError('Parent physical/source build contract differs')
     out.mkdir(parents=True,exist_ok=False)
     shutil.copyfile(__file__,out/'driver_source.py')
     work=Path('/opt/cps-modelica/build')/(out.parent.name+'_'+variant)
     work.mkdir(exist_ok=False)
-    with zipfile.ZipFile(PARENT) as archive:
+    with zipfile.ZipFile(parent) as archive:
         if any(not (work/name).resolve().is_relative_to(work.resolve()) for name in archive.namelist()):raise ValueError('Unsafe member')
         archive.extractall(work)
     source=work/'sources/ProcessNet_02nls.c';before=source.read_text()
@@ -68,7 +76,7 @@ def build(out,variant):
     if strip(before)!=strip(after):raise ValueError('Residual or other generated source changed')
     commands=[['cmake','-S',str(work/'sources'),'-B',str(work/'build'),'-DRUNTIME_DEPENDENCIES_LEVEL=none'],
               ['cmake','--build',str(work/'build'),'--target','install','-j','4']]
-    manifest={'at':datetime.now(timezone.utc).isoformat(),'variant':variant,'parent_fmu_sha256':PARENT_SHA,
+    manifest={'at':datetime.now(timezone.utc).isoformat(),'variant':variant,'parent_fmu_sha256':expected,'parent':str(parent),
         'script_sha256':sha(__file__),'enabled_callbacks':sorted(enabled),'supply_callbacks':sorted(supply),
         'before_nls_sha256':hashlib.sha256(before.encode()).hexdigest(),'after_nls_sha256':sha(source),
         'only_callback_registrations_changed':True,'commands':commands,'work':str(work),'passed':False,
@@ -122,9 +130,11 @@ def probe(out,fmu):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('stage',choices=['build','probe']);p.add_argument('output',type=Path)
-    p.add_argument('--variant',choices=VARIANTS);p.add_argument('--fmu',type=Path);a=p.parse_args()
+    p.add_argument('--variant',choices=VARIANTS);p.add_argument('--fmu',type=Path)
+    p.add_argument('--parent',type=Path);p.add_argument('--parent-sha256');a=p.parse_args()
     if a.stage=='build':
         if a.variant is None:p.error('--variant required')
-        raise SystemExit(build(a.output.resolve(),a.variant))
+        if (a.parent is None)!=(a.parent_sha256 is None):p.error('Supply both --parent and --parent-sha256')
+        raise SystemExit(build(a.output.resolve(),a.variant,a.parent,a.parent_sha256))
     if a.fmu is None:p.error('--fmu required')
     raise SystemExit(probe(a.output.resolve(),a.fmu.resolve()))

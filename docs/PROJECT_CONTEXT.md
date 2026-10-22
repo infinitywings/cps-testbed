@@ -38,8 +38,9 @@ change has been adopted. Controlled callback isolation reproduced the failure
 with supply-only callbacks; disabling all callbacks matches v4d exactly over
 the 10 s startup probe, and other-only completes with small recorded numerical
 differences. The [isolation protocol](scenarios/FACTORY_NLS_ISOLATION_V1.md)
-does not qualify a backend. Its other-only candidate is now in unchanged 900 s
-nominal component tests (sessions 16263/43865); further qualification is required.
+does not qualify a backend. Its other-only candidate passes five unchanged
+900 s component cases; the 1 L sensitivity case is running in session 37246.
+Independent six-case and full-factory qualification remain required.
 Follow
 `outputs/factory_pump_observed_regression_v4d_20261022/EXECUTION_STATE.md` and the
 terminal records. Full-factory qualification remains unproven.

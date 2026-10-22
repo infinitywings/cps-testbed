@@ -6,6 +6,20 @@ section. Older entries refer to `main`; current work is on `codex/factory-effect
 
 ## Where things stand
 
+**Selective-runtime component qualification (2026-10-22):**
+The other-only candidate now passes the four nominal/refined cases and the
+0.25 L sensitivity case. The 1 L case is still running in session 37246;
+the other component and build handles are terminal. Follow
+`outputs/supply_pump_storage_qualification_nls_other_v4f_20261022`.
+Three provenance-bound candidate FMUs are under the `processnet_factory_selective_jac`
+v4f output folders. Packaging independently allows only NLS registrations and
+the rebuilt binary to differ from each original analytical parent; three altered-
+copy rejection checks pass. The prospective study now freezes these tooling and
+protocol sources too. All 14 existing admission/calibration tests pass.
+Startup isolation sources/results are archived in RKA
+`src_01M5JWFB7C75C9FV39Y55W4ZTP` (19,220,273 bytes; stored bytes verified).
+No six-case independent gate or full v4f factory regression is yet claimed.
+
 **Callback isolation controls completed (2026-10-22):**
 The [controlled diagnostic](scenarios/FACTORY_NLS_ISOLATION_V1.md) rebuilt all,
 none, supply-only and other-only callback selections from the v4e sources.

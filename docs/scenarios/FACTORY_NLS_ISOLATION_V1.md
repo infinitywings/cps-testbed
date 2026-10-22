@@ -77,3 +77,31 @@ python setup/diagnose_factory_nls_selection.py probe outputs/NEW/startup_all --f
 Use the other declared variant names in distinct directories. Set
 `OPENBLAS_NUM_THREADS=1` and `OMP_NUM_THREADS=1` for probes. Existing attempts
 are exclusive and must not be overwritten.
+
+## Selective candidate and volume qualification
+
+The completed startup controls reproduced the all-callback failure, while the
+no-callback control exactly matched v4d for 101 rows and 90 physical outputs.
+Supply-only failed and other-only completed. Other-only has small recorded
+differences beyond the strict replay comparison bound in four outputs, so it is
+not claimed to be exactly equivalent to v4d. This localizes the startup issue to
+the supply callback group, not an identified derivative defect.
+
+The other-only candidate proceeds through the unchanged component protocol.
+For the original 0.25 L and 1 L sensitivity cases, compile the corresponding
+`QuarterLitre` and `OneLitre` classes with the same analytic flag, then pass the
+explicit parent FMU and SHA256 through `--parent` / `--parent-sha256`. The helper
+requires the declared model classes and identical physical source hashes.
+
+`setup/package_factory_nls_variant.py` creates a provenance-bound copy for
+subsequent gates. It checks the entire FMU member set and all bytes against the
+parent. Only the NLS callback-registration source and rebuilt binary may differ;
+after stripping the three registration fields, the remaining C must be identical.
+The selection must retain exactly the non-supply callbacks. Packaged manifests
+bind the original Modelica build, selective rebuild, binary and packager source.
+Successful packaging is not physical qualification.
+
+Negative tests using separate altered copies rejected a changed residual equation,
+missing modelDescription.xml and supply-only policy before creating a published
+directory. No original FMU was modified. Evidence is in
+`outputs/factory_nls_packaging_negative_checks_20261022`.
