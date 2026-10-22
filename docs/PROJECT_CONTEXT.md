@@ -38,12 +38,17 @@ change has been adopted. Controlled callback isolation reproduced the failure
 with supply-only callbacks; disabling all callbacks matches v4d exactly over
 the 10 s startup probe, and other-only completes with small recorded numerical
 differences. The [isolation protocol](scenarios/FACTORY_NLS_ISOLATION_V1.md)
-does not qualify a backend. Its other-only candidate now passes all six unchanged
-900 s component cases and independent audit. New full 9000 s regressions are
-running in session 11614 with the original tolerances/deadline. Follow
+does not qualify a backend. Its other-only candidate passed all six unchanged
+900 s component cases and independent audit, but failed whole-factory normal
+operation in seed 94001 at 71 s (IF97 pressure evaluation; not timeout).
+The sibling was explicitly interrupted after candidate rejection. Session 11614
+is terminal exit 1; both outcomes are retained. No full regression is live.
+Both analytic-Jacobian candidates are rejected for whole-factory use; further
+performance work returns to the stable v4d finite-difference implementation.
+Follow
 `outputs/factory_pump_observed_regression_v4f_20261022/EXECUTION_STATE.md` and the
-actual handle. Full-factory qualification remains unproven.
-Current component evidence is in
+terminal records. Full-factory qualification remains unproven.
+Rejected candidate's component evidence is in
 `outputs/supply_pump_storage_qualification_nls_other_v4f_20261022`; all original
 v4c/v4d records remain preserved. Do not infer full factory
 qualification from a component result. The original 24-cell v3 attempt is now

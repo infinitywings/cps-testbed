@@ -6,6 +6,27 @@ section. Older entries refer to `main`; current work is on `codex/factory-effect
 
 ## Where things stand
 
+**v4f rejected by full-factory normal operation (2026-10-22):**
+Seed 94001 failed at 71 s, before intervention, with a non-timeout CVODE -8 and
+IF97 pressure evaluation below the valid domain. The last accepted native row
+still has positive phase pressures (7283.26/6365.10 Pa); do not describe the
+negative trial evaluation as an observed physical attack effect. After this
+candidate-level rejection, only the identity-verified owned sibling child was
+sent SIGTERM. Its last observed progress was 483 s, and it is explicitly recorded
+as interrupted, not passed or zero effect. Session 11614 ended exit 1; gate false.
+Both partial records and `operator_stop.json` are retained under the v4f run.
+Terminal archive: `src_01M5JXPPGX3CNABHXEEZ1Z4HYR`, 5,121,654 bytes,
+actual RKA stored bytes verified.
+The six passed component cases remain valid only at their component scope.
+Both whole-model and selective analytic-Jacobian candidates are rejected for
+whole-factory use. No research simulation is currently live; further numerical
+performance diagnosis returns to v4d's finite-difference implementation without
+changing tolerance, physical equations or acceptance thresholds.
+Next hypothesis: separately cache the remaining utility/product-pump fixed
+quadratic-curve coefficients using the v4d finite-difference solver. The utility
+curves share the supply nominal points; product-pump points differ and need their
+own reference/tail/knot checks. No performance gain or new candidate is yet claimed.
+
 **Six selective-runtime cases pass; full v4f regression running (2026-10-22):**
 The 1 L case completed and the unchanged independent component auditor passed
 all six cases, including original timestep-sensitivity bounds. Complete component,
