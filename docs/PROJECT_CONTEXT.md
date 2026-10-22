@@ -11,6 +11,16 @@ detectors, threat policies, knowledge, model services and testers interchangeabl
 **Current priority, 2026-10-22:** the PI resumed the current goal, retained the original
 Qwen service (authenticated JSON readiness verified), and requested a supply-pump
 zero-flow correction before a new fair comparison. App goal is confirmed active.
+**Current live step:** [v4g all-pump coefficient caching](scenarios/FACTORY_ALL_CURVE_CACHE_V4G.md)
+passes dual-curve reference checks, two 180 s startup checks and all six unchanged
+900 s component cases with independent audits. Both startup prefixes and all six
+component traces exactly match v4d within their scopes. Full 9000 s regressions
+are running in session 41221 with original seeds, tolerance and deadline. Follow
+`outputs/factory_pump_observed_regression_v4g_20261022/EXECUTION_STATE.md` and the
+actual handle. Qualification archive `src_01M5JYYCGBAJGXSW5FN3ZXRDGH` has verified
+stored-byte readback. No complete full gate or speedup is claimed.
+
+**Preserved repair history:**
 The [v4 repair protocol](scenarios/FACTORY_SUPPLY_PUMP_REPAIR_V4.md) preserves all
 old records, declares finite storage and requalification gates, and separates
 new-backend results from v3. The first candidate failed input events; v4b failed
@@ -42,7 +52,7 @@ does not qualify a backend. Its other-only candidate passed all six unchanged
 900 s component cases and independent audit, but failed whole-factory normal
 operation in seed 94001 at 71 s (IF97 pressure evaluation; not timeout).
 The sibling was explicitly interrupted after candidate rejection. Session 11614
-is terminal exit 1; both outcomes are retained. No full regression is live.
+is terminal exit 1; both outcomes are retained. The newer v4g run is described above.
 Both analytic-Jacobian candidates are rejected for whole-factory use; further
 performance work returns to the stable v4d finite-difference implementation.
 Follow
@@ -55,8 +65,8 @@ qualification from a component result. The original 24-cell v3 attempt is now
 terminal: 16 complete and 8 failed, with artifact audit passed. Its complete
 103-part archive (4,270,610,359 bytes) has verified RKA stored-byte readback.
 Do not restart it or combine its baselines with corrected-backend Qwen results.
-New study admission/lock guards pass 14 unit tests; an actual failed-regression
-admission check rejects this attempt before creating an effect-gate directory.
+New study admission/lock guards pass 15 unit tests; prior actual failed-regression
+admission checks reject unqualified attempts before creating an effect-gate directory.
 The updated [English report and video](SHOWCASE_EN.md) are delivered snapshots,
 not live execution status. The corrected-backend study has not started.
 

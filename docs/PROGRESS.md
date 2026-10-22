@@ -6,6 +6,16 @@ section. Older entries refer to `main`; current work is on `codex/factory-effect
 
 ## Where things stand
 
+**Full v4g regression launched (2026-10-22):**
+Actual live session 41221 runs both original 9000 s worlds with unchanged
+intervention, 1e-10 tolerance and one-hour integration budget. Both workers have
+advanced beyond the prior 71 s failure point. Follow
+`outputs/factory_pump_observed_regression_v4g_20261022/EXECUTION_STATE.md`.
+Reference/build/startup/component evidence is archived as
+`src_01M5JYYCGBAJGXSW5FN3ZXRDGH` (17,225,279 bytes; stored bytes verified).
+Do not edit the active implementation or count prerequisites as a completed
+factory gate. All earlier research execution handles are terminal.
+
 **All-pump coefficient cache v4g ready for full regression (2026-10-22):**
 The separate [v4g protocol](scenarios/FACTORY_ALL_CURVE_CACHE_V4G.md) retains
 finite differences and caches the remaining utility/product-pump curve
