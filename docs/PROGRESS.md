@@ -6,7 +6,36 @@ section. Older entries refer to `main`; current work is on `codex/factory-effect
 
 ## Where things stand
 
-**Original pilot archived; full-pump runtime diagnosis (2026-10-22):**
+**Curve-equivalent optimization and observed full regressions (2026-10-22):**
+The 1e-8 trial also reached its 1800 s wall limit (3804.4 s simulated); no tolerance
+change was adopted. A scoped native profile collected 249 samples with zero
+collection errors: approximately 99.2% were in the supply hydraulic nonlinear
+block and 60.6% in its pump-curve call (overlapping inclusive fractions). The
+installed MSL function repeatedly solves the same nominal 3x3 coefficient system.
+
+`CPSFactoryCurveCache` computes coefficients before integration and retains the
+same interpolation and both linear extrapolation branches. The 72-row dynamic
+reference check passed with zero observed difference; its initial reserved-word
+compilation failure is retained. All six original-tolerance component cases and
+independent checks passed. Every component trace file is byte-identical to v4c.
+This is not yet whole-factory equivalence or a whole-episode speedup result.
+
+Commit `cb0fe4c` includes a separate observed fresh-regression driver. A real
+10 s comparison matches all 11 raw arrays and the streamed trace; a 5 s expected
+deadline test retains partial evidence. The initial deadline implementation
+allowed ctypes to swallow a signal exception; that failed test and its scoped
+child termination are retained. The corrected mechanism checks deadlines at
+guarded callback/safe Python boundaries. Fourteen admission tests pass.
+
+Full 9000 s regressions for the original two seeds are running in session 85250,
+with original 1e-10 tolerance and one-hour initialization/integration budget.
+Progress and partial native records persist per world. Source snapshot, build,
+curve equality, six component cases and observer tests are archived in RKA
+`src_01M5JRK4VH3NEPNS8FJVEECTGW` (38,353,344 bytes; stored bytes verified).
+No corrected-backend comparison has started; full physical/replay and detector
+qualification remain prerequisites.
+
+**Earlier: original pilot archived; full-pump runtime diagnosis (2026-10-22):**
 Original v3 session 16470 ended exit 0. All 24 outcomes are accounted for:
 16 completed Random/GA cells and eight inconclusive Qwen simulator failures;
 the artifact audit passed. All 32 completed-cell confirmation worlds had no
@@ -29,8 +58,9 @@ physical failure. The target 4300 s and full 9000 s qualification are incomplete
 
 Two same-model tolerance probes were predeclared. The 1e-9 probe (session 26311,
 terminal) failed IF97 pressure evaluation at 71.8 s, before intervention; its
-partial trace is retained. The 1e-8 probe (session 30430) remains live. No numerical
-setting or acceptance threshold has been changed in the unified runner. Faster
+partial trace is retained. The 1e-8 probe (session 30430) subsequently terminated
+at its wall limit, as recorded above. No numerical setting or acceptance threshold
+has been changed in the unified runner. Faster
 completion alone cannot qualify a setting. See the live-handle continuation in
 `outputs/factory_pump_solver_sensitivity_20261022/EXECUTION_STATE.md`.
 

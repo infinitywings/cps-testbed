@@ -21,18 +21,23 @@ The first full-window regression (session 45863) is terminal after the declared
 one-hour RPC timeout; no physical receipts or partial traces survived. All its
 workers exited. The retained attempt is
 `outputs/factory_pump_failure_regression_v4c_20261022`. The instrumented 1e-10
-diagnostic reached 3687.8 s at its 1800 wall-second limit, retaining the partial
-trace. A 1e-9 tolerance trial failed in the normal prefix; a separate 1e-8 trial
-is running. Follow `outputs/factory_pump_solver_sensitivity_20261022/EXECUTION_STATE.md`
-and its actual handle. These are 4300 s runtime diagnostics, not the required
-9000 s qualification, and no solver change has been adopted in the runner.
-Component evidence is in
-`outputs/supply_pump_storage_qualification_v4c_20261022`; do not infer full factory
+diagnostic reached 3687.8 s at its 1800 wall-second limit; the 1e-8 trial also
+timed out, and 1e-9 failed in the normal prefix. No solver change was adopted.
+Native profiling identified repeated pump-curve coefficient solves inside the
+supply nonlinear block. The versioned v4d coefficient cache preserves the MSL
+piecewise curve: 72 dynamic reference samples match, and all six component trace
+files are byte-identical to v4c. Full 9000 s observed fresh regressions are now
+running in session 85250. Follow
+`outputs/factory_pump_observed_regression_v4d_20261022/EXECUTION_STATE.md` and the
+actual handle. Full-factory qualification remains unproven.
+Current component evidence is in
+`outputs/supply_pump_storage_qualification_v4d_20261022`; the original v4c records
+remain preserved. Do not infer full factory
 qualification from a component result. The original 24-cell v3 attempt is now
 terminal: 16 complete and 8 failed, with artifact audit passed. Its complete
 103-part archive (4,270,610,359 bytes) has verified RKA stored-byte readback.
 Do not restart it or combine its baselines with corrected-backend Qwen results.
-New study admission/lock guards pass 13 unit tests; an actual failed-regression
+New study admission/lock guards pass 14 unit tests; an actual failed-regression
 admission check rejects this attempt before creating an effect-gate directory.
 The updated [English report and video](SHOWCASE_EN.md) are delivered snapshots,
 not live execution status. The corrected-backend study has not started.
@@ -47,13 +52,15 @@ terminal; its complete failed attempt is archived in RKA. The prospective
 models and acceptance budgets, expands calibration and uses eight fresh holdout
 worlds. All 34 normal worlds now pass independent data/physical audits. Both
 detectors pass fresh clean qualification: MinMax 0 and GDN 0.1 alarm runs/hour
-over 20 hours, under thresholds locked before evaluation. The complete 24-cell
-plan is frozen and driver session 16470 remains the original v3 execution handle.
-Fourteen qualification archives have verified actual RKA stored-byte readback.
-Follow [the v3 execution state](../outputs/factory_comparison_v3_20261022/EXECUTION_STATE.md)
-and actual process handles. Full comparison, confirmation and final closeout
-remain pending. Never restart the retained v2b failure
-or duplicate the live v3 pipeline. October 19 pause instructions below are
+over 20 hours, under thresholds locked before evaluation. The complete original
+v3 plan has now terminated (session 16470, exit 0): 16 completed cells with
+independent confirmation and eight retained inconclusive simulator failures.
+Fourteen qualification archives and the subsequent 103-part complete study archive
+have verified actual RKA stored-byte readback. Follow
+[the v3 execution state](../outputs/factory_comparison_v3_20261022/EXECUTION_STATE.md)
+for historical evidence. The corrected-backend comparison and overall research
+closeout remain pending. Never restart the retained v2b failure or terminal v3
+pipeline. October 19 pause instructions below are
 historical, not authorization to stop or restart the current study. RKA mission:
 `mis_01M5G603YD040GBXGPHAMFF4AH`.
 **PI scope correction, 2026-10-19:** the standalone scenes are too simple as the primary benchmark. Build an
