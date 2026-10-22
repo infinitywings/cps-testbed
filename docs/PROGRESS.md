@@ -20,12 +20,19 @@ verified. Source index: `src_01M5JJB0QFF85B2WGWPBHTFYY9`; reviewed report:
 Pump v4c's first full 9000 s regression did not pass: session 45863 reached the
 predeclared one-hour RPC timeout and then an EOF error during cleanup. No full
 physical receipt or partial native trace survived, and no worker remained.
-Failure evidence: `src_01M5JJB0SMZ6D6RPRTJJB65S9T`. A separately versioned direct
-Linux diagnostic (session 98064) now streams heartbeat and partial native records
-through the original exposed seed's 3600-4200 s pump-off window. Its target is
-4300 s with a 1800 s wall limit; this locates the bottleneck and cannot qualify
-the full factory. Do not restart the terminal regression or duplicate the live
-diagnostic based on old status files.
+Failure evidence: `src_01M5JJB0SMZ6D6RPRTJJB65S9T`. The direct Linux diagnostic
+(session 98064, now terminal) retained 3688 native rows through 3687.0 s before
+the declared 1800 s wall limit. Pump temperature stayed finite, but integration
+became expensive near zero flow without an exploding event count. Its CVODE -12
+message was induced by the wall-limit interruption, not a separate spontaneous
+physical failure. The target 4300 s and full 9000 s qualification are incomplete.
+
+Two same-model tolerance probes were predeclared. The 1e-9 probe (session 26311,
+terminal) failed IF97 pressure evaluation at 71.8 s, before intervention; its
+partial trace is retained. The 1e-8 probe (session 30430) remains live. No numerical
+setting or acceptance threshold has been changed in the unified runner. Faster
+completion alone cannot qualify a setting. See the live-handle continuation in
+`outputs/factory_pump_solver_sensitivity_20261022/EXECUTION_STATE.md`.
 
 Fresh-backend data/training/lock/holdout/qualification wrappers and independent
 regression admission are implemented but no new study was launched. Thirteen

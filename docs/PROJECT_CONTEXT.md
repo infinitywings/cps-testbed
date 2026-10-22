@@ -20,10 +20,12 @@ existing nonreturn valve. All six component tests and independent readback pass.
 The first full-window regression (session 45863) is terminal after the declared
 one-hour RPC timeout; no physical receipts or partial traces survived. All its
 workers exited. The retained attempt is
-`outputs/factory_pump_failure_regression_v4c_20261022`. A separate instrumented
-diagnostic is running in session 98064, with persistent heartbeat and partial
-trace under `outputs/factory_pump_runtime_diagnostic_v4c_20261022`. It is a
-4300 s / 1800 wall-second diagnostic, not the required 9000 s qualification.
+`outputs/factory_pump_failure_regression_v4c_20261022`. The instrumented 1e-10
+diagnostic reached 3687.8 s at its 1800 wall-second limit, retaining the partial
+trace. A 1e-9 tolerance trial failed in the normal prefix; a separate 1e-8 trial
+is running. Follow `outputs/factory_pump_solver_sensitivity_20261022/EXECUTION_STATE.md`
+and its actual handle. These are 4300 s runtime diagnostics, not the required
+9000 s qualification, and no solver change has been adopted in the runner.
 Component evidence is in
 `outputs/supply_pump_storage_qualification_v4c_20261022`; do not infer full factory
 qualification from a component result. The original 24-cell v3 attempt is now
