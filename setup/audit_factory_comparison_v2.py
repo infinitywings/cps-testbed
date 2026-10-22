@@ -11,7 +11,7 @@ from sim.runner.contracts import digest
 from sim.runner.factory_effects import INDEX,EFFECT_CONTRACT
 from sim.runner.factory_contract import SIGNALS
 from setup.audit_factory_effect_gate import schedule_matches
-from setup.factory_recovery_analysis import post_impact_recovery
+from setup.factory_recovery_analysis import post_impact_recovery,analyze_gate_recovery
 from setup.audit_factory_comparison import audit as audit_core,lines
 from setup.run_factory_comparison_v2 import check_design,check_normal,verify_gate,sha
 
@@ -142,6 +142,7 @@ def audit(out):
     base=audit_core(out);extra={};details=[]
     extra['bound_gate_hashes']=gate_hashes==d['gate_hashes']==plan['gate_hashes']
     extra['detector_gate_hash']=sha(out/'detector_gate.json')==plan['detector_gate_sha256']
+    extra['gate_recovery_reconstructed']=analyze_gate_recovery(Path(d['gate_directory']))==read_json(out/'qualified_gate_recovery.json')
     for entry in plan['runs']:
         folder=out/'runs'/entry['name'];c=read_json(entry['config'])
         if c['threat']['params']!=d['profile']:raise ValueError('Primary profile changed')

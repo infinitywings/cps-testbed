@@ -4,6 +4,9 @@ The frozen v2 first post-removal tolerance dwell is retained as a legacy field.
 It is not recovery evidence when it precedes the first observed shipment gap.
 """
 import numpy as np
+import hashlib
+import json
+from pathlib import Path
 
 CONTRACT={'version':'factory-post-impact-recovery-v1','gap_tolerance_kg':.05,'dwell_s':60,
     'scope':'Paired delivery gap within the observed horizon; not whole-plant recovery or future stability',
@@ -40,3 +43,30 @@ def post_impact_recovery(shipped,reference,start,end):
         terminal_dwell_s=terminal,terminal_recovery_censored=terminal is None,
         status='terminal_dwell_observed' if terminal is not None else 'terminal_dwell_not_observed')
     return result
+
+
+def analyze_gate_recovery(folder):
+    """Reconstruct every completed declared control before main-study admission."""
+    from setup.audit_factory_effect_gate import verified_raw
+    folder=Path(folder)
+    read=lambda p:json.loads(p.read_text())
+    manifest=read(folder/'manifest.json');start=manifest['testbed']['warmup_seconds']
+    clean_case=read(folder/'cases/clean/result.json')
+    clean={row['seed']:verified_raw(Path(row['directory']))[0] for row in clean_case['rows']}
+    rows=[]
+    for case in manifest['controls']:
+        result=read(folder/'cases'/case['name']/'result.json')
+        if result['case']!=case or [r['seed'] for r in result['rows']]!=manifest['seeds']:
+            raise ValueError('Recovery analysis requires every declared control world')
+        end=max((s['start_s']+s['duration_s'] for s in case['plan']['segments']),default=start)
+        for row in result['rows']:
+            physical=Path(row['directory']);raw,receipt=verified_raw(physical)
+            if receipt['plan']!=case['plan'] or receipt['seed']!=row['seed'] or receipt['backend_id']!=manifest['backend_id']:
+                raise ValueError('Recovery record identity mismatch')
+            rows.append({'case':case['name'],'seed':row['seed'],
+                'receipt_sha256':hashlib.sha256((physical/'receipt.json').read_bytes()).hexdigest(),
+                'legacy_recovery':row['recovery'],
+                'post_impact_recovery':post_impact_recovery(raw['shipped_kg'],clean[row['seed']]['shipped_kg'],start,end)})
+    return {'contract':CONTRACT,'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+            'gate_manifest_sha256':hashlib.sha256((folder/'manifest.json').read_bytes()).hexdigest(),
+            'records':rows,'scope':'Immutable gate records with additional private post-impact interpretation'}
