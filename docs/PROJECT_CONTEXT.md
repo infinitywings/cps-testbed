@@ -38,15 +38,14 @@ change has been adopted. Controlled callback isolation reproduced the failure
 with supply-only callbacks; disabling all callbacks matches v4d exactly over
 the 10 s startup probe, and other-only completes with small recorded numerical
 differences. The [isolation protocol](scenarios/FACTORY_NLS_ISOLATION_V1.md)
-does not qualify a backend. Its other-only candidate passes five unchanged
-900 s component cases; the 1 L sensitivity case is running in session 37246.
-Independent six-case and full-factory qualification remain required.
-Follow
-`outputs/factory_pump_observed_regression_v4d_20261022/EXECUTION_STATE.md` and the
-terminal records. Full-factory qualification remains unproven.
+does not qualify a backend. Its other-only candidate now passes all six unchanged
+900 s component cases and independent audit. New full 9000 s regressions are
+running in session 11614 with the original tolerances/deadline. Follow
+`outputs/factory_pump_observed_regression_v4f_20261022/EXECUTION_STATE.md` and the
+actual handle. Full-factory qualification remains unproven.
 Current component evidence is in
-`outputs/supply_pump_storage_qualification_v4d_20261022`; the original v4c records
-remain preserved. Do not infer full factory
+`outputs/supply_pump_storage_qualification_nls_other_v4f_20261022`; all original
+v4c/v4d records remain preserved. Do not infer full factory
 qualification from a component result. The original 24-cell v3 attempt is now
 terminal: 16 complete and 8 failed, with artifact audit passed. Its complete
 103-part archive (4,270,610,359 bytes) has verified RKA stored-byte readback.

@@ -6,6 +6,17 @@ section. Older entries refer to `main`; current work is on `codex/factory-effect
 
 ## Where things stand
 
+**Six selective-runtime cases pass; full v4f regression running (2026-10-22):**
+The 1 L case completed and the unchanged independent component auditor passed
+all six cases, including original timestep-sensitivity bounds. Complete component,
+volume-build and provenance evidence is archived as
+`src_01M5JX8988QGHHWB8ASEVNE1N1` (40,407,252 bytes; stored bytes verified).
+The two original 9000 s worlds are now running in session 11614, using the same
+observed driver, 3600-4200 s stop, 1e-10 tolerance and one-hour integration budget.
+Follow `outputs/factory_pump_observed_regression_v4f_20261022/EXECUTION_STATE.md`.
+No full gate or speedup is claimed. Every previous build/component/regression
+handle is terminal; no new effect gate or comparison has started.
+
 **Selective-runtime component qualification (2026-10-22):**
 The other-only candidate now passes the four nominal/refined cases and the
 0.25 L sensitivity case. The 1 L case is still running in session 37246;
