@@ -6,6 +6,16 @@ section. Older entries refer to `main`; current work is on `codex/factory-effect
 
 ## Where things stand
 
+**Full fresh/fork comparison passes; final cache admission pending (2026-10-22 local):**
+Isolated handle 96079 ended exit 0. Re-read and recomputed full 9000 s comparison
+for shared_cooling seed 181100: all 11 raw arrays have maximum numerical difference
+zero, fresh provenance and clean-prefix checks pass, and fork/clean/fresh ledgers
+pass. Main control handle 42495 remains active; four of eight controls are complete.
+Do not rerun isolated fresh or finalize its cache gate until all controls terminate
+successfully. Shared heating retains zero positive shipment-delay together with
+about +25.3 kg endpoint shipment and phase-product timing effects; these signed
+and transient outcomes are kept separate without changing the study objective.
+
 **Three controls complete; isolated fresh replay started (2026-10-22 local):**
 Clean and nominal-setpoint negative controls have zero measured consequences
 for both development seeds, with ledger/custody and schedule readback passing.
