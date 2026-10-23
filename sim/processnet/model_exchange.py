@@ -9,6 +9,7 @@ import math
 import tempfile
 
 from .fmi import CoSimulation
+from .state_domains import evaluation_domains, first_violation
 
 
 class ModelExchange(CoSimulation):
@@ -24,6 +25,7 @@ class ModelExchange(CoSimulation):
         if not math.isfinite(tolerance) or tolerance <= 0 or max_step <= 0:
             raise ValueError('Positive solver tolerance and maximum step required')
         self.variables = {v.name: v for v in self.description.modelVariables}
+        self.evaluation_domains = evaluation_domains(self.path)
         self.directory = tempfile.TemporaryDirectory(prefix='cps-fmu-me-')
         extract(str(self.path), unzipdir=self.directory.name)
         self.fmu = FMU2Model(guid=self.description.guid,
@@ -64,7 +66,9 @@ class ModelExchange(CoSimulation):
         raise RuntimeError('FMI event iteration did not converge')
 
     def _initialize(self, inputs, parameters):
-        from fmpy.sundials import CVodeSolver
+        from fmpy.sundials import CVodeSolver, NV_DATA_S
+        self.rejected_trial_count = 0
+        self.first_rejected_trials = []
         self.time = 0.
         self.fmu.setupExperiment(startTime=0., tolerance=self.tolerance)
         super().set(parameters, causalities={'parameter'})
@@ -78,9 +82,21 @@ class ModelExchange(CoSimulation):
         class HeldInput:
             def apply(self, _): pass
 
+        owner = self
+
         class CheckedSolver(CVodeSolver):
             def f(self, *args):
-                try: return super().f(*args)
+                try:
+                    violation = first_violation(owner.evaluation_domains, NV_DATA_S(args[1]))
+                    if violation:
+                        owner.rejected_trial_count += 1
+                        if len(owner.first_rejected_trials) < 16:
+                            owner.first_rejected_trials.append({'trial_time_s': float(args[0]), **violation})
+                        # CVODE retries an illegal trial with a smaller internal
+                        # step. The FMU has not been called or moved into error
+                        # state, and no trial value is changed or clipped.
+                        return 1
+                    return super().f(*args)
                 except BaseException as e:
                     self.callback_error = e
                     return -1
