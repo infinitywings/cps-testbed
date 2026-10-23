@@ -6,6 +6,15 @@ section. Older entries refer to `main`; current work is on `codex/factory-effect
 
 ## Where things stand
 
+**Full scalar v4h regressions launched (2026-10-22 local):**
+Actual live session 15180 runs both original 9000 s worlds with unchanged stop,
+solver tolerance and one-hour integration budget. Both workers are advancing.
+Follow `outputs/factory_pump_observed_regression_v4h_20261022/EXECUTION_STATE.md`.
+The complete reference/build/startup/serial-pair/component archive is
+`src_01M5K5ADRAJWEWHQ6FFYXREHXW` (17,662,251 bytes; stored bytes verified).
+All prior research execution handles are terminal. No full paired gate or new
+fair study is claimed; the complete objective and downstream gates remain.
+
 **Scalar coefficient v4h prerequisites pass (2026-10-22 local):**
 The [scalar specialization](scenarios/FACTORY_SCALAR_CURVE_CACHE_V4H.md) passes
 72-row dual-family MSL checks with exact scalar/vector agreement. Generated code

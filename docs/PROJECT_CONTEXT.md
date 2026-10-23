@@ -11,16 +11,25 @@ detectors, threat policies, knowledge, model services and testers interchangeabl
 **Current priority, 2026-10-22:** the PI resumed the current goal, retained the original
 Qwen service (authenticated JSON readiness verified), and requested a supply-pump
 zero-flow correction before a new fair comparison. App goal is confirmed active.
+**Current live step:** [v4h scalar coefficient arguments](scenarios/FACTORY_SCALAR_CURVE_CACHE_V4H.md)
+pass dual-reference, two startup and all six component/independent checks.
+Component traces are byte-identical to v4g; 16 admission/calibration tests pass.
+Actual full-regression session 15180 is running with unchanged original windows,
+seeds, tolerance and deadline. Follow
+`outputs/factory_pump_observed_regression_v4h_20261022/EXECUTION_STATE.md`.
+Prerequisite archive `src_01M5K5ADRAJWEWHQ6FFYXREHXW` has verified stored bytes.
+No paired full qualification or general speedup is claimed.
+
+**Previous v4g outcome:**
 **Current numerical work:** [v4g all-pump coefficient caching](scenarios/FACTORY_ALL_CURVE_CACHE_V4G.md)
 passes dual-curve reference checks, two 180 s startup checks and all six unchanged
 900 s component cases with independent audits. Both startup prefixes and all six
 component traces exactly match v4d within their scopes. Full session 41221 is
 terminal exit 1: seed 94000 completed 9000 s with independent physical checks,
 while seed 94001 timed out at 8438.9 s under the unchanged one-hour budget.
-The paired gate is false. No research simulation is live. The next declared
-diagnostic replaces repeated coefficient-array arguments with scalars in a new
-Modelica subclass, preserving arithmetic and finite differences; it is not yet
-implemented or qualified. Follow
+The paired gate is false. That attempt is terminal. The newer scalar-argument
+candidate is described above; its component qualification does not replace full
+factory qualification. Follow
 `outputs/factory_pump_observed_regression_v4g_20261022/EXECUTION_STATE.md` and the
 terminal records. Qualification archive `src_01M5JYYCGBAJGXSW5FN3ZXRDGH` and the
 two-part terminal archive have verified stored-byte readback. No complete paired
