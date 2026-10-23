@@ -6,6 +6,19 @@ section. Older entries refer to `main`; current work is on `codex/factory-effect
 
 ## Where things stand
 
+**Fresh corrected-backend data generation started (2026-10-23):**
+Preparation handle 90629 ended exit 0 for
+`outputs/factory_comparison_v4_20261023`; design digest
+`345d9541cded0c2241c86e0d8582ad6e351171d667f4b156798def87e456bcaf`.
+Normal-data handle 90711 now runs six training and twenty calibration worlds.
+The eight fresh clean holdout worlds remain ungenerated until model fitting and
+threshold lock complete. Follow the new study's EXECUTION_STATE.md; do not
+alter frozen sources or repeat exclusive stages. Physical/replay evidence was
+archived in six ZIP bundles plus report, 265,489,514 bytes; every actual RKA
+managed copy passed SHA-256 readback. The archive source index and receipts are
+under `outputs/factory_v4h_effect_replay_archive_20261023`. Original Qwen readiness
+passed at 04:13 UTC. No refitted-detector or new comparison result is yet claimed.
+
 **Full corrected-backend physical/replay qualification passed (2026-10-23):**
 Control handle 42495 terminated exit 0 with all eight cases and both fresh
 development seeds complete. All required positive/negative controls,
