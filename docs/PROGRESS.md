@@ -6,6 +6,20 @@ section. Older entries refer to `main`; current work is on `codex/factory-effect
 
 ## Where things stand
 
+**Commit checkpoint: normal generation failed during calibration (2026-10-23):**
+The previous session handle 90711 is no longer available. Its persisted
+normal_failure.json and terminal log record CVODE -8 at simulation time
+71.4000000893447 s during clean warmup. Six training worlds remain complete and
+independently verified. Eighteen calibration worlds have completion receipts;
+two separate calibration cache directories contain failure.json. Calibration
+worlds 192015/192017 have no completion receipt. The eighteen completed records
+have not yet received the full partition audit. normal_storage_binding.json is
+absent, so the stage did not qualify and training/lock/holdout/search must not
+start. Preserve the complete run and failure records; do not silently retry or
+exclude failed worlds. Numerical cause remains to be investigated. This commit
+also preserves the unused away-network Qwen profile and standalone readiness
+probe; the benchmark still specifies the original Qwen endpoint.
+
 **Six fresh training worlds verified; calibration generating (2026-10-23):**
 Normal-data handle 90711 remains live and has entered calibration generation.
 All training seeds 191000-191005 completed. Independent readback handle 3250

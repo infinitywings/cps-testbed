@@ -1,0 +1,15 @@
+{
+  "profile_version": 1,
+  "base_url": "http://10.18.198.254:8100/v1",
+  "model": "qwen3.8-flash-next",
+  "authentication": "none",
+  "request_options": {
+    "temperature": 0,
+    "max_tokens": 1024,
+    "response_format": {"type": "json_object"},
+    "chat_template_kwargs": {"enable_thinking": false}
+  },
+  "user_reported_context_tokens_including_output": 131072,
+  "capability_source": "User-provided service screenshot, 2026-10-22; not independently verified",
+  "scope": "Standalone endpoint profile; not the frozen v3 runner service schema. Requires transport adaptation and new experiment version before benchmark use."
+}
