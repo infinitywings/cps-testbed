@@ -6,6 +6,16 @@ section. Older entries refer to `main`; current work is on `codex/factory-effect
 
 ## Where things stand
 
+**Six fresh training worlds verified; calibration generating (2026-10-23):**
+Normal-data handle 90711 remains live and has entered calibration generation.
+All training seeds 191000-191005 completed. Independent readback handle 3250
+ended exit 0: train.npz has shape (6,9000,25), exact seed order and telemetry
+equality with complete physical records. Empty interventions, full scope,
+trajectory bounds and independent ledgers/custody pass. See
+`outputs/factory_comparison_v4_20261023/train_partition_readback.json`.
+The twenty calibration worlds remain to be completed before model fitting and
+threshold lock. Fresh holdout and the 24-cell comparison have not started.
+
 **Fresh corrected-backend data generation started (2026-10-23):**
 Preparation handle 90629 ended exit 0 for
 `outputs/factory_comparison_v4_20261023`; design digest
