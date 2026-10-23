@@ -1,10 +1,28 @@
 # Progress log
 
-Last updated 2026-10-22 (local). Goal, architecture and positioning are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md);
+Last updated 2026-10-23 (local). Goal, architecture and positioning are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md);
 this file records what has been done, what state it is in, and what is waiting. Newest first within each
 section. Older entries refer to `main`; current work is on `codex/factory-effect-v2`. Inspect Git state before reuse.
 
 ## Where things stand
+
+**Seven controls and post-impact recovery readback (2026-10-23 local):**
+Main handle 42495 is confirmed live on the final supply_pump_stop case. All
+seven earlier controls completed. Direct stop produces 12,644.63/12,667.42 kg*s
+delivery delay while final shipment differs by less than 0.001 kg. Independent
+scope, schedule, ledgers and custody pass. The existing 0.05 kg/60 s recovery
+contract finds terminal delivery-gap dwells at 5480/5475 s, with no reopening
+within the observed horizon. Shared cooling first exceeds the gap tolerance at
+6067/6061 s, after intervention removal at 4200 s; it has no qualifying recovery
+dwell through 9000 s and retains 3.970/4.069 kg terminal deficits. No observed
+gap is recorded as recovery not applicable, not successful recovery. These are
+private shipment diagnostics, not whole-plant recovery or detector-conditioned
+attack scores. Clean onset-batch lineage also passes for both lines and seeds:
+19.617-19.708 kg delivered, first deliveries 6060.6-6126.7 s. Partial readback is
+`outputs/factory_effect_gate_v4h_20261022/seven_controls_coverage_recovery.json`;
+RKA journals `jrn_01M5KEY3CXK6EYK8RF5463G3TJ` and
+`jrn_01M5KF20NHR00BTG9JY9S3HQQ4` have verified write receipts. Final control,
+cache admission, fresh data/detectors and the new comparison remain pending.
 
 **Full fresh/fork comparison passes; final cache admission pending (2026-10-22 local):**
 Isolated handle 96079 ended exit 0. Re-read and recomputed full 9000 s comparison
