@@ -27,7 +27,7 @@ from sim.processnet.bridge import linux_path
 from setup.audit_supply_pump_storage import audit as audit_component
 from setup.audit_factory_effect_gate import verified_raw
 from setup.audit_factory_ledger import audit as audit_ledger
-from setup.factory_curve_binding import verify_curve_binding
+from setup.factory_curve_binding import verify_curve_binding,audit_bound_curve_reference
 
 
 def sha(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
@@ -117,16 +117,15 @@ def regress(fmu,component_tests,out,curve_evidence=None):
         raise ValueError('Nominal component-qualified FMU required')
     build=read(fmu.parent/'manifest.json');curve_binding=None
     if build['artifact_sha256']!=sha(fmu):raise ValueError('Build identity differs')
-    if build['model'].startswith(('CPSFactoryCurveCache.','CPSFactoryAllCurveCache.')):
+    if build['model'].startswith(('CPSFactoryCurveCache.','CPSFactoryAllCurveCache.','CPSFactoryScalarCurveCache.')):
         if curve_evidence is None:raise ValueError('Cached curve requires independently read-back reference equivalence')
         checked=read(curve_evidence/'independent_readback.json');curve_build=read(curve_evidence/'manifest.json')
         if (not checked['passed'] or not all(checked['checks'].values()) or not curve_build['passed']
                 or checked['csv_sha256']!=sha(curve_evidence/curve_build['artifact'])):
             raise ValueError('Curve equivalence source/result binding failed')
         contract=verify_curve_binding(build,curve_build,checked)
-        if contract=='all-curves-v1':
-            from setup.audit_factory_all_curve_reference import audit as audit_curves
-            if audit_curves(curve_evidence)!=checked:raise ValueError('Both-curve independent readback changed')
+        if contract in ('all-curves-v1','scalar-curves-v1'):
+            if audit_bound_curve_reference(curve_evidence,contract)!=checked:raise ValueError('Both-curve independent readback changed')
         curve_binding={'directory':str(curve_evidence),'readback_sha256':sha(curve_evidence/'independent_readback.json'),
                        'build_sha256':sha(curve_evidence/'manifest.json'),'factory_build_sha256':sha(fmu.parent/'manifest.json'),
                        'contract':contract}

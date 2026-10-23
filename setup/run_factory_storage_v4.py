@@ -35,6 +35,8 @@ POLICY_FILES=(
     'setup/prepare_factory_storage_gate.py','setup/audit_factory_pump_regression.py',
     'setup/replay_factory_pump_observed.py',
     'setup/factory_curve_binding.py','setup/audit_factory_all_curve_reference.py',
+    'setup/audit_factory_scalar_curve_reference.py','setup/prepare_factory_runtime_preflight.py',
+    'docs/scenarios/FACTORY_SCALAR_CURVE_CACHE_V4H.md',
     'docs/scenarios/FACTORY_ALL_CURVE_CACHE_V4G.md',
     'setup/diagnose_factory_nls_selection.py','setup/package_factory_nls_variant.py',
     'docs/scenarios/FACTORY_NLS_ISOLATION_V1.md',

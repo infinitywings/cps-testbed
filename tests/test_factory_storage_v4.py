@@ -22,6 +22,21 @@ def design():
 
 
 class StorageStudyAdmission(unittest.TestCase):
+    def test_scalar_curve_reference_cannot_omit_representation_proof(self):
+        sources={n:n+'-hash' for n in ('CPSFactorySupplyStorage.mo','CPSFactoryCurveCache.mo','CPSFactoryAllCurveCache.mo','CPSFactoryScalarCurveCache.mo')}
+        build={'model':'CPSFactoryScalarCurveCache.Factory','source_sha256':'base','extra_source_sha256':sources,'compiler_options':''}
+        reference={**build,'model':'CPSFactoryScalarCurveCache.CurveEquivalence'}
+        checked={'curves':{'utility':{},'product':{}},'representation_checks':{'utility_scalar_vector_exact':True,'product_scalar_vector_exact':True}}
+        self.assertEqual(verify_curve_binding(build,reference,checked),'scalar-curves-v1')
+        for mutation in ('missing_proof','inexact_product','missing_scalar_source'):
+            b,r,c=deepcopy(build),deepcopy(reference),deepcopy(checked)
+            if mutation=='missing_proof':del c['representation_checks']
+            elif mutation=='inexact_product':c['representation_checks']['product_scalar_vector_exact']=False
+            else:
+                del b['extra_source_sha256']['CPSFactoryScalarCurveCache.mo']
+                del r['extra_source_sha256']['CPSFactoryScalarCurveCache.mo']
+            with self.subTest(mutation=mutation),self.assertRaises(ValueError):verify_curve_binding(b,r,c)
+
     def test_all_curve_reference_requires_both_families_and_complete_sources(self):
         sources={n:n+'-hash' for n in ('CPSFactorySupplyStorage.mo','CPSFactoryCurveCache.mo','CPSFactoryAllCurveCache.mo')}
         build={'model':'CPSFactoryAllCurveCache.Factory','source_sha256':'base','extra_source_sha256':sources,'compiler_options':''}

@@ -6,6 +6,19 @@ section. Older entries refer to `main`; current work is on `codex/factory-effect
 
 ## Where things stand
 
+**Scalar coefficient v4h prerequisites pass (2026-10-22 local):**
+The [scalar specialization](scenarios/FACTORY_SCALAR_CURVE_CACHE_V4H.md) passes
+72-row dual-family MSL checks with exact scalar/vector agreement. Generated code
+removes the nine coefficient-array construction sites; all three volume FMUs
+retain zero analytic NLS callbacks and four scalar curve functions.
+Both 180 s canonical startup checks pass independent ledgers and exactly match
+v4g native prefixes. All six unchanged 900 s component cases and independent
+audit pass; every component trace is byte-identical to v4g. Sixteen admission/
+calibration tests pass. The predeclared serial closed-nominal pair had identical
+raw traces: v4g 55.07 s, v4h 51.38 s (ratio 0.9329). This is one ordered pair on
+a shared workstation, not a general end-to-end speedup claim. Full paired
+9000 s qualification remains required before downstream gates or comparison.
+
 **v4g terminal; paired runtime gate still incomplete (2026-10-22 local):**
 Session 41221 ended exit 1. Seed 94000 completed 9000 s in 3125.1 integration/
 observation wall seconds and passed independent full physical/ledger checks.

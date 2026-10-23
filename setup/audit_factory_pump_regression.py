@@ -51,7 +51,7 @@ def audit(directory,component_tests,gate_filename='regression_gate.json'):
         raise ValueError('Regression implementation changed')
     curve=m.get('curve_equivalence')
     factory_build=json.loads((Path(m['spec']['fmu']).parent/'manifest.json').read_text())
-    if factory_build['model'].startswith(('CPSFactoryCurveCache.','CPSFactoryAllCurveCache.')) and not curve:
+    if factory_build['model'].startswith(('CPSFactoryCurveCache.','CPSFactoryAllCurveCache.','CPSFactoryScalarCurveCache.')) and not curve:
         raise ValueError('Cached-curve reference evidence is required')
     if curve:
         curve_root=Path(curve['directory']).resolve()
@@ -60,13 +60,12 @@ def audit(directory,component_tests,gate_filename='regression_gate.json'):
                 or sha(curve_root/'manifest.json')!=curve['build_sha256']
                 or sha(Path(m['spec']['fmu']).parent/'manifest.json')!=curve['factory_build_sha256']):
             raise ValueError('Curve equivalence/build evidence changed')
-        if factory_build['model'].startswith('CPSFactoryAllCurveCache.'):
-            from setup.factory_curve_binding import verify_curve_binding
-            from setup.audit_factory_all_curve_reference import audit as audit_curves
+        if factory_build['model'].startswith(('CPSFactoryAllCurveCache.','CPSFactoryScalarCurveCache.')):
+            from setup.factory_curve_binding import verify_curve_binding,audit_bound_curve_reference
             reference=json.loads((curve_root/'manifest.json').read_text())
             readback=json.loads((curve_root/'independent_readback.json').read_text())
             if (verify_curve_binding(factory_build,reference,readback)!=curve.get('contract')
-                    or audit_curves(curve_root)!=readback):
+                    or audit_bound_curve_reference(curve_root,curve['contract'])!=readback):
                 raise ValueError('Independent two-curve contract failed')
     component=audit_component(component_tests)
     if not component['passed'] or component!=m['component_gate']:raise ValueError('Component qualification changed')
