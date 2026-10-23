@@ -6,6 +6,17 @@ section. Older entries refer to `main`; current work is on `codex/factory-effect
 
 ## Where things stand
 
+**Three controls complete; isolated fresh replay started (2026-10-22 local):**
+Clean and nominal-setpoint negative controls have zero measured consequences
+for both development seeds, with ledger/custody and schedule readback passing.
+Shared cooling completes with shipment-delay integrals 20,480.74 / 21,001.85
+kg*s, plus phase-product and CIP timing effects. These are full-window physical
+diagnostics, not detector/stealth or tester-ranking results. Main handle 42495
+continues into shared heating. Isolated fresh replay handle 96079 runs the full
+9000 s shared-cooling plan from zero for seed 181100 in a separate cache.
+Follow both execution-state files. Final replay admission waits for the control
+gate and fresh replay to terminate successfully; no new detector study has begun.
+
 **Original failure pair passed; fresh physical gate started (2026-10-22 local):**
 Session 15180 ended exit 0. Both 9000 s worlds completed within the original
 one-hour integration budget (about 3010.3/3533.8 s). Independent audit passes
