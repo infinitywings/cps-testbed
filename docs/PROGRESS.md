@@ -6,6 +6,22 @@ section. Older entries refer to `main`; current work is on `codex/factory-effect
 
 ## Where things stand
 
+**Original failure pair passed; fresh physical gate started (2026-10-22 local):**
+Session 15180 ended exit 0. Both 9000 s worlds completed within the original
+one-hour integration budget (about 3010.3/3533.8 s). Independent audit passes
+actual stop/restart, complete native coverage, temperature/storage/heat capacity,
+non-reversal, trajectory balances and final inventory/custody reconstruction.
+Maximum relative mass/energy errors across the two trajectories are approximately
+3.34e-9 / 2.80e-8. Full evidence is archived in RKA
+`src_01M5K955Z30N03DZT1SEY29JQS` / `src_01M5K956H013XAJ5NGJXM0PR2T`,
+72,768,195 bytes total, actual stored bytes verified.
+The guarded new physical gate is prepared with independent seeds 181100/181101
+and all eight declared controls. Actual session 42495 is running; follow
+`outputs/factory_effect_gate_v4h_20261022/EXECUTION_STATE.md`.
+RKA pump-repair task is complete; corrected-backend physical/replay/data/detector
+task is in progress, with no consistency warnings. The overall goal stays active.
+No full physical/replay gate, fresh detectors or new fair study is yet claimed.
+
 **Full scalar v4h regressions launched (2026-10-22 local):**
 Actual live session 15180 runs both original 9000 s worlds with unchanged stop,
 solver tolerance and one-hour integration budget. Both workers are advancing.

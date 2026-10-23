@@ -14,11 +14,15 @@ zero-flow correction before a new fair comparison. App goal is confirmed active.
 **Current live step:** [v4h scalar coefficient arguments](scenarios/FACTORY_SCALAR_CURVE_CACHE_V4H.md)
 pass dual-reference, two startup and all six component/independent checks.
 Component traces are byte-identical to v4g; 16 admission/calibration tests pass.
-Actual full-regression session 15180 is running with unchanged original windows,
-seeds, tolerance and deadline. Follow
-`outputs/factory_pump_observed_regression_v4h_20261022/EXECUTION_STATE.md`.
+Full-regression session 15180 is now terminal exit 0: both 9000 s worlds and the
+independent physical audit pass within unchanged deadlines. The new guarded
+physical gate uses seeds 181100/181101 and all eight controls; actual session
+42495 is running. Full fresh/fork/cache qualification still follows. Follow
+`outputs/factory_effect_gate_v4h_20261022/EXECUTION_STATE.md` and the actual handle.
 Prerequisite archive `src_01M5K5ADRAJWEWHQ6FFYXREHXW` has verified stored bytes.
-No paired full qualification or general speedup is claimed.
+The two-part complete regression archive also has verified stored bytes. No
+complete corrected-backend qualification or general speedup is claimed; fresh
+detectors and the new comparison remain pending.
 
 **Previous v4g outcome:**
 **Current numerical work:** [v4g all-pump coefficient caching](scenarios/FACTORY_ALL_CURVE_CACHE_V4G.md)
