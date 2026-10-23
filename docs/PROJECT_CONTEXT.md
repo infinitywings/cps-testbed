@@ -11,14 +11,20 @@ detectors, threat policies, knowledge, model services and testers interchangeabl
 **Current priority, 2026-10-22:** the PI resumed the current goal, retained the original
 Qwen service (authenticated JSON readiness verified), and requested a supply-pump
 zero-flow correction before a new fair comparison. App goal is confirmed active.
-**Current live step:** [v4g all-pump coefficient caching](scenarios/FACTORY_ALL_CURVE_CACHE_V4G.md)
+**Current numerical work:** [v4g all-pump coefficient caching](scenarios/FACTORY_ALL_CURVE_CACHE_V4G.md)
 passes dual-curve reference checks, two 180 s startup checks and all six unchanged
 900 s component cases with independent audits. Both startup prefixes and all six
-component traces exactly match v4d within their scopes. Full 9000 s regressions
-are running in session 41221 with original seeds, tolerance and deadline. Follow
+component traces exactly match v4d within their scopes. Full session 41221 is
+terminal exit 1: seed 94000 completed 9000 s with independent physical checks,
+while seed 94001 timed out at 8438.9 s under the unchanged one-hour budget.
+The paired gate is false. No research simulation is live. The next declared
+diagnostic replaces repeated coefficient-array arguments with scalars in a new
+Modelica subclass, preserving arithmetic and finite differences; it is not yet
+implemented or qualified. Follow
 `outputs/factory_pump_observed_regression_v4g_20261022/EXECUTION_STATE.md` and the
-actual handle. Qualification archive `src_01M5JYYCGBAJGXSW5FN3ZXRDGH` has verified
-stored-byte readback. No complete full gate or speedup is claimed.
+terminal records. Qualification archive `src_01M5JYYCGBAJGXSW5FN3ZXRDGH` and the
+two-part terminal archive have verified stored-byte readback. No complete paired
+gate or end-to-end speedup is claimed.
 
 **Preserved repair history:**
 The [v4 repair protocol](scenarios/FACTORY_SUPPLY_PUMP_REPAIR_V4.md) preserves all
@@ -52,7 +58,7 @@ does not qualify a backend. Its other-only candidate passed all six unchanged
 900 s component cases and independent audit, but failed whole-factory normal
 operation in seed 94001 at 71 s (IF97 pressure evaluation; not timeout).
 The sibling was explicitly interrupted after candidate rejection. Session 11614
-is terminal exit 1; both outcomes are retained. The newer v4g run is described above.
+is terminal exit 1; both outcomes are retained. The newer v4g outcome is described above.
 Both analytic-Jacobian candidates are rejected for whole-factory use; further
 performance work returns to the stable v4d finite-difference implementation.
 Follow

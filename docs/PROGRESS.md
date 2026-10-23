@@ -6,6 +6,25 @@ section. Older entries refer to `main`; current work is on `codex/factory-effect
 
 ## Where things stand
 
+**v4g terminal; paired runtime gate still incomplete (2026-10-22 local):**
+Session 41221 ended exit 1. Seed 94000 completed 9000 s in 3125.1 integration/
+observation wall seconds and passed independent full physical/ledger checks.
+Its line phases and cumulative shipments match v4d, but not every physical
+field meets the strict replay comparison bound (e.g. hot energy differs by
+0.0064 J and phase pressure by 0.00147 Pa). This cross-backend comparison is
+descriptive, not a same-backend fresh/fork qualification. Seed 94001 recovered
+but timed out at 8438.9 s; the guarded interruption produced CVODE -12, not an
+additional spontaneous physical failure. The paired gate is false.
+All terminal evidence is archived in RKA sources
+`src_01M5K2YMJSK893BRRWZKWCSD0Q` / `src_01M5K2YN39ARR4YH0XYXDXAN3W`,
+68,593,641 bytes total, with stored-byte readback verified. No research handle
+is live. Actual generated C still constructs coefficient arrays at nine curve
+call sites, including the supply runtime loop; source evidence is in
+`outputs/factory_scalar_curve_diagnostic_plan_20261022`.
+Next hypothesis: scalar coefficient arguments with identical arithmetic and
+unchanged solver/physical settings. No implementation, speedup or qualification
+of that next candidate is yet claimed; all original gates remain required.
+
 **Full v4g regression launched (2026-10-22):**
 Actual live session 41221 runs both original 9000 s worlds with unchanged
 intervention, 1e-10 tolerance and one-hour integration budget. Both workers have
