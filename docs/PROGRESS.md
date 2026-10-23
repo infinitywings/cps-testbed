@@ -6,6 +6,19 @@ section. Older entries refer to `main`; current work is on `codex/factory-effect
 
 ## Where things stand
 
+**Full corrected-backend physical/replay qualification passed (2026-10-23):**
+Control handle 42495 terminated exit 0 with all eight cases and both fresh
+development seeds complete. All required positive/negative controls,
+independent effect reconstruction and ledgers pass. The final pump-stop
+characterization retains zero shipment delay/final shipment difference in both
+worlds, small phase-product timing effects and CIP delay 1/0 cycle*s. No observed
+shipment gap means recovery not applicable. Isolated replay finish and actual
+cache reuse pass; standalone admission process 61764 re-read full scope, every
+case/seed, onset-batch lineage, ledgers/custody and all 11 raw arrays. Evidence:
+`outputs/factory_effect_gate_v4h_20261022/independent_admission_readback.json`.
+Fresh normal data, refitted detectors and all 24 corrected-backend comparison
+cells remain to be executed; this is backend qualification, not method ranking.
+
 **Seven controls and post-impact recovery readback (2026-10-23 local):**
 Main handle 42495 is confirmed live on the final supply_pump_stop case. All
 seven earlier controls completed. Direct stop produces 12,644.63/12,667.42 kg*s
