@@ -87,7 +87,8 @@ def main():
         ms=round(seconds*1000);s,ms=divmod(ms,1000);minutes,s=divmod(s,60);hours,minutes=divmod(minutes,60)
         return f'{hours:02d}:{minutes:02d}:{s:02d},{ms:03d}'
     (out/'English_Captions.srt').write_text('\n\n'.join(f"{i+1}\n{stamp(c['start_s'])} --> {stamp(c['end_s'])}\n{c['text']}" for i,c in enumerate(captions))+'\n')
-    (out/'English_Transcript.md').write_text('# Actual Native Factory Demonstration\n\nSynthetic English narration generated locally.\n\n'+'\n\n'.join('## '+c['title']+'\n\n'+' '.join(c['sentences']) for c in story))
+    display=lambda text:text.replace('U R ten','UR10').replace('R O S two','ROS2').replace('P L C','PLC')
+    (out/'English_Transcript.md').write_text('# Actual Native Factory Demonstration\n\nSynthetic English narration generated locally.\n\n'+'\n\n'.join('## '+c['title']+'\n\n'+display(' '.join(c['sentences'])) for c in story))
     (out/'narration_timeline.json').write_text(json.dumps({'seconds':cursor,'chapters':story,'voice':'af_sarah','engine':'local Kokoro ONNX','source':'audited actual simulator recordings'},indent=2))
     print(json.dumps({'seconds':cursor,'chapters':len(story),'audio_sha256':hashlib.sha256((out/'English_Narration.wav').read_bytes()).hexdigest()}))
 

@@ -119,6 +119,7 @@ def main():
     para('Every filler release creates a unique rigid body at the material boundary. Its mass is actual contents plus 0.1 kg declared dry tare. The declared rectangular geometry determines its uniform-body inertia; the original batch lineage stays in the custody record.')
     para('FIFO scheduling does not claim an item. Custody transfers only after the expected body is held and lifted over 0.1 m. Delivery additionally requires completed inspection, release, stable output placement and correct measured mass. Active products are not teleported or recycled. The same accepted body subsequently moves along the output conveyor.')
     para('The gripper is an Isaac surface-adhesion constraint. It is not a vacuum-fluid, deformable seal or liquid-sloshing model. The inspection operation is an interlocked dwell, without a cutting-force or clamp-force model.')
+    para('Packaged contents retain their process-packet thermal state during handling; the rigid-body layer adds no separate package heat-transfer model.')
 
     title(8,'One clock, several execution rates')
     table([['Clock / rate','Execution contract'],['Physics: 1/60 s','Isaac owns rigid motion and publishes the ROS2 simulation clock'],
@@ -198,7 +199,8 @@ def main():
         ['Repeated tool calibration','Reset bare-flange FK before fitting tool frame; actual repeat gate passed'],
         ['NumPy truth serialization','Cast Boolean interface truth and preserve original partial logs'],
         ['Early frame-file flag','Retain original flags; independently verify persisted image bytes'],
-        ['Torn live PLC output image','Preserve failed episode; export one completed scan atomically and rerun matched cases']],[160,347])
+        ['Torn live PLC output image','Preserve failed episode; export one completed scan atomically and rerun matched cases'],
+        ['Orphan controller after clock loss','Graceful shutdown errors cannot skip child termination; check isolation before warmup']],[160,347])
     para('An authored robot tool light had intensity 9,000,000 and caused local overexposure. The recorded edition disables this render-only luminaire, retains environmental lighting, and preserves its light inventory. This changes presentation, not the simulated control or physical dynamics.')
 
     title(16,'Reproduction, provenance and limits')

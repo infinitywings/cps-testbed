@@ -12,6 +12,7 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
 
 
 def main():
@@ -32,6 +33,9 @@ def main():
     parser.add_argument("--plc-build",type=Path,default=ROOT/'outputs/native_factory_plc_dev_v2')
     args = parser.parse_args()
     native=args.task=='native_factory'
+    if native:
+        from sim.robotcell.process_lifecycle import assert_no_owned_controller
+        assert_no_owned_controller(ROOT)
     modelica_task=native or (args.task=='plantwide' and json.loads(args.plant_config.read_text()).get('process_backend')=='openmodelica')
     args.controller=args.controller or ("external_topics" if args.task!="integration" else "in_process")
     args.controllers=args.controllers or ROOT/"configs/robot"/("ur10_controllers_desired.yaml" if args.task in ('plantwide','native_factory') else "ur10_controllers.yaml")
@@ -129,7 +133,9 @@ def main():
                 if changed:raise RuntimeError('Source changed during native startup: '+str(changed))
             control=None
             if args.controller=="external_topics":
-                control=start("control",prefix+["python",str(ROOT/"sim/robotcell/external_control.py"),"--urdf",str(out/"server/robot.urdf"),"--output",str(out/"control"),"--stop-file",str(out/"control_stop"),"--controllers",str(args.controllers.resolve())])
+                control_command=prefix+["python",str(ROOT/"sim/robotcell/external_control.py"),"--urdf",str(out/"server/robot.urdf"),"--output",str(out/"control"),"--stop-file",str(out/"control_stop"),"--controllers",str(args.controllers.resolve())]
+                if native:control_command+=['--max-wall-seconds','3600']
+                control=start("control",control_command)
                 wait_file(out/"control/ready.json",control,120)
             client_path=ROOT/'sim/native_factory/ros_supervisor.py' if native else ROOT/'sim/plantwide/ros_supervisor.py' if args.task=='plantwide' else ROOT/'sim/robotcell'/('tending_client.py' if args.task=='tending' else 'ros_client.py')
             client_args=["python",str(client_path),"--output",str(out/"client"),"--rmw",args.rmw]

@@ -8,6 +8,8 @@ import shutil
 import subprocess
 import sys
 import textwrap
+import wave
+import numpy as np
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'outputs/project_showcase_20261020/python_deps'))
 import imageio_ffmpeg
@@ -92,7 +94,17 @@ def main():
         for fraction in (.25,.75):
             time=chapter['narration_start_s']+chapter['narration_seconds']*fraction
             subprocess.run([ffmpeg,'-y','-v','error','-ss',str(time),'-i',str(final),'-frames:v','1',str(qa/f'chapter_{i+1:02d}_{int(fraction*100)}.png')],check=True)
+    decoded=qa/'master_decoded_audio.wav'
+    subprocess.run([ffmpeg,'-y','-v','error','-i',str(final),'-map','0:a:0','-ac','1','-ar','48000','-c:a','pcm_s16le',str(decoded)],check=True)
+    with wave.open(str(decoded),'rb') as audio:
+        duration=audio.getnframes()/audio.getframerate()
+        samples=np.frombuffer(audio.readframes(audio.getnframes()),dtype='<i2').astype(float)/32768.
+    audio_check={'seconds':duration,'peak':float(np.max(np.abs(samples))),'rms':float(np.sqrt(np.mean(samples*samples))),
+                 'sample_clipping':int(np.sum(np.abs(samples)>=.9999))}
+    if abs(duration-timeline['seconds'])>.1 or audio_check['rms']<.005 or audio_check['sample_clipping']:
+        raise RuntimeError('Decoded narration duration/signal check failed: '+str(audio_check))
     (out/'media_verification.json').write_text(json.dumps({'deliverables':records,'narration_seconds':timeline['seconds'],
+        'decoded_audio':audio_check,
         'source':'Qualified actual runtime captures, interface events, physical traces and independent audits',
         'voice':'Local synthetic Kokoro af_sarah; not recorded machine/human audio','captions':'Burned English ASS plus separate SRT',
         'visual_review':'QA frames generated; manual visual inspection remains required before final delivery'},indent=2))

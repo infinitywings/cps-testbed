@@ -92,7 +92,7 @@ def render_frame(evidence, when, title, speed):
     active = []
     for surface, track in evidence.events.items():
         event = track.at(frame_time)
-        if event and event['operation'] != 'pass':active.append(event)
+        if event and event['sim_time_s'] <= frame_time and event['operation'] != 'pass':active.append(event)
     last_attack = evidence.active_events.at(frame_time)
     if last_attack and last_attack['sim_time_s'] > frame_time:last_attack = None
     event = active[0] if active else last_attack

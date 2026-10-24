@@ -6,6 +6,9 @@ from pathlib import Path
 import subprocess
 import time
 import xml.etree.ElementTree as ET
+import sys
+ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT))
+from sim.robotcell.process_lifecycle import stop_owned_controller
 
 
 def main():
@@ -14,6 +17,7 @@ def main():
     parser.add_argument("--output",type=Path,required=True)
     parser.add_argument("--stop-file",type=Path,required=True)
     parser.add_argument("--controllers",type=Path)
+    parser.add_argument('--max-wall-seconds',type=float,default=600.)
     args=parser.parse_args()
     root=Path(__file__).resolve().parents[2]
     args.controllers=args.controllers or root/"configs/robot/ur10_controllers.yaml"
@@ -74,7 +78,7 @@ def main():
         call(SwitchController,"switch_controller",SwitchController.Request(activate_controllers=["joint_state_broadcaster","arm_controller"],strictness=SwitchController.Request.STRICT))
         active=True
         (args.output/"ready.json").write_text(json.dumps({"hardware_plugin":"topic_based_ros2_control/TopicBasedSystem","controller_process_id":process.pid}))
-        deadline=time.monotonic()+600
+        deadline=time.monotonic()+args.max_wall_seconds
         while not args.stop_file.exists() and time.monotonic()<deadline:
             if process.poll() is not None:raise RuntimeError("Controller Manager exited during task")
             rclpy.spin_once(node,timeout_sec=.1)
@@ -82,15 +86,17 @@ def main():
         result["error"]=repr(exc)
         raise
     finally:
-        if active:
-            call(SwitchController,"switch_controller",SwitchController.Request(deactivate_controllers=["arm_controller","joint_state_broadcaster"],strictness=SwitchController.Request.STRICT))
-            for name in ("arm_controller","joint_state_broadcaster"):
-                call(UnloadController,"unload_controller",UnloadController.Request(name=name))
-        if process.poll() is None:process.terminate()
-        result["controller_exit_after_unload"]=process.wait(timeout=20)
-        result["completed_cleanup"]=True
-        node.destroy_node();rclpy.shutdown();logfile.close()
-        (args.output/"result.json").write_text(json.dumps(result,indent=2))
+        def graceful():
+            if active:
+                call(SwitchController,"switch_controller",SwitchController.Request(deactivate_controllers=["arm_controller","joint_state_broadcaster"],strictness=SwitchController.Request.STRICT))
+                for name in ("arm_controller","joint_state_broadcaster"):
+                    call(UnloadController,"unload_controller",UnloadController.Request(name=name))
+        result.update(stop_owned_controller(process,graceful))
+        try:node.destroy_node();rclpy.shutdown()
+        finally:
+            logfile.close();(args.output/"result.json").write_text(json.dumps(result,indent=2))
+        if result.get('cleanup_error') and 'error' not in result:
+            raise RuntimeError('Controller graceful cleanup failed; owned child was terminated: '+result['cleanup_error'])
 
 
 if __name__=="__main__":main()
