@@ -19,7 +19,7 @@ def main():
     parser.add_argument("--runtime", type=Path, default=Path("C:/cps-envs/robot-platform"))
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--smoke-only", action="store_true")
-    parser.add_argument("--task", choices=["integration","tending","plantwide"],default="integration")
+    parser.add_argument("--task", choices=["integration","tending","plantwide","native_factory"],default="integration")
     parser.add_argument("--fault",choices=["none","no_grip","pose_offset","infeed_stopped"],default="none")
     parser.add_argument("--rmw",choices=["rmw_zenoh_cpp","rmw_fastrtps_cpp"],default="rmw_zenoh_cpp")
     parser.add_argument("--controller",choices=["in_process","external_topics"])
@@ -29,11 +29,13 @@ def main():
     parser.add_argument("--plant-config",type=Path,default=ROOT/"configs/robot/plantwide_robot_v1.json")
     parser.add_argument("--plant-seed",type=int)
     parser.add_argument("--jobs",type=int,choices=range(1,9))
+    parser.add_argument("--plc-build",type=Path,default=ROOT/'outputs/native_factory_plc_dev_v1')
     args = parser.parse_args()
-    modelica_task=args.task=='plantwide' and json.loads(args.plant_config.read_text()).get('process_backend')=='openmodelica'
+    native=args.task=='native_factory'
+    modelica_task=native or (args.task=='plantwide' and json.loads(args.plant_config.read_text()).get('process_backend')=='openmodelica')
     args.controller=args.controller or ("external_topics" if args.task!="integration" else "in_process")
-    args.controllers=args.controllers or ROOT/"configs/robot"/("ur10_controllers_desired.yaml" if args.task=="plantwide" else "ur10_controllers.yaml")
-    if args.task=='plantwide' and (args.cell_config or args.initial_anchor or args.controller!='external_topics'):
+    args.controllers=args.controllers or ROOT/"configs/robot"/("ur10_controllers_desired.yaml" if args.task in ('plantwide','native_factory') else "ur10_controllers.yaml")
+    if args.task in ('plantwide','native_factory') and (args.cell_config or args.initial_anchor or args.controller!='external_topics'):
         parser.error('plantwide requires external_topics and uses plant-config; cell-config/initial-anchor are tending-only')
     if args.controller=="external_topics" and (args.task=="integration" or args.rmw!="rmw_zenoh_cpp"):
         parser.error("external_topics requires tending/plantwide with rmw_zenoh_cpp")
@@ -75,13 +77,15 @@ def main():
         if not path.exists():
             raise TimeoutError(f"Timed out waiting for {path.name}")
     source = list((ROOT / "sim/robotcell").glob("*.py")) + list((ROOT / "configs/robot").rglob("*.*")) + [Path(__file__),ROOT/"setup/robot_runtime_inventory.py",ROOT/"setup/robot_runtime.ps1"]
-    if args.task=='plantwide':source += list((ROOT/'sim/plantwide').glob('*.py'))+list((ROOT/'sim/batchline').glob('*.py'))+[ROOT/'configs/scenarios'/n for n in ('batchline_v1.json','plantwide_runtime_v1.json','plantwide_cip_v1.json')]
-    if args.task=='plantwide' and json.loads(args.plant_config.read_text()).get('process_backend')=='openmodelica':
+    if args.task in ('plantwide','native_factory'):source += list((ROOT/'sim/plantwide').glob('*.py'))+list((ROOT/'sim/batchline').glob('*.py'))+[ROOT/'configs/scenarios'/n for n in ('batchline_v1.json','plantwide_runtime_v1.json','plantwide_cip_v1.json')]
+    if modelica_task:
         source+=list((ROOT/'sim/processnet').glob('*.py'))+[ROOT/'models/processnet/CPSProcess.mo',ROOT/'configs/scenarios/processnet_runtime_v1.json']
+    if native:
+        source+=list((ROOT/'sim/native_factory').glob('*.py'))+list((ROOT/'plc/native_factory').glob('*'))
     manifest = {"runtime": str(runtime), "scope": "Actual ROS2 + simulated industrial-articulation qualification", "source_hashes": {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in source}, "smoke_only": args.smoke_only,"task":args.task,"fault":args.fault,"rmw":args.rmw,"controller":args.controller,"initial_anchor":args.initial_anchor}
     manifest["controllers_path"]=str(args.controllers.resolve())
     manifest["cell_config_path"]=str(args.cell_config.resolve()) if args.cell_config else None
-    manifest.update(plant_config_path=str(args.plant_config.resolve()) if args.task=='plantwide' else None,plant_seed_override=args.plant_seed,jobs_override=args.jobs)
+    manifest.update(plant_config_path=str(args.plant_config.resolve()) if args.task in ('plantwide','native_factory') else None,plant_seed_override=args.plant_seed,jobs_override=args.jobs)
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2))
     for path in source:
         dest = out / "source" / path.relative_to(ROOT)
@@ -101,25 +105,38 @@ def main():
             code = smoke.wait(timeout=900)
             result = {"passed": code == 0, "smoke_exit": code, "scope": "Official one-joint in-process ros2_control smoke, not industrial-cell validation"}
         else:
+            plc=None
+            if native:
+                from sim.processnet.bridge import linux_path
+                native_config=json.loads(args.plant_config.read_text())
+                plc=start('plc', ['wsl','-d','CPS-OpenModelica-1.27.1','--cd',linux_path(ROOT),'--',
+                    '/opt/cps-modelica/venv/bin/python','-m','sim.native_factory.plc_runtime',
+                    '--build',linux_path(args.plc_build),'--output',linux_path(out/'plc'),
+                    '--stop-file',linux_path(out/'plc_stop'),'--port',str(native_config['plc_port'])])
+                wait_file(out/'plc/ready.json',plc,45)
             sim_command=prefix + ["python", str(ROOT / "sim/robotcell/isaac_server.py"), "--output", str(out / "server"), "--stop-file", str(out / "stop"),"--task",args.task,"--fault",args.fault,"--rmw",args.rmw,"--controller",args.controller,"--controllers",str(args.controllers.resolve())]
             if args.cell_config:sim_command += ["--cell-config",str(args.cell_config.resolve())]
-            if args.task=='plantwide':
+            if args.task in ('plantwide','native_factory'):
                 sim_command += ['--plant-config',str(args.plant_config.resolve())]
+                if native:sim_command += ['--max-wall-seconds','3600']
                 if args.plant_seed is not None:sim_command += ['--plant-seed',str(args.plant_seed)]
                 if args.jobs is not None:sim_command += ['--jobs',str(args.jobs)]
             simulator = start("simulator",sim_command)
             wait_file(out / "server/ready.json", simulator, 2100 if modelica_task else 900)
             print("ROBOT_SIM_READY", flush=True)
+            if native:
+                changed=[name for name,sha in manifest['source_hashes'].items() if hashlib.sha256((ROOT/name).read_bytes()).hexdigest()!=sha]
+                if changed:raise RuntimeError('Source changed during native startup: '+str(changed))
             control=None
             if args.controller=="external_topics":
                 control=start("control",prefix+["python",str(ROOT/"sim/robotcell/external_control.py"),"--urdf",str(out/"server/robot.urdf"),"--output",str(out/"control"),"--stop-file",str(out/"control_stop"),"--controllers",str(args.controllers.resolve())])
                 wait_file(out/"control/ready.json",control,120)
-            client_path=ROOT/'sim/plantwide/ros_supervisor.py' if args.task=='plantwide' else ROOT/'sim/robotcell'/('tending_client.py' if args.task=='tending' else 'ros_client.py')
+            client_path=ROOT/'sim/native_factory/ros_supervisor.py' if native else ROOT/'sim/plantwide/ros_supervisor.py' if args.task=='plantwide' else ROOT/'sim/robotcell'/('tending_client.py' if args.task=='tending' else 'ros_client.py')
             client_args=["python",str(client_path),"--output",str(out/"client"),"--rmw",args.rmw]
-            if args.task in ('tending','plantwide'):client_args += ["--plan",str(out/"server/planned_goals.json")]
+            if args.task in ('tending','plantwide','native_factory'):client_args += ["--plan",str(out/"server/planned_goals.json")]
             if args.task=="tending" and args.initial_anchor:client_args += ["--initial-anchor"]
             client = start("client", prefix + client_args)
-            deadline=time.monotonic()+(600 if modelica_task else 300)
+            deadline=time.monotonic()+(3600 if native else 600 if modelica_task else 300)
             while client.poll() is None and time.monotonic()<deadline:
                 if simulator.poll() is not None:raise RuntimeError("Simulator exited while production client was active")
                 time.sleep(.25)
@@ -136,7 +153,20 @@ def main():
             except subprocess.TimeoutExpired:
                 result["simulator_exit"] = "graceful-stop-timeout"
                 result["passed"] = False
-            if args.task=="tending":
+            if native:
+                integrated_path=out/'server/integrated_result.json'
+                integrated=json.loads(integrated_path.read_text()) if integrated_path.exists() else {}
+                result['integration']=integrated
+                expected=native_config.get('expected_failure')
+                if expected:
+                    checks=integrated.get('checks',{})
+                    result['passed']=bool(result.get('failure_kind')==expected and result.get('safe_abort_completed') and code==2 and
+                        all(checks.get(k,False) for k in ('dry_packaging','process_conservation','custody','clock','zero_event_service_completions')))
+                else:result['passed']=bool(result.get('task_success') and integrated.get('passed') and code==0)
+                (out/'plc_stop').touch()
+                result['plc_supervisor_exit']=plc.wait(timeout=30)
+                result['passed'] &= result['plc_supervisor_exit']==0
+            elif args.task=="tending":
                 oracle_path=out/"server/task_oracle.json"
                 oracle=json.loads(oracle_path.read_text()) if oracle_path.exists() else {}
                 result["oracle"]=oracle
@@ -171,6 +201,7 @@ def main():
     finally:
         (out/"control_stop").touch()
         (out/"stop").touch()
+        (out/"plc_stop").touch()
         for label, process in reversed(processes):
             if process.poll() is None:
                 try:process.wait(timeout=5)

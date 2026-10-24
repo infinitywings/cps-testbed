@@ -18,6 +18,10 @@ Backup-CadObjectSettings/
 logs/
 outputs/
 
+# Pinned upstream runtimes are fetched by the native-factory bootstrap.
+external/openplc-runtime/
+external/strucpp/
+
 # Claude Code per-user settings
 .claude/settings.local.json
 

@@ -24,7 +24,7 @@ parser.add_argument("--output", type=Path, required=True)
 parser.add_argument("--stop-file", type=Path)
 parser.add_argument("--rmw", default="rmw_zenoh_cpp")
 parser.add_argument("--max-wall-seconds", type=float, default=600)
-parser.add_argument("--task", choices=["integration", "tending", "plantwide"], default="integration")
+parser.add_argument("--task", choices=["integration", "tending", "plantwide", "native_factory"], default="integration")
 parser.add_argument("--plant-config",type=Path,default=ROOT/"configs/robot/plantwide_robot_v1.json")
 parser.add_argument("--plant-seed",type=int)
 parser.add_argument("--jobs",type=int)
@@ -32,7 +32,7 @@ parser.add_argument("--fault", choices=["none", "no_grip", "pose_offset", "infee
 parser.add_argument("--controller",choices=["in_process","external_topics"],default="in_process")
 args = parser.parse_args()
 spec = json.loads(args.config.read_text())
-if args.task in ("tending","plantwide"):
+if args.task in ("tending","plantwide","native_factory"):
     spec["asset_relative_path"] = "/Isaac/Robots_Multiphysics/UniversalRobots/ur10/ur10.usda"
 os.environ.update(ROS_DOMAIN_ID=str(spec["ros_domain_id"]), RMW_IMPLEMENTATION=args.rmw, ROS_DISTRO="jazzy", OMNI_KIT_ACCEPT_EULA="YES", KMP_DUPLICATE_LIB_OK="TRUE")
 args.output.mkdir(parents=True, exist_ok=False)
@@ -73,6 +73,7 @@ def main():
     controllers_active = False
     cell = None
     bridge = None
+    recorder = None
     timeline = omni.timeline.get_timeline_interface()
     trace = []
     controller_trace = []
@@ -90,13 +91,13 @@ def main():
         root = app.run_coroutine(get_assets_root_path_async())
         asset = root + spec["asset_relative_path"]
         stage_utils.add_reference_to_stage(usd_path=asset, path=spec["robot_prim"])
-        if args.task in ("tending","plantwide"):
+        if args.task in ("tending","plantwide","native_factory"):
             variants = stage.GetPrimAtPath(spec["robot_prim"]).GetVariantSets().GetVariantSet("Gripper")
             if "short_suction" not in variants.GetVariantNames():
                 raise ValueError(f"Expected suction variant, available: {variants.GetVariantNames()}")
             variants.SetVariantSelection("short_suction")
             app.update()
-        UsdLux.DomeLight.Define(stage, "/World/Light").CreateIntensityAttr(1500.0)
+        UsdLux.DomeLight.Define(stage, "/World/Light").CreateIntensityAttr(800.0 if args.task=='native_factory' else 1500.0)
         def box(path, xyz, scale, color):
             geom = UsdGeom.Cube.Define(stage, path)
             geom.CreateSizeAttr(1.0)
@@ -104,8 +105,14 @@ def main():
             geom.AddScaleOp().Set(Gf.Vec3d(*scale))
             geom.CreateDisplayColorAttr([Gf.Vec3f(*color)])
             UsdPhysics.CollisionAPI.Apply(geom.GetPrim())
-        box("/World/Floor", (0, 0, -0.06), (4, 4, .1), (.2, .23, .27))
-        if args.task == "plantwide":
+        box("/World/Floor", (1.5, 0, -0.06) if args.task=='native_factory' else (0,0,-.06), (8, 6, .1) if args.task=='native_factory' else (4, 4, .1), (.2, .23, .27))
+        if args.task == 'native_factory':
+            from sim.native_factory.cell import NativeFactoryCell
+            coupling=json.loads(args.plant_config.read_text())
+            if args.plant_seed is not None:coupling['plant_seed']=args.plant_seed
+            if args.jobs is not None:coupling['jobs']=args.jobs
+            cell=NativeFactoryCell(stage,spec,args.output,args.fault,coupling_config=coupling)
+        elif args.task == "plantwide":
             from sim.plantwide.robot_coupling import CoupledTendingCell
             coupling=json.loads(args.plant_config.read_text())
             if coupling.get('process_backend')=='openmodelica':
@@ -121,7 +128,7 @@ def main():
             box("/World/LeftFixture", (.6, -.65, .04), (.25, .25, .08), (.18, .5, .6))
             box("/World/RightFixture", (.6, .65, .04), (.25, .25, .08), (.6, .4, .2))
         app.update()
-        ViewportManager.set_camera_view("/OmniverseKit_Persp", eye=[2.6, 2.6, 1.8], target=[0, 0, .6])
+        ViewportManager.set_camera_view("/OmniverseKit_Persp", eye=[4.5, 4.6, 3.8] if args.task=='native_factory' else [2.6, 2.6, 1.8], target=[1.6, .1, .4] if args.task=='native_factory' else [0, 0, .6])
         keys = og.Controller.Keys
         og.Controller.edit({"graph_path": "/ROSClock", "evaluator_name": "execution"}, {
             keys.CREATE_NODES: [("Tick", "omni.graph.action.OnPlaybackTick"),
@@ -150,6 +157,7 @@ def main():
             if bridge and timeline.is_playing():bridge.step()
             if cell and timeline.is_playing():
                 cell.step()
+            if recorder and timeline.is_playing():recorder.step()
         def wait(predicate, seconds=60):
             deadline = time.monotonic() + seconds
             while not predicate() and time.monotonic() < deadline:
@@ -207,11 +215,16 @@ def main():
                              "config_sha256": hashlib.sha256(args.config.read_bytes()).hexdigest(),
                              "controller_config_sha256": hashlib.sha256(args.controllers.read_bytes()).hexdigest()})
         print("CPS_ROBOTCELL_READY", flush=True)
+        if args.task=='native_factory' and coupling.get('record_fps',0)>0:
+            from sim.native_factory.recording import LiveRecorder
+            recorder=LiveRecorder(args.output,cell,coupling['record_fps'])
         deadline = time.monotonic() + args.max_wall_seconds
         while app.is_running() and time.monotonic() < deadline and not (args.stop_file and args.stop_file.exists()):
             tick()
+            if args.task=='native_factory' and cell.local_time()>=coupling['max_sim_seconds']:break
         if cell:
             cell.save()
+        if args.task=='native_factory':timeline.pause()
         from omni.kit.viewport.utility import capture_viewport_to_file, get_active_viewport
         viewport = get_active_viewport()
         if viewport is not None:
@@ -221,8 +234,12 @@ def main():
                                "scope": "ROS2/industrial-articulation control integration. Grasp, collision safety and machine-process qualification remain separate."})
     except Exception as exc:
         write("failure.json", {"error": repr(exc)})
+        if args.task=='native_factory' and cell:
+            try:cell.save()
+            except Exception as save_error:write('partial_save_failure.json',{'error':repr(save_error)})
         raise
     finally:
+        if recorder:recorder.save()
         with (args.output / "joint_states.jsonl").open("w", encoding="utf-8") as stream:
             for row in trace:
                 stream.write(json.dumps(row) + "\n")

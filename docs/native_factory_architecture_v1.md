@@ -1,0 +1,183 @@
+# Native multi-process factory: implementation and evidence contract
+
+Status: commissioning in progress, 24 October 2026. This document describes the
+new implementation and its acceptance criteria. It does not certify a completed
+whole-factory qualification or a finished demonstration video.
+
+## Runtime boundaries
+
+```mermaid
+flowchart LR
+  FMU[OpenModelica: water / hot / cold / concentration / CIP]
+  A[Line A: blend / thermal treatment / buffer / filler]
+  B[Line B: blend / thermal treatment / buffer / filler]
+  BA[Isaac physical infeed A]
+  BB[Isaac physical infeed B]
+  ARM[UR10: actual ROS2 / ros2_control]
+  M[Inspection fixture and PLC dwell]
+  O[Physical output conveyor]
+  PLC[OpenPLC: IEC 61131-3 CellControl.st]
+  GW[Declared event interception gateway]
+  FMU <--> A
+  FMU <--> B
+  A -->|unique packaged item / mass / batch lineage| BA
+  B -->|unique packaged item / mass / batch lineage| BB
+  BA --> ARM
+  BB --> ARM
+  ARM <--> M
+  ARM --> O
+  BA -->|photoeye events| GW
+  BB -->|photoeye events| GW
+  GW -->|delivered sensor image / Modbus TCP| PLC
+  PLC -->|belt commands| GW
+  GW --> BA
+  GW --> BB
+  PLC -->|release permits / finite capacity| A
+  PLC -->|release permits / finite capacity| B
+  PLC <--> M
+  O -->|independent physical delivery / custody| FMU
+```
+
+OpenModelica owns the liquid and thermal circuits. Existing recipe controllers
+advance both production lines; the finite CIP model shares the physical water
+and utility circuits. The new soft PLC owns downstream belt sequencing,
+release permissions, grip admission and inspection interlocks. The actual
+external ROS2 controller drives the Isaac articulation. This is a partitioned
+control implementation, not a claim that every plant controller has already
+been translated to IEC 61131-3.
+
+The process vessels and gauges in Isaac display values from the process owner.
+They are an operational view of those states, not a second liquid solver.
+Isaac owns the rigid package dynamics, belt contacts, collisions and native
+surface-adhesion constraints. The inspection operation is a logical dwell;
+there is no cutting-force or clamp-force model. Packaging is a sealed, rigid
+proxy with no fluid sloshing or vacuum-seal model.
+
+## Material and custody
+
+Each actual filler output creates one unique package actor, colored by source
+line. Contents mass, tracer, sensible energy, recipe and batch lineage remain
+in the process ledger. Isaac actor mass is contents mass plus declared dry tare;
+inertia follows the declared uniform rectangular package geometry.
+
+Scheduling a FIFO item does not transfer it to the robot. A custody claim
+requires the expected actor to be reported by the native gripper and lifted
+more than 0.1 m. Delivery requires that same item, completed inspection dwell,
+physical release and a stable output placement with the correct mass. The
+existing body then leaves on the output conveyor. Active items are never
+teleported or recycled to manufacture a successful delivery.
+
+There are two independent input buffers, each with capacity two, and a shared
+finite queue of four items. Actual spawn-zone occupancy and remaining line
+capacity feed the PLC. PLC release permissions stop the corresponding filler;
+this finite backpressure can propagate into the dosing/buffer/recipe states.
+The propagation magnitude and delay must be measured, not inferred from the
+diagram. Strict FIFO is the initial robot scheduling policy and can create
+cross-line starvation when its head item becomes unavailable.
+
+The fresh startup uses the external-robot backend throughout. Before any
+physical product exists, the process advances from cold start to the first
+filler FILL state. No event-service completion occurs in this prefix.
+
+## Clocks and I/O
+
+* Isaac physics: 1/60 s, CPU PhysX.
+* Process communication and authoritative PLC simulation tick: 0.1 s.
+* Actual OpenPLC task scan: 20 ms wall time. Repeated scans do not advance a
+  process dwell without a new committed I/O transaction and simulated tick.
+* ROS2 uses the published simulation clock; external ros2_control remains the
+  actual trajectory executor.
+
+Outputs sampled at a communication boundary drive the next interval. Each
+Modbus transaction commits the sensor image before its sequence register. The
+PLC acknowledges the sequence and echoes the simulated tick. A discontinuity
+greater than one simulated second latches safe outputs. The coordinator clock
+is trusted in the currently declared attacker profiles.
+
+The Modbus adapter exposes input registers MW0–15 and read-only output
+registers MW64–76 on loopback port 15202. It performs protocol and I/O work;
+the controller executes in the compiled IEC program inside official OpenPLC.
+
+## Attack surfaces and causal footage
+
+The initial gateway exposes five application interfaces:
+
+| Surface | Original producer | Actual consumer |
+|---|---|---|
+| `sensor.pick.A` | Physical lane A photoeye | PLC MW5 |
+| `sensor.pick.B` | Physical lane B photoeye | PLC MW6 |
+| `command.belt.A` | PLC MW67 | Isaac lane A belt surface velocity |
+| `command.belt.B` | PLC MW68 | Isaac lane B belt surface velocity |
+| `command.gripper.close` | Admitted ROS2 gripper service | Isaac native surface gripper |
+
+The threat profile independently declares observable interfaces, allowed
+actions and knowledge. A reactive attack cannot use an undeclared observation.
+An unauthorized write is rejected before a run. The gateway has no actor,
+FMU-state, private evaluator or custody-ledger handle.
+
+Event modification changes a declared Boolean payload. Event interception
+drops the interface update and retains the last delivered value. Every event
+records its original and delivered values and hashes, source, destination,
+rule, sequence and simulated timestamp. This is an application-level I/O
+interception experiment; it does not claim a real network exploit or MITM.
+
+The requested demonstration set is:
+
+1. Normal two-line production, physical pickup, inspection and delivery.
+2. A bounded belt-command modification: original PLC run command versus
+   delivered stop, actual stalled package, release-permit/backpressure changes,
+   restoration without pose changes, and physical recovery.
+3. A photoeye event interception: original physical detection versus the
+   missing PLC event, resulting belt command and actual package path. Show
+   overshoot, transport loss, safe abort or no effect only as observed.
+
+Each attack clip must show the entry surface and a common timeline:
+original event → interception/modification → PLC observation → command →
+physical motion → queue/upstream state → delivery consequence. A same-condition
+clean run supplies the comparison. Solver errors, ineffective attacks and
+protection rejections remain part of the evidence.
+
+## Validation and recording
+
+The actual PLC passed twelve commissioning checks in
+`outputs/native_factory_plc_qualification_v2_20261024`. These cover independent
+photoeyes/backpressure, empty-fixture rejection, admissible start, wall-clock
+pause behavior, exact simulated dwell, robot-entry abort, E-stop latch/reset,
+clock discontinuity and rejected output writes. The initial loader failure is
+preserved separately as qualification v1.
+
+Whole-factory acceptance additionally requires independent process ledger
+reconstruction, unique actor/item bindings, mass/inertia/lineage checks,
+physical custody timing, actual PLC/event correspondence and clock bounds.
+`setup/audit_native_factory.py` reads the saved artifacts without trusting the
+online `passed` flag. Nondeterministic robot paths are not silently treated as
+bitwise reproducible physics.
+
+Recording captures the actual Isaac viewport while the runtime executes.
+Frame indices retain request and completion simulation timestamps: the image
+is the next published render, not a claim of zero render latency. Remotion,
+if used, adds editing, evidence panels, English narration and subtitles after
+capture. It never supplies the testbed physics or substitutes animated poses
+for runtime footage.
+
+## Pinned third-party runtime
+
+* OpenPLC Runtime: `8d69d935a7915bef9b67bbea46cf87c68d112246`, official
+  [source](https://github.com/Autonomy-Logic/openplc-runtime/tree/8d69d935a7915bef9b67bbea46cf87c68d112246).
+* STruC++: `fcccfbdf53704fad1f5e71dd2a05d440b9028b47`, version 0.7.0,
+  official [source](https://github.com/Autonomy-Logic/STruCpp/tree/fcccfbdf53704fad1f5e71dd2a05d440b9028b47).
+  The public API emits the required debugger table; the release CLI alone
+  omitted it in the retained first attempt.
+* Isaac Sim 6.2 and ROS2 Jazzy: isolated Pixi runtime and captured inventory.
+* Process FMU SHA-256:
+  `5c90285c428bff4d5f612107bdcd4adc8c8fe06543375c2c559d12a3c9b74290`.
+
+Compiler source is GPL-3.0-only. Its runtime library has the upstream Runtime
+Library Exception; retain `COPYING`, `COPYING.RUNTIME` and `LICENSE` from the
+pinned source when redistributing it. OpenPLC core source identifies MIT
+licensing. NVIDIA source adaptations retain their existing Apache-2.0 notices.
+
+Build entry points are `setup/compile_native_plc.mjs` (Node >=22; locked
+compiler dependencies and `tsc` built first) and `setup/build_native_plc.py`
+(inside the dedicated WSL distro). Source pins, compiled library hashes and
+the ST source hash are checked again before runtime startup.

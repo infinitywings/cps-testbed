@@ -42,7 +42,7 @@ class TendingCell:
         if fault == "pose_offset":
             position[1] += self.config["pose_offset_fault_m"]
         self.initial_part_position=position.copy()
-        self.box(self.PART, position, self.config["part"]["size_m"], (.85, .3, .1), mass=self.config["part"]["mass_kg"])
+        self.create_workpiece(position)
         self.gripper_path = spec["robot_prim"] + "/ee_link/SurfaceGripper"
         gripper_prim = stage.GetPrimAtPath(self.gripper_path)
         if not gripper_prim:
@@ -60,6 +60,10 @@ class TendingCell:
         (output/"robot.urdf").write_text(xml)
         self.kinematics = URDFKinematics(xml, spec["joints"], self.grasp_body_path.split("/")[-1])
 
+    def create_workpiece(self, position):
+        """Legacy single-job cell; continuous native cell overrides the birth boundary."""
+        self.box(self.PART, position, self.config["part"]["size_m"], (.85, .3, .1), mass=self.config["part"]["mass_kg"])
+
     def initialize_robot(self):
         self.robot_view=Articulation(self.spec["robot_prim"])
         home=dict(zip(self.spec["joints"],[-1.5707963268]*4+[1.5707963268,0.0]))
@@ -76,9 +80,16 @@ class TendingCell:
         actual=transform(position.numpy()[0],orientation.numpy()[0])
         q=dict(zip(self.robot_view.dof_names,self.robot_view.get_dof_positions().numpy()[0]))
         measured_joints=[float(q[n]) for n in self.spec["joints"]]
+        # Calibration always starts from the bare URDF flange chain. A second
+        # calibration must not include the previously installed tool offset.
+        self.kinematics.tip=np.eye(4)
         self.urdf_to_body=np.linalg.inv(self.kinematics.forward(measured_joints))@actual
         self.kinematics.tip=self.urdf_to_body@self.grasp_local
         self.calibration_joints=list(measured_joints)
+        self.calibration_history=getattr(self,'calibration_history',[])+[{
+            'physics_time_s':SimulationManager.get_simulation_time(),'measured_joints':measured_joints,
+            'urdf_to_body':self.urdf_to_body.tolist(),'tip_transform':self.kinematics.tip.tolist()}]
+        (self.output/'calibration_history.json').write_text(json.dumps(self.calibration_history,indent=2))
         self.make_plan()
 
     def box(self, path, position, scale, color, mass=None):
