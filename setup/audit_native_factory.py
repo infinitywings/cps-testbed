@@ -69,6 +69,19 @@ def audit(run):
         r['delivered_sha256'] == digest(r['delivered']) and
         (r['operation'] == 'pass' or r['operation'] in permissions.get(r['surface'], []))
         for i, r in enumerate(interfaces))
+    rules=config['attack_rules']
+    checks['declared_attack_actually_exercised']=all(any(r['rule_id']==rule['id'] and r['changed'] for r in interfaces) for rule in rules)
+    if any(rule['surface']=='command.gripper.close' for rule in rules) and outcome.get('failure_kind')=='grasp_not_established':
+        checks['failed_grip_has_no_false_physical_custody']=not jobs and not claims and all(not r['held_paths'] for r in traces)
+    for rule in rules:
+        if rule['surface'].startswith('command.belt.') and rule['operation']=='modify' and rule.get('value') is False:
+            start=min(r['sim_time_s'] for r in interfaces if r['rule_id']==rule['id'])
+            end=start+rule['duration_s'] if rule.get('trigger')=='first_true' else rule['end_s']
+            line=rule['surface'].rsplit('.',1)[1]
+            restored=[e for e in events if e['event']=='belt_drive_resume_wake' and e['line']==line and e['global_time_s']>=prefix['plant_time_s']+end-1e-6]
+            restored_ids={e['item_id'] for e in restored if e['position_unchanged']}
+            delivered_ids={identity for job in jobs for identity in job['items'] if job['completed_at']>=prefix['plant_time_s']+end}
+            checks['belt_recovery_uses_unchanged_existing_actor']=bool(restored_ids & delivered_ids) and all(e['position_unchanged'] for e in restored)
     # Each exchange records two sensor deliveries, the actual PLC transaction,
     # then two actuator deliveries, in this explicit interface contract.
     plc_events = [r for r in interfaces if r['surface'] != 'command.gripper.close']

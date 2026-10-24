@@ -1,8 +1,11 @@
 # Native multi-process factory: implementation and evidence contract
 
-Status: commissioning in progress, 24 October 2026. This document describes the
-new implementation and its acceptance criteria. It does not certify a completed
-whole-factory qualification or a finished demonstration video.
+Status: the continuous material loop and all four declared matched recording
+episodes passed their actual execution and independent audits on 24 October
+2026. Final presentation artifacts are in
+`outputs/project_showcase_native_en_v6_20261024`. Qualification is limited to
+these configured finite tasks; it does not certify steady production capacity
+or statistical attack/detector superiority.
 
 ## Runtime boundaries
 

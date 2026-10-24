@@ -36,7 +36,7 @@ def load(run, window):
     normalized={k:v for k,v in config.items() if k not in ('threat_model','attack_rules','expected_failure')}
     return {'run':str(run.resolve()),'configuration':normalized,'configuration_sha256':hashlib.sha256(json.dumps(normalized,sort_keys=True).encode()).hexdigest(),
             'manifest':json.loads((run/'manifest.json').read_text()),'epoch':epoch,
-            'seconds':seconds,'deliveries':delivered,'queue':queue,'release_blocked_s':blocked,
+            'seconds':seconds,'deliveries':delivered,'queue':queue,'release_blocked_s':blocked,'plc':plc,
             'changed_events':[e for e in events if e['changed'] and e['sim_time_s']<=window],
             'stranded_infeed_actors':dropped,'completion_times_s':[j['completed_at']-epoch for j in jobs if j['completed_at']<=epoch+window],
             'audit_sha256':hashlib.sha256((run/'independent_native_audit.json').read_bytes()).hexdigest()}
@@ -51,21 +51,26 @@ def main():
         if attack['configuration']!=clean['configuration'] or attack['epoch']!=clean['epoch'] or attack['manifest']['source_hashes']!=clean['manifest']['source_hashes']:
             raise ValueError('Native controls/geometry/process/source/handoff are not matched')
         deficit=np.maximum(0,clean['deliveries']-attack['deliveries'])
-        # A finite delivery task stops scheduling after its target. Censor the
-        # effect integral before that clean task completion, rather than
-        # attributing its deliberate post-task backpressure to an attack.
+        # The finite-task delivery counter remains a valid completion target
+        # after the clean task finishes. Its deficit uses the common window.
+        # Only upstream backpressure needs censoring at clean completion,
+        # because the healthy supervisor deliberately stops scheduling there.
         limit=min(args.window,clean['completion_times_s'][-1]) if clean['completion_times_s'] else args.window
-        keep=clean['seconds']<=limit
-        times=clean['seconds'][keep];values=deficit[keep]
+        times=clean['seconds'];values=deficit
         integral=float(np.sum((values[:-1]+values[1:])*np.diff(times)/2))
-        results.append({'run':attack['run'],'window_s':args.window,'delivery_deficit_censor_s':limit,'matched_configuration_sha256':attack['configuration_sha256'],
+        def blocked_until(data):
+            return {line:sum(max(0.,min(limit,b['input']['sim_tick']*.1)-min(limit,a['input']['sim_tick']*.1))
+                for a,b in zip(data['plc'],data['plc'][1:]) if not a['output']['fill_'+line]) for line in ('A','B')}
+        results.append({'run':attack['run'],'window_s':args.window,'upstream_comparison_censor_s':limit,'matched_configuration_sha256':attack['configuration_sha256'],
             'first_changed_event':attack['changed_events'][0] if attack['changed_events'] else None,
             'changed_event_count':len(attack['changed_events']),'clean_delivery_times_s':clean['completion_times_s'],
             'attack_delivery_times_s':attack['completion_times_s'],'delivery_deficit_integral_item_s':integral,
             'clean_release_blocked_s':clean['release_blocked_s'],'attack_release_blocked_s':attack['release_blocked_s'],
+            'clean_release_blocked_s_until_clean_completion':blocked_until(clean),
+            'attack_release_blocked_s_until_clean_completion':blocked_until(attack),
             'stranded_infeed_actors':attack['stranded_infeed_actors'],'audit_sha256':attack['audit_sha256']})
     result={'cases':results,'clean_run':clean['run'],'clean_audit_sha256':clean['audit_sha256'],
-        'interpretation':'Matched single-run finite-task demonstrations; robotic timing variability is retained. The delivery-deficit integral is censored at clean task completion; release-blocked totals are descriptive and include any deliberate post-task scheduling cap. No statistical effect-size, deterministic replay or equal-budget search superiority claim.'}
+        'interpretation':'Matched single-run finite-task demonstrations; robotic timing variability is retained. Delivery deficit is integrated over the common observation window against the finite completion target. Upstream backpressure comparisons are censored at clean task completion; full-window release-blocked totals are descriptive and include deliberate post-task scheduling caps. No statistical effect-size, deterministic replay or equal-budget search superiority claim.'}
     (args.output/'comparison.json').write_text(json.dumps(result,indent=2));print(json.dumps(result,indent=2))
 
 if __name__=='__main__':main()

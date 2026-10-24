@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import math
+import tempfile
 from pathlib import Path
 import sys
 ROOT=Path(__file__).resolve().parents[1]
@@ -21,12 +22,18 @@ def main():
     parser=argparse.ArgumentParser();parser.add_argument('--normal',type=Path,required=True)
     parser.add_argument('--belt',type=Path,required=True);parser.add_argument('--photoeye',type=Path,required=True)
     parser.add_argument('--gripper',type=Path,required=True);parser.add_argument('--output',type=Path,required=True)
-    args=parser.parse_args();out=args.output.resolve();out.mkdir(parents=True,exist_ok=False)
+    args=parser.parse_args();out=args.output.resolve()
+    if out.exists() and any(out.iterdir()):raise FileExistsError('Prior narration files retained; use a fresh attempt directory')
+    out.mkdir(parents=True,exist_ok=True)
+    temp=out/'tts_temp';temp.mkdir(exist_ok=True);tempfile.tempdir=str(temp)
     normal,belt,photo,grip=[Evidence(p.resolve()) for p in (args.normal,args.belt,args.photoeye,args.gripper)]
     normal_end=normal.frames.times[-1];first_completion=normal.jobs[0]['completed_at']-normal.epoch
+    a_delay=(belt.jobs[-1]['completed_at']-belt.epoch)-(normal.jobs[-1]['completed_at']-normal.epoch)
+    fallen=any(a['status']=='infeed' and a['position_m'][2]<.08 for row in photo.material.rows for a in row['actors'].values())
     story=[
         chapter('architecture','The actual coupled testbed',args.normal,0,min(28,normal_end),[
             'These images were captured inside NVIDIA Isaac Sim while the virtual testbed was executing.',
+            'On each production line, water like ingredients pass through blending, thermal treatment, a finite buffer and dosing stage, and a filler before reaching the robot.',
             'OpenModelica integrates the water, thermal, concentration, and cleaning circuits. Isaac simulates the robot, moving packages, conveyor contact, and collisions.',
             'The tank shapes form a process view. Their gauges follow integrated process states; they are not an additional liquid dynamics solver.',
             'An actual open source soft P L C executes the downstream sequence and interlocks. R O S two and an external robot controller execute the arm trajectories.'
@@ -39,6 +46,7 @@ def main():
         ]),
         chapter('coupling','Shared utilities and finite backpressure',args.normal,max(0,normal_end-65),normal_end,[
             'Both production lines compete for the same water, hot, and cold utility circuits. Cleaning also draws from those circuits through its finite day tank and indirect heat exchanger.',
+            'A separate concentration branch uses heat to evaporate liquid, and its condenser recovers vapor as condensate. The process owner resolves these mass and energy transfers alongside production and cleaning.',
             'The two physical input buffers return occupancy and remaining capacity to the P L C. Its release permissions return to the corresponding fillers.',
             'A downstream delay can therefore change buffer inventories, recipe progress, and utility demand. The recorded gauges and evidence panels show the states actually reached.',
             'All subsystems use a common simulation timeline. Repeated wall clock P L C scans cannot make an inspection finish early.'
@@ -47,12 +55,14 @@ def main():
             'The first attack is inserted at the declared P L C to conveyor command interface. The original run command and the delivered command are recorded separately.',
             'The attacker changes the line A belt command to stop during a bounded window. The physics solver, product mass, and evaluator remain outside this permission.',
             'Watch the actual package motion, spawn zone, P L C fill permission, and upstream queue on the same timeline.',
+            f'In this single paired recording, the A delivery completes {a_delay:.1f} seconds later than the clean reference.',
             'When the attack window ends, the real belt command resumes. Existing rigid bodies are awakened without resetting their poses. Recovery is counted only when the physical handling and delivery checks pass.'
         ]),
         chapter('photoeye','Attack surface: photoeye event interception',args.photoeye,20,min(270,photo.frames.times[-1]),[
             'The second attack intercepts the line A photoeye update before it reaches the P L C input image.',
             'The pinned event panel preserves the original physical detection, the dropped update, its destination, and its exact event timestamp. The lower panels continue along the recorded consequence timeline.',
             'Compare the actual physical truth with the P L C observation, then follow the belt command and package path.',
+            'Here the package passes the pickup point and falls from the belt while the P L C keeps the conveyor running. Its mass remains accounted for in the ledger.' if fallen else 'The recorded physical path, rather than a scripted outcome, determines whether interception prevents delivery.',
             'Under the declared first in first out policy, an unavailable head item can also delay the shared robot and the other line. The independent oracle rejects any delivery that did not physically occur.'
         ]),
         chapter('grip','Command interception and failed grip',args.gripper,20,min(170,grip.frames.times[-1]),[

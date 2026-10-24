@@ -74,6 +74,7 @@ def main():
         ['Isaac Sim / PhysX','Rigid packages, conveyor contacts, arm and surface-adhesion grip','CPU rigid-body simulation; no sloshing or liquid CFD'],
         ['Evidence editor','English captions, narration and measured-state panels','Postproduction only; no replacement physics']],[101,213,193])
     para('The three-dimensional vessels display integrated process states. Their appearance is not an additional fluid solver. A successful robot action cannot be manufactured by playing a pre-authored package animation: the accepted item must actually be gripped, lifted, processed, released and stably delivered.')
+    para('The vessel gauges are schematic normalized indicators with display-range saturation, not calibrated volume meters. Numeric process telemetry and the material/energy ledger are the quantitative evidence.')
 
     title(3,'Factory layout and material path')
     screenshot(normal,35,'Two independent physical infeeds feed one shared industrial arm. Utilities and the production equipment remain visible in the same view.')
@@ -102,6 +103,7 @@ def main():
         ['Robot supervisor','Plans from the commissioned URDF, external trajectory execution, holding feedback and safe abort'],
         ['Independent evaluator','Physical identity, grip/lift, dwell, release, stable output and ledger checks']],[136,371])
     para('An inspection start requires a seated package, released gripper, clear robot and idle machine. Entry or loss of the seated package aborts an active dwell. A simulated clock discontinuity or E-stop latches safe outputs; release requires explicit reset. These are modeled control/protection functions, not a claim of a certified industrial safety system.')
+    para('Photoeyes use ideal geometric detection regions driven by actual rigid-body positions. Optical/electronic response is not separately modeled. Fixture presence and stability likewise use declared geometric and velocity tolerances.')
     para('The actual OpenPLC qualification covers twelve functional checks, including timing independent of wall-clock scans, empty-fixture rejection, robot-entry abort, E-stop/reset, independent line control and rejected output-register writes. An additional completed-scan coherence stress gate checks 1,000 varying I/O transactions.')
 
     title(6,'The actual PLC interface')
@@ -143,6 +145,7 @@ def main():
         case=cases[name];title(index,label)
         event=case.first_changed
         shot=55 if name=='normal' else min(case.frames.times[-1],(event['sim_time_s']+6) if event else 60)
+        if name=='belt_A_modification_recovery':shot=min(case.frames.times[-1],max(45,shot))
         screenshot(case,shot,'Actual recorded execution; the outcome below comes from the saved physical and event records.')
         result=json.loads((case.run/'result.json').read_text())
         jobs=case.jobs;times=[round(j['completed_at']-case.epoch,3) for j in jobs]
@@ -184,7 +187,8 @@ def main():
     renderSVG.drawToFile(chart,str(out/'delivery_timeline.svg'))
     story.append(chart)
     para('The same process, seed, geometry, PLC, buffers, nominal robot schedule and supervisor timeout are used. Only the declared attack profile/rules and expected result differ. Each recording covers the common 240 s observation window; a task still in progress can continue beyond that window to verify recovery.')
-    para('These are finite two-delivery demonstrations. Delivery-deficit analysis is censored at clean task completion so deliberate post-task scheduling caps are not attributed to an attack. Robotic timing variation is retained. Four single runs do not establish a statistical effect size, deterministic replay, detector quality or equal-budget Random/GA/Qwen superiority.')
+    para('These are finite two-delivery demonstrations. Delivery deficit compares the planned completions over the same observation window. Upstream backpressure comparisons are censored at clean task completion, because the normal supervisor deliberately stops scheduling then. Robotic timing variation is retained. Four single runs do not establish a statistical effect size, deterministic replay, detector quality or equal-budget Random/GA/Qwen superiority.')
+    para('Long-run capacity must be qualified separately for this one-package native task. The throughput of an earlier multi-item event-service backend does not transfer to the physical robot. Balanced, overloaded and recovery campaigns must be distinguished in subsequent benchmark studies.')
 
     title(15,'Independent physical and data checks')
     rows=[['Case','Items / jobs','Mass / energy relative residual','Frames']]

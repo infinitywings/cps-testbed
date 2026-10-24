@@ -48,7 +48,7 @@ def main():
             start=max(0.,case.first_changed['sim_time_s']-12);end=min(end,case.first_changed['sim_time_s']+80)
         path=segments/(name+'_EN.mp4');render(case,path,title,start,end,3.)
         deliverables.append(path)
-    narration=out/'narration'
+    narration=out/'narration_flow_v2'
     if not (narration/'narration_timeline.json').exists():
         run([sys.executable,'-m','setup.narrate_native_factory','--normal',suite/names[0],'--belt',suite/names[1],
              '--photoeye',suite/names[2],'--gripper',suite/names[3],'--output',narration],'narration.log')
@@ -80,7 +80,7 @@ def main():
         shutil.copyfile(narration/name,out/name)
     final=out/'CPS_Native_Factory_Actual_Runtime_Narrated_EN.mp4'
     command=[ffmpeg,'-y','-v','error','-i',str(visual),'-i',str(narration/'English_Narration.wav'),
-        '-vf','ass=English_Captions.ass','-af','loudnorm=I=-18:TP=-1.5:LRA=11','-c:v','libx264','-preset','fast',
+        '-vf','drawbox=x=0:y=1012:w=iw:h=68:color=0x0a111c:t=fill,ass=English_Captions.ass','-af','loudnorm=I=-18:TP=-1.5:LRA=11','-c:v','libx264','-preset','fast',
         '-crf','19','-threads','4','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-ar','48000',
         '-metadata','title=CPS Native Factory - Actual Runtime and Attack Propagation',
         '-metadata','comment=Recorded simulator execution with local synthetic English voiceover; no generated physical poses.',

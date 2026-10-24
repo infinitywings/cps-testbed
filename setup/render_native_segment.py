@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT / 'outputs/project_showcase_20261020/python_deps'))
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import imageio_ffmpeg
+RENDERER_SHA256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
 
 def read_rows(path):
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
@@ -104,7 +105,7 @@ def render_frame(evidence, when, title, speed):
     if event:
         attack_lines = [event['surface'],
             f"{event['operation'].upper()}: original={int(event['original']['value'])}, delivered={int(event['delivered']['value'])}",
-            'Boundary: '+('photoeye -> PLC' if event['surface'].startswith('sensor') else 'PLC -> belt' if '.belt.' in event['surface'] else 'ROS2 service -> native gripper'),
+            'Boundary: '+('photoeye -> PLC' if event['surface'].startswith('sensor') else 'PLC -> belt' if '.belt.' in event['surface'] else 'ROS2 -> native gripper'),
             f"Event #{event['event_sequence']} at {event['sim_time_s']:.2f} s (pinned)" if pinned and event is pinned else
             ('ACTIVE' if active else 'Window ended; retained audit event')+f" at {event['sim_time_s']:.2f} s"]
         attack_lines.append('Allowed: observe + '+event['operation']+' this event')
@@ -180,7 +181,7 @@ def main():
     audit_path = args.run / 'independent_native_audit.json'
     manifest = {'source_run': str(args.run.resolve()), 'audit_sha256': hashlib.sha256(audit_path.read_bytes()).hexdigest(),
         'title':args.title,'start_s':args.start,'end_s':end,
-        'renderer_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), 'frames': records, 'speed': args.speed,
+        'renderer_sha256': RENDERER_SHA256, 'frames': records, 'speed': args.speed,
         'output_sha256': hashlib.sha256(args.output.read_bytes()).hexdigest(),
         'clean_reference':{'run':str(args.clean.resolve()),'audit_sha256':hashlib.sha256((args.clean/'independent_native_audit.json').read_bytes()).hexdigest()} if args.clean else None,
         'interpretation': 'Actual captured frames with recorded evidence overlays; no generated/replayed physics, no invented intermediate poses.'}
