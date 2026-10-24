@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import numpy as np
+from PIL import Image
 from setup.audit_factory_ledger import audit as audit_ledger
 from sim.native_factory.events import digest
 
@@ -46,6 +47,13 @@ def audit(run):
     checks['physical_jobs_have_acceptance_evidence'] = all(
         r['backend'] == 'native-isaac-ros2-openplc' and r['evidence']['oracle']['passed'] and
         all(r['evidence']['oracle']['checks'].values()) for r in jobs)
+    outcome=json.loads((run/'result.json').read_text())
+    checks['expected_case_outcome']=bool(outcome.get('passed'))
+    if config.get('expected_failure'):
+        checks['independent_case_delivery_count']=len(jobs)<config['jobs'] and outcome.get('failure_kind')==config['expected_failure'] and outcome.get('safe_abort_completed',False)
+    else:
+        checks['independent_case_delivery_count']=len(jobs)==config['jobs'] and all(items[i]['good'] for j in jobs for i in j['items'])
+    checks['no_simulator_or_serialization_failure']=not any((server/name).exists() for name in ('failure.json','partial_save_failure.json'))
     prefix = json.loads((server / 'warmup_boundary.json').read_text())
     checks['zero_event_service_substitution'] = prefix['event_service_jobs'] == prefix['products_before_native'] == 0 and all(r['backend'] != 'event-service' for r in jobs)
     clocks = rows(server / 'clock_contract.jsonl')
@@ -71,11 +79,25 @@ def audit(run):
         plc_events[4*i+3]['surface'] == 'command.belt.B' and plc_events[4*i+3]['original']['value'] == bool(p['output']['belt_B']) for i, p in enumerate(plc))
     index = json.loads((server / 'frame_index.json').read_text()) if (server / 'frame_index.json').exists() else {'frames': []}
     frames = index['frames']
-    checks['actual_runtime_frames_written'] = bool(frames) and all((server / r['file']).is_file() and r.get('written') and
+    readback=[]
+    for r in frames:
+        path=server/r['file']
+        if not path.is_file():continue
+        data=path.read_bytes();sha=hashlib.sha256(data).hexdigest()
+        with Image.open(path) as picture:
+            picture.verify()
+            size=list(picture.size)
+        if r.get('file_sha256',sha)!=sha:raise ValueError('Recorded frame bytes changed')
+        readback.append({'index':r['index'],'file':r['file'],'bytes':len(data),'sha256':sha,'size':size})
+    checks['actual_runtime_frames_written'] = bool(frames) and len(readback)==len(frames) and all(r['size']==[1280,720] for r in readback) and all(
         'completed_local_s' in r and r['completed_local_s'] >= r['requested_local_s'] for r in frames)
+    (run/'frame_bytes_readback.json').write_text(json.dumps({'frames':readback,'original_early_file_presence_flags':sum(bool(r.get('written')) for r in frames),
+        'semantics':'Capture completion is render completion; asynchronous file persistence is verified here without rewriting the original frame index.'},indent=2))
     return {'passed': all(checks.values()), 'checks': checks, 'ledger': ledger, 'items': len(items), 'jobs': len(jobs),
+            'auditor_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
             'deliveries_by_line': {line: sum(items[i]['line'] == line for j in jobs for i in j['items']) for line in ('A', 'B')},
             'changed_interface_events': sum(r['changed'] for r in interfaces), 'runtime_frames': len(frames),
+            'frame_readback_sha256':hashlib.sha256((run/'frame_bytes_readback.json').read_bytes()).hexdigest(),
             'scope': 'Artifact readback and consistency; no bitwise repeatability or calibrated factory fidelity claim.'}
 
 if __name__ == '__main__':

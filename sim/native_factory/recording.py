@@ -4,6 +4,7 @@ Each capture records the request and completion simulation times. The image is
 the next published rendered frame, not asserted to be a zero-latency snapshot.
 """
 import asyncio
+import hashlib
 import json
 from isaacsim.core.simulation_manager import SimulationManager
 
@@ -40,5 +41,12 @@ class LiveRecorder:
         self.last = now
 
     def save(self):
+        # The render future can resolve before the asynchronous image writer
+        # creates its file. Retain that early observation, and separately
+        # verify persisted bytes after the server flushes final captures.
+        for row in self.rows:
+            path=self.output/row['file'];row['written_at_close']=path.is_file()
+            if path.is_file():
+                data=path.read_bytes();row['file_sha256']=hashlib.sha256(data).hexdigest();row['file_bytes']=len(data)
         (self.output / 'frame_index.json').write_text(json.dumps({'fps': self.fps, 'frames': self.rows,
             'capture_semantics': 'Next published actual runtime render; request/completion simulated timestamps retained.'}, indent=2))

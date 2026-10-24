@@ -11,7 +11,7 @@ def main():
     parser = argparse.ArgumentParser(); parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args(); args.output.mkdir(parents=True, exist_ok=False)
     base = json.loads((ROOT / 'configs/robot/native_factory_v1.json').read_text())
-    base.update(input_timeout_s=120, post_failure_observe_s=30, record_until_sim_s=360)
+    base.update(jobs=2,input_timeout_s=120, post_failure_observe_s=30, record_until_sim_s=240)
     scenarios = {'normal': copy.deepcopy(base)}
     belt = copy.deepcopy(base)
     belt['threat_model'] = {'observations': ['command.belt.A'],
@@ -40,7 +40,7 @@ def main():
         records.append({'name': name, 'configuration': path.name, 'sha256': hashlib.sha256(path.read_bytes()).hexdigest()})
     (args.output / 'case_manifest.json').write_text(json.dumps({'cases': records,
         'matching': 'Same process, seed, geometry, PLC, capacities, robot schedule and supervisor timeout; only declared attack profile/rules and expected result differ.',
-        'common_comparison_window_s': 360, 'purpose': 'Runtime footage and physical causal demonstration, not a replacement for equal-budget Random/GA/Qwen evaluation.'}, indent=2))
+        'common_comparison_window_s': 240, 'purpose': 'Matched two-delivery runtime demonstrations, not a replacement for equal-budget Random/GA/Qwen evaluation.'}, indent=2))
 
 if __name__ == '__main__':
     main()

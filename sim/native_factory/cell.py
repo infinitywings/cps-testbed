@@ -236,7 +236,14 @@ class NativeFactoryCell(TendingCell):
         physics = get_physx_simulation_interface(); stage_id = omni.usd.get_context().get_stage_id()
         for actor in self.actors.values():
             if actor['status'] == 'infeed' and actor['item']['line'] == line:
-                physics.wake_up(stage_id, PhysicsSchemaTools.sdfPathToInt(Sdf.Path(actor['path'])))
+                body=PhysicsSchemaTools.sdfPathToInt(Sdf.Path(actor['path']))
+                before=self.actor_pose(actor)[0].copy();sleeping=physics.is_sleeping(stage_id,body)
+                physics.wake_up(stage_id,body)
+                after=self.actor_pose(actor)[0].copy()
+                self.actor_events.append({'event':'belt_drive_resume_wake','item_id':actor['item']['id'],'line':line,
+                    'global_time_s':self.global_time(),'position_before_m':before.tolist(),'position_after_m':after.tolist(),
+                    'position_unchanged':bool(np.array_equal(before,after)),'sleeping_before':bool(sleeping),
+                    'operation':'wake existing rigid body; no pose/velocity/mass reset'})
 
     def spawn_products(self):
         for item in self.plant.snapshot['items']:

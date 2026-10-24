@@ -128,7 +128,7 @@ def main():
             box("/World/LeftFixture", (.6, -.65, .04), (.25, .25, .08), (.18, .5, .6))
             box("/World/RightFixture", (.6, .65, .04), (.25, .25, .08), (.6, .4, .2))
         app.update()
-        ViewportManager.set_camera_view("/OmniverseKit_Persp", eye=[4.5, 4.6, 3.8] if args.task=='native_factory' else [2.6, 2.6, 1.8], target=[1.6, .1, .4] if args.task=='native_factory' else [0, 0, .6])
+        ViewportManager.set_camera_view("/OmniverseKit_Persp", eye=[-2.2, -3.5, 3.6] if args.task=='native_factory' else [2.6, 2.6, 1.8], target=[1.7, 0, .4] if args.task=='native_factory' else [0, 0, .6])
         keys = og.Controller.Keys
         og.Controller.edit({"graph_path": "/ROSClock", "evaluator_name": "execution"}, {
             keys.CREATE_NODES: [("Tick", "omni.graph.action.OnPlaybackTick"),
