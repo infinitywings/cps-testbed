@@ -94,9 +94,14 @@ PLC acknowledges the sequence and echoes the simulated tick. A discontinuity
 greater than one simulated second latches safe outputs. The coordinator clock
 is trusted in the currently declared attacker profiles.
 
-The Modbus adapter exposes input registers MW0–15 and read-only output
-registers MW64–76 on loopback port 15202. It performs protocol and I/O work;
-the controller executes in the compiled IEC program inside official OpenPLC.
+The Modbus adapter exposes holding-register addresses HR0-15 for the simulator
+input image, mapped to IEC IW0-15, and read-only HR64-76 for IEC QW0-12 on
+loopback port 15202. Output reads use a mutex-protected image captured by the
+official runtime's cycle_end callback after the complete scan output journal
+is committed. A network-thread read of the live journal was found to expose
+a new acknowledgement with an old clock echo; the original failed episode
+is retained. The adapter performs protocol and I/O snapshot work; control
+executes in the compiled IEC program inside official OpenPLC.
 
 ## Attack surfaces and causal footage
 
@@ -104,10 +109,10 @@ The initial gateway exposes five application interfaces:
 
 | Surface | Original producer | Actual consumer |
 |---|---|---|
-| `sensor.pick.A` | Physical lane A photoeye | PLC MW5 |
-| `sensor.pick.B` | Physical lane B photoeye | PLC MW6 |
-| `command.belt.A` | PLC MW67 | Isaac lane A belt surface velocity |
-| `command.belt.B` | PLC MW68 | Isaac lane B belt surface velocity |
+| `sensor.pick.A` | Physical lane A photoeye | PLC IW5 |
+| `sensor.pick.B` | Physical lane B photoeye | PLC IW6 |
+| `command.belt.A` | PLC QW3 | Isaac lane A belt surface velocity |
+| `command.belt.B` | PLC QW4 | Isaac lane B belt surface velocity |
 | `command.gripper.close` | Admitted ROS2 gripper service | Isaac native surface gripper |
 
 The threat profile independently declares observable interfaces, allowed

@@ -43,7 +43,7 @@ def main():
             'A downstream delay can therefore change buffer inventories, recipe progress, and utility demand. The recorded gauges and evidence panels show the states actually reached.',
             'All subsystems use a common simulation timeline. Repeated wall clock P L C scans cannot make an inspection finish early.'
         ]),
-        chapter('belt','Attack surface: belt command modification',args.belt,0,min(300,belt.frames.times[-1]),[
+        chapter('belt','Attack surface: belt command modification',args.belt,0,min(belt.jobs[-1]['completed_at']-belt.epoch+5,belt.frames.times[-1]),[
             'The first attack is inserted at the declared P L C to conveyor command interface. The original run command and the delivered command are recorded separately.',
             'The attacker changes the line A belt command to stop during a bounded window. The physics solver, product mass, and evaluator remain outside this permission.',
             'Watch the actual package motion, spawn zone, P L C fill permission, and upstream queue on the same timeline.',

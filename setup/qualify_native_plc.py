@@ -17,6 +17,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--build", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument('--stress-cycles',type=int,default=1000)
     args = parser.parse_args()
     out = args.output.resolve(); out.mkdir(parents=True, exist_ok=False)
     # A live existing control socket means another runtime owns this distro.
@@ -98,6 +99,18 @@ def main():
                 checks["output_register_write_rejected"] = True
             else:
                 checks["output_register_write_rejected"] = False
+            scan(sim_tick=101,reset=1,machine_request=0,machine_present=0,holding=0,robot_clear=1)
+            coherent=True
+            for i in range(args.stress_cycles):
+                tick=102+i
+                observed=scan(sim_tick=tick%65536,reset=0,pick_A=i%2,pick_B=(i//2)%2,
+                    spawn_clear_A=(i//4)%2,capacity_A=(i//8)%2,spawn_clear_B=1,capacity_B=1)
+                expected={'belt_A':1-image['pick_A'],'belt_B':1-image['pick_B'],
+                          'fill_A':image['spawn_clear_A']*image['capacity_A'],'fill_B':1,'clock_echo':tick%65536}
+                coherent &= all(observed[k]==v for k,v in expected.items())
+                if not coherent:break
+            checks['completed_scan_image_coherence_stress']=coherent and i+1==args.stress_cycles
+            result['coherence_stress_transactions']=i+1
             result["passed"] = all(checks.values())
         except Exception as exc:
             result["error"] = repr(exc)

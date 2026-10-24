@@ -107,6 +107,7 @@ def render_frame(evidence, when, title, speed):
             'Boundary: '+('photoeye -> PLC' if event['surface'].startswith('sensor') else 'PLC -> belt' if '.belt.' in event['surface'] else 'ROS2 service -> native gripper'),
             f"Event #{event['event_sequence']} at {event['sim_time_s']:.2f} s (pinned)" if pinned and event is pinned else
             ('ACTIVE' if active else 'Window ended; retained audit event')+f" at {event['sim_time_s']:.2f} s"]
+        attack_lines.append('Allowed: observe + '+event['operation']+' this event')
     else:
         attack_lines = ['No active interception', 'Original events delivered to PLC', 'Private physical truth remains evaluator-only']
     panel(draw, (1480, 118, 420, 185), '1  Interface event / attack surface', attack_lines, RED if active else BLUE)

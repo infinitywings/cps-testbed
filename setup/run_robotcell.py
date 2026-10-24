@@ -29,7 +29,7 @@ def main():
     parser.add_argument("--plant-config",type=Path,default=ROOT/"configs/robot/plantwide_robot_v1.json")
     parser.add_argument("--plant-seed",type=int)
     parser.add_argument("--jobs",type=int,choices=range(1,9))
-    parser.add_argument("--plc-build",type=Path,default=ROOT/'outputs/native_factory_plc_dev_v1')
+    parser.add_argument("--plc-build",type=Path,default=ROOT/'outputs/native_factory_plc_dev_v2')
     args = parser.parse_args()
     native=args.task=='native_factory'
     modelica_task=native or (args.task=='plantwide' and json.loads(args.plant_config.read_text()).get('process_backend')=='openmodelica')

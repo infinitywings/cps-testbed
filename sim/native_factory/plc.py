@@ -68,6 +68,7 @@ class PLC:
             outputs = dict(zip(OUTPUTS, self.read(64, len(OUTPUTS))))
             if outputs["ack"] == self.sequence:
                 if outputs["clock_echo"] != image["sim_tick"]:
+                    if self.trace:self.trace.write(json.dumps({'sequence':self.sequence,'input':image,'output':outputs,'protocol_status':'inconsistent_snapshot'})+'\n')
                     raise RuntimeError("PLC acknowledged a different simulation tick")
                 break
             if time.monotonic() >= deadline:

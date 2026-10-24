@@ -102,17 +102,17 @@ def main():
         ['Robot supervisor','Plans from the commissioned URDF, external trajectory execution, holding feedback and safe abort'],
         ['Independent evaluator','Physical identity, grip/lift, dwell, release, stable output and ledger checks']],[136,371])
     para('An inspection start requires a seated package, released gripper, clear robot and idle machine. Entry or loss of the seated package aborts an active dwell. A simulated clock discontinuity or E-stop latches safe outputs; release requires explicit reset. These are modeled control/protection functions, not a claim of a certified industrial safety system.')
-    para('The actual OpenPLC qualification passed twelve checks, including timing independent of wall-clock scans, empty-fixture rejection, robot-entry abort, E-stop/reset, independent line control and rejected output-register writes.')
+    para('The actual OpenPLC qualification covers twelve functional checks, including timing independent of wall-clock scans, empty-fixture rejection, robot-entry abort, E-stop/reset, independent line control and rejected output-register writes. An additional completed-scan coherence stress gate checks 1,000 varying I/O transactions.')
 
     title(6,'The actual PLC interface')
-    table([['Register / group','Signal and consumer'],['MW0 / MW64','Input transaction sequence / acknowledged sequence'],
-        ['MW1 / MW75','Authoritative 100 ms simulation tick / echoed clock'],['MW2 / MW11','E-stop / explicit reset'],
-        ['MW3-4 / MW12-13','Spawn-zone clear and remaining physical capacity for lines A/B'],
-        ['MW5-6','Delivered photoeye states, including any declared interception'],['MW7-10','Holding, seated package, robot clear and machine request'],
-        ['MW14-15','Selected source line and output-clear state'],['MW65-66','Fill/release permissions returned to the process lines'],
-        ['MW67-68','PLC belt commands delivered through the declared I/O gateway'],['MW69-72','Grip permit, machine-start accepted, busy and done'],
-        ['MW73-74 / MW76','Rejected request counter, latched safe state and outfeed permit']],[155,352])
-    para('The native Modbus/TCP adapter performs protocol and I/O work only. It exposes input MW0-15 and read-only output MW64-76 on loopback port 15202. Control logic executes in CellControl.st inside the official runtime. Sensor data are committed before the sequence word, and the coordinator waits for its acknowledgement.')
+    table([['Modbus HR address','Signal and consumer'],['HR0 / HR64','Input transaction sequence / acknowledged sequence'],
+        ['HR1 / HR75','Authoritative 100 ms simulation tick / echoed clock'],['HR2 / HR11','E-stop / explicit reset'],
+        ['HR3-4 / HR12-13','Spawn-zone clear and remaining physical capacity for lines A/B'],
+        ['HR5-6','Delivered photoeye states, including any declared interception'],['HR7-10','Holding, seated package, robot clear and machine request'],
+        ['HR14-15','Selected source line and output-clear state'],['HR65-66','Fill/release permissions returned to the process lines'],
+        ['HR67-68','PLC belt commands delivered through the declared I/O gateway'],['HR69-72','Grip permit, machine-start accepted, busy and done'],
+        ['HR73-74 / HR76','Rejected request counter, latched safe state and outfeed permit']],[155,352])
+    para('The adapter maps HR0-15 to IEC input words IW0-15 and read-only HR64-76 to output words QW0-12 on loopback port 15202. Control executes in CellControl.st. Output reads use one completed-scan image captured after the official dispatcher commits its output journal; they cannot flush a partially copied live image. Sensor data are committed before the sequence word and the coordinator waits for its acknowledgement.')
 
     title(7,'Packages, robot custody and delivery')
     screenshot(normal,60,'Actual physical handling: the expected package is carried by the native gripper constraint.')
@@ -150,7 +150,7 @@ def main():
         elif name=='belt_A_modification_recovery':
             para('The attacker modifies only the declared line A belt command. Original PLC run and delivered stop are distinct records. Follow the actual stopped package, spawn occupancy, release permit and queue; restoration resumes the existing physical body without pose reset.')
         elif name=='photoeye_A_event_interception':
-            para('The attacker intercepts the physical detection before PLC MW5. The receiving input retains its previous value. Consequences are assessed from actual motion and the independent delivery oracle. The FIFO policy can propagate an unavailable head item into delays for the shared robot and the other line.')
+            para('The attacker intercepts the physical detection before PLC IW5. The receiving input retains its previous value. Consequences are assessed from actual motion and the independent delivery oracle. The FIFO policy can propagate an unavailable head item into delays for the shared robot and the other line.')
         else:
             para('The admitted ROS2 gripper command is modified before the native gripper. Command acceptance is insufficient: actual holding feedback determines whether the supervisor may carry a package. A failed grip causes a safe abort and cannot create a shipment.')
         table([['Recorded result','Value'],['First altered event','None' if event is None else f"{event['surface']} / {event['operation']} at {event['sim_time_s']:.3f} s"],
@@ -197,7 +197,8 @@ def main():
         ['Second-lane IK local minimum','Use measured, commissioned arm branch; keep the original station position'],
         ['Repeated tool calibration','Reset bare-flange FK before fitting tool frame; actual repeat gate passed'],
         ['NumPy truth serialization','Cast Boolean interface truth and preserve original partial logs'],
-        ['Early frame-file flag','Retain original flags; independently verify persisted image bytes']],[160,347])
+        ['Early frame-file flag','Retain original flags; independently verify persisted image bytes'],
+        ['Torn live PLC output image','Preserve failed episode; export one completed scan atomically and rerun matched cases']],[160,347])
     para('An authored robot tool light had intensity 9,000,000 and caused local overexposure. The recorded edition disables this render-only luminaire, retains environmental lighting, and preserves its light inventory. This changes presentation, not the simulated control or physical dynamics.')
 
     title(16,'Reproduction, provenance and limits')

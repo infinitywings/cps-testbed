@@ -11,10 +11,10 @@ import math
 from pathlib import Path
 
 SURFACES = {
-    "sensor.pick.A": ("photoeye_A", "PLC.MW5", "sensor"),
-    "sensor.pick.B": ("photoeye_B", "PLC.MW6", "sensor"),
-    "command.belt.A": ("PLC.MW67", "PhysX.InfeedA.surface_velocity", "actuator"),
-    "command.belt.B": ("PLC.MW68", "PhysX.InfeedB.surface_velocity", "actuator"),
+    "sensor.pick.A": ("photoeye_A", "PLC.IW5", "sensor"),
+    "sensor.pick.B": ("photoeye_B", "PLC.IW6", "sensor"),
+    "command.belt.A": ("PLC.QW3", "PhysX.InfeedA.surface_velocity", "actuator"),
+    "command.belt.B": ("PLC.QW4", "PhysX.InfeedB.surface_velocity", "actuator"),
     "command.gripper.close": ("ROS2./cps_cell/gripper/set", "Isaac.SurfaceGripper", "actuator"),
 }
 

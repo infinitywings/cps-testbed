@@ -20,6 +20,23 @@ static int listener = -1, peer = -1, started = 0;
 static atomic_int running = 0;
 static pthread_t thread;
 static pthread_mutex_t peer_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t output_lock = PTHREAD_MUTEX_INITIALIZER;
+static unsigned short completed_outputs[13];
+
+/* Called by the official dispatcher only after this frame's tasks have
+ * finished and their output journal has been committed. Reading the live
+ * image from the network thread could otherwise flush a partially enqueued
+ * copy-out (e.g. new Ack but old ClockEcho). This is an I/O snapshot, not PLC
+ * control logic. Modbus output reads see one completed scan image. */
+void cycle_end(void) {
+    unsigned short values[13];
+    rt.image_lock();
+    for (unsigned i=0;i<13;++i) values[i]=rt.int_output[i] ? *rt.int_output[i] : 0;
+    rt.image_unlock();
+    pthread_mutex_lock(&output_lock);
+    memcpy(completed_outputs,values,sizeof(values));
+    pthread_mutex_unlock(&output_lock);
+}
 
 static unsigned u16(const unsigned char *p) { return ((unsigned)p[0] << 8) | p[1]; }
 static void put16(unsigned char *p, unsigned x) { p[0] = x >> 8; p[1] = x & 255; }
@@ -52,14 +69,20 @@ static unsigned request(unsigned char *p, unsigned n, unsigned char *out) {
         if (!readable(a, count)) error = 2;
         else {
             out[0] = 3; out[1] = count * 2;
-            rt.image_lock();
-            for (unsigned i = 0; i < count; ++i)
-                put16(out + 2 + 2*i, rt.int_memory[a+i] ? *rt.int_memory[a+i] : 0);
-            rt.image_unlock(); size = 2 + 2*count;
+            if (a<16) {
+                rt.image_lock();
+                for (unsigned i=0;i<count;++i) put16(out+2+2*i,rt.int_input[a+i] ? *rt.int_input[a+i] : 0);
+                rt.image_unlock();
+            } else {
+                pthread_mutex_lock(&output_lock);
+                for (unsigned i=0;i<count;++i) put16(out+2+2*i,completed_outputs[a-64+i]);
+                pthread_mutex_unlock(&output_lock);
+            }
+            size = 2 + 2*count;
         }
     } else if (f == 6 && n == 5) {
         if (!writable(a, 1)) error = 2;
-        else if (rt.journal_write_int(7, a, count) != 0) error = 4;
+        else if (rt.journal_write_int(5, a, count) != 0) error = 4;
         else { memcpy(out, p, 5); size = 5; }
     } else if (f == 16 && n >= 6) {
         if (!writable(a, count)) error = 2;
@@ -68,9 +91,9 @@ static unsigned request(unsigned char *p, unsigned n, unsigned char *out) {
             /* Sequence register zero is committed last, after all sensor data. */
             for (unsigned i = 0; i < count; ++i) {
                 if (a+i == 0) continue;
-                if (rt.journal_write_int(7, a+i, u16(p+6+2*i)) != 0) error = 4;
+                if (rt.journal_write_int(5, a+i, u16(p+6+2*i)) != 0) error = 4;
             }
-            if (!error && a == 0 && rt.journal_write_int(7, 0, u16(p+6)) != 0) error = 4;
+            if (!error && a == 0 && rt.journal_write_int(5, 0, u16(p+6)) != 0) error = 4;
             if (!error) { memcpy(out, p, 5); size = 5; }
         }
     } else error = (f == 3 || f == 6 || f == 16) ? 3 : 1;
@@ -115,7 +138,8 @@ int init(void *args) {
         if (listener >= 0) close(listener);
         listener = -1; return -1;
     }
-    rt.log_info("[CPS_IO] Modbus/TCP loopback:%ld; inputs MW0..15; outputs MW64..76", port);
+    memset(completed_outputs,0,sizeof(completed_outputs));
+    rt.log_info("[CPS_IO] Modbus/TCP loopback:%ld; HR0..15 -> IW0..15; HR64..76 <- completed QW0..12", port);
     return 0;
 }
 void start_loop(void) {
