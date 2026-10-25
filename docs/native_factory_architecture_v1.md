@@ -145,6 +145,53 @@ physical motion → queue/upstream state → delivery consequence. A same-condit
 clean run supplies the comparison. Solver errors, ineffective attacks and
 protection rejections remain part of the evidence.
 
+### Timestamped attack-path presentation
+
+`setup/make_native_attack_path_media.py` builds a supplementary English narrated
+set from the preserved, audited native recordings. It does not execute or
+reconstruct physics. Its ingress strip identifies the actual source, admitted
+gateway surface, operation, original payload and receiver payload. The first
+changed event is explicitly pinned; a separate indicator reports whether its
+bounded attack window is pending, active or ended. A crop magnifies the same
+captured PNG, rather than substituting another view or generated pose.
+
+Five propagation nodes reveal their witnesses only after the corresponding
+recorded simulation time. Evidence includes the actual PLC input/output image,
+actor identity and position or failed holding check, and a process-owner
+`step(fill_permits.A=false)` acknowledgement with filler A in `RELEASE`.
+Original/delivered payload hashes, exact witness file/row, input-file hashes,
+every selected PNG hash and output-frame timestamp are retained in JSON. A
+future observation cannot be displayed as an earlier reached node.
+
+The common delivery comparison ends at 240 s. The belt case additionally shows
+the existing A item delivered at 247.4 s, 91.3 s after its matched clean
+delivery; that recovery is outside the common window. Release-blocked-time
+differences are censored at clean task completion (156.1 s), since deliberate
+post-task scheduling caps also block release. These are finite-task matched
+single runs; no attack-strategy superiority is inferred.
+
+Capacity is the admission/custody limit on outstanding infeed actors, including
+fallen actors still awaiting explicit recovery. The spawn-clear signal uses
+geometry; capacity is not a geometric belt-full measurement. The recorded
+photoeye failure therefore retains the fallen item's occupied admission slot.
+The short clips establish interface, handling, release-permission and delivery
+effects. Shared utility, CIP and detector effects require separate evidence.
+
+Generate an immutable edited candidate, then add labelled four-second terminal
+evidence holds in a separate delivery directory:
+
+```text
+python -m setup.make_native_attack_path_media --suite outputs/native_video_suite_v3_20261024 --output outputs/new_attack_path_candidate
+python -m setup.make_native_attack_path_media --suite outputs/native_video_suite_v3_20261024 --base outputs/new_attack_path_candidate --output outputs/new_attack_path_delivery
+```
+
+The second step verifies source/media hashes and requires all five final
+witnesses to be visible. It retains the complete candidate rather than
+overwriting it. This prevents accelerated playback's last sampled frame from
+silently falling just before the 240 s outcome boundary. Narration and captions
+remain those of the actual edited recording; the silent hold is explicitly
+labelled as a captured-frame still.
+
 ## Validation and recording
 
 The actual PLC passed twelve commissioning checks in
