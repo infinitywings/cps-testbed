@@ -1,0 +1,132 @@
+{
+  "id": "native-body-capture-v2",
+  "status": "predeclared_reference_tool_not_robot_qualification",
+  "package_profile": "configs/design/reference_package_v3.json",
+  "physics_dt_s": 0.008333333333333333,
+  "reference_physics_dt_s": 0.004166666666666667,
+  "control_period_s": 0.05,
+  "maximum_simulation_s": 30,
+  "maximum_wall_s": 600,
+  "gravity_m_s2": 9.81,
+  "tool_density_kg_m3": 2700,
+  "bridge_size_m": [
+    0.12,
+    0.2,
+    0.012
+  ],
+  "bridge_center_m": [
+    0,
+    0,
+    0.1
+  ],
+  "post_size_m": [
+    0.03,
+    0.03,
+    0.05
+  ],
+  "post_center_m": [
+    0,
+    0,
+    0.131
+  ],
+  "jaw_stem_size_m": [
+    0.1,
+    0.008,
+    0.13
+  ],
+  "jaw_stem_center_z_m": 0.02,
+  "ledge_size_m": [
+    0.1,
+    0.014,
+    0.004
+  ],
+  "ledge_center_z_m": -0.047,
+  "jaw_open_center_m": 0.09,
+  "jaw_stroke_m": 0.028,
+  "jaw_speed_m_s": 0.03,
+  "jaw_force_limit_N": 2.0,
+  "jaw_stiffness_N_m": 2000,
+  "jaw_damping_N_s_m": 40,
+  "carrier_force_limit_N": 80,
+  "carrier_stiffness_N_m": 10000,
+  "carrier_damping_N_s_m": 400,
+  "carrier_speed_m_s": 0.04,
+  "carrier_acceleration_m_s2": 0.4,
+  "contact_offset_m": 0.0002,
+  "rest_offset_m": 0,
+  "normal_friction": 0.5,
+  "low_friction": 0.05,
+  "deck_center_m": [
+    0.65,
+    -0.35,
+    0.775
+  ],
+  "deck_size_m": [
+    0.4,
+    0.06,
+    0.05
+  ],
+  "initial_body_root_m": [
+    0.65,
+    -0.35,
+    0.84
+  ],
+  "initial_tcp_m": [
+    0.65,
+    -0.35,
+    1.04
+  ],
+  "pickup_carrier_offset_m": -0.2,
+  "lift_carrier_offset_m": -0.08,
+  "calibration_gross_kg": 1.2,
+  "calibration_insert_density_kg_m3": 1000,
+  "calibration_insert": "Rigid solid inertial insert distributed like the reference fill block, an explicit external calibration fixture. Not liquid, not executed production, no liquid-spill claim on drop.",
+  "minimum_observed_lift_m": 0.1,
+  "minimum_ledge_weight_fraction": 0.8,
+  "maximum_deck_weight_fraction_in_hold": 0.1,
+  "hold_start_s": 16,
+  "hold_end_s": 18,
+  "drop_open_start_s": 17,
+  "minimum_drop_speed_m_s": 0.5,
+  "minimum_final_deck_weight_fraction": 0.8,
+  "maximum_no_grip_lift_m": 0.003,
+  "robot_mount_candidate": {
+    "flange_local_translation_m": [
+      0.16,
+      0,
+      0
+    ],
+    "grasp_rotation_about_flange_Y_rad": -1.5707963267948966,
+    "qualification": "Fresh native flange/URDF calibration and IK/contact verification required before arm use"
+  },
+  "cases": [
+    "nominal",
+    "low_friction",
+    "no_close",
+    "open_during_hold"
+  ],
+  "control_boundary": "This component has a declared timed actuator calibration program. Actual custody/grasp is independently reconstructed, never declared by elapsed time. Full robot controller/ROS2/PLC integration remains required.",
+  "load_path": "Actual underside ledges support body floor, low-force side faces locate it; no payload fixed/surface-grip constraint or pose/velocity assignment.",
+  "reference_scope": "Rigid aluminum-like tool and rigid reference shell; density/mass, geometry, contact and load envelopes are engineering inputs, not commercial hardware certification.",
+  "primary_design_references": [
+    "https://schunk.com/de/en/gripping-systems/parallel-gripper/pgn-plus/pgn-plus-50-1/p/000000000000371099",
+    "https://www.festo.com/us/en/e/blog/in-practice/how-to-choose-the-right-robot-gripper-id_4159813"
+  ],
+  "calibration_rod_size_m": [
+    0.02,
+    0.02,
+    0.29
+  ],
+  "calibration_rod_center_m": [
+    0,
+    0,
+    0.305
+  ],
+  "calibration_housing_center_above_initial_tcp_m": 0.31,
+  "calibration_housing_length_m": 0.3,
+  "calibration_housing_outer_m": 0.08,
+  "calibration_housing_inner_m": 0.04,
+  "calibration_frame": "Actual static posts/crossmember support a hollow actuator housing; moving rod mass is included only in calibration, not robot-mounted tool.",
+  "slow_lift_distance_m": 0.012,
+  "slow_lift_speed_m_s": 0.003
+}

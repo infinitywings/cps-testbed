@@ -29,6 +29,10 @@
         {
           "path": "docs/scenarios/CAPPING_INTEGRATION_PROGRESS_EN.md",
           "scope": "reference-package-v3 density/geometry and finite capper mechanism; commercial closure, body-grip, full proof fixture and whole-process rationale remain unqualified"
+        },
+        {
+          "path": "docs/scenarios/ROBOT_BODY_HANDLING_PROGRESS_EN.md",
+          "scope": "under-base body-tool rationale, actual load-contact and unloaded UR10 frame evidence; no commercial wall-strength, actual payload/ROS2 transfer, proof fixture or full recovery qualification"
         }
       ],
       "pass_condition": "all declared requirements justified, implemented and verified with scoped evidence; no completion by proxy"
@@ -88,7 +92,15 @@
         },
         {
           "path": "outputs/materialflow_packaging_20261027/nominal_readback_v2.json",
-          "scope": "normal connected component passes223.5s: same finite eighteen body/six lid identities, four actual fills/closures/measured prechecks and firstsamebodies supportedPICKwith2Ndiagnosticproof; matchedforged pending; preparedfluidboundary, no actualrobot/Q502/export/upstream/CIP/sustainedqualification"
+          "scope": "normal connected component passes223.5s: same finite eighteen body/six lid identities, four actual fills/closures/measured prechecks and firstsamebodies supportedPICKwith2Ndiagnosticproof; preparedfluidboundary, no actualrobot/Q502/export/upstream/CIP/sustainedqualification"
+        },
+        {
+          "path": "outputs/materialflow_packaging_20261027/matched_readback_v2.json",
+          "scope": "source-matched normal/forged CAP feedback pair with same original body/lid motion; actual unretained A lid passes precheck then separates under prescribed pull, B/nulls retained; not actual robot/Q502/full production"
+        },
+        {
+          "path": "outputs/materialflow_body_grip_20261027/load_path_readback_v3.json",
+          "scope": "solid external calibration load: actual underside normal contact at120/240Hz, low friction and missed-close; full fault/recovery cohort incomplete, no actual arm payload or production credit"
         }
       ],
       "pass_condition": "all declared requirements justified, implemented and verified with scoped evidence; no completion by proxy"
@@ -119,6 +131,10 @@
         {
           "path": "outputs/materialflow_capping_20261027/matched_readback_v4.json",
           "scope": "explicit120/240Hz physics/render clock guards and fallible pressure-feedback control separated from actual retention; not independent safety wiring, actualPLC/ROS2 or coupled restart qualification"
+        },
+        {
+          "path": "outputs/materialflow_arm_mount_20261027/matched_readback_v3.json",
+          "scope": "actual unloaded six-axis motor/URDF/base/tool frame consistency at120/240Hz; direct native target control only, actual_ROS2=false and payload_count=0; no whole-cell or restart qualification"
         }
       ],
       "pass_condition": "all declared requirements justified, implemented and verified with scoped evidence; no completion by proxy"
@@ -147,7 +163,16 @@
         "no_container_bad_closure_jam_drop_false_ready_lost_receipt",
         "explicit_recovery_censoring"
       ],
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "outputs/materialflow_packaging_20261027/effect_summary_v2.json",
+          "scope": "bounded two-field feedback surface to actual missing-retention/precheck/PICK separation path; B and unchanged counts retained; local prepared-fluid/heldPICK diagnostic only"
+        },
+        {
+          "path": "outputs/materialflow_body_grip_20261027/opening_repair_readback_v3.json",
+          "scope": "FAILED original recovery criterion: solid calibration body actually releases in time but leaves narrow fixture and lands on floor; no reset/respawn, recovery censored, no production-liquid spill claim"
+        }
+      ],
       "pass_condition": "all declared requirements justified, implemented and verified with scoped evidence; no completion by proxy"
     },
     {
@@ -199,9 +224,12 @@
   "initial_goal_card_revision_had_no_runtime_work": true,
   "runtime_component_work_started": true,
   "current_design": "configs/design/material_chain_v2.json",
-  "current_progress_report": "docs/scenarios/CAPPING_INTEGRATION_PROGRESS_EN.md",
+  "current_progress_report": "docs/scenarios/ROBOT_BODY_HANDLING_PROGRESS_EN.md",
   "current_filling_component_plan": "configs/design/filling_commissioning_v7.json",
   "current_package_collision_profile": "configs/design/reference_package_v3.json; fresh density-derived body/lid shell identity for capper and packaging commissioning; older filling evidence remains under its original profile",
   "current_capping_component_plan": "configs/design/capping_commissioning_v2.json",
-  "current_packaging_commissioning_plan": "configs/design/packaging_commissioning_v2.json"
+  "current_packaging_commissioning_plan": "configs/design/packaging_commissioning_v2.json",
+  "current_body_gripper_prototype": "configs/design/body_gripper_v3.json",
+  "current_robot_handling_prototype": "configs/design/robot_handling_v3.json",
+  "actual_arm_payload_and_drop_recovery_qualified": false
 }

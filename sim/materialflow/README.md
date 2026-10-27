@@ -2,7 +2,7 @@
 
 This is the current implementation direction for the
 [whole-testbed goal](../../docs/GOAL_TESTBED_CLOSED_LOOP_V1_EN.md). G0–G7 are
-incomplete. See the [English progress report](../../docs/scenarios/CAPPING_INTEGRATION_PROGRESS_EN.md)
+incomplete. See the [English body/robot progress report](../../docs/scenarios/ROBOT_BODY_HANDLING_PROGRESS_EN.md)
 for actual evidence and retained failures.
 
 The required path is finite ingredients → dual preparation/treatment/cooling
@@ -24,6 +24,9 @@ at its inlet and stops at held PICK; it does not qualify that full path.
 | `weighing.py` | Gross-load/lid-presence precheck. A visually present loose lid can pass; this is not retention proof. |
 | `native_packaging.py` | Connected same-body filling/CAP/WEIGH/accumulation/PICK commissioning with explicit manual physics, sensor scans and wet coupling. Prescribed downstream force is a diagnostic boundary, not a robot tool. |
 | `native_capping_probe.py` | Scoped prefilled-body calibration with finite lid supply, A/B mirror, declared reset source offset and physics-step variants. |
+| `native_body_gripper.py` | Actual under-base ledges and low-force side jaws; carrier stand for load calibration or fixed mount to actual robot flange. No payload attachment. |
+| `native_body_grip_probe.py` | Solid-insert load characterization. Normal/low-friction/missed-close/half-step pass scoped audit; forced-release recovery is failed and retained. |
+| `native_arm_mount_probe.py` | Actual UR10 motor-driven unloaded hover/frame check with a fixed articulation tool link. Not payload/ROS2/full-cell qualification. |
 | `setup/audit_native_packaging.py` | Offline raw-byte reconstruction of clocks, fluid stocks, body/lid identities, custody, contact-derived retention, scales and diagnostic force/displacement; no simulator imports. |
 
 All internal handling requires the original rigid-body identities and actual
@@ -38,6 +41,14 @@ Current profiles are `reference_package_v3.json`,
 rear-clearance repair must pass its source-matched reference gate before a
 new connected run is admitted. A passing isolated probe does not replace
 connected, repeated-cycle and whole-plant qualification.
+
+The normal/forged connected packaging pair now passes its scoped independent
+audit and causal path reconstruction. The next priority is **the same original
+produced body** moving from PICK through the actual UR10 to supported Q502,
+then actual contact proof and receiving/export. Local tool/arm precursors do
+not replace that integration. The current tool and arm profiles are
+`body_gripper_v3.json` and `robot_handling_v3.json`. Their actual-payload,
+external ROS2 and dropped-body recovery work remains incomplete.
 
 Native runtime: use `C:/cps-envs/robot-platform/tools/pixi.exe run
 --manifest-path C:/cps-envs/robot-platform/pixi.toml python <script>` from the

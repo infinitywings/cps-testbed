@@ -177,8 +177,17 @@ This is the actual paused packaging segment after its scoped endpoint. The
 prepared-fluid inlet is still an external boundary, and the downstream force
 is still prescribed. It is **not** completed upstream production, the actual
 robot/Q502/export loop or sustained whole-factory operation. A source-matched
-`forged_press_v2` episode has started; its result is pending. No matched
-effect or whole-plant qualification is claimed from the normal case alone.
+`forged_press_v2` episode has now completed at 223.6 s. The
+[matched independent audit](../../outputs/materialflow_packaging_20261027/matched_readback_v2.json)
+and [causal extraction](../../outputs/materialflow_packaging_20261027/effect_summary_v2.json)
+pass. Nine scans replace only A000's head-down/load feedback. It is reported
+closed and passes measured weight/lid-presence precheck, but no actual
+connector forms; downstream separation reaches 14.21088 mm. B's proof passes
+in both cases and its PICK arrival time is unchanged. Four fills and prechecks
+per case remain as nulls. This is an application-feedback diagnostic, not a
+planner or sustained production comparison. The prescribed load is not an
+actual Q502 tool. See the [body/robot integration report](ROBOT_BODY_HANDLING_PROGRESS_EN.md)
+for the exact timestamped path, figure and remaining work.
 
 Raw pose/contact and wet records are authoritative for these audits. Exported
 USD files preserve authored scene geometry; complete live-pose serialization
