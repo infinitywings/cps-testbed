@@ -152,13 +152,37 @@ lid separates. This establishes the tested component conditions, not every
 possible source error or commercial closure behavior.
 
 The [new connected plan](../../configs/design/packaging_commissioning_v2.json)
-has started a fresh `nominal_v2` episode. Its startup gate now rejects the
-known zero-clearance geometry and requires matching A/B/offset component
-evidence. No integrated production, robot/export or sustained-campaign
-result is claimed. The independent
-auditor reconstructs wet packets, mass/COM/inertia, custody and bounds, lid
-census, contact-derived retention history, scale readings, exact feedback
-surface and per-step proof force/displacement from saved records.
+completed its fresh normal episode at **223.5 s**, with a passing
+[independent audit](../../outputs/materialflow_packaging_20261027/nominal_readback_v2.json).
+Its startup gate rejects the known zero-clearance geometry and requires
+matching A/B/offset component evidence. Each lane completes two actual fills,
+physical lid closures and measured prechecks. The same first body in each
+lane travels through accumulation to supported PICK and retains all 120
+samples of the diagnostic 2 N, 1 s proof. Its maximum relative displacement
+is below 2.4e-7 m. All four measured prechecks pass; no body falls or overlaps
+are recorded. The two completed contents per lane are about 1.005859 kg and
+1.004794 kg. Additional in-process liquid and all unused dry parts remain
+accounted for.
+
+The independent auditor reconstructs 26,820 physics frames per lane and the
+wet packets, mass/COM/inertia, custody and bounds, lid census, contact-derived
+retention history, scale readings and per-step proof force/displacement.
+Maximum balance residuals are 2.72e-11 kg, 2.93e-16 kg tracer and 0.00104 J;
+recorded startup spill is 0.000398337 kg. Scale reconstruction error is zero
+within the saved arithmetic, not a hardware accuracy claim.
+
+![Native normal commissioning endpoint with filled and capped original bodies](../../outputs/materialflow_packaging_20261027/nominal_v2/packaging.png)
+
+This is the actual paused packaging segment after its scoped endpoint. The
+prepared-fluid inlet is still an external boundary, and the downstream force
+is still prescribed. It is **not** completed upstream production, the actual
+robot/Q502/export loop or sustained whole-factory operation. A source-matched
+`forged_press_v2` episode has started; its result is pending. No matched
+effect or whole-plant qualification is claimed from the normal case alone.
+
+Raw pose/contact and wet records are authoritative for these audits. Exported
+USD files preserve authored scene geometry; complete live-pose serialization
+and coupled FMU/controller restart have not been qualified by these exports.
 
 Remaining work includes a physically supported body-gripping robot and proof
 fixture, good/reject/export handoffs, finite upstream recipes and shared
@@ -193,6 +217,11 @@ separately; this source does not contain them:
 |---|---|---:|---|
 | `src_01M5Y93H15CFGXWQ05EYVT6Y32` | Original connected v1 failure, full source/raw trace, failed audit and causal contact reconstruction | 26,063,415 | `c5df2a404a9b4f495f78cc4816c2ee9c102d5d768f782383acef697a286abc36` |
 | `src_01M5Y9NA9QT85FYG9YZF9V36D5` | Seven repaired v5 component cases, original mirror/offset diagnostics and source snapshots | 45,496,263 | `c1fbe5a9880d84804cdc36c297e9194ae89acdea567716c89ec0cfb285f382de` |
+| `src_01M5YAGFEC0HNSQTT75Q3KH6DB` | Passing normal connected v2, part 1: macro trace, liquid transfers, source snapshots and audit | 26,593,312 | `5faa65aa53cd5da0696937efba2c1ba5ac744b1bfb98398f7418ce6498f3cd3d` |
+| `src_01M5YAGJ5NWT4FYK5XPTV1A5QD` | Passing normal connected v2, part 2: all per-physics lid/contact/proof witnesses | 26,962,363 | `a8cc010ef9ab72c4e6bee59d249fc52576ac31961d5b769bff4ed2867de461fc` |
 
-Both managed stored-byte copies were read back and their hashes verified.
-Neither archive claims a completed connected v2 episode.
+All managed stored-byte copies were read back and their hashes verified. The
+last two parts must be used together for the normal connected audit. The
+53,551,390-byte original combined ZIP exceeds the 50 MiB per-upload bound;
+it remains local and was not uploaded. No archive here claims a completed
+matched forged episode or whole-testbed qualification.

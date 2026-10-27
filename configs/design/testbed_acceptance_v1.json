@@ -84,7 +84,11 @@
         },
         {
           "path": "outputs/materialflow_capping_20261027/matched_readback_v5.json",
-          "scope": "repaired rear-clearance component: same-source A/B and+2.5mm source-offset normal, weak/forged/empty and240Hz checks; original connected v1 failed atB.PUSH and remains failed; fresh connected v2 pending; no robot/export/whole-production credit"
+          "scope": "repaired isolated rear-clearance component: same-source A/B and+2.5mm source-offset normal, weak/forged/empty and240Hz checks; original connected v1 failure retained; this evidence alone does not establish connected production, robot or export"
+        },
+        {
+          "path": "outputs/materialflow_packaging_20261027/nominal_readback_v2.json",
+          "scope": "normal connected component passes223.5s: same finite eighteen body/six lid identities, four actual fills/closures/measured prechecks and firstsamebodies supportedPICKwith2Ndiagnosticproof; matchedforged pending; preparedfluidboundary, no actualrobot/Q502/export/upstream/CIP/sustainedqualification"
         }
       ],
       "pass_condition": "all declared requirements justified, implemented and verified with scoped evidence; no completion by proxy"
