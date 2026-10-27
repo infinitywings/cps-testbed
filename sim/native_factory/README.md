@@ -1,5 +1,16 @@
 # Continuous native factory
 
+**Historical backend scope, updated 27 October 2026:** the episodes below
+retain their original audits, but do not qualify the current
+[whole-testbed material-loop goal](../../docs/GOAL_TESTBED_CLOSED_LOOP_V1_EN.md).
+This backend creates a sealed proxy at the filler boundary and uses a
+surface-gripper/interlocked-dwell task. It does not demonstrate external
+empty-body and lid ingress, actual filling/closure, body gripping and the
+distinct mechanical retention fixture now required. Reuse its PLC/ROS2
+adapters only with fresh integration checks. Current component work is in
+`sim/materialflow`; see the [capper/integration report](../../docs/scenarios/CAPPING_INTEGRATION_PROGRESS_EN.md).
+No historical two-delivery episode completes a current G0–G7 gate.
+
 This backend joins real OpenModelica/FMI process execution, official OpenPLC
 IEC control, an external ROS2/ros2_control controller and Isaac rigid handling.
 It is a virtual testbed, not physical hardware footage.

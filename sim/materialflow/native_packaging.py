@@ -1,0 +1,523 @@
+"""Connected native filling -> finite lid closure -> precheck -> held PICK.
+
+Prepared fluid and a diagnostic downstream force boundary are explicit. This
+does not operate the required robot/export/upstream/CIP production campaign.
+"""
+import argparse
+from dataclasses import asdict,replace
+from datetime import datetime,timezone
+import gzip
+import hashlib
+import itertools
+import json
+import math
+import os
+from pathlib import Path
+import sys
+import time
+import traceback
+
+ROOT=Path(__file__).resolve().parents[2]
+sys.path.insert(0,str(ROOT))
+from sim.materialflow.dry_chain import BeltDrive,DryChainController,ZoneReading,topology
+from sim.materialflow.transfers import PhysicalCustody
+from sim.materialflow.filling import Contents,FillerControl,FillerReading,body_properties,protect_feed
+from sim.materialflow.wet_bridge import WetBridge
+from sim.materialflow.capping import CapControl
+from sim.materialflow.weighing import WeighControl,WeighReading
+
+parser=argparse.ArgumentParser()
+parser.add_argument('--output',type=Path,required=True)
+parser.add_argument('--case',choices=['nominal','forged_press'],required=True)
+parser.add_argument('--plan',type=Path,default=ROOT/'configs/design/packaging_commissioning_v2.json')
+parser.add_argument('--wet-gate',type=Path,default=ROOT/'outputs/materialflow_filling_20261026/wet_coupling_v10/result.json')
+parser.add_argument('--inlet-gate',type=Path,default=ROOT/'outputs/materialflow_filling_20261026/wet_dilution_v10/result.json')
+args=parser.parse_args();args.output.mkdir(parents=True,exist_ok=False)
+design_path=ROOT/'configs/design/material_chain_v2.json';plan_path=args.plan.resolve()
+design=json.loads(design_path.read_text());plan=json.loads(plan_path.read_text())
+package_path=ROOT/plan['package_profile'];package=json.loads(package_path.read_text())
+cap_plan_path=ROOT/plan['capper_plan'];cap_plan=json.loads(cap_plan_path.read_text())
+design['package'].update(body_size_m=package['body_size_m'],body_tare_kg=package['body_tare_kg'],lid_size_m=package['lid_size_m'],lid_tare_kg=package['lid_tare_kg'])
+zones,initial,paths=topology(design,plan['bodies_per_lane'],tuple(plan['lanes']))
+zones=[replace(z,speed_limit=.04) for z in zones]
+by_name={z.id:z for z in zones};zone_index={z.id:i for i,z in enumerate(zones)}
+dt=plan['physics_dt_s'];scan_frames=round(plan['control_period_s']/dt)
+if abs(scan_frames*dt-plan['control_period_s'])>1e-10:raise ValueError('Fixed scan must align with physics')
+start_tick=plan['command_override_start_tick'];end_tick=plan['command_override_end_tick'];fault_lane=plan['command_override_lane']
+scan_ticks=round(plan['control_period_s']*600)
+if (type(start_tick) is not int or type(end_tick) is not int or not 0<=start_tick<end_tick
+        or start_tick%scan_ticks or end_tick%scan_ticks or fault_lane not in plan['lanes']
+        or not 0<=plan['command_override_value']<=1):raise ValueError('Invalid exact-clock valve replacement profile')
+sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+wet_gate=json.loads(args.wet_gate.read_text())
+qualified_path=args.wet_gate.parent/wet_gate.get('plan_snapshot','filling_commissioning_v1.json.snapshot');qualified=json.loads(qualified_path.read_text())
+wet_keys=['fmu_sha256','initial_accepted_buffer_kg_per_lane','mass_residual_tolerance_kg','tracer_residual_tolerance_kg',
+          'energy_residual_tolerance_J','fmi_reference_steps_s','fmi_reference_step_difference_kg',
+          'fmi_reference_open_interval_s','fmi_reference_end_s','minimum_tail_after_close_kg','coupling_period_s']
+if (not wet_gate['passed'] or wet_gate['plan_sha256']!=sha(qualified_path)
+        or any(plan[k]!=qualified[k] for k in wet_keys)):raise ValueError('Matching predeclared wet component checks must pass first')
+if plan['coupling_period_s'] not in [r['dt_s'] for r in wet_gate['runs']]:raise ValueError('Actual wet coupling interval was not checked')
+inlet_gate=json.loads(args.inlet_gate.read_text())
+inlet_qualified_path=args.inlet_gate.parent/inlet_gate['plan_snapshot'];inlet_qualified=json.loads(inlet_qualified_path.read_text())
+if (not inlet_gate['passed'] or inlet_gate.get('input_profile')!='finite_carrier_dilution5..10s'
+        or inlet_gate['plan_sha256']!=sha(inlet_qualified_path) or any(plan[k]!=inlet_qualified[k] for k in wet_keys)):
+    raise ValueError('Conservative finite-inlet tracer-dilution check must pass first')
+cap_gate_path=ROOT/plan['capper_validation'];cap_gate=json.loads(cap_gate_path.read_text())
+required_cap_cases={'nominal','weak_fastener','forged_press','empty_lid_supply'}
+if (not cap_gate['passed'] or not cap_gate['same_declared_sources']
+        or required_cap_cases-set(r['case'] for r in cap_gate['runs'])
+        or not any(abs(r['physics_dt_s']-cap_plan['reference_physics_dt_s'])<1e-12 for r in cap_gate['runs'])):
+    raise ValueError('Matching capper physical, failure and resolution checks must pass first')
+rear_gap=cap_plan['pusher_home_s_m']-.005-cap_plan['source_first_s_m']-package['lid_size_m'][1]/2
+if rear_gap<.003+2*cap_plan['contact_offset_m']+.005:raise ValueError('Known pusher descent-clearance weakness; use a qualified repaired plan')
+for lane,offset in [('A',0.),('B',0.),('B',.0025)]:
+    if not any(r['case']=='nominal' and r.get('lane','A')==lane and abs(r.get('initial_first_lid_offset_s_m',0.)-offset)<1e-12
+            and abs(r['physics_dt_s']-dt)<1e-12 for r in cap_gate['runs']):
+        raise ValueError('Capper mirror/source-tolerance condition not qualified: '+str((lane,offset)))
+for name in ('sim/materialflow/capping.py','sim/materialflow/native_capping.py',plan['package_profile'],plan['capper_plan']):
+    if cap_gate['runs'][0]['source_sha256'][name]!=sha(ROOT/name):raise ValueError('Capper reference source/profile changed: '+name)
+sources=[Path(__file__),ROOT/'sim/materialflow/dry_chain.py',ROOT/'sim/materialflow/transfers.py',
+    ROOT/'sim/materialflow/filling.py',ROOT/'sim/materialflow/wet_bridge.py',ROOT/'sim/materialflow/wet_worker.py',
+    ROOT/'sim/processnet/model_exchange.py',ROOT/'sim/processnet/fmi.py',ROOT/'sim/processnet/bridge.py',ROOT/'sim/processnet/state_domains.py',
+    ROOT/'setup/check_filling_wet.py',
+    ROOT/plan.get('modelica_source','models/materialflow/CPSDosing.mo'),design_path,plan_path,package_path,cap_plan_path,
+    ROOT/'sim/materialflow/native_capping.py',ROOT/'sim/materialflow/capping.py',ROOT/'sim/materialflow/weighing.py']
+manifest={'case':args.case,'scope':plan['scope'],'source_sha256':{p.relative_to(ROOT).as_posix():sha(p) for p in sources},
+    'plan':plan,'zones':[asdict(z) for z in zones],'lane_paths':paths,'initial_locations':initial,
+    'body_tare_kg':design['package']['body_tare_kg'],'body_size_m':design['package']['body_size_m'],
+    'physics':'PhysX CPU','surface_velocity_frame':'world, explicitly localSpace=false',
+    'controller_sensor_profile':'ideal geometric zone/marker/tag scanners, support instrument and belt encoder; no camera-perception claim',
+    'source_inventory':'all bodies placed on declared external staging supports at reset',
+    'requested_operations':['fill','finite_lid_feed','reference_closure','weigh_precheck','held_PICK','diagnostic_pull'],
+    'production_or_robot_export_performed':False,'whole_testbed_qualified':False,
+    'post_start_payload_pose_velocity_assignments':0,
+    'mass_properties':'shell plus actual received liquid; quasi-static liquid block, no resolved slosh/jet',
+    'centering_fixture':plan['centering_fixture'],'weight_instrument':plan['weight_instrument'],
+    'wet_coupling':'0.1s held-input FMI interval then actual geometric receiving and mass-property update; force sensor reflects previous interval',
+    'fmu_sha256':plan['fmu_sha256'],'package':package,'capper_plan':cap_plan,
+    'model_lineage':'fresh packaging profile, different package mass/geometry and physics step; old filling data not relabeled'}
+manifest['wet_component_readback_sha256']=sha(args.wet_gate)
+manifest['wet_inlet_readback_sha256']=sha(args.inlet_gate)
+manifest['capper_reference_readback_sha256']=sha(cap_gate_path)
+
+
+def write(name,value):
+    (args.output/name).write_text(json.dumps(value,indent=2,allow_nan=False),encoding='utf-8')
+
+
+write('manifest.json',manifest)
+write('runtime_identity.json',{'pid':os.getpid(),'executable':sys.executable,
+    'started_utc':datetime.now(timezone.utc).isoformat(),'case':args.case,'output':str(args.output.resolve())})
+for p in sources:
+    target=args.output/'source'/p.relative_to(ROOT);target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(p.read_bytes())
+os.environ.update(OMNI_KIT_ACCEPT_EULA='YES',KMP_DUPLICATE_LIB_OK='TRUE')
+from isaacsim import SimulationApp
+app=SimulationApp({'headless':True,'renderer':'RayTracedLighting','width':1280,'height':720,
+                  'enable_crashreporter':False,'fast_shutdown':True})
+import numpy as np
+import omni.timeline
+import isaacsim.core.experimental.utils.stage as stage_utils
+from isaacsim.core.experimental.prims import RigidPrim
+from isaacsim.core.simulation_manager import SimulationManager
+from pxr import Gf,UsdGeom,UsdPhysics,UsdLux,UsdShade,PhysxSchema
+import carb.settings
+from sim.materialflow.native_capping import CapperScene,seat_geometry,rotation as part_rotation
+
+
+def main():
+    timeline=omni.timeline.get_timeline_interface();result={'component_expectation_met':False,'case':args.case,'whole_testbed_qualified':False}
+    observer=None;controller=None;stream=None;wet=None;contents=None;fillers={};fault_events=[];cappers={};cap_controls={};weighers={};cap_stream=None
+    try:
+        stage=stage_utils.create_new_stage();stage_utils.set_stage_units(meters_per_unit=1)
+        UsdGeom.SetStageUpAxis(stage,UsdGeom.Tokens.z)
+        UsdLux.DomeLight.Define(stage,'/World/Light').CreateIntensityAttr(700)
+        mat=UsdShade.Material.Define(stage,'/World/ContactMaterial')
+        api=UsdPhysics.MaterialAPI.Apply(mat.GetPrim());api.CreateStaticFrictionAttr(.6);api.CreateDynamicFrictionAttr(.5);api.CreateRestitutionAttr(0)
+        def box(path,center,size,color):
+            g=UsdGeom.Cube.Define(stage,path);g.CreateSizeAttr(1)
+            g.AddTranslateOp().Set(Gf.Vec3d(*map(float,center)));g.AddScaleOp().Set(Gf.Vec3d(*map(float,size)))
+            g.CreateDisplayColorAttr([Gf.Vec3f(*color)]);UsdPhysics.CollisionAPI.Apply(g.GetPrim())
+            UsdShade.MaterialBindingAPI.Apply(g.GetPrim()).Bind(mat,UsdShade.Tokens.weakerThanDescendants,'physics')
+            ca=PhysxSchema.PhysxCollisionAPI.Apply(g.GetPrim());ca.CreateContactOffsetAttr(cap_plan['contact_offset_m']);ca.CreateRestOffsetAttr(cap_plan['rest_offset_m'])
+            return g.GetPrim()
+        offset=np.array(design['frame']['world_translation_m'],float)
+        box('/World/Floor',[3.95,-.55,-.05],[9.,1.8,.1],[.20,.23,.27])
+        attrs={};drives={};belt_paths=[]
+        for z in zones:
+            path=('/World/Capper_'+z.lane+'/BodySupport') if z.id.startswith('CAP_') else '/World/Belts/'+z.id
+            belt_paths.append(path);drives[z.id]=BeltDrive(design['mechanical_rules']['acceleration_limit_m_s2'])
+            if z.id.startswith('CAP_'):continue
+            center=np.array([(z.inlet_x+z.outlet_x)/2,z.y,z.deck_z-.025])+offset
+            color=[.15,.40,.55] if z.lane=='B' else [.60,.40,.15]
+            prim=box(path,center,[z.inlet_x-z.outlet_x,z.width,.05],color)
+            UsdPhysics.RigidBodyAPI.Apply(prim).CreateKinematicEnabledAttr(True)
+            surface=PhysxSchema.PhysxSurfaceVelocityAPI.Apply(prim);surface.CreateSurfaceVelocityLocalSpaceAttr(False)
+            attrs[z.id]=surface.CreateSurfaceVelocityAttr(Gf.Vec3f(0,0,0))
+        for L in plan['lanes']:
+            lane=next(l for l in design['lanes'] if l['id']==L)
+            for name,plane in [('Index',lane['pickup']['index_stopper_x_m']),('Retainer',lane['pickup']['independent_retainer_x_m'])]:
+                center=np.array([plane-.005,lane['y_m'],design['frame']['deck_z_m']+.02])+offset
+                box('/World/'+name+'_'+L,center,[.01,.20,.04],[.65,.15,.15])
+        item_ids=list(initial);body_paths=[];mass=design['package']['body_tare_kg'];liquid_visuals={}
+        sx,sy,sz=design['package']['body_size_m'];thickness=plan['body_wall_m']
+        for item in item_ids:
+            z=by_name[initial[item]];path='/World/Bodies/'+item;body_paths.append(path)
+            root=UsdGeom.Xform.Define(stage,path)
+            root.AddTranslateOp().Set(Gf.Vec3d(*map(float,np.array([z.stop_x,z.y,design['frame']['package_root_z_m']])+offset)))
+            UsdPhysics.RigidBodyAPI.Apply(root.GetPrim());UsdPhysics.MassAPI.Apply(root.GetPrim()).CreateMassAttr(mass)
+            PhysxSchema.PhysxContactReportAPI.Apply(root.GetPrim()).CreateThresholdAttr(0.)
+            PhysxSchema.PhysxRigidBodyAPI.Apply(root.GetPrim()).CreateSleepThresholdAttr(0.)
+            box(path+'/Floor',[0,0,-sz/2+thickness/2],[sx,sy,thickness],[.85,.65,.20])
+            for sign in (-1,1):
+                name='Minus' if sign<0 else 'Plus'
+                box(path+'/SideX'+name,[sign*(sx/2-thickness/2),0,thickness/2],[thickness,sy,sz-thickness],[.85,.65,.20])
+                box(path+'/SideY'+name,[0,sign*(sy/2-thickness/2),thickness/2],[sx-2*thickness,thickness,sz-thickness],[.85,.65,.20])
+            _,com,inertia=body_properties([sx,sy,sz],thickness,mass,0)
+            ma=UsdPhysics.MassAPI(root.GetPrim());ma.CreateCenterOfMassAttr(Gf.Vec3f(*com));ma.CreateDiagonalInertiaAttr(Gf.Vec3f(inertia[0],inertia[4],inertia[8]))
+            visual=UsdGeom.Cube.Define(stage,path+'/LiquidVisual');visual.CreateSizeAttr(1)
+            tr=visual.AddTranslateOp();sc=visual.AddScaleOp();sc.Set(Gf.Vec3d(sx-2*thickness,sy-2*thickness,1e-6))
+            visual.CreateDisplayColorAttr([Gf.Vec3f(.05,.35,.65)]);visual.CreateDisplayOpacityAttr([.7]);visual.CreateVisibilityAttr('invisible')
+            liquid_visuals[item]=(visual,tr,sc)
+        mechanisms={};joint_targets={};joint_goals={};joint_attrs={};mechanism_paths=[];roller_paths=[]
+        for L in plan['lanes']:
+            z=by_name['FILL_'+L]
+            for kind,sign in [('JawMinus',-1),('JawPlus',1),('Nozzle',0)]:
+                key=kind+'_'+L;path='/World/Mechanisms/'+key
+                center=np.array([z.stop_x,z.y+sign*plan['jaw_open_center_offset_m'],.15 if sign else .30])+offset
+                if sign:
+                    holder=UsdGeom.Xform.Define(stage,path);holder.AddTranslateOp().Set(Gf.Vec3d(*map(float,center)));prim=holder.GetPrim()
+                    contact_path='/World/Mechanisms/'+kind+'Roller_'+L;roller_paths.append(contact_path)
+                    roller=UsdGeom.Cylinder.Define(stage,contact_path);roller.CreateAxisAttr('X');roller.CreateRadiusAttr(plan['roller_radius_m']);roller.CreateHeightAttr(plan['roller_length_m'])
+                    roller.AddTranslateOp().Set(Gf.Vec3d(*map(float,center)));roller.CreateDisplayColorAttr([Gf.Vec3f(.45,.5,.6)])
+                    rp=roller.GetPrim();UsdPhysics.CollisionAPI.Apply(rp);UsdPhysics.RigidBodyAPI.Apply(rp);UsdPhysics.MassAPI.Apply(rp).CreateMassAttr(plan['roller_mass_kg'])
+                    PhysxSchema.PhysxRigidBodyAPI.Apply(rp).CreateSleepThresholdAttr(0.)
+                    UsdShade.MaterialBindingAPI.Apply(rp).Bind(mat,UsdShade.Tokens.weakerThanDescendants,'physics')
+                    bearing=UsdPhysics.RevoluteJoint.Define(stage,'/World/Joints/'+kind+'Bearing_'+L)
+                    bearing.CreateBody0Rel().SetTargets([path]);bearing.CreateBody1Rel().SetTargets([contact_path]);bearing.CreateAxisAttr('X')
+                    bearing.CreateLocalPos0Attr(Gf.Vec3f(0,0,0));bearing.CreateLocalPos1Attr(Gf.Vec3f(0,0,0))
+                else:
+                    contact_path=path;prim=box(path,center,[.008,.008,.04],[.15,.65,.6])
+                UsdPhysics.RigidBodyAPI.Apply(prim)
+                UsdPhysics.MassAPI.Apply(prim).CreateMassAttr(.2)
+                joint=UsdPhysics.PrismaticJoint.Define(stage,'/World/Joints/'+key)
+                joint.CreateBody1Rel().SetTargets([path]);joint.CreateAxisAttr('Y' if sign else 'Z')
+                joint.CreateLocalPos0Attr(Gf.Vec3f(*map(float,center)));joint.CreateLocalPos1Attr(Gf.Vec3f(0,0,0))
+                lower=-plan['jaw_stroke_m'] if sign>0 else (0. if sign else -plan['nozzle_stroke_m'])
+                upper=plan['jaw_stroke_m'] if sign<0 else 0.
+                joint.CreateLowerLimitAttr(lower);joint.CreateUpperLimitAttr(upper)
+                drive=UsdPhysics.DriveAPI.Apply(joint.GetPrim(),'linear');drive.CreateTypeAttr('force')
+                drive.CreateStiffnessAttr(plan['drive_stiffness_N_m']);drive.CreateDampingAttr(plan['drive_damping_N_s_m'])
+                drive.CreateMaxForceAttr(plan['drive_force_limit_N']);joint_attrs[key]=drive.CreateTargetPositionAttr(0.)
+                mechanisms[key]={'reference_m':center.tolist(),'sign':sign,'path':path,'contact_path':contact_path};joint_targets[key]=0.;joint_goals[key]=0.;mechanism_paths.append(path)
+        mechanics=RigidPrim(mechanism_paths)
+        rollers=RigidPrim(roller_paths)
+        for L in plan['lanes']:
+            z=by_name['CAP_'+L];cappers[L]=CapperScene(stage,cap_plan,package,dict(zip(item_ids,body_paths)),lane=L,x=z.stop_x,y=z.y)
+            attrs['CAP_'+L]=cappers[L].body_belt_attr;cap_controls[L]=CapControl(cap_plan)
+            weighers[L]=WeighControl(package['nominal_sealed_gross_kg'],plan['weigh_gross_tolerance_kg'],plan['weigh_settle_s'])
+        bodies=RigidPrim(body_paths,contact_filter_paths=belt_paths+[v['contact_path'] for v in mechanisms.values()],max_contact_count=8192)
+        write('mechanisms.json',mechanisms)
+        SimulationManager.setup_simulation(dt=dt,device='cpu')
+        for prim in stage.Traverse():
+            if prim.IsA(UsdPhysics.Scene):
+                scene_api=PhysxSchema.PhysxSceneAPI.Apply(prim);scene_api.CreateEnableCCDAttr(True);scene_api.CreateTimeStepsPerSecondAttr(round(1/dt))
+        if SimulationManager.get_active_physics_engine()!='physx':raise ValueError('PhysX required')
+        controller=DryChainController(zones,paths,body_length=sx,
+            acceleration=design['mechanical_rules']['acceleration_limit_m_s2'],scan_s=plan['control_period_s'],
+            anchor_distance=plan['encoder_anchor_distance_m'])
+        observer=PhysicalCustody(set(initial.values()),{'native.pose_contact'})
+        for item,path in zip(item_ids,body_paths):observer.admit(item,path,initial[item],now=0)
+        wet=WetBridge(plan,args.output);write('wet_initial.json',wet.initial);wet_previous=wet.initial
+        contents=Contents(item_ids,plan['cavity_volume_m3']*min(wet.initial[L]['nozzleDensity'] for L in plan['lanes']),
+            numerical_packet_limits=plan['numerical_packet_limits_kg_kg_J'],numerical_total_limits=plan['numerical_total_limits_kg_kg_J'])
+        fillers={L:FillerControl(plan) for L in plan['lanes']};feed_commands={'A':0.,'B':0.}
+        maximum_balance=[0.,0.,0.];maximum_mirror_pose_change=0.;mass_update_count=0
+        corners=np.array(list(itertools.product(*[(-s/2,s/2) for s in (sx,sy,sz)])))
+        timeline.play()
+        for _ in range(8):app.update()
+        carb.settings.get_settings().set_bool('/app/player/playSimulations',False)
+        clock_checks=[]
+        for _ in range(3):
+            t0=SimulationManager.get_simulation_time();n0=SimulationManager.get_num_physics_steps();SimulationManager.step()
+            t1=SimulationManager.get_simulation_time();n1=SimulationManager.get_num_physics_steps();app.update();n2=SimulationManager.get_num_physics_steps()
+            clock_checks.append({'manual_dt_s':t1-t0,'manual_steps':n1-n0,'render_extra_steps':n2-n1})
+        write('clock_driver_checks.json',clock_checks)
+        if any(abs(v['manual_dt_s']-dt)>1e-8 or v['manual_steps']!=1 or v['render_extra_steps']!=0 for v in clock_checks):raise ValueError('Manual clock contract failed')
+        origin=SimulationManager.get_simulation_time();deadline=time.monotonic()+plan['maximum_wall_s']
+        targets={z.id:0. for z in zones};pending_observations={};registered=set();entered=set()
+        first_cap={};first_pick={};full_since=None;frames=0;samples=0;falls=[];overlaps=[];cap_raw={};cap_images={};cap_commands={};forged_scans=0
+        cap_scan_frames=round(cap_plan['control_period_s']/dt);pick_proofs={};weigh_images={};dry_event_counts={L:0 for L in cappers}
+        stream=gzip.open(args.output/'trace.jsonl.gz','wt',encoding='utf-8')
+        cap_stream=gzip.open(args.output/'capper_physics_witnesses.jsonl.gz','wt',encoding='utf-8')
+        def snapshot():
+            pos,quat=bodies.get_world_poses();linear,angular=bodies.get_velocities()
+            positions=pos.numpy();quats=quat.numpy();vel=np.concatenate([linear.numpy(),angular.numpy()],axis=1)
+            contacts=bodies.get_contact_force_matrix(dt=dt).numpy();items={};friction=np.zeros_like(contacts)
+            if frames%scan_frames==0:
+                ff,_,counts,starts=bodies.get_friction_data(dt=dt);ff=ff.numpy();counts=counts.numpy();starts=starts.numpy()
+                for i in range(len(item_ids)):
+                    for j in range(contacts.shape[1]):
+                        start=int(starts[i,j]);count=int(counts[i,j])
+                        if count:friction[i,j]=ff[start:start+count].sum(axis=0)
+            for i,item in enumerate(item_ids):
+                q=quats[i].astype(float);p=positions[i].astype(float)
+                rotation=np.array(Gf.Matrix3d(Gf.Quatd(float(q[0]),Gf.Vec3d(*q[1:]))))
+                points=corners@rotation+p
+                lo,hi=points.min(axis=0),points.max(axis=0)
+                items[item]={'body_path':body_paths[i],'position_world_m':p.tolist(),'orientation_wxyz':q.tolist(),
+                    'velocity':vel[i].astype(float).tolist(),'aabb_min_world_m':lo.tolist(),'aabb_max_world_m':hi.tolist(),
+                    'aabb_min_cell_m':(lo-offset).tolist(),'aabb_max_cell_m':(hi-offset).tolist(),
+                    'position_cell_m':(p-offset).tolist(),
+                    'support_forces_N':{z.id:contacts[i,j].astype(float).tolist() for j,z in enumerate(zones) if np.linalg.norm(contacts[i,j])>1e-8},
+                    'mechanism_contact_forces_N':{key:contacts[i,len(zones)+j].astype(float).tolist() for j,key in enumerate(mechanisms) if np.linalg.norm(contacts[i,len(zones)+j])>1e-8},
+                    'friction_forces_N':{key:friction[i,j].astype(float).tolist() for j,key in enumerate([z.id for z in zones]+list(mechanisms)) if np.linalg.norm(friction[i,j])>1e-8}}
+            return items
+        def instrument_image(items,tick):
+            image={}
+            for z in zones:
+                present=[];full=[];approach=[];seated=[];stopped=[]
+                for item,row in items.items():
+                    lo,hi=row['aabb_min_cell_m'],row['aabb_max_cell_m'];p=row['position_cell_m']
+                    force=row['support_forces_N'].get(z.id,[0,0,0])[2]
+                    in_lane=lo[1]>=z.y-z.width/2 and hi[1]<=z.y+z.width/2
+                    on_deck=abs(lo[2]-z.deck_z)<.01
+                    if not in_lane or not on_deck:continue
+                    if hi[0]>z.outlet_x and lo[0]<z.inlet_x:present.append(item)
+                    margin=plan['full_receipt_boundary_margin_m']
+                    if hi[0]<z.inlet_x-margin and lo[0]>z.outlet_x+margin and force>.25*mass*9.81:full.append(item)
+                    if abs(p[0]-(z.stop_x+plan['approach_beam_distance_m']))<=plan['approach_beam_half_width_m']:approach.append(item)
+                    optical_index=(hi[0]<z.inlet_x-margin and lo[0]>z.outlet_x+margin) if z.id.startswith('FILL_') else item in full
+                    if optical_index and abs(p[0]-z.stop_x)<=plan['nest_sensor_tolerance_m']:seated.append(item)
+                    if math.sqrt(sum(v*v for v in row['velocity'][:3]))<plan['body_stopped_tolerance_m_s']:stopped.append(item)
+                image[z.id]=ZoneReading(tuple(sorted(present)),tuple(sorted(full)),tuple(sorted(approach)),
+                    tuple(sorted(seated)),tuple(sorted(stopped)),drives[z.id].encoder,drives[z.id].speed,True)
+            return image
+        def witness(row,zone,kind,tick,checks):
+            return {'observer':'native.pose_contact','tick':tick,'body_path':row['body_path'],'zone':zone,'kind':kind,
+                'checks':checks,'position_world_m':row['position_world_m'],'orientation_wxyz':row['orientation_wxyz'],
+                'aabb_min_world_m':row['aabb_min_world_m'],'aabb_max_world_m':row['aabb_max_world_m'],
+                'support_forces_N':row['support_forces_N']}
+        while app.is_running() and time.monotonic()<deadline:
+            for name,drive in drives.items():
+                requested=.01 if name.startswith('CAP_') and cap_commands.get(name[-1],{}).get('creep') else targets[name]
+                speed=drive.step(requested,dt);attrs[name].Set(Gf.Vec3f(-speed,0,0))
+            for key in joint_targets:
+                speed=plan['jaw_speed_m_s'] if mechanisms[key]['sign'] else plan['nozzle_speed_m_s']
+                joint_targets[key]+=max(-speed*dt,min(speed*dt,joint_goals[key]-joint_targets[key]))
+                joint_attrs[key].Set(joint_targets[key])
+            for L,cap in cappers.items():
+                cap.before_physics(dt,drives['CAP_'+L].speed)
+                # The parent owns this shared actuator and its actual encoder;
+                # merge the station's public creep request before applying it.
+                cap.body_belt_attr.Set(Gf.Vec3f(-drives['CAP_'+L].speed,0,0))
+            for uid,proof in pick_proofs.items():
+                pf=frames+1-proof['start_frame'];rise=round(plan['downstream_proof_N']/dt);hold=round(plan['downstream_proof_hold_s']/dt)
+                force=0. if proof['cut'] or pf>=rise+hold else min(plan['downstream_proof_N'],pf*dt)
+                cap=cappers[proof['lane']];cap.lids.apply_forces([[0,0,force]],indices=[cap.lid_ids.index(proof['lid_id'])]);proof['applied_N']=force
+            SimulationManager.step();app.update();frames+=1;now=SimulationManager.get_simulation_time()-origin;tick=round(now*600)
+            if abs(now-frames*dt)>1e-7:raise ValueError('Manual physics frame/time mismatch')
+            items=snapshot()
+            for L,cap in cappers.items():
+                raw=cap.read(frames,dt);cap_raw[L]=raw
+                pair_witnesses={}
+                for key,geo in raw['geometries'].items():
+                    body,lid=key.split(':');pair_witnesses[key]={'body':raw['bodies'][body],'lid':raw['lids'][lid],'geometry':geo,
+                        'normal_force_N':raw['lid_normal_forces_N'][cap.lid_ids.index(lid)][cap.body_ids.index(body)]}
+                dry_events=cap._dry_events[dry_event_counts[L]:];dry_event_counts[L]=len(cap._dry_events)
+                pull={uid:{'body':raw['bodies'][uid],'lid':raw['lids'][proof['lid_id']],
+                    'lid_id':proof['lid_id'],'applied_N':proof['applied_N'],'start_frame':proof['start_frame'],'reference_z':proof['reference_z']}
+                    for uid,proof in pick_proofs.items() if proof['lane']==L}
+                cap_stream.write(json.dumps({'frame':frames,'sim_s':now,'lane':L,'pairs':pair_witnesses,'retainers':raw['retainers'],
+                    'lid_states':raw['lids'],'diagnostic_pull':pull,'dry_events':dry_events,
+                    'dry_support':{'pusher':raw['mechanisms']['ShuttleZ'],'normal':raw['lid_normal_forces_N'],'friction':raw['lid_friction_forces_N']} if dry_events else None},allow_nan=False)+'\n')
+                if frames%cap_scan_frames==0:
+                    image=cap.instruments(raw);exit_plane=cap.x-.08
+                    exit_blocked=any(v['aabb_min_world_m'][0]<exit_plane+.002 and v['aabb_max_world_m'][0]>exit_plane-.002
+                        and abs(v['position_world_m'][1]-cap.y)<.12 for v in items.values())
+                    # A station tag reader retains the transaction tag while its
+                    # trailing-edge beam remains blocked. No bond/evaluator input.
+                    if cap_controls[L].state=='DONE' and exit_blocked:image=replace(image,body_id=cap_controls[L].body,body_present=True)
+                    cap_images[L]=asdict(image)
+                    if (args.case=='forged_press' and L=='A' and cap_controls[L].body==plan['packaging_forged_target_body']
+                            and cap_controls[L].state=='PRESS' and forged_scans<plan['packaging_forged_max_scans']):
+                        forged_scans+=1;reported=replace(image,head_down=True,press_force_N=6.)
+                        fault_events.append({'tick':tick,'surface':'CAP_A feedback replacement','raw':asdict(image),'reported':asdict(reported),'visible_state':'PRESS'})
+                        image=reported
+                    command=cap_controls[L].step(tick,image);cap_commands[L]=command;cap.command(command)
+            for uid,proof in pick_proofs.items():
+                cap=cappers[proof['lane']];raw=cap_raw[proof['lane']];body=raw['bodies'][uid];lid=raw['lids'][proof['lid_id']]
+                rel=float(((np.array(lid['p'])-body['p'])@part_rotation(body['q']).T)[2]);dz=abs(rel-proof['reference_z'])
+                proof['maximum_displacement_m']=max(proof['maximum_displacement_m'],dz)
+                if dz>plan['downstream_proof_cutoff_m']:proof['cut']=True
+                pf=frames-proof['start_frame'];rise=round(plan['downstream_proof_N']/dt);hold=round(plan['downstream_proof_hold_s']/dt)
+                if rise<=pf<rise+hold:
+                    proof['hold_samples']+=1
+                    if abs(proof['applied_N']-plan['downstream_proof_N'])>1e-8 or dz>plan['downstream_proof_displacement_limit_m']:proof['hold_ok']=False
+                if pf>=rise+hold:proof['done']=True;proof['passed']=proof['hold_ok'] and proof['hold_samples']==hold and not proof['cut']
+            for tid,tx in list(pending_observations.items()):
+                row=items[tx['item_id']];sender=by_name[tx['sender']];receiver=by_name[tx['receiver']]
+                lo,hi=row['aabb_min_cell_m'],row['aabb_max_cell_m']
+                if tid not in observer.transfers:
+                    if observer.items[tx['item_id']]['owner']==sender.id and lo[0]<sender.outlet_x:
+                        observer.observe_departure(tid,tx['item_id'],sender.id,receiver.id,
+                            witness(row,sender.id,'departure',tick,{'crossed_source_boundary':True}),now=tick)
+                if tid in observer.transfers and observer.transfers[tid]['received_tick'] is None:
+                    force=row['support_forces_N'].get(receiver.id,[0,0,0])[2]
+                    if hi[0]<receiver.inlet_x and lo[0]>receiver.outlet_x and abs(lo[2]-receiver.deck_z)<.005 and force>.25*mass*9.81:
+                        observer.observe_arrival(tid,witness(row,receiver.id,'arrival',tick,{'fully_inside':True,'supported':True,'released':True}),now=tick)
+                if tid in observer.transfers and observer.transfers[tid]['received_tick'] is not None:
+                    if receiver.id.startswith('CAP_') and receiver.lane not in first_cap:first_cap[receiver.lane]=now
+                    if receiver.id.startswith('PICK_') and receiver.lane not in first_pick:first_pick[receiver.lane]=now
+                    pending_observations.pop(tid)
+            for item,row in items.items():
+                if row['aabb_max_cell_m'][0]<4.4 and item not in entered:
+                    entered.add(item)
+                if row['position_cell_m'][2]<design['frame']['deck_z_m']-.04 and item not in falls:falls.append(item)
+            if frames%scan_frames:continue
+            wet_now=wet.step(feed_commands)
+            if abs(wet_now['time']-now)>1e-7:raise ValueError('Wet/native clocks diverged')
+            mp,_=mechanics.get_world_poses();positions=mp.numpy()
+            actual_mechanics={key:positions[j].astype(float).tolist() for j,key in enumerate(mechanisms)}
+            for L in plan['lanes']:
+                packet=[wet_now[L][n]-wet_previous[L][n] for n in ('outletMass','outletTracer','outletEnergy')]
+                tip=np.array(actual_mechanics['Nozzle_'+L])-[0,0,.02];receiver_id=None
+                for item,row in items.items():
+                    p=np.array(row['position_world_m']);q=row['orientation_wxyz']
+                    rotation=np.array(Gf.Matrix3d(Gf.Quatd(float(q[0]),Gf.Vec3d(*q[1:]))))
+                    local=(tip-p)@rotation.T
+                    if (abs(local[0])<(sx-2*thickness)/2-.004 and abs(local[1])<(sy-2*thickness)/2-.004
+                            and sz/2<=local[2]<sz/2+.15 and 1-2*(q[1]**2+q[2]**2)>.999):
+                        if receiver_id is not None:raise ValueError('Ambiguous physical liquid recipient')
+                        receiver_id=item
+                classification=contents.receive(f'{tick}:{L}',packet,receiver_id,tick)
+                if classification=='physical' and packet[0]>1e-10 and receiver_id:
+                    i=item_ids.index(receiver_id);m,com,inertia=body_properties([sx,sy,sz],thickness,mass,contents.items[receiver_id][0],wet_now[L]['nozzleDensity'])
+                    before,_=bodies.get_world_poses(indices=[i]);before=before.numpy().copy()
+                    bodies.set_masses([[m]],indices=[i]);bodies.set_coms([com],indices=[i]);bodies.set_inertias([inertia],indices=[i])
+                    visual,tr,sc=liquid_visuals[receiver_id];height=contents.items[receiver_id][0]/(wet_now[L]['nozzleDensity']*(sx-2*thickness)*(sy-2*thickness))
+                    tr.Set(Gf.Vec3d(0,0,-sz/2+thickness+height/2));sc.Set(Gf.Vec3d(sx-2*thickness,sy-2*thickness,height));visual.GetVisibilityAttr().Set('inherited')
+                    after,_=bodies.get_world_poses(indices=[i]);change=float(np.max(np.abs(after.numpy()-before)))
+                    maximum_mirror_pose_change=max(maximum_mirror_pose_change,change);mass_update_count+=1
+                    if change>1e-6:raise ValueError('Mass-property coupling moved body pose')
+            wet_previous=wet_now
+            ledger_total=contents.totals()
+            for j,(stock,inflow,extra) in enumerate([('storedMass','inletMass',None),('storedTracer','inletTracer',None),('storedEnergy','inletEnergy','mechanicalExchange')]):
+                residual=ledger_total[j]+sum(wet_now[L][stock]-wet_now[L][inflow]-wet.initial[L][stock]-(wet_now[L][extra] if extra else 0.) for L in plan['lanes'])
+                maximum_balance[j]=max(maximum_balance[j],abs(residual))
+            image=instrument_image(items,tick);permits={};station_images={};station_commands={}
+            all_lids={lid:v for raw in cap_raw.values() for lid,v in raw['lids'].items()}
+            for L,cap in cappers.items():
+                ci=cap_images[L];permits['CAP_'+L]=cap_commands[L]['departure']
+                available=bool(cap_controls[L].state=='IDLE' and ci['head_up'] and ci['body_stop_up'] and ci['pusher_up'] and ci['pusher_home'] and ci['fingers_in'] and ci['source_ready'])
+                image['CAP_'+L]=replace(image['CAP_'+L],available=available)
+                wi=image['WEIGH_'+L];uid=wi.present[0] if len(wi.present)==1 else None
+                gross=items[uid]['support_forces_N'].get('WEIGH_'+L,[0,0,0])[2]/9.81 if uid else 0.
+                lid_seen=bool(uid and any(seat_geometry({'p':items[uid]['position_world_m'],'q':items[uid]['orientation_wxyz']},v,package,cap_plan)['seated'] for v in all_lids.values()))
+                wr=WeighReading(uid,uid in wi.seated,uid in wi.stopped,gross,lid_seen);weigh_images[L]=asdict(wr)
+                permits['WEIGH_'+L]=weighers[L].step(tick,wr)
+                first=L+'000';pi=image['PICK_'+L]
+                if first not in pick_proofs and first in pi.seated and first in pi.stopped and observer.items[first]['owner']=='PICK_'+L:
+                    claim=cap_controls[L].claims.get(first)
+                    if claim and claim['lid_id'] in cap_raw[L]['lids']:
+                        lid=cap_raw[L]['lids'][claim['lid_id']];body=cap_raw[L]['bodies'][first]
+                        rel=float(((np.array(lid['p'])-body['p'])@part_rotation(body['q']).T)[2])
+                        pick_proofs[first]={'lane':L,'lid_id':claim['lid_id'],'start_frame':frames,'reference_z':rel,'hold_samples':0,
+                            'hold_ok':True,'maximum_displacement_m':0.,'cut':False,'done':False,'passed':False,'applied_N':0.}
+            for L in plan['lanes']:
+                zi=image['FILL_'+L];item=zi.present[0] if len(zi.present)==1 else None
+                strokes=[abs(actual_mechanics[k+'_'+L][1]-mechanisms[k+'_'+L]['reference_m'][1]) for k in ('JawMinus','JawPlus')]
+                nozzle_stroke=mechanisms['Nozzle_'+L]['reference_m'][2]-actual_mechanics['Nozzle_'+L][2]
+                force=sum(f[2] for group in ('support_forces_N','mechanism_contact_forces_N','friction_forces_N') for f in items[item][group].values()) if item else 0.
+                reading=FillerReading(item,item in zi.seated,item in zi.stopped,min(strokes)>=plan['jaw_closed_indication_m'],
+                    max(strokes)<.003,nozzle_stroke>plan['nozzle_stroke_m']-.003,nozzle_stroke<.003,
+                    force/9.81-mass,wet_now[L]['nozzleFlow'],wet_now[L]['valvePosition'])
+                cmd=fillers[L].step(tick,reading);station_images[L]=asdict(reading);station_commands[L]=cmd
+                permits['FILL_'+L]=cmd['departure'];feed_commands[L]=protect_feed(cmd['valve'],reading)
+                for k in ('JawMinus','JawPlus'):
+                    key=k+'_'+L;joint_goals[key]=-mechanisms[key]['sign']*plan['jaw_stroke_m']*cmd['clamp_close']
+                joint_goals['Nozzle_'+L]=-plan['nozzle_stroke_m']*cmd['nozzle_lower']
+            targets=controller.step(tick,image,permits)
+            for tid,tx in controller.declarations.items():
+                if tid not in registered:registered.add(tid);pending_observations[tid]=copy_tx=dict(tx)
+            for i,left in enumerate(item_ids):
+                for right in item_ids[i+1:]:
+                    a,b=items[left],items[right]
+                    depth=[min(a['aabb_max_world_m'][k],b['aabb_max_world_m'][k])-max(a['aabb_min_world_m'][k],b['aabb_min_world_m'][k]) for k in range(3)]
+                    if min(depth)>.005 and [left,right] not in overlaps:overlaps.append([left,right])
+            full=all(all(L+f'{i:03d}' in fillers[L].completed and L+f'{i:03d}' in cap_controls[L].claims and L+f'{i:03d}' in weighers[L].claims for i in range(2))
+                and pick_proofs.get(L+'000',{}).get('done',False) for L in plan['lanes'])
+            complete=full
+            full_since=(now if full_since is None else full_since) if complete else None
+            stream.write(json.dumps({'tick':tick,'sim_s':now,'items':items,'instrument_image':{n:asdict(v) for n,v in image.items()},
+                'commands_m_s':targets,'drive_speed_m_s':{n:v.speed for n,v in drives.items()},
+                'controller_locations':controller.locations,'active_transfers':controller.active,
+                'reservation_states':{tid:controller.book.records[tid].state for tid in controller.active},
+                'physical_owners':{i:r['owner'] for i,r in observer.items.items()},'wet':wet_now,'contents':contents.snapshot(),
+                'station_images':station_images,'station_commands':station_commands,'mechanism_positions_m':actual_mechanics,
+                'roller_angular_velocity_rad_s':rollers.get_velocities()[1].numpy().astype(float).tolist(),
+                'joint_targets_m':joint_targets.copy(),'joint_goals_m':joint_goals.copy(),'feed_commands_next':feed_commands,
+                'body_masses_kg':bodies.get_masses().numpy().astype(float).reshape(-1).tolist(),
+                'body_com_m':bodies.get_coms()[0].numpy().astype(float).tolist(),
+                'body_inertias_kg_m2':bodies.get_inertias().numpy().astype(float).tolist(),'component_endpoint':full,
+                'capper':cap_raw,'capper_images':cap_images,'capper_commands':cap_commands,
+                'capper_claims':{L:c.claims for L,c in cap_controls.items()},'weigh_images':weigh_images,'weigh_claims':{L:w.claims for L,w in weighers.items()},
+                'pick_proofs':pick_proofs,'actual_lid_masses_kg':{L:cap.lids.get_masses().numpy().astype(float).reshape(-1).tolist() for L,cap in cappers.items()}},allow_nan=False)+'\n')
+            samples+=1
+            if samples%10==0:
+                stream.flush();write('progress.json',{'sim_s':now,'samples':samples,'first_cap_s':first_cap,
+                    'filler_states':{L:f.state for L,f in fillers.items()},'completed_fills':{L:len(f.completed) for L,f in fillers.items()},
+                    'contents_kg':{i:p[0] for i,p in contents.items.items() if p[0]>1e-8},'tray_kg':contents.tray[0],
+                    'capper_states':{L:c.state for L,c in cap_controls.items()},'closed_claim_counts':{L:len(c.claims) for L,c in cap_controls.items()},
+                    'weigh_counts':{L:len(w.claims) for L,w in weighers.items()},'first_pick_s':first_pick,'pick_proofs':pick_proofs,
+                    'maximum_balance_kg_kg_J':maximum_balance,'numerical_roundoff_kg_kg_J':contents.numerical,
+                    'wet_solver_events':wet_now.get('solver_events'),'active_transfers':len(controller.active),'falls':falls,'overlaps':overlaps})
+            if falls or overlaps or any(f.state=='FAULT' for f in fillers.values()) or any(c.state=='FAULT' for c in cap_controls.values()):
+                result['failure_reason']='fall_overlap_or_absorbing_station_fault';break
+            if full_since is not None and now-full_since>=plan['endpoint_stability_s']:
+                result['component_expectation_met']=True;break
+            if now>=plan['maximum_simulation_s']:break
+        result.update(final_sim_s=now,samples=samples,first_cap_s=first_cap,body_count=len(item_ids),
+            factory_ingress_ids=sorted(entered),falls=falls,overlaps=overlaps,
+            actual_body_masses_kg=bodies.get_masses().numpy().astype(float).reshape(-1).tolist(),
+            component_endpoint=full,full_stability_s=now-full_since if full_since is not None else 0.,
+            first_pick_s=first_pick,capper_claims={L:c.claims for L,c in cap_controls.items()},capper_states={L:c.state for L,c in cap_controls.items()},
+            physical_retainers={L:cap.law.records for L,cap in cappers.items()},weigh_claims={L:w.claims for L,w in weighers.items()},pick_proofs=pick_proofs,
+            lid_ids={L:cap.lid_ids for L,cap in cappers.items()},actual_lid_masses_kg={L:cap.lids.get_masses().numpy().astype(float).reshape(-1).tolist() for L,cap in cappers.items()},
+            controller=controller.summary(),physical_items=observer.items,scope=plan['scope'],wet=wet_previous,
+            contents=contents.snapshot(),fillers={L:{'state':f.state,'completed':f.completed} for L,f in fillers.items()},
+            maximum_balance_kg_kg_J=maximum_balance,maximum_mass_mirror_pose_change_m=maximum_mirror_pose_change,mass_updates=mass_update_count)
+        timeline.pause();stage.GetRootLayer().Export(str(args.output/'packaging.usda'))
+        try:
+            from isaacsim.core.rendering_manager import ViewportManager
+            from omni.kit.viewport.utility import capture_viewport_to_file,get_active_viewport
+            ViewportManager.set_camera_view('/OmniverseKit_Persp',eye=[4.8,-2.5,2.3],target=[3.2,-.55,.86])
+            for _ in range(15):app.update()
+            viewport=get_active_viewport()
+            if viewport is not None:app.run_coroutine(capture_viewport_to_file(viewport,str(args.output/'packaging.png')).wait_for_result(completion_frames=5))
+        except Exception as exc:result['capture_error']=repr(exc)
+        write('result.json',result)
+    except Exception as exc:
+        result['error']=repr(exc);write('failure.json',result)
+        (args.output/'failure_traceback.txt').write_text(traceback.format_exc(),encoding='utf-8')
+    finally:
+        if stream:stream.close()
+        if cap_stream:cap_stream.close()
+        if controller:
+            write('controller_events.json',controller.events);write('reservation_events.json',controller.book.events)
+            write('controller_checkpoint.json',controller.summary())
+        if observer:
+            write('physical_events.json',observer.events);write('physical_transfers.json',observer.transfers)
+        if contents:write('liquid_transfer_events.json',contents.events)
+        if fillers:write('filler_events.json',{L:f.events for L,f in fillers.items()})
+        if cappers:
+            write('retainer_events.json',{L:cap.law.events for L,cap in cappers.items()});write('lid_events.json',{L:cap._dry_events for L,cap in cappers.items()})
+            write('capper_controller_events.json',{L:c.events for L,c in cap_controls.items()})
+        write('command_override_events.json',fault_events)
+        if wet:wet.close()
+        timeline.stop()
+        for _ in range(3):app.update()
+        print(json.dumps({k:v for k,v in result.items() if k not in ('controller','physical_items')},allow_nan=False),flush=True)
+        app.close(exit_code=0 if result['component_expectation_met'] else 1)
+
+
+if __name__=='__main__':main()

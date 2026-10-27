@@ -25,6 +25,10 @@
         {
           "path": "outputs/materialflow_g0_v2_20261026/static/static_check.json",
           "scope": "42 static declarations/arithmetic checks, not native acceptance"
+        },
+        {
+          "path": "docs/scenarios/CAPPING_INTEGRATION_PROGRESS_EN.md",
+          "scope": "reference-package-v3 density/geometry and finite capper mechanism; commercial closure, body-grip, full proof fixture and whole-process rationale remain unqualified"
         }
       ],
       "pass_condition": "all declared requirements justified, implemented and verified with scoped evidence; no completion by proxy"
@@ -73,6 +77,14 @@
         {
           "path": "outputs/materialflow_filling_20261026/matched_readback_v6.json",
           "scope": "same-body actual filling and mass/COM/inertia with rolling centering, four fills per diagnostic case and unsealed CAP hold; finite lids/closure/robot/export and whole production remain incomplete"
+        },
+        {
+          "path": "outputs/materialflow_capping_20261027/matched_readback_v4.json",
+          "scope": "finite physical lid ingress and reference retention on an explicitly prefilled external calibration body; normal/weak/forged/empty plus240Hz reference; not connected filling, robot/export or whole-production acceptance"
+        },
+        {
+          "path": "outputs/materialflow_capping_20261027/matched_readback_v5.json",
+          "scope": "repaired rear-clearance component: same-source A/B and+2.5mm source-offset normal, weak/forged/empty and240Hz checks; original connected v1 failed atB.PUSH and remains failed; fresh connected v2 pending; no robot/export/whole-production credit"
         }
       ],
       "pass_condition": "all declared requirements justified, implemented and verified with scoped evidence; no completion by proxy"
@@ -99,6 +111,10 @@
         {
           "path": "outputs/materialflow_filling_20261026/matched_readback_v6.json",
           "scope": "fixed native/FMI clock, full-wrench instrument-driven filling, exact forty-scan actuator replacement; separate safety-channel independence, actual PLC/ROS2 and whole restart remain incomplete"
+        },
+        {
+          "path": "outputs/materialflow_capping_20261027/matched_readback_v4.json",
+          "scope": "explicit120/240Hz physics/render clock guards and fallible pressure-feedback control separated from actual retention; not independent safety wiring, actualPLC/ROS2 or coupled restart qualification"
         }
       ],
       "pass_condition": "all declared requirements justified, implemented and verified with scoped evidence; no completion by proxy"
@@ -179,7 +195,9 @@
   "initial_goal_card_revision_had_no_runtime_work": true,
   "runtime_component_work_started": true,
   "current_design": "configs/design/material_chain_v2.json",
-  "current_progress_report": "docs/scenarios/FILLING_INTEGRATION_PROGRESS_EN.md",
+  "current_progress_report": "docs/scenarios/CAPPING_INTEGRATION_PROGRESS_EN.md",
   "current_filling_component_plan": "configs/design/filling_commissioning_v7.json",
-  "current_package_collision_profile": "actual2mm shell geometry in the filling component plan; earlier inner-dimension drawing remains unqualified"
+  "current_package_collision_profile": "configs/design/reference_package_v3.json; fresh density-derived body/lid shell identity for capper and packaging commissioning; older filling evidence remains under its original profile",
+  "current_capping_component_plan": "configs/design/capping_commissioning_v2.json",
+  "current_packaging_commissioning_plan": "configs/design/packaging_commissioning_v2.json"
 }

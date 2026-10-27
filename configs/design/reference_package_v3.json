@@ -1,0 +1,32 @@
+{
+  "id": "reference-package-v3",
+  "status": "candidate_geometry_and_material_not_hardware_calibration",
+  "density_kg_m3": 900.0,
+  "material_reference_url": "https://www.lyondellbasell.com/en/polymers/p/Moplen-HP500N/e8c2d3bb-d271-459f-a439-629a5d85a7da",
+  "body_size_m": [
+    0.16,
+    0.12,
+    0.08
+  ],
+  "body_wall_m": 0.002,
+  "body_material_volume_m3": 0.00012451200000000002,
+  "body_tare_kg": 0.11206080000000002,
+  "inner_size_m": [
+    0.156,
+    0.11599999999999999,
+    0.078
+  ],
+  "lid_size_m": [
+    0.167,
+    0.127,
+    0.003
+  ],
+  "lid_membrane_m": 0.0006,
+  "lid_skirt_width_m": 0.002,
+  "lid_material_volume_m3": 1.5509399999999998e-05,
+  "lid_tare_kg": 0.013958459999999997,
+  "nominal_contents_kg": 1.0,
+  "nominal_sealed_gross_kg": 1.12601926,
+  "fidelity": "rigid reference polypropylene-like shell; density grounded in supplier typical value, no plastic deformation/chemical/sterility claim",
+  "previous_profile": "material_chain_v2 package tare/drawing unqualified; all old evidence retained under original identities"
+}

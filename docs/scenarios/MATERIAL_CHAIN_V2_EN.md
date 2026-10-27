@@ -6,6 +6,14 @@ This revision resolves the direction of the second review: add actual external r
 
 Current design configuration: [material_chain_v2.json](../../configs/design/material_chain_v2.json). Legacy runtime configurations and recorded outcomes are unchanged.
 
+27 October component update: [reference-package-v3](../../configs/design/reference_package_v3.json)
+revises the candidate body/lid shell dimensions and derives their masses from
+the declared 900 kg/m³ reference material. Its nominal 1 kg sealed gross mass
+is 1.12601926 kg. The 1.10 kg load calculation below is historical candidate
+arithmetic, not a current robot acceptance result; the new tool must be tested
+with actual filled masses and inertia. See [capper commissioning](CAPPING_INTEGRATION_PROGRESS_EN.md)
+for measured component scope. No whole-design gate is complete.
+
 ## 1. Continuous material path
 
 The main packaging sequence stays continuous:

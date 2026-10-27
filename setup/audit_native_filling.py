@@ -47,7 +47,7 @@ def world_bounds(body,size):
     return [min(c[i] for c in points) for i in range(3)],[max(c[i] for c in points) for i in range(3)]
 
 
-def audit(folder):
+def audit(folder,*,packaging=False):
     m=load(folder/'manifest.json');result=load(folder/'result.json');initial=load(folder/'wet_initial.json');p=m['plan']
     ids=list(m['initial_locations']);size=m['body_size_m'];t=p['body_wall_m'];tare=m['body_tare_kg']
     body={i:[0.,0.,0.] for i in ids};tray=[0.,0.,0.];floor=[0.,0.,0.];numeric=[0.,0.,0.]
@@ -149,11 +149,16 @@ def audit(folder):
         'declared_control_and_override_surface':all_commands and (has_override if m['case']=='no_container_override' else not has_override),
         'two_actual_fills_per_lane':all(len(result['fillers'][L]['completed'])>=2 for L in p['lanes']) and all(abs(body[i][0]-p['target_contents_kg'])<=p['accepted_contents_error_kg'] for i in completed),
         'actual_body_received_outlet':set(completed)<=set(i for _,i in captured),
-        'mechanisms_cleared_after_fill':all(previous['station_images'][L]['nozzle_up'] and previous['station_images'][L]['clamp_open'] for L in p['lanes']),
-        'no_unsealed_CAP_release':not any(e['event']=='transfer_released' and e['sender'].startswith('CAP_') for e in transport),
+        'mechanisms_cleared_after_fill':packaging or all(previous['station_images'][L]['nozzle_up'] and previous['station_images'][L]['clamp_open'] for L in p['lanes']),
+        'no_unsealed_CAP_release':packaging or not any(e['event']=='transfer_released' and e['sender'].startswith('CAP_') for e in transport),
         'no_sampled_body_overlap':not sampled_overlap and not result['falls'] and not result['overlaps'],
         'reported_endpoint':result['component_expectation_met'] is True and result['full_stability_s']>=p['endpoint_stability_s']-1e-7,
-        'not_whole_factory_qualification':result['whole_testbed_qualified'] is False and m['actual_closure_or_production_performed'] is False}
+        'not_whole_factory_qualification':result['whole_testbed_qualified'] is False and
+            (m['production_or_robot_export_performed'] is False if packaging else m['actual_closure_or_production_performed'] is False)}
+    if packaging:
+        # The packaging auditor must supply its own per-release control and
+        # physical-closure checks. Default filling-only acceptance is unchanged.
+        del checks['mechanisms_cleared_after_fill'];del checks['no_unsealed_CAP_release']
     if m['case']=='no_container_override':
         checks['absent_container_override_spills']=tray[0]+floor[0]>.05
         actual_ticks=[e['tick'] for e in load(folder/'command_override_events.json')]
