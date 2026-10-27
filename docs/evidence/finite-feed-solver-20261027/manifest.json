@@ -1,0 +1,49 @@
+{
+  "scope": "Closed same-physics callback-timing diagnostic; interrupted, not qualified",
+  "whole_testbed_qualified": false,
+  "last_observation": {
+    "wall_s": 299.39238870103145,
+    "last_communication_time": 361.4000000000137,
+    "solver_events": 3,
+    "rhs": 5517760,
+    "roots": 2096858,
+    "rhs_wall_s": 143.34643619484268,
+    "roots_wall_s": 59.290739176853094,
+    "trial_time": 361.4593209788056
+  },
+  "evaluation_C_call_wall_fraction": 0.6768280792002568,
+  "interpretation": "Few actual events, many derivative/root evaluations. Remaining time includes integrator, Python and logging; not attributed solely to Python.",
+  "plot_source_sha256": "51ed0ab18b49a7be643f497a285b260a2300b28182f5de85971e110b73f800e1",
+  "files": [
+    {
+      "file": "callbacks.jsonl",
+      "bytes": 69511,
+      "sha256": "dbca5a50fa6b7dd8bc9287901708ae199b7ae04bd536aaab40d5042ed528e48e"
+    },
+    {
+      "file": "diagnostic_manifest.json",
+      "bytes": 411,
+      "sha256": "898a1ba63241ff586524589082cfa48922625dbcbb601d5c6eb037146cee3a06"
+    },
+    {
+      "file": "external_stop.json",
+      "bytes": 100,
+      "sha256": "12713b67b4770f03ccce9358fd5d6428a2c40c28e3f30ea09f9e46da84c03ab2"
+    },
+    {
+      "file": "initial.json",
+      "bytes": 2839,
+      "sha256": "79e40a6fbe6a684600d618ca9485fc720bf088a9771edf865e72bc3733fd37c7"
+    },
+    {
+      "file": "executed_diagnostic.py",
+      "bytes": 4803,
+      "sha256": "358a1a85e0c2c2de443028bff52e06f5cd812a0e69fd866088c7a79075f67a94"
+    },
+    {
+      "file": "solver_work.png",
+      "bytes": 99683,
+      "sha256": "b65ae18fb4967904b733eb1e8f4b1dfc780f4a7dd9cce9f41e85d28834511983"
+    }
+  ]
+}

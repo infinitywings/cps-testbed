@@ -1,0 +1,8 @@
+{
+  "scope": "Read-only callback-timing diagnostic, separate from qualification",
+  "fmu_sha256": "033282e2bd544936d763b47e8917ea3efb7ca01d1d65989fc363cac031301583",
+  "plan_sha256": "ab319e59e7c3469f0c8aa700150583e80bc10d046499ac0fc0c039a047afed7a",
+  "diagnostic_source_sha256": "358a1a85e0c2c2de443028bff52e06f5cd812a0e69fd866088c7a79075f67a94",
+  "physics_or_command_changes": false,
+  "timeout_s": 300.0
+}

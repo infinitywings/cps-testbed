@@ -52,7 +52,7 @@ changed physical/discretization versions are not pooled.
 |---|---|---|
 | Original one-node `a_vb` pipe | FMU builds; all four cases fail in initial discrete iteration, before a primary sample | Implementation failure, no physical test result |
 | Two-node `av_vb` endpoints | Initialization succeeds; first communication interval exceeds 300 s and is stopped by an owned-process deadline monitor | Interrupted/inconclusive; remaining cases were not executed |
-| Cold hydrostatic initialization | Initial source outlet flow is zero; first 0.1 s case advances beyond 300 simulated seconds but reaches its 300 s wall limit | First case interrupted/inconclusive; remaining matrix still running |
+| Cold hydrostatic initialization | Initial source outlet flow is zero; all four cases reach their respective 300 s wall limits | Full FMI matrix incomplete/inconclusive; independent reader rejects qualification |
 
 The original generated C code exposes the first cause directly: it divides the
 pipe's inlet momentum-state flow by the exact-zero valve area to solve valve
@@ -86,6 +86,28 @@ RHS/root evaluations and their C-call time without changing their arguments or
 return values. Its first observations exceed 200,000 RHS calls by approximately
 2.3 simulated seconds; numerical stiffness and solver work need further analysis.
 This instrumented diagnostic is separate from the frozen qualification matrix.
+
+The closed 300 s diagnostic ends with its last completed interval at 361.4 s:
+5,517,760 RHS evaluations and 2,096,858 root-function evaluations, but only three
+actual events. Measured C calls consume 143.35 s for RHS and 59.29 s for root
+evaluation. The remaining time includes the integrator, Python and logging; it
+cannot all be attributed to Python. The full 600 s target was not reached.
+
+![Closed solver-work diagnostic](../evidence/finite-feed-solver-20261027/solver_work.png)
+
+[Portable source records and hashes](../evidence/finite-feed-solver-20261027/)
+retain the instrumented data and termination. A separate
+[`CPSFiniteFeedReference`](../../models/materialflow/CPSFiniteFeedReference.mo)
+binds exactly the same physical v3 model and input schedules for an OpenModelica
+native-solver reference. Its first normal run reaches 600 s, but independent
+readback rejects it: root external inputs remain zero instead of executing the
+bound schedules. Only the initial cup tail leaves the nozzle, and source
+transfer is approximately 7.87e−12 kg. Conservation passes, while the required
+process does not occur. This original fixture and failed readback are retained.
+The separate [reference v2](../../models/materialflow/CPSFiniteFeedReferenceV2.mo)
+contains the plant and drives its inputs with explicit equations. It is being
+checked separately; neither compilation nor a completed reference alone would
+qualify the unfinished FMI matrix.
 
 ## Integration boundary and next action
 
