@@ -15,4 +15,4 @@
 models/**/ProjectSettings.bin binary
 
 # Curated experiment evidence must retain the exact bytes in its SHA-256 manifest.
-docs/evidence/** -text
+docs/evidence/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
