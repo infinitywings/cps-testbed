@@ -30,8 +30,11 @@ cleanup to READY_UNLOAD. Its 121 consecutive physics samples satisfy the unchang
 retain this scoped result; all earlier failures remain separate.
 
 [Same-body unloading and supported export](docs/scenarios/ORIGINAL_BODY_EXPORT_IMPLEMENTATION_EN.md)
-are connected in the new runtime, but native qualification is pending. Actual
-external ROS2/PLC control and whole-factory operation are not established by the
+are connected in the new runtime, but loaded qualification is pending. The
+complete-scene unloaded admission now passes at 215.1 s, covering both loading
+lanes and both outgoing routes, with 0 N unintended robot/fixture contact. The
+fresh loaded A/B-to-export episode is in progress; empty-arm admission does not
+establish actual export. External ROS2/PLC control and whole-factory operation are not established by the
 Q502 proof. The recorder now waits for complete native PNG files without advancing
 physics; its two original capture failures remain in the local evidence tree.
 
@@ -101,6 +104,10 @@ The current native setup uses Isaac Sim 6.2, the isolated runtime described by
 [`configs/robot/runtime`](configs/robot/runtime/), and an OpenModelica 1.27.1 / FMI
 worker in isolated WSL. Native entry point:
 [`sim/materialflow/native_robot_packaging.py`](sim/materialflow/native_robot_packaging.py).
+The new complete receiving-scene producer is
+[`sim/materialflow/native_robot_cycle.py`](sim/materialflow/native_robot_cycle.py),
+with separate complete-scene idle/path admission requirements and a
+[full original-body cycle audit](docs/scenarios/ORIGINAL_BODY_CYCLE_ACCEPTANCE_EN.md).
 It intentionally requires source-matched wet/capping admission artifacts. A fresh
 clone does not contain those runtime artifacts and is not a one-command native demo.
 Use a new output directory for every run and preserve failed attempts.

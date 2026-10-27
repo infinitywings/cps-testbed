@@ -3,7 +3,7 @@ import copy
 import json
 from pathlib import Path
 import unittest
-from setup.audit_robot_cycle import handoff_condition,outbound_geometry
+from setup.audit_robot_cycle import handoff_condition,outbound_geometry,entry_measurement
 
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -21,7 +21,7 @@ class CycleAuditCounterexamples(unittest.TestCase):
                    'aabb_max_world_m':[.73,.31,.892],'support_forces_N':{},
                    'handling_contact_forces_N':{'ROBOT_JAW_MINUS':[0,0,4.5],'ROBOT_JAW_PLUS':[0,0,4.5]},
                    'friction_forces_N':{},'velocity':[0.,0.,0.,0.,0.,0.]}
-        self.robot={'jaws_open':True}
+        self.robot={'jaws_open':True,'grip_load_kg':0.}
 
     def valid(self,tx,kind='departure'):
         return handoff_condition(tx,kind,self.body,self.robot,1.,self.m,self.grip,self.zones)
@@ -58,6 +58,17 @@ class CycleAuditCounterexamples(unittest.TestCase):
     def test_external_plane_must_adjoin_real_dock(self):
         invalid=copy.deepcopy(self.op);invalid['supported_export_plane_y_m']+=.1
         with self.assertRaises(ValueError):outbound_geometry(invalid)
+
+    def test_entry_readback_uses_actual_robot_bounds_and_contact(self):
+        self.body['aabb_min_world_m']=[-.51,.67,.8];self.body['aabb_max_world_m']=[-.39,.83,.88]
+        self.body['handling_contact_forces_N']={'OUTBOUND:GOOD_00':[0,0,9.81]}
+        zone={**self.zones['GOOD_00'],'name':'GOOD_00'}
+        bounds={'wrist':{'min_m':[-.5,.7,.8],'max_m':[-.4,.8,1.2]}}
+        image=entry_measurement({'A000':self.body},bounds,self.robot,zone,self.op)
+        self.assertEqual(image['tag'],'A000');self.assertAlmostEqual(image['load_kg'],1.)
+        self.assertFalse(image['robot_clear'],'A claimed clearance cannot override an actual wrist in the receiving volume')
+        self.robot['grip_load_kg']=.5
+        self.assertFalse(entry_measurement({'A000':self.body},bounds,self.robot,zone,self.op)['gripper_released'])
 
 
 if __name__=='__main__':unittest.main()

@@ -50,6 +50,20 @@ def support(body,name):
     return sum(body[group].get(name,[0,0,0])[2] for group in ('handling_contact_forces_N','friction_forces_N'))
 
 
+def entry_measurement(items,robot_bounds,robot,zone,plan):
+    present=[]
+    for uid,body in items.items():
+        lo,hi=body['aabb_min_world_m'],body['aabb_max_world_m']
+        if (lo[0]>=zone['x']-zone['width']/2 and hi[0]<=zone['x']+zone['width']/2 and abs(lo[2]-zone['z'])<.005
+                and hi[1]>zone['y0'] and lo[1]<zone['y1']):present.append(uid)
+    uid=present[0] if len(present)==1 else None
+    c=[zone['x'],(zone['y0']+zone['y1'])/2,zone['z']+.20];size=[.36,.36,.40]
+    clear=bool(robot_bounds) and not any(all(b['max_m'][k]>c[k]-size[k]/2 and b['min_m'][k]<c[k]+size[k]/2 for k in range(3)) for b in robot_bounds.values())
+    return {'tag':uid,'load_kg':support(items[uid],'OUTBOUND:'+zone['name'])/plan['gravity_m_s2'] if uid else 0.,
+            'robot_clear':clear,'gripper_released':bool(robot['jaws_open'] and abs(robot['grip_load_kg'])<.1),
+            'stopped':bool(uid and math.sqrt(sum(v*v for v in items[uid]['velocity'][:3]))<=plan['minimum_stationary_speed_m_s'])}
+
+
 def handoff_condition(tx,kind,body,robot,mass,manifest,grip,zones):
     """Reconstruct a witness from primary geometry and actual contact forces."""
     p=manifest['robot_transfer_plan'];uid=tx['item_id'];weight=mass*p['gravity_m_s2']
@@ -98,7 +112,8 @@ def audit(folder):
             'body_jaw_action_reaction':True,'continuous_original_body_motion':True,'same_original_lid_through_export':True,
             'every_handoff_matches_primary_bytes':True,'every_handoff_physically_qualified':True,
             'continuous_stable_robot_receipts':True,'supported_original_body_export':True,
-            'finite_receiving_obligation_survives_TTL':True,'entry_conveyor_interlocked':True}
+            'finite_receiving_obligation_survives_TTL':True,'entry_conveyor_interlocked':True,
+            'entry_load_tag_release_and_actual_clearance_reconstructed':True,'actual_entry_belt_stopped_under_interlock':True}
     arm=load(folder/'source'/p['arm_profile']);grip=load(folder/'source'/p['gripper_plan']);spec=load(folder/'source'/arm['robot_spec'])
     c=load(folder/'robot_frame_calibration.json');urdf=urdf_records((folder/'robot.urdf').read_text());mount=np.eye(4)
     mount[:3,:3]=turn([0,1,0],grip['robot_mount_candidate']['grasp_rotation_about_flange_Y_rad']);mount[:3,3]=grip['robot_mount_candidate']['flange_local_translation_m']
@@ -126,10 +141,11 @@ def audit(folder):
         for kind,key in (('departure','departed_tick'),('arrival','received_tick')):
             if tx[key] is not None:ticks.setdefault(tx[key],[]).append((tid,kind,tx))
     checked={};seen_export=set();previous={};stable={};expired_rows=0;frame=0;previous_mode='OPEN';max_motion=max_reaction=max_load=max_bounds=0.;max_fk=[0.,0.];max_mount=[0.,0.];cap=records(folder/'capper_physics_witnesses.jsonl.gz')
-    for a,b in itertools.zip_longest(records(folder/'handling_physics_witnesses.jsonl.gz'),records(folder/'outbound_physics_witnesses.jsonl.gz')):
-        if a is None or b is None:raise ValueError('Primary robot/outbound streams have different horizons')
+    scan_frames=round(p['control_period_s']/dt)
+    for a,b,qrow in itertools.zip_longest(records(folder/'handling_physics_witnesses.jsonl.gz'),records(folder/'outbound_physics_witnesses.jsonl.gz'),records(folder/'q502_physics_witnesses.jsonl.gz')):
+        if a is None or b is None or qrow is None:raise ValueError('Primary robot/outbound/fixture streams have different horizons')
         frame+=1;tick=round(frame*dt*600);raw=a['robot'];rows={**a['bodies'],**b['items']};caps={}
-        checks['canonical_complete_primary_streams'] &= a['frame']==b['frame']==frame and abs(a['sim_s']-frame*dt)<1e-7 and abs(b['sim_s']-frame*dt)<1e-7 and b['tick']==tick
+        checks['canonical_complete_primary_streams'] &= a['frame']==b['frame']==qrow['frame']==frame and abs(a['sim_s']-frame*dt)<1e-7 and abs(b['sim_s']-frame*dt)<1e-7 and b['tick']==qrow['tick']==tick
         checks['primary_body_census_and_geometry'] &= a['body_ids']==b['body_ids']==ids
         for name in set(a['bodies'])&set(b['items']):checks['primary_body_census_and_geometry'] &= a['bodies'][name]==b['items'][name]
         for _ in m['plan']['lanes']:
@@ -183,6 +199,10 @@ def audit(folder):
             if image:
                 reserved=any(v['receiver']==entry and v['state'] in ('RESERVED','IN_TRANSIT','FAULT_HELD') for v in b['control']['robot_receiving']['records'])
                 if not image['robot_clear'] or reserved:checks['entry_conveyor_interlocked'] &= b['commands'].get(entry,0.)==0.
+                if frame%scan_frames==0:
+                    measured=entry_measurement(rows,qrow['raw']['robot_bounds'],raw,{**zones[entry],'name':entry},op)
+                    checks['entry_load_tag_release_and_actual_clearance_reconstructed'] &= all(image[k]==measured[k] for k in ('tag','robot_clear','gripper_released','stopped')) and abs(image['load_kg']-measured['load_kg'])<1e-9
+                    if not measured['robot_clear'] or reserved:checks['actual_entry_belt_stopped_under_interlock'] &= abs(b['images'][entry]['belt_speed_m_s'])<1e-7
     if next(cap,None) is not None:checks['canonical_complete_primary_streams']=False
     checks['canonical_complete_primary_streams'] &= frame==round(r['final_sim_s']/dt)
     checks['primary_body_census_and_geometry'] &= max_bounds<2e-6
@@ -206,11 +226,20 @@ def audit(folder):
         if len(events)==2:
             message_ok &= events[0][2]==events[1][2] and events[1][1]<=selected['physical_robot_q_pick_'+uid]['departed_tick']
     checks['sequenced_receiver_binding_precedes_physical_Q_departure']=message_ok
+    timing={}
+    for uid in sorted(uids):
+        stamps={key:round(selected[prefix+uid][field])/600 for key,prefix,field in (
+            ('PICK_departure_s','physical_robot_pick_','departed_tick'),('first_robot_receipt_s','physical_robot_pick_','received_tick'),
+            ('Q502_supported_receipt_s','physical_robot_place_','received_tick'),('Q502_departure_s','physical_robot_q_pick_','departed_tick'),
+            ('second_robot_receipt_s','physical_robot_q_pick_','received_tick'),('outbound_entry_receipt_s','physical_robot_outbound_place_','received_tick')) if selected[prefix+uid][field] is not None}
+        stamps.update(proof_hold_start_s=proof['jobs'][uid]['start_tick']/600,proof_verdict_s=proof['jobs'][uid]['end_tick']/600,actual_supported_export_s=export_ticks[uid]/600)
+        stamps['Q502_occupied_s']=stamps['Q502_departure_s']-stamps['Q502_supported_receipt_s'];stamps['actual_PICK_to_export_s']=stamps['actual_supported_export_s']-stamps['PICK_departure_s'];timing[uid]=stamps
     checks={k:bool(v) for k,v in checks.items()}
     return {'passed':all(checks.values()),'scope':'Finite original-body dual-line fill/closure/Q502/unload/supported-export commissioning only; upstream/shared utilities/CIP/actual PLC/ROS2/sustained campaigns/recovery not qualified.',
             'checks':checks,'packaging':core,'proof':proof,'handoff_checks':checked,'original_ids':sorted(uids),'physics_frames':frame,
             'maximum_body_motion_residual_m':max_motion,'maximum_bounds_reconstruction_error_m':max_bounds,'maximum_FK_error_m_rad':max_fk,'maximum_mount_error_m_rad':max_mount,
             'jaw_load_error_kg':max_load,'body_jaw_reaction_error_N':max_reaction,'inflight_after_TTL_rows':expired_rows,
+            'event_derived_stage_times':timing,'steady_state_capacity_qualified':False,
             'source_sha256':m['source_sha256'],'whole_testbed_qualified':False,
             'auditor_sha256':{name:hashlib.sha256((Path(__file__).parent/name).read_bytes()).hexdigest() for name in ('audit_robot_cycle.py','audit_cycle_q502.py','audit_native_packaging.py','audit_native_filling.py')}}
 

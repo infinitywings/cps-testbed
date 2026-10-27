@@ -30,5 +30,13 @@
       "sha256": "543c17f6130988db1f4e4b4a0f70896fa47bfe83f627c32ec2b1e83aade7bd0c",
       "original_path": "outputs/materialflow_export_20261027/complete_path_v3/native_frames/000000.png"
     }
-  ]
+  ],
+  "raw_archive": {
+    "rka_reassembly_manifest_source": "src_01M5ZB628AD9D1CQ4YD96MF5XG",
+    "bytes": 182538567,
+    "sha256": "08802c3b581e94353bfe8285b40c051cbb9b15cb99c9ee12cb7df5618aec94e4",
+    "required_byte_parts": 5,
+    "verified_zip_members": 303,
+    "includes": "Terminal complete_path_v1/v2 capture failures and complete_path_v3 unloaded admission; live loaded cycle excluded"
+  }
 }

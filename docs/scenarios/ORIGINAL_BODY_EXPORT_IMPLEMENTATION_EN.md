@@ -90,7 +90,7 @@ segments. Abnormal/recovery recordings require separately admitted fault cases.
 
 ## Current limits
 
-127 material-flow unit/design cases pass, including physical-handoff and native
+128 material-flow unit/design cases pass, including physical-handoff and native
 recording counterexamples. Python syntax and shared saved-URDF IK checks pass.
 The actual complete-scene unloaded sweep and its independent admissions pass;
 the recorder's six startup frames pass byte/chunk/clock checks at 1280×720.
@@ -106,3 +106,20 @@ full receiving recovery and repeated production remain unproven. The prepared
 inlet remains finite liquid already prepared outside the executed wet recipe.
 Full upstream/shared utilities/concentration/CIP, actual external PLC/ROS2 and
 all remaining goal gates are still required.
+
+The current ideal entry scanner uses an actual robot-clearance box of
+0.36×0.36×0.40 m centred 0.20 m above the entry deck. The independent cycle audit
+reconstructs this box, tag/load/release/stopped images and stopped entry drive
+from primary data; it does not accept a public clearance flag as physical proof.
+The candidate profile's separate `entry_robot_clear_margin_m` is not used by
+this scanner. Parameterizing and justifying the actual clearance volume remains
+a required later interface correction; this version does not claim that the
+candidate margin is enforced. Changing the active sensor/scene profile requires
+new matching admission rather than editing the running producer.
+
+The closed unloaded admission and both original capture failures are retained in
+a verified 182,538,567-byte archive, SHA-256
+`08802c3b581e94353bfe8285b40c051cbb9b15cb99c9ee12cb7df5618aec94e4`.
+RKA reassembly manifest `src_01M5ZB628AD9D1CQ4YD96MF5XG` identifies all five
+required parts; reassembly from managed stored bytes and all 303 ZIP members were
+verified. The fresh loaded episode is excluded until terminal.
