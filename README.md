@@ -37,8 +37,9 @@ fresh loaded A/B episode stopped at 347.5 s with a B `PICK_CLEAR` settling timeo
 A reached GOOD_02 but neither original body completed external export. The
 [settling diagnosis](docs/scenarios/ROBOT_SETTLING_DIAGNOSIS_EN.md) separates SDK
 velocity from observed encoder motion. An explicit encoder-sensor candidate,
-with unchanged limits and physical settings, is undergoing fresh hardware
-admission. Empty-arm admission does not establish actual export. External
+with unchanged limits and physical settings, now passes its fresh 47-phase
+empty-arm and idle admission at 273.1 s. A fresh loaded candidate has started;
+its full-cycle result is pending. Empty-arm admission does not establish actual export. External
 ROS2/PLC control and whole-factory operation are not established by the
 Q502 proof. The recorder now waits for complete native PNG files without advancing
 physics; its two original capture failures remain in the local evidence tree.
@@ -77,6 +78,7 @@ replacement product or resetting its pose cannot satisfy a handoff.
 
 | Document / directory | Purpose |
 |---|---|
+| [Current design diagrams and English video](docs/scenarios/CURRENT_DESIGN_AND_MEDIA_EN.md) | Current material-chain/runtime diagrams, actual narrated recording and evidence boundaries |
 | [Whole-testbed goal](docs/GOAL_TESTBED_CLOSED_LOOP_V1_EN.md) | Current scope and completion gates; takes precedence over historical progress notes |
 | [Latest English engineering report](docs/scenarios/ORIGINAL_BODY_ROBOT_LOADING_EN.md) | Executed segment, measurements, limitations and retained failures |
 | [Q502 proof progress](docs/scenarios/Q502_PHYSICAL_PROOF_PROGRESS_EN.md) | Subsequent independently audited original-body retention proof and limitations |

@@ -136,6 +136,11 @@ error and later explicit incomplete-cycle reports remain separate records.
 The [settling diagnosis](ROBOT_SETTLING_DIAGNOSIS_EN.md) identifies different
 SDK-reported versus encoder-derived velocities during this loaded hold. A new
 explicit sensor profile retains the raw SDK data and all original physical
-settings, limits and dwell. Its fresh 47-phase cyclic empty admission is in
-progress. The earlier 215.1 s SDK-profile admission remains historical evidence;
-it cannot certify the new sensor source or a loaded-cycle completion.
+settings, limits and dwell. Its fresh 47-phase cyclic empty admission now passes
+at 273.1 s, with 0 N unintended robot/fixture contact. Frozen independent path
+and idle readers both pass; the path reader reconstructs 32,771 consecutive
+encoder differences with zero discrepancy. This remains unloaded hardware
+admission only. A separate fresh loaded `nominal_cycle_v2` is running and awaits
+terminal completion and independent audits. The earlier 215.1 s SDK-profile
+admission remains historical evidence; it cannot certify the new sensor source
+or a loaded-cycle completion. See the [current diagrams and media index](CURRENT_DESIGN_AND_MEDIA_EN.md).

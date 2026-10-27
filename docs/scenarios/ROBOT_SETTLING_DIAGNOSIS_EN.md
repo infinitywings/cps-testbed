@@ -69,14 +69,18 @@ There is no averaging filter, timestamp shift, state reset or velocity-state wri
 
 The 0.02 rad/s gate, 0.3 s continuous dwell, target tolerances, motor forces,
 solver settings, contact geometry and wet FMU remain unchanged. Legacy profiles
-retain the old SDK measurement selection. The candidate still requires a fresh
-actual empty-arm admission and a fresh original-body loaded cycle. Post-hoc
+retain the old SDK measurement selection. The candidate's fresh empty-arm
+admission now passes at 273.1 s; a fresh original-body loaded cycle still needs
+terminal completion and independent qualification. Post-hoc
 encoder calculations cannot turn the original failed episode into a pass.
 
 New empty admission explicitly interleaves A→GOOD and B→GOOD cycles before a
 separate REJECT route sweep, with unique command tokens and independent motor,
 encoder, target/dwell, collision and idle readback. This is a hardware admission,
-not reject recovery or production evidence.
+not reject recovery or production evidence. Both frozen independent readers
+pass; 32,771 encoder-rate samples reconstruct exactly, and unintended robot/fixture
+contact is 0 N. [Portable readbacks](../evidence/robot-encoder-admission-20261027/)
+retain this unloaded-only scope. The fresh loaded `nominal_cycle_v2` is separate.
 
 ## Original records and audit handling
 
@@ -99,4 +103,6 @@ in a verified 1,083,678,070-byte archive, SHA-256
 `8a7efb0769ff61dd8835d69432e1cd0909c5898a2e9b790dbe7a51c20181eea5`.
 RKA reassembly manifest `src_01M5ZGYQVV85H5YFMD650ACVEE` identifies 26 required
 parts; actual managed-byte reassembly and all 2227 ZIP members were verified.
-The newer live encoder admission is excluded from this closed archive.
+The newer encoder admission and loaded candidate are excluded from this closed
+archive. The stopped failed episode censors later export and recovery; the
+harness abort does not establish a validated industrial emergency-stop procedure.

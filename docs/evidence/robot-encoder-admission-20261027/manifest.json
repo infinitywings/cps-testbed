@@ -1,0 +1,36 @@
+{
+  "date": "2026-10-27",
+  "scope": "unloaded_actual_Q502_outbound_cycle_path_only",
+  "loaded_export_qualified": false,
+  "simulated_duration_s": 273.1,
+  "raw_archive": {
+    "bytes": 230606488,
+    "required_parts": 6,
+    "zip_members": 762,
+    "sha256": "3bb1ae82beac9a499a5eb49eb1c20f677ad22abd79b783c3330619b503b58fc4",
+    "rka_reassembly_manifest": "src_01M5ZJ5PZ0KTD2ZCQRT8RBNG8R",
+    "managed_bytes_verified": true
+  },
+  "files": [
+    {
+      "file": "idle_frozen_receipt.json",
+      "bytes": 420,
+      "sha256": "8def9021f373d24f514941f95c9f6473e90e75de9d9fa798b755121a9e5f6312"
+    },
+    {
+      "file": "idle_readback.json",
+      "bytes": 6365,
+      "sha256": "d42956511317af870cbff14ef79461268d08558e23cdf20b1a3c7cff72f6f8f3"
+    },
+    {
+      "file": "path_frozen_receipt.json",
+      "bytes": 420,
+      "sha256": "9a966443814928997a2e679cc9657d08751ae85412732ae49c04300476e80af0"
+    },
+    {
+      "file": "path_readback.json",
+      "bytes": 7374,
+      "sha256": "34e07c47b7bfa91bdff819083a92991f7f697754aace40bc7a5df85451e4ae5c"
+    }
+  ]
+}
