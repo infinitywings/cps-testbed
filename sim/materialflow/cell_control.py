@@ -5,6 +5,41 @@ physical export and whole-testbed success remain independently evaluated.
 """
 import copy
 from .unloading import UnloadControl,UnloadImage
+from .handling import HandlingControl
+
+
+def fixture_is_parked(image,plan):
+    eps=plan['axis_position_tolerance_m']
+    return (abs(image.gantry_y_m)<eps and abs(image.coarse_z_m)<eps
+            and abs(image.fine_z_m)<plan['fine_position_tolerance_m']
+            and max(image.hook_strokes_m)<eps and max(image.clamp_strokes_m)<eps)
+
+
+class CyclePathSweepControl(HandlingControl):
+    """Actual unloaded A/B and good/reject sweep; no product receipt claim."""
+    def __init__(self,plan,unload_plan):
+        super().__init__(plan);self.index=0;self.lane='A';self.route='GOOD'
+        loading=('PICK_HOVER','PICK_LOW','PICK_CONTACT','PICK_CLEAR','Q_HOVER','Q_LOW','Q_RETRACT','Q_SAFE')
+        self.schedule=[('HOME','A','GOOD')]+[(name,lane,'GOOD') for lane in ('A','B') for name in loading]
+        self.schedule += [(name,'A',route) for route in ('GOOD','REJECT') for name in unload_plan['motion_durations_s']]
+
+    def token(self):return 'HOME:startup' if self.index==0 else f'{self.state}:sweep{self.index}:{self.lane}:{self.route}'
+
+    def step(self,tick,image):
+        if tick<=self.last_tick:raise ValueError('Nonmonotone complete path sweep')
+        self.last_tick=tick
+        if self.state not in ('SWEEP_DONE','FAULT'):
+            if image.motion_done and image.motion_token==self.token():
+                self.index+=1
+                if self.index==len(self.schedule):self._move('SWEEP_DONE',tick)
+                else:
+                    state,self.lane,self.route=self.schedule[self.index];self._move(state,tick)
+            elif tick-self.state_since>round((self.plan['motion_durations_s'][self.state]+self.plan['motion_timeout_extra_s'])*600):
+                self.fault('cycle_path_timeout:'+self.state,tick)
+        return {'state':self.state,'item_id':None,'lane':self.lane,'route':self.route,'motion':None if self.state in ('SWEEP_DONE','FAULT') else self.state,
+                'motion_token':self.token(),'grip_mode':'OPEN','fault':self.fault_reason}
+
+    def summary(self):return {**super().summary(),'schedule':self.schedule,'index':self.index,'route':self.route,'unloaded_scope_only':True}
 
 
 class CellControl:

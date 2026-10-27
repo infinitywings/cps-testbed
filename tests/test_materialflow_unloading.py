@@ -5,7 +5,7 @@ import unittest
 from sim.materialflow.handling import HandlingImage
 from sim.materialflow.receiving import EntryReading,OutboundControl
 from sim.materialflow.dry_chain import ZoneReading
-from sim.materialflow.unloading import UnloadControl,UnloadImage
+from sim.materialflow.unloading import UnloadControl,UnloadImage,target_pose
 
 ROOT=Path(__file__).resolve().parents[1]
 PLAN=json.loads((ROOT/'configs/design/robot_unloading_v1.json').read_text())
@@ -93,6 +93,16 @@ class UnloadTests(unittest.TestCase):
         i=UnloadImage(HandlingImage(q_tag='B000',q_load_kg=1.1,jaws_closed=True),EntryReading(robot_clear=True),True)
         self.done(u,i,0);self.done(u,i,30);u.step(750,i)
         self.assertEqual(u.drain_messages()[0]['sequence'],9)
+
+    def test_rotated_receiving_target_keeps_toes_clear_of_the_narrow_deck(self):
+        transfer=json.loads((ROOT/'configs/design/robot_transfer_v1.json').read_text());transfer['robot_safe_tcp_m']=[.2,-.2,1.15]
+        grip=json.loads((ROOT/'configs/design/body_gripper_v4.json').read_text());package=json.loads((ROOT/'configs/design/reference_package_v3.json').read_text())
+        outbound=json.loads((ROOT/'configs/design/outbound_receiving_v3.json').read_text())
+        pose=target_pose('U_OUT_LOW',transfer,package,outbound,'GOOD')
+        inner=grip['jaw_open_center_m']-grip['jaw_stroke_m']-grip['jaw_stem_size_m'][1]/2-grip['ledge_size_m'][1]
+        self.assertGreater(inner,outbound['entry_width_m']/2+2*grip['contact_offset_m'])
+        self.assertLess(pose['position_m'][2]+grip['ledge_center_z_m']+grip['ledge_size_m'][2]/2,outbound['deck_z_m'])
+        self.assertAlmostEqual(pose['yaw_rad'],1.5707963267948966)
 
 
 if __name__=='__main__':unittest.main()

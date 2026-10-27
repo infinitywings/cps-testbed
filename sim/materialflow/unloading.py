@@ -6,6 +6,26 @@ from .receiving import EntryReading
 from .transfers import ReceiverReservations
 
 
+def target_pose(name,transfer,package,outbound,route):
+    """Declared actuator TCP target; never a payload pose assignment."""
+    q=list(transfer['q502_body_center_m']);yaw=0.
+    if name.startswith('U_Q_'):
+        heights={'U_Q_HOVER':transfer['hover_above_body_m'],'U_Q_LOW':0.,'U_Q_CONTACT':transfer['contact_lift_m'],'U_Q_CLEAR':transfer['hover_above_body_m']}
+        if name not in heights:raise ValueError('Unknown Q pickup target')
+        q[2]+=heights[name]
+    elif name=='U_DEPART':q=list(outbound['robot_departure_waypoint_m'])
+    elif name=='U_OUT_CLEAR':q=list(outbound['robot_return_clear_waypoint_m'])
+    elif name=='U_OUT_SAFE':q=list(transfer['robot_safe_tcp_m'])
+    elif name in ('U_OUT_HOVER','U_OUT_LOW','U_OUT_RETRACT'):
+        if route not in outbound['routes']:raise ValueError('Unknown supported receiving route')
+        z=outbound['deck_z_m']+package['body_size_m'][2]/2+transfer['hover_above_body_m']
+        if name=='U_OUT_LOW':z=transfer['q502_unload_tcp_z_m']
+        q=[outbound['routes'][route]['world_x_m'],outbound['entry_y0_m']+outbound['internal_zone_lengths_m'][0]/2,z]
+        yaw=outbound['required_body_yaw_rad']
+    else:raise ValueError('Unknown original-body unload motion')
+    return {'position_m':q,'yaw_rad':yaw}
+
+
 @dataclass(frozen=True)
 class UnloadImage:
     handling: HandlingImage
@@ -19,7 +39,7 @@ class UnloadImage:
 
 
 class UnloadControl:
-    motions={'U_Q_HOVER','U_Q_LOW','U_Q_CONTACT','U_Q_CLEAR','U_DEPART','U_OUT_HOVER','U_OUT_LOW','U_OUT_RETRACT','U_OUT_SAFE'}
+    motions={'U_Q_HOVER','U_Q_LOW','U_Q_CONTACT','U_Q_CLEAR','U_DEPART','U_OUT_HOVER','U_OUT_LOW','U_OUT_RETRACT','U_OUT_CLEAR','U_OUT_SAFE'}
 
     def __init__(self,plan,*,epoch=1,sequence_start=0):
         self.plan=plan;self.epoch=epoch;self.sequence=sequence_start
@@ -99,7 +119,8 @@ class UnloadControl:
                             and abs(h.grip_load_kg)<p['released_grip_fraction']*self.mass,tick,p['receiver_support_stability_s']):self._move('U_OPEN',tick)
         elif self.state=='U_OPEN':
             if h.jaws_open and e.tag==self.item and e.load_kg>=p['receiver_supported_fraction']*self.mass and abs(h.grip_load_kg)<p['released_grip_fraction']*self.mass:self._move('U_OUT_RETRACT',tick)
-        elif self.state=='U_OUT_RETRACT' and done:self._move('U_OUT_SAFE',tick)
+        elif self.state=='U_OUT_RETRACT' and done:self._move('U_OUT_CLEAR' if 'U_OUT_CLEAR' in p['motion_durations_s'] else 'U_OUT_SAFE',tick)
+        elif self.state=='U_OUT_CLEAR' and done:self._move('U_OUT_SAFE',tick)
         elif self.state=='U_OUT_SAFE' and done:self._move('U_WAIT_RECEIPT',tick)
         elif self.state=='U_WAIT_RECEIPT':
             if image.receiver_claimed_item==self.item and e.robot_clear and e.gripper_released:
@@ -108,7 +129,7 @@ class UnloadControl:
             timeout=p['motion_durations_s'].get(self.state,p['binding_timeout_s'])+p['motion_timeout_extra_s']
             if self.state=='U_WAIT_RECEIPT':timeout=p['receipt_timeout_s']
             if tick-self.state_since>round(timeout*600):self._fault('phase_timeout:'+self.state,tick)
-        mode='SOFT' if self.state=='U_SOFT' else ('OPEN' if self.state in ('IDLE','U_Q_HOVER','U_Q_LOW','U_OPEN','U_OUT_RETRACT','U_OUT_SAFE','U_WAIT_RECEIPT','DONE') else 'HOLD')
+        mode='SOFT' if self.state=='U_SOFT' else ('OPEN' if self.state in ('IDLE','U_Q_HOVER','U_Q_LOW','U_OPEN','U_OUT_RETRACT','U_OUT_CLEAR','U_OUT_SAFE','U_WAIT_RECEIPT','DONE') else 'HOLD')
         return {'state':self.state,'item_id':self.item,'lane':self.lane,'route':self.route,
                 'motion':self.state if self.state in self.motions else None,'motion_token':self.token(),
                 'grip_mode':mode,'fault':self.fault_reason}

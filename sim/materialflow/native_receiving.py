@@ -15,7 +15,7 @@ class OutboundScene:
     def __init__(self,stage,plan):
         self.stage,self.plan=stage,plan
         self.zones,self.paths=topology(plan);self.drives={};self.surfaces={}
-        self.contact_names=[];self.contact_paths=[]
+        self.contact_names=[];self.contact_paths=[];self.all_geometry_paths=[]
         self.material=UsdShade.Material.Define(stage,'/World/Outbound/Material')
         m=UsdPhysics.MaterialAPI.Apply(self.material.GetPrim());m.CreateStaticFrictionAttr(.6);m.CreateDynamicFrictionAttr(.5);m.CreateRestitutionAttr(0.)
         for zone in self.zones:
@@ -37,6 +37,7 @@ class OutboundScene:
         self.box('/World/Outbound/ExternalFloor',[-.20,(3.5+ymax)/2,-.05],[1.2,ymax-3.5,.1],[.20,.23,.27])
 
     def box(self,path,center,size,color):
+        self.all_geometry_paths.append(path)
         if min(size)<=0:raise ValueError('Positive physical support dimensions required')
         g=UsdGeom.Cube.Define(self.stage,path);g.CreateSizeAttr(1.)
         g.AddTranslateOp().Set(Gf.Vec3d(*map(float,center)));g.AddScaleOp().Set(Gf.Vec3d(*map(float,size)));g.CreateDisplayColorAttr([Gf.Vec3f(*color)])

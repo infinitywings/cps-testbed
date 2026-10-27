@@ -2,7 +2,8 @@ import copy
 import json
 from pathlib import Path
 import unittest
-from sim.materialflow.cell_control import CellControl
+from sim.materialflow.cell_control import CellControl,CyclePathSweepControl,fixture_is_parked
+from sim.materialflow.q502 import ProofImage
 from sim.materialflow.handling import HandlingControl,HandlingImage,ReadyBody
 from sim.materialflow.receiving import EntryReading
 
@@ -50,6 +51,22 @@ class CellTests(unittest.TestCase):
         image=HandlingImage(ready_bodies=(ReadyBody('A001','A',1.1),ReadyBody('B000','B',1.1)))
         cell.step(30,image,inspection={'state':'IDLE'},fixture_clear=True,entries={})
         self.assertEqual(cell.loading.item,'B000')
+
+    def test_combined_unloaded_sweep_has_unique_tokens_for_both_lanes_and_routes(self):
+        plan=copy.deepcopy(LOAD);unload=json.loads((ROOT/'configs/design/robot_unloading_v2.json').read_text())
+        plan['motion_durations_s'].update(unload['motion_durations_s']);plan['motion_durations_s']['Q_SAFE']=6.
+        control=CyclePathSweepControl(plan,unload);tokens=[];visited=[]
+        for index in range(len(control.schedule)):
+            tokens.append(control.token());visited.append((control.state,control.lane,control.route))
+            control.step((index+1)*30,HandlingImage(motion_done=True,motion_token=control.token()))
+        self.assertEqual(control.state,'SWEEP_DONE');self.assertEqual(len(set(tokens)),len(tokens))
+        self.assertEqual({v[1] for v in visited if v[0]=='PICK_HOVER'},{'A','B'})
+        self.assertEqual({v[2] for v in visited if v[0]=='U_OUT_LOW'},{'GOOD','REJECT'})
+
+    def test_empty_q_tag_does_not_replace_measured_fixture_home(self):
+        plan=json.loads((ROOT/'configs/design/q502_retention_v7.json').read_text())
+        self.assertTrue(fixture_is_parked(ProofImage(),plan))
+        self.assertFalse(fixture_is_parked(ProofImage(coarse_z_m=-.01),plan))
 
 
 if __name__=='__main__':unittest.main()

@@ -6,6 +6,8 @@ and actual original-body pickup, rotation, supported placement and receipt.
 import numpy as np
 from scipy.spatial.transform import Rotation
 from .native_q502 import InspectRobot
+from .unloading import target_pose
+from .path_planning import cartesian_joint_path
 
 
 class CycleRobot(InspectRobot):
@@ -17,20 +19,12 @@ class CycleRobot(InspectRobot):
 
     def _target(self,name,lane):
         if name not in self.unload_plan['motion_durations_s']:return super()._target(name,lane)
-        p=self.plan;o=self.outbound_plan;T=np.eye(4)
-        q=np.array(p['q502_body_center_m'],float)
-        if name.startswith('U_Q_'):
-            q[2]+={'U_Q_HOVER':p['hover_above_body_m'],'U_Q_LOW':0.,'U_Q_CONTACT':p['contact_lift_m'],'U_Q_CLEAR':p['hover_above_body_m']}[name]
-            T[:3,3]=q
-        elif name=='U_DEPART':T[:3,3]=o['robot_departure_waypoint_m']
-        elif name=='U_OUT_SAFE':T[:3,3]=p['robot_safe_tcp_m']
-        else:
-            y=o['entry_y0_m']+o['internal_zone_lengths_m'][0]/2
-            z=o['deck_z_m']+self.package['body_size_m'][2]/2+p['hover_above_body_m']
-            if name=='U_OUT_LOW':z=p['q502_unload_tcp_z_m']
-            T[:3,3]=[o['routes'][self.route]['world_x_m'],y,z]
-            T[:3,:3]=Rotation.from_euler('z',o['required_body_yaw_rad']).as_matrix()
+        pose=target_pose(name,self.plan,self.package,self.outbound_plan,self.route);T=np.eye(4)
+        T[:3,3]=pose['position_m'];T[:3,:3]=Rotation.from_euler('z',pose['yaw_rad']).as_matrix()
         return T
+
+    def _cartesian_path(self,start_T,target,q,points):
+        return cartesian_joint_path(self.fk,self.world_root,start_T,target,q,points)
 
     def apply(self,command,frame):
         if command.get('route') in self.outbound_plan['routes']:self.route=command['route']
@@ -38,7 +32,9 @@ class CycleRobot(InspectRobot):
             # Hold the measured joint pose via motor targets. An unreachable
             # former target must not keep pushing a fixture after a fault.
             self.freeze_target=self.robot.get_dof_positions().numpy()[0,self.idx].astype(float)
-        return super().apply(command,frame)
+        previous=len(self.events);result=super().apply(command,frame)
+        if len(self.events)>previous:self.events[-1].update(route=self.route,lane=command['lane'])
+        return result
 
     def _preflight(self,q):
         super()._preflight(q)
