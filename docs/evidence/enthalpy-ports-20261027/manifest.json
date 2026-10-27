@@ -1,0 +1,30 @@
+{
+  "scope": "Pinned-water property and exact enthalpy boundary component only; no upstream/native/whole-plant qualification.",
+  "whole_testbed_qualified": false,
+  "files": [
+    {
+      "file": "caloric_reference_readback.json",
+      "bytes": 13370,
+      "sha256": "680de1fc2fd73040e1df47d272953613bf2939e7e069a5246ae0b36a5e088d9e",
+      "original_path": "outputs/materialflow_upstream_20261027/caloric_reference_v2_readback.json"
+    },
+    {
+      "file": "enthalpy_interface_readback.json",
+      "bytes": 14351,
+      "sha256": "a7b7c92af9d81313eb5aeca12d8bfa45f8e49a726e38e1676cb74030dcaa9524",
+      "original_path": "outputs/materialflow_upstream_20261027/enthalpy_interface_v1/result.json"
+    },
+    {
+      "file": "original_missing_output_audit.json",
+      "bytes": 1356,
+      "sha256": "5c8b574d378c9428c098f8c64623c80ff5fd53d130b8e77c83b71679ef1dbe38",
+      "original_path": "outputs/materialflow_upstream_20261027/caloric_reference_v1/observability_audit.json"
+    }
+  ],
+  "raw_archive": {
+    "rka_source": "src_01M5ZGWG7YWTWBKTTCSM8E547Y",
+    "bytes": 2152061,
+    "sha256": "645334ec95447493a2bd4edf27b415c31c061938dc94572601b23e1003d0bf86",
+    "verified_zip_members": 47
+  }
+}

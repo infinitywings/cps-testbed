@@ -1,0 +1,52 @@
+{
+  "token": "PICK_CLEAR:B000",
+  "motion_start_frame": 40494,
+  "target_end_frame": 41094,
+  "dt_s": 0.008333333333333333,
+  "samples": 607,
+  "first_sim_s": 342.45,
+  "last_sim_s": 347.5,
+  "unchanged_velocity_tolerance_rad_s": 0.02,
+  "unchanged_required_settle_s": 0.3,
+  "longest_continuous_observed_settle_s": {
+    "solver": 0.0,
+    "encoder": 5.05
+  },
+  "maximum_solver_rad_s": 0.024993516504764557,
+  "maximum_encoder_rad_s": 0.0001430511474609375,
+  "median_solver_peak_rad_s": 0.02479245886206627,
+  "median_encoder_peak_rad_s": 5.7220458984375e-05,
+  "maximum_target_pose_error_m_rad": [
+    2.3708255421208998e-05,
+    2.669872041328904e-05
+  ],
+  "last_one_second_max_tool_encoder_speed_m_s": 0.00017284935913459642,
+  "last_one_second_max_body_encoder_speed_m_s": 0.00015440249308292558,
+  "solver_vs_encoder_lag_comparison": {
+    "-2": {
+      "rms_rad_s": 0.015016793926559698,
+      "maximum_rad_s": 0.025037258863449097
+    },
+    "-1": {
+      "rms_rad_s": 0.015016789800570609,
+      "maximum_rad_s": 0.025059746578335762
+    },
+    "0": {
+      "rms_rad_s": 0.01501669083563396,
+      "maximum_rad_s": 0.02503860928118229
+    },
+    "1": {
+      "rms_rad_s": 0.01501638964150695,
+      "maximum_rad_s": 0.025006761774420738
+    },
+    "2": {
+      "rms_rad_s": 0.015016445724132117,
+      "maximum_rad_s": 0.025022126734256744
+    }
+  },
+  "original_controller_verdict": "phase_timeout:PICK_CLEAR",
+  "interpretation": "Post-hoc sensor diagnosis only. Original episode remains FAILED; no encoder-based native admission or full-cycle qualification yet.",
+  "whole_testbed_qualified": false,
+  "primary_sha256": "f9c13e6ed8b283d296b4267cdd97414bb6e0d1ab6184b395939e1fb3a1cc1d0f",
+  "diagnostic_sha256": "36ac7ba3445479afd2201b9807b2ebe6f150a8cda61ef0a02e1a699f5d41c177"
+}

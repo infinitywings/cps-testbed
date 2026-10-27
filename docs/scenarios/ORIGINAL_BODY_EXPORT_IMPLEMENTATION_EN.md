@@ -90,7 +90,7 @@ segments. Abnormal/recovery recordings require separately admitted fault cases.
 
 ## Current limits
 
-128 material-flow unit/design cases pass, including physical-handoff and native
+137 material-flow unit/design cases pass, including physical-handoff and native
 recording counterexamples. Python syntax and shared saved-URDF IK checks pass.
 The actual complete-scene unloaded sweep and its independent admissions pass;
 the recorder's six startup frames pass byte/chunk/clock checks at 1280×720.
@@ -122,4 +122,20 @@ a verified 182,538,567-byte archive, SHA-256
 `08802c3b581e94353bfe8285b40c051cbb9b15cb99c9ee12cb7df5618aec94e4`.
 RKA reassembly manifest `src_01M5ZB628AD9D1CQ4YD96MF5XG` identifies all five
 required parts; reassembly from managed stored bytes and all 303 ZIP members were
-verified. The fresh loaded episode is excluded until terminal.
+verified. That archive excludes the subsequent loaded episode, whose closed
+failure and diagnosis are retained separately.
+
+## Loaded-cycle observation and next admission
+
+The first connected loaded episode stops FAILED at 347.5 s: B000 times out in
+PICK_CLEAR while A000 is physically in GOOD_02, before external export. A000's
+Q502 proof and actual re-pick/supported entry handoffs pass their independent
+prefix readback; no B proof or complete export is invented. The original reader
+error and later explicit incomplete-cycle reports remain separate records.
+
+The [settling diagnosis](ROBOT_SETTLING_DIAGNOSIS_EN.md) identifies different
+SDK-reported versus encoder-derived velocities during this loaded hold. A new
+explicit sensor profile retains the raw SDK data and all original physical
+settings, limits and dwell. Its fresh 47-phase cyclic empty admission is in
+progress. The earlier 215.1 s SDK-profile admission remains historical evidence;
+it cannot certify the new sensor source or a loaded-cycle completion.

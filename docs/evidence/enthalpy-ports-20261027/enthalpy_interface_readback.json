@@ -1,0 +1,355 @@
+{
+  "passed": true,
+  "runs": [
+    {
+      "dt_s": 0.1,
+      "passed": true,
+      "checks": {
+        "mass": true,
+        "physical_tracer": true,
+        "declared_energy": true,
+        "actual_inlet_mass_equals_source": true,
+        "actual_inlet_tracer_equals_source": true,
+        "actual_inlet_energy_equals_source": true,
+        "actual_port_enthalpy_equals_supplied": true,
+        "positive_finite_stocks": true
+      },
+      "initial": {
+        "time": 0.0,
+        "dt": 0.1,
+        "solver_events": 0,
+        "A": {
+          "bufferMass": 10.0,
+          "hoseMass": 0.015015811965933714,
+          "cupMass": 0.0004978827868267474,
+          "storedMass": 10.01551369475276,
+          "storedTracer": 6.0093082168516564e-06,
+          "storedEnergy": 1259321.3416263282,
+          "valvePosition": 0.0,
+          "nozzleFlow": 0.003396034199537209,
+          "nozzleFraction": 6e-07,
+          "nozzleEnthalpy": 125837.49511455715,
+          "nozzleDensity": 995.7655736534946,
+          "outletMass": 0.0,
+          "outletTracer": 0.0,
+          "outletEnergy": 0.0,
+          "inletMass": 0.0,
+          "inletTracer": 0.0,
+          "inletEnergy": 0.0,
+          "mechanicalExchange": 0.0,
+          "mappedInletTemperature": 303.08774520184295,
+          "receivingInletPressure": 103074.63079444919,
+          "receivingInletEnthalpy": 125580.0
+        },
+        "B": {
+          "bufferMass": 10.0,
+          "hoseMass": 0.015015811965933714,
+          "cupMass": 0.0004978827868267474,
+          "storedMass": 10.01551369475276,
+          "storedTracer": 1.2018616433703313e-05,
+          "storedEnergy": 1259321.3416263282,
+          "valvePosition": 0.0,
+          "nozzleFlow": 0.003396034199537209,
+          "nozzleFraction": 1.2e-06,
+          "nozzleEnthalpy": 125837.49511455715,
+          "nozzleDensity": 995.7655736534946,
+          "outletMass": 0.0,
+          "outletTracer": 0.0,
+          "outletEnergy": 0.0,
+          "inletMass": 0.0,
+          "inletTracer": 0.0,
+          "inletEnergy": 0.0,
+          "mechanicalExchange": 0.0,
+          "mappedInletTemperature": 303.08774520184295,
+          "receivingInletPressure": 103074.63079444919,
+          "receivingInletEnthalpy": 125580.0
+        }
+      },
+      "final": {
+        "time": 30.000000000000156,
+        "dt": 0.1,
+        "solver_events": 5,
+        "A": {
+          "bufferMass": 9.817711920678088,
+          "hoseMass": 0.015016010115981863,
+          "cupMass": 0.0002987363000064176,
+          "storedMass": 9.833026667094076,
+          "storedTracer": 6.037722819708887e-06,
+          "storedEnergy": 1234288.807513105,
+          "valvePosition": 1.4544171397943967e-19,
+          "nozzleFlow": 1.988909699683003e-10,
+          "nozzleFraction": 6.140221928313203e-07,
+          "nozzleEnthalpy": 125625.07492674151,
+          "nozzleDensity": 995.7785961679601,
+          "outletMass": 0.2824870276588663,
+          "outletTracer": 1.7158539713532126e-07,
+          "outletEnergy": 35515.81733334561,
+          "inletMass": 0.10000000000000128,
+          "inletTracer": 2.000000000000094e-07,
+          "inletEnergy": 10465.000000000175,
+          "mechanicalExchange": 18.283219832670955,
+          "mappedInletTemperature": 298.0828389743747,
+          "receivingInletPressure": 103015.0200394609,
+          "receivingInletEnthalpy": 104650.00000000006
+        },
+        "B": {
+          "bufferMass": 9.817711920688179,
+          "hoseMass": 0.015016010105737134,
+          "cupMass": 0.00029873626781433947,
+          "storedMass": 9.83302666706173,
+          "storedTracer": 1.1878435897306798e-05,
+          "storedEnergy": 1234288.8075090523,
+          "valvePosition": 0.0,
+          "nozzleFlow": 1.9421329707646308e-10,
+          "nozzleFraction": 1.2080126927580687e-06,
+          "nozzleEnthalpy": 125625.0749267434,
+          "nozzleDensity": 995.77859616796,
+          "outletMass": 0.28248702769099887,
+          "outletTracer": 3.4018053639660015e-07,
+          "outletEnergy": 35515.81733732491,
+          "inletMass": 0.10000000000000127,
+          "inletTracer": 2.000000000000036e-07,
+          "inletEnergy": 10465.000000000176,
+          "mechanicalExchange": 18.2832198349525,
+          "mappedInletTemperature": 298.0828389743747,
+          "receivingInletPressure": 103015.02003946419,
+          "receivingInletEnthalpy": 104650.00000000007
+        }
+      },
+      "source_cumulative_each_lane": [
+        0.10000000000000007,
+        2.0000000000000015e-07,
+        10464.999999999998
+      ],
+      "maximum_residuals_kg_kg_J": [
+        3.836930773104541e-13,
+        1.0189806355469233e-17,
+        3.2340224365157155e-07
+      ],
+      "maximum_inlet_packet_errors_kg_kg_J": [
+        1.2073675392798577e-15,
+        2.783462761240938e-20,
+        1.7826096154749393e-10
+      ],
+      "maximum_actual_inlet_enthalpy_error_J_kg": 1.1641532182693481e-10,
+      "wall_s": 13.102460659982171
+    },
+    {
+      "dt_s": 0.05,
+      "passed": true,
+      "checks": {
+        "mass": true,
+        "physical_tracer": true,
+        "declared_energy": true,
+        "actual_inlet_mass_equals_source": true,
+        "actual_inlet_tracer_equals_source": true,
+        "actual_inlet_energy_equals_source": true,
+        "actual_port_enthalpy_equals_supplied": true,
+        "positive_finite_stocks": true
+      },
+      "initial": {
+        "time": 0.0,
+        "dt": 0.05,
+        "solver_events": 0,
+        "A": {
+          "bufferMass": 10.0,
+          "hoseMass": 0.015015811965933714,
+          "cupMass": 0.0004978827868267474,
+          "storedMass": 10.01551369475276,
+          "storedTracer": 6.0093082168516564e-06,
+          "storedEnergy": 1259321.3416263282,
+          "valvePosition": 0.0,
+          "nozzleFlow": 0.003396034199537209,
+          "nozzleFraction": 6e-07,
+          "nozzleEnthalpy": 125837.49511455715,
+          "nozzleDensity": 995.7655736534946,
+          "outletMass": 0.0,
+          "outletTracer": 0.0,
+          "outletEnergy": 0.0,
+          "inletMass": 0.0,
+          "inletTracer": 0.0,
+          "inletEnergy": 0.0,
+          "mechanicalExchange": 0.0,
+          "mappedInletTemperature": 303.08774520184295,
+          "receivingInletPressure": 103074.63079444919,
+          "receivingInletEnthalpy": 125580.0
+        },
+        "B": {
+          "bufferMass": 10.0,
+          "hoseMass": 0.015015811965933714,
+          "cupMass": 0.0004978827868267474,
+          "storedMass": 10.01551369475276,
+          "storedTracer": 1.2018616433703313e-05,
+          "storedEnergy": 1259321.3416263282,
+          "valvePosition": 0.0,
+          "nozzleFlow": 0.003396034199537209,
+          "nozzleFraction": 1.2e-06,
+          "nozzleEnthalpy": 125837.49511455715,
+          "nozzleDensity": 995.7655736534946,
+          "outletMass": 0.0,
+          "outletTracer": 0.0,
+          "outletEnergy": 0.0,
+          "inletMass": 0.0,
+          "inletTracer": 0.0,
+          "inletEnergy": 0.0,
+          "mechanicalExchange": 0.0,
+          "mappedInletTemperature": 303.08774520184295,
+          "receivingInletPressure": 103074.63079444919,
+          "receivingInletEnthalpy": 125580.0
+        }
+      },
+      "final": {
+        "time": 30.00000000000029,
+        "dt": 0.05,
+        "solver_events": 5,
+        "A": {
+          "bufferMass": 9.817711920661555,
+          "hoseMass": 0.015016010105338198,
+          "cupMass": 0.00029873628955872907,
+          "storedMass": 9.833026667056451,
+          "storedTracer": 6.037722819670982e-06,
+          "storedEnergy": 1234288.807508176,
+          "valvePosition": 7.423072764494517e-20,
+          "nozzleFlow": 1.9736676380307164e-10,
+          "nozzleFraction": 6.140221430673901e-07,
+          "nozzleEnthalpy": 125625.07492586054,
+          "nozzleDensity": 995.7785961680141,
+          "outletMass": 0.2824870276967516,
+          "outletTracer": 1.715853970397029e-07,
+          "outletEnergy": 35515.81733811264,
+          "inletMass": 0.10000000000000198,
+          "inletTracer": 2.0000000000006595e-07,
+          "inletEnergy": 10465.000000000251,
+          "mechanicalExchange": 18.283219826669715,
+          "mappedInletTemperature": 298.0828389743747,
+          "receivingInletPressure": 103015.02003945548,
+          "receivingInletEnthalpy": 104650.00000000006
+        },
+        "B": {
+          "bufferMass": 9.817711920644685,
+          "hoseMass": 0.015016010121823917,
+          "cupMass": 0.00029873629115521964,
+          "storedMass": 9.833026667057664,
+          "storedTracer": 1.1878435897305117e-05,
+          "storedEnergy": 1234288.807508332,
+          "valvePosition": 3.569957654642374e-24,
+          "nozzleFlow": 1.9759928287676684e-10,
+          "nozzleFraction": 1.208012704479772e-06,
+          "nozzleEnthalpy": 125625.0749258893,
+          "nozzleDensity": 995.7785961680124,
+          "outletMass": 0.2824870276952052,
+          "outletTracer": 3.4018053640156207e-07,
+          "outletEnergy": 35515.817337853005,
+          "inletMass": 0.10000000000000196,
+          "inletTracer": 2.0000000000000502e-07,
+          "inletEnergy": 10465.000000000251,
+          "mechanicalExchange": 18.283219828331617,
+          "mappedInletTemperature": 298.0828389743747,
+          "receivingInletPressure": 103015.02003944997,
+          "receivingInletEnthalpy": 104650.00000000006
+        }
+      },
+      "source_cumulative_each_lane": [
+        0.10000000000000007,
+        1.9999999999999978e-07,
+        10464.999999999982
+      ],
+      "maximum_residuals_kg_kg_J": [
+        7.069900220812997e-13,
+        1.4131050659043493e-16,
+        1.9040255081967383e-07
+      ],
+      "maximum_inlet_packet_errors_kg_kg_J": [
+        1.9012569296705806e-15,
+        6.617444900424221e-20,
+        2.6921043172478676e-10
+      ],
+      "maximum_actual_inlet_enthalpy_error_J_kg": 1.1641532182693481e-10,
+      "wall_s": 18.671365515969228
+    }
+  ],
+  "outlet_step_difference_kg": {
+    "A": 3.788530600346007e-11,
+    "B": 4.2063019733973306e-12
+  },
+  "fmu_sha256": "cfdb20e16566bc12aabfb7c1076dbf45e29b90d42a007430fd15c95bf6c58c82",
+  "source_sha256": {
+    "setup/check_enthalpy_dosing.py": "790c642c38f964d7a26661d96769765397ec62860fe23a7802637fb5b9c62ecb",
+    "sim/materialflow/enthalpy_ports.py": "8844652c5c7c351217eb09d08d04230ae530442ed74d3d41296bce0e142a9f98",
+    "sim/materialflow/wet_worker.py": "b8fe45e90daca419b97c22352ebe38837619b9478d64c76a11200a9cfc78e38a",
+    "sim/processnet/model_exchange.py": "e3232dce2311b9e239d18bec7994f00c9d38bf613d702750f02f28ded2f78bdd",
+    "sim/processnet/fmi.py": "eac413abcdd8edc2cb3a7e87cecf277fd2fb72eb7bb0b4279eb90e9a994ea865",
+    "sim/processnet/state_domains.py": "4e9e402696bb03d8700b0a57042e2193d8b66fa03c359a190ef79d3cdcbc5b44",
+    "configs/design/upstream_enthalpy_ports_v2.json": "10c66640ee74134b93441f83995e3a0301ad83f20757b5e8677ce0abdeb6456d",
+    "outputs/materialflow_upstream_20261027/enthalpy_dosing_fmu_v1/manifest.json": "f3ba6108215f9951ab7819e8564f4d41537532c442d2dec0469e5272a66e8907"
+  },
+  "plan": {
+    "id": "upstream-enthalpy-ports-v2-observable-reference",
+    "status": "unqualified_component_candidate",
+    "scope": "Exact incoming mass/passive-tracer/specific-enthalpy interface to existing dosing hydraulics. Not a complete upstream recipe, finite stock source, CIP or whole-factory integration.",
+    "model": "CPSLiquidPorts.Dual",
+    "caloric_reference_model": "CPSLiquidPortReference",
+    "source": "models/materialflow/CPSLiquidPorts.mo",
+    "hydraulic_source": "models/materialflow/CPSDosingConservative.mo",
+    "temperatures_K": [
+      293.15,
+      298.15,
+      303.15,
+      308.15,
+      313.15
+    ],
+    "pressures_Pa": [
+      100000.0,
+      103000.0,
+      106000.0
+    ],
+    "maximum_reference_relative_enthalpy_error": 0.01,
+    "maximum_reference_relative_density_error": 0.01,
+    "maximum_mapping_temperature_difference_K": 0.25,
+    "maximum_roundtrip_enthalpy_error_J_kg": 1e-06,
+    "communication_steps_s": [
+      0.1,
+      0.05
+    ],
+    "end_s": 30.0,
+    "incoming_interval_s": [
+      5.0,
+      10.0
+    ],
+    "incoming_kg_s": 0.02,
+    "incoming_specific_enthalpy_J_kg": 104650.0,
+    "incoming_passive_tracer_fraction": 2e-06,
+    "valve_open_interval_s": [
+      2.0,
+      15.0
+    ],
+    "mass_residual_tolerance_kg": 1e-06,
+    "tracer_residual_tolerance_kg": 1e-11,
+    "energy_residual_tolerance_J": 2.0,
+    "maximum_inlet_energy_packet_difference_J": 0.0001,
+    "maximum_inlet_tracer_packet_difference_kg": 1e-12,
+    "maximum_step_difference_outlet_kg": 0.001,
+    "maximum_wall_s_per_case": 180.0,
+    "physical_species": [
+      "water",
+      "passive_T"
+    ],
+    "separate_non_species_bookkeeping": [
+      "B_feed_origin",
+      "batch_origin",
+      "thermal_history"
+    ],
+    "notes": [
+      "The local MSL LinearWater ambient carrier derives reference properties from IF97 at 298.15 K and 101325 Pa; the legacy upstream water uses cp=4186. Equal temperature is not an exact energy-port identity.",
+      "Invert the receiver EOS at the actual connected inlet pressure, not assumed atmospheric pressure. No clipped energy settlement or invented heat term.",
+      "The 1% property comparison is an engineering approximation check over the declared liquid envelope; it does not establish a chemical formulation or commercial process.",
+      "The legacy B-feed share is not physical passive-tracer mass. Finite accepted S102 stock and recovered stock require explicit physical species and separate provenance before native integration.",
+      "A future producer must debit exactly the packet credited to this boundary, including valve tails and transport hold-up. This component has no authority to refill itself or mark upstream product accepted."
+    ],
+    "previous_profile": "configs/design/upstream_enthalpy_ports_v1.json",
+    "caloric_reference_source": "models/materialflow/CPSLiquidPortReference.mo",
+    "observation_amendment": "Original static reference CSV omits upstreamH/receiverH/receiverDensity after parameter optimization. New zero-shift runtime-input fixture preserves exactly the same grid, media and numeric criteria; no original data overwritten."
+  },
+  "whole_testbed_qualified": false,
+  "scope": "Conservative enthalpy boundary with prescribed finite source fixture only; no native/upstream process qualification."
+}

@@ -33,8 +33,13 @@ retain this scoped result; all earlier failures remain separate.
 are connected in the new runtime, but loaded qualification is pending. The
 complete-scene unloaded admission now passes at 215.1 s, covering both loading
 lanes and both outgoing routes, with 0 N unintended robot/fixture contact. The
-fresh loaded A/B-to-export episode is in progress; empty-arm admission does not
-establish actual export. External ROS2/PLC control and whole-factory operation are not established by the
+fresh loaded A/B episode stopped at 347.5 s with a B `PICK_CLEAR` settling timeout;
+A reached GOOD_02 but neither original body completed external export. The
+[settling diagnosis](docs/scenarios/ROBOT_SETTLING_DIAGNOSIS_EN.md) separates SDK
+velocity from observed encoder motion. An explicit encoder-sensor candidate,
+with unchanged limits and physical settings, is undergoing fresh hardware
+admission. Empty-arm admission does not establish actual export. External
+ROS2/PLC control and whole-factory operation are not established by the
 Q502 proof. The recorder now waits for complete native PNG files without advancing
 physics; its two original capture failures remain in the local evidence tree.
 
@@ -76,6 +81,8 @@ replacement product or resetting its pose cannot satisfy a handoff.
 | [Latest English engineering report](docs/scenarios/ORIGINAL_BODY_ROBOT_LOADING_EN.md) | Executed segment, measurements, limitations and retained failures |
 | [Q502 proof progress](docs/scenarios/Q502_PHYSICAL_PROOF_PROGRESS_EN.md) | Subsequent independently audited original-body retention proof and limitations |
 | [Outbound runtime](docs/scenarios/ORIGINAL_BODY_EXPORT_IMPLEMENTATION_EN.md) | Same-body unloading/receiving implementation; native qualification pending |
+| [Loaded-cycle diagnosis](docs/scenarios/ROBOT_SETTLING_DIAGNOSIS_EN.md) | Retained failed normal episode, actual stage times and candidate sensor correction |
+| [Upstream enthalpy ports](docs/scenarios/UPSTREAM_ENTHALPY_PORTS_EN.md) | Separate property/conservation checks; full upstream/native integration pending |
 | [Material-flow modules](sim/materialflow/README.md) | Current component responsibilities and authority boundaries |
 | [Acceptance configuration](configs/design/testbed_acceptance_v1.json) | Versioned acceptance requirements |
 | [Unified runner](sim/runner/) and [runner configurations](configs/runner/) | Existing two-tank / earlier factory adapters and configurable comparison infrastructure |

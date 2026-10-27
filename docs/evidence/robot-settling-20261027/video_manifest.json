@@ -1,0 +1,64 @@
+{
+  "scope": "Actual native FAILED normal integration prefix plus labelled diagnostic freeze frame. No attack, full export, upstream/CIP or whole-testbed qualification.",
+  "video": "native_failed_normal_EN.mp4",
+  "sha256": "09edec7fa3da0f2f65b87fe84dd5899ac74c68354bbd0c56a7078a9fc1996025",
+  "bytes": 3022431,
+  "native_frame_count": 1738,
+  "input_recording_sha256": "a6111c89583f22004e977f37365e9eb804fd2af145fd49046f2400e77683658e",
+  "source_first_sim_s": 0.10000000000000003,
+  "source_last_sim_s": 347.5,
+  "native_capture_hz": 5,
+  "playback_speed": 5,
+  "video_fps": 25,
+  "native_video_duration_s": 69.52,
+  "labelled_freeze_duration_s": 20.0,
+  "total_video_duration_s": 89.52,
+  "narration_voice": "Microsoft Zira Desktop en-US, locally synthesized narration",
+  "speech_host": "C:\\Users\\missi\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\native\\powershell\\pwsh.exe",
+  "narration": [
+    {
+      "start_s": 0.0,
+      "duration_s": 11.017641723356009,
+      "text": "This is actual Isaac Sim footage, at five times simulation speed. It shows the packaging segment, using finite prepared liquid, original containers, and finite lids.",
+      "file": "narration_00.wav"
+    },
+    {
+      "start_s": 13.0,
+      "duration_s": 11.767120181405895,
+      "text": "Both production lines fill their original containers. OpenModelica accounts for liquid mass, tracer, and energy. The next stations feed physical lids, close them, and check gross weight.",
+      "file": "narration_01.wav"
+    },
+    {
+      "start_s": 28.0,
+      "duration_s": 10.027573696145124,
+      "text": "The robot lifts container A zero zero zero by its body and loads Q five zero two. It keeps the same body and lid identities, with measured support at each handoff.",
+      "file": "narration_02.wav"
+    },
+    {
+      "start_s": 43.0,
+      "duration_s": 10.982403628117915,
+      "text": "Q five zero two performs a contact driven lid retention check, then parks and releases its locators. This check passed; independent physics readback confirms the observed prefix.",
+      "file": "narration_03.wav"
+    },
+    {
+      "start_s": 54.232403628117915,
+      "duration_s": 10.297414965986395,
+      "text": "The robot re-grips the same container, rotates it ninety degrees about the vertical axis, then releases it onto the good conveyor. Measured clearance permits downstream transport.",
+      "file": "narration_04.wav"
+    },
+    {
+      "start_s": 70.0,
+      "duration_s": 15.511337868480725,
+      "text": "This normal run stopped at three hundred forty-seven point five seconds. Container B reached its lift target, but the SDK velocity gate timed out. Encoder motion was much smaller. No attack was applied, and neither container was credited as exported.",
+      "file": "narration_05.wav"
+    }
+  ],
+  "ffmpeg_version": "ffmpeg version 7.1-essentials_build-www.gyan.dev Copyright (c) 2000-2024 the FFmpeg developers",
+  "ffmpeg_sha256": "2ce797a0f88d7f067180338fb227f7b1928ea727bd9a4d7a1d022f7c52af71a3",
+  "renderer_source_sha256": "56142eb3159778dea851e60af64f72a4c7a7a9fb8ab756f31fddf8b890b5cb19",
+  "decoded_video_frames": 2238,
+  "audit_sha256": "97895eb1e6908caa7f325b881e6f3d0b5d6143043972da083bcf534a0378066f",
+  "plot_sha256": "bac9c372ebec540af011c459c348a0c56c5b799e518847a83b139455f9d0c501",
+  "scene_replay_or_generated_trajectories": false,
+  "whole_testbed_qualified": false
+}

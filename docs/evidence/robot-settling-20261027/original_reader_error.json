@@ -1,0 +1,5 @@
+{
+  "passed": false,
+  "error": "KeyError('A000')",
+  "whole_testbed_qualified": false
+}

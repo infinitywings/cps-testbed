@@ -1,0 +1,68 @@
+{
+  "scope": "Original normal native episode FAILED347.5s, no attack, no export; encoder candidate is not yet native-qualified.",
+  "whole_testbed_qualified": false,
+  "files": [
+    {
+      "file": "joint_settling.png",
+      "bytes": 355535,
+      "sha256": "bac9c372ebec540af011c459c348a0c56c5b799e518847a83b139455f9d0c501",
+      "original_path": "outputs/materialflow_export_20261027/settling_figure_v1/joint_settling.png"
+    },
+    {
+      "file": "settling_diagnosis.json",
+      "bytes": 1845,
+      "sha256": "f6ef4477b5da098ec8e45ee9f0121114b7a170ea91bfef786c3b0aaa3c608d62",
+      "original_path": "outputs/materialflow_export_20261027/settling_diagnosis_v1/summary.json"
+    },
+    {
+      "file": "failed_native_endpoint.png",
+      "bytes": 425058,
+      "sha256": "ef44c54d2dd5aff0a7b9cf5689e404f4540981d75f0c38555f975011c2ce6303",
+      "original_path": "outputs/materialflow_export_20261027/nominal_cycle_v1/native_frames/001737.png"
+    },
+    {
+      "file": "failed_cycle_readback.json",
+      "bytes": 28127,
+      "sha256": "97895eb1e6908caa7f325b881e6f3d0b5d6143043972da083bcf534a0378066f",
+      "original_path": "outputs/materialflow_export_20261027/nominal_cycle_v1_frozen_readback_v1d/readback.json"
+    },
+    {
+      "file": "frozen_reader_receipt.json",
+      "bytes": 421,
+      "sha256": "a495899509ceee6f1e68f345593ca1f73be8e363e99d1dc520b0c2603279a38e",
+      "original_path": "outputs/materialflow_export_20261027/nominal_cycle_v1_frozen_readback_v1d/receipt.json"
+    },
+    {
+      "file": "original_reader_error.json",
+      "bytes": 92,
+      "sha256": "2d2129df5cc585c17aae22065ee9b9e474ffa7c3fb009c0adf83054d30d3c411",
+      "original_path": "outputs/materialflow_export_20261027/nominal_cycle_v1_readback.json"
+    },
+    {
+      "file": "native_failed_normal_EN.mp4",
+      "bytes": 3022431,
+      "sha256": "09edec7fa3da0f2f65b87fe84dd5899ac74c68354bbd0c56a7078a9fc1996025",
+      "original_path": "outputs/materialflow_export_20261027/native_failure_video_EN_v2/native_failed_normal_EN.mp4"
+    },
+    {
+      "file": "video_manifest.json",
+      "bytes": 3476,
+      "sha256": "a7f45e7b1e7aa0458e81509b8659d38e88b9e1a55afc0662c031fa9a111eb6e0",
+      "original_path": "outputs/materialflow_export_20261027/native_failure_video_EN_v2/manifest.json"
+    },
+    {
+      "file": "narration_en.md",
+      "bytes": 1370,
+      "sha256": "a8d8b922b95957b835d40370ce0f459706782542768d3cbc7e8c72daee5cda80",
+      "derivation": "Video manifest narration text; not an additional physical observation."
+    }
+  ],
+  "raw_archive": {
+    "rka_reassembly_manifest_source": "src_01M5ZGYQVV85H5YFMD650ACVEE",
+    "bytes": 1083678070,
+    "sha256": "8a7efb0769ff61dd8835d69432e1cd0909c5898a2e9b790dbe7a51c20181eea5",
+    "required_byte_parts": 26,
+    "verified_zip_members": 2227,
+    "live_encoder_trial_excluded": true
+  }
+}
