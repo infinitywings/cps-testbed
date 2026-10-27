@@ -133,15 +133,29 @@ case passes physical checks and a frozen native-reference comparison at all
 are 1.55e−9 / 1.06e−8 kg and energy differences 0.000195 / 0.001331 J. Its combined
 balance residuals remain below 5.09e−10 kg, 4.65e−16 kg tracer and 0.000397 J.
 The 0.1 s normal case instead reaches CVODE's internal work-step cap at
-452.299867 s, before its wall deadline. The other extended cases are still being
-observed. This is an individual-case result; the full FMI matrix remains
-unqualified. The next numerical correction must address the internal solver
-work budget and verify full cases, preserving all old failures and criteria.
+452.299867 s, before its wall deadline. The blocked 0.1 s case also hits the
+work cap at 452.480964 s; its 0.05 s counterpart completes and passes its
+full-case/native comparison. The complete older matrix remains failed because
+both 0.1 s cases are incomplete.
+
+The new v6 numerical adapter explicitly sets a positive, bounded internal work
+allowance of 20,000 steps using `CVodeSetMaxNumSteps`, retaining all equations,
+error tolerances, maximum step size, commands and physical horizons. This option
+is distinct from step size and tolerance; SUNDIALS documents that it survives
+reinitialization. [SUNDIALS 7.5.0 CVODE guide](https://sundials.readthedocs.io/en/v7.5.0/cvode/Usage/index.html#c.CVodeSetMaxNumSteps).
+
+Both fresh normal cases now complete 600 s and pass frozen physical/native
+comparisons. For 0.1 s, maximum dosing-counter differences are 1.41e−8 kg and
+0.001769 J, below the original bounds. Every initial/primary record confirms
+the requested/applied work limit and successful API return. Blocked cases and
+the full step-convergence matrix still need completion; no original failure
+is relabelled. See the [whole wet realization](WET_PRODUCTION_REALIZATION_EN.md)
+for the next material graph and its still-unqualified scope.
 
 ## Integration boundary and next action
 
 The original native `nominal_cycle_v2` uses its unchanged older dosing FMU.
-These finite-feed candidates have not been substituted into that live episode.
+These finite-feed candidates were not substituted into that now-closed episode.
 The native original-body cycle, its raw capture and its later independent audit
 remain separate evidence.
 

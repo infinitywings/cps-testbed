@@ -50,6 +50,12 @@ def audit_run(base, record, plan):
               "trace_hash_matches": sha(directory / "trace.jsonl.gz") == record["trace_sha256"],
               "canonical_clock_and_commands": True, "finite_positive_stocks": True,
               "physical_species_and_flow_envelope": True, "final_primary_matches_result": True}
+    if "maximum_internal_steps_per_cvode_call" in plan:
+        def budget_matches(snapshot):
+            budget = snapshot.get("cvode_work_budget", {})
+            expected = plan["maximum_internal_steps_per_cvode_call"]
+            return budget.get("requested_max_internal_steps") == expected and budget.get("applied_max_internal_steps") == expected and budget.get("setter_return_code") == 0
+        checks["declared_internal_work_budget_confirmed"] = budget_matches(initial)
     maximum = {key: [0., 0., 0.] for key in ("source", "interface", "combined")}
     pressure_error = flow_error = h_error = 0.
     closing = {}
@@ -59,6 +65,8 @@ def audit_run(base, record, plan):
         for count, line in enumerate(stream, 1):
             row = json.loads(line)
             snapshot = row["snapshot"]
+            if "maximum_internal_steps_per_cvode_call" in plan:
+                checks["declared_internal_work_budget_confirmed"] &= budget_matches(snapshot)
             dt, t0 = record["dt"], (count - 1) * record["dt"]
             case = plan["cases"][record["case"]]
             expected_src = float(case["source_open_interval_s"][0] <= t0 < case["source_open_interval_s"][1])

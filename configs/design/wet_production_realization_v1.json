@@ -1,0 +1,58 @@
+{
+  "id": "wet-production-realization-v1",
+  "status": "design_only_not_runtime_qualified",
+  "basis": "configs/design/material_chain_v2.json",
+  "goal_contract": "docs/GOAL_TESTBED_CLOSED_LOOP_V1_EN.md",
+  "primitive_model": "models/materialflow/CPSWetMaterial.mo",
+  "scope": "Physical wet realization of the whole approved material chain; the earlier accepted-stock and robot commissioning fixtures stay unchanged.",
+  "physical_species": ["water", "passive_T"],
+  "non_species": ["B_feed_origin", "batch_origin", "thermal_history", "controller_acceptance_belief"],
+  "raw_stocks_kg": {"W101": 150, "S102": 100},
+  "S102_nominal_T_fraction": 2e-6,
+  "line_recipes": {
+    "R1": {"batch_target_kg": 20, "nominal_B_feed_share": 0.3, "product_T_fraction": 6e-7, "heat_C": 55, "hold_s": 180, "release_max_C": 36},
+    "R2": {"batch_target_kg": 18, "nominal_B_feed_share": 0.6, "product_T_fraction": 1.2e-6, "heat_C": 60, "hold_s": 240, "release_max_C": 36}
+  },
+  "wet_device_revisions": [
+    {
+      "old_nodes": ["FEED_W_A", "FEED_B_A", "FEED_W_B", "FEED_B_B"],
+      "old_basis": "Four100kg local feed pots with30kg initial contents were inherited from the legacy backend.",
+      "new_role": "Four metered liquid branches with actual actuated valves, flow instruments and finite pipe/pump hold-up; central W101/S102 remain the finite raw stocks.",
+      "rationale": "No separate process purpose justified duplicating near-bulk feed tanks at each20kg mixer. Direct metering retains charge control and exposes actual shared-header pressure/stock coupling. This does not remove blending, treatment, utilities or cleaning."
+    },
+    {
+      "old_nodes": ["D_A", "D_B"],
+      "old_basis": "Legacy2kg dose pots do not describe the admitted native buffer/hose/cup/nozzle realization.",
+      "new_role": "Dosing is the measured valve/hose/nozzle-cup assembly downstream of BUF_A/B, not an additional2kg inventory by label.",
+      "buffer_geometry_m": {"cross_area_m2": 0.03, "height_m": 0.8},
+      "nominal_buffer_working_mass_kg": 10,
+      "rationale": "The existing physical dosing buffer has24L geometric capacity and a10kg commissioning operating point. Retain this distinct geometry/working-level meaning and do not count the same liquid twice. Exact usable mass/freeboard is EOS-dependent and needs new whole-graph qualification."
+    },
+    {
+      "old_nodes": ["RW103"],
+      "old_capacity_kg": 20,
+      "proposed_geometric_capacity_kg_water_equivalent": 30,
+      "proposed_usable_capacity_kg": 27,
+      "rationale": "A20kg largest batch plus retained heels/transfer stock cannot be quarantined into a20kg receiver already holding rework. Candidate allowance20kg batch+3kg normal residuals+3kg phase/transfer reservation+freeboard. Physical headroom and public reservations must hold transfers when capacity is unavailable; this candidate is not validated."
+    }
+  ],
+  "line_devices": {
+    "M_A_M_B": {"total_geometric_volume_m3_each": 0.03, "mixing": "Two coupled finite zones; driven recirculation and a physical return path, so disabling mixing can affect actual concentration spread."},
+    "R_A_R_B": {"geometric_volume_m3_each": 0.03, "thermal": "Real heat ports to shared hot/cold circuits with fluid/wall stores."},
+    "BUF_A_BUF_B": {"geometric_volume_m3_each": 0.024, "control": "Metered R-to-buffer discharge maintains the accepted working head; excess batch remains in the reactor. Physical overflow and low drain ports are explicit."},
+    "CIP601": {"capacity_kg_water_equivalent": 6},
+    "WASTE602": {"capacity_kg_water_equivalent": 12},
+    "B302": {"capacity_kg_water_equivalent": 4},
+    "COND304": {"capacity_kg_water_equivalent": 5}
+  },
+  "shared_thermal_branch_roles": {
+    "hot": {"1": "R_A", "2": "R_B", "3": "E300", "4": "CIP601", "5": "reserved/off"},
+    "cold": {"1": "R_A", "2": "R_B", "3": "C301", "4": "reserved/off", "5": "B302"}
+  },
+  "initialization_rule": "Full qualification begins with finite raw ingredients, declared utility water and explicit pure-water heels/films/pipe inventories. No preloaded accepted product is credited. Startup prime and changeover purge have actual waste/rework destinations and cannot erase mass, species, energy or orders.",
+  "CIP_rule": "Production and cleaning valves are physically isolated by declared controllers and independent protections. Wash/rinse fluids traverse the same vessels/lines to finite waste. Pure-water/thermal rinse only unless additional cleaning species are explicitly modeled; no sterility/caustic chemistry claim.",
+  "quality_rule": "Nominal feed shares are recipe bookkeeping. Actual passive_T and measured temperature/hold govern declared product specifications. Public measurements/recipes may drive formulation trim and readiness; evaluator truth never repairs control.",
+  "source_boundary_rule": "nC1 direct-port wet physics requires fresh nC0 dosing/native equivalence or a separately qualified trace-aware dosing realization. Never combine scalar source transport with native mC transport twice.",
+  "normal_campaign_requirements": ["At least two complete production cycles per line", "Staggered and overlapping shared-resource use", "Recipe change and physical CIP/rinse/restart", "At least two material-fed concentration/recovery cycles without resets", "Finite supported package ingress/export", "Predetermined orders, stocks and horizon; no post-result deletion", "Feasible demand/capacity frozen after whole-chain service analysis, not inferred from two deliveries"],
+  "pending_design_freeze": ["Exact common-medium pump storage and zero-speed behavior", "World heights and pressure/temperature envelope for every port", "Low drains/heels, overflow and finite external waste/condensate receipts", "Public analyzer dynamics and recipe/cleanliness bands", "Initial water budget and startup grade/priming loss", "Batch yield/order count and measured full-cycle capacity", "Phase nonvolatile-tracer split and recovered-grade acceptance", "Controller/protection/ROS2/PLC/clock signal map"]
+}
