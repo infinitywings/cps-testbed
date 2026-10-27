@@ -1,0 +1,67 @@
+{
+  "id": "upstream-enthalpy-ports-v2-observable-reference",
+  "status": "unqualified_component_candidate",
+  "scope": "Exact incoming mass/passive-tracer/specific-enthalpy interface to existing dosing hydraulics. Not a complete upstream recipe, finite stock source, CIP or whole-factory integration.",
+  "model": "CPSLiquidPorts.Dual",
+  "caloric_reference_model": "CPSLiquidPortReference",
+  "source": "models/materialflow/CPSLiquidPorts.mo",
+  "hydraulic_source": "models/materialflow/CPSDosingConservative.mo",
+  "temperatures_K": [
+    293.15,
+    298.15,
+    303.15,
+    308.15,
+    313.15
+  ],
+  "pressures_Pa": [
+    100000.0,
+    103000.0,
+    106000.0
+  ],
+  "maximum_reference_relative_enthalpy_error": 0.01,
+  "maximum_reference_relative_density_error": 0.01,
+  "maximum_mapping_temperature_difference_K": 0.25,
+  "maximum_roundtrip_enthalpy_error_J_kg": 1e-06,
+  "communication_steps_s": [
+    0.1,
+    0.05
+  ],
+  "end_s": 30.0,
+  "incoming_interval_s": [
+    5.0,
+    10.0
+  ],
+  "incoming_kg_s": 0.02,
+  "incoming_specific_enthalpy_J_kg": 104650.0,
+  "incoming_passive_tracer_fraction": 2e-06,
+  "valve_open_interval_s": [
+    2.0,
+    15.0
+  ],
+  "mass_residual_tolerance_kg": 1e-06,
+  "tracer_residual_tolerance_kg": 1e-11,
+  "energy_residual_tolerance_J": 2.0,
+  "maximum_inlet_energy_packet_difference_J": 0.0001,
+  "maximum_inlet_tracer_packet_difference_kg": 1e-12,
+  "maximum_step_difference_outlet_kg": 0.001,
+  "maximum_wall_s_per_case": 180.0,
+  "physical_species": [
+    "water",
+    "passive_T"
+  ],
+  "separate_non_species_bookkeeping": [
+    "B_feed_origin",
+    "batch_origin",
+    "thermal_history"
+  ],
+  "notes": [
+    "The local MSL LinearWater ambient carrier derives reference properties from IF97 at 298.15 K and 101325 Pa; the legacy upstream water uses cp=4186. Equal temperature is not an exact energy-port identity.",
+    "Invert the receiver EOS at the actual connected inlet pressure, not assumed atmospheric pressure. No clipped energy settlement or invented heat term.",
+    "The 1% property comparison is an engineering approximation check over the declared liquid envelope; it does not establish a chemical formulation or commercial process.",
+    "The legacy B-feed share is not physical passive-tracer mass. Finite accepted S102 stock and recovered stock require explicit physical species and separate provenance before native integration.",
+    "A future producer must debit exactly the packet credited to this boundary, including valve tails and transport hold-up. This component has no authority to refill itself or mark upstream product accepted."
+  ],
+  "previous_profile": "configs/design/upstream_enthalpy_ports_v1.json",
+  "caloric_reference_source": "models/materialflow/CPSLiquidPortReference.mo",
+  "observation_amendment": "Original static reference CSV omits upstreamH/receiverH/receiverDensity after parameter optimization. New zero-shift runtime-input fixture preserves exactly the same grid, media and numeric criteria; no original data overwritten."
+}
