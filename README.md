@@ -30,16 +30,17 @@ cleanup to READY_UNLOAD. Its 121 consecutive physics samples satisfy the unchang
 retain this scoped result; all earlier failures remain separate.
 
 [Same-body unloading and supported export](docs/scenarios/ORIGINAL_BODY_EXPORT_IMPLEMENTATION_EN.md)
-are connected in the new runtime, but loaded qualification is pending. The
-complete-scene unloaded admission now passes at 215.1 s, covering both loading
-lanes and both outgoing routes, with 0 N unintended robot/fixture contact. The
-fresh loaded A/B episode stopped at 347.5 s with a B `PICK_CLEAR` settling timeout;
-A reached GOOD_02 but neither original body completed external export. The
+now pass the independent **two-order native commissioning audit at 502.8 s**.
+Both original A000/LA000 and B000/LB000 assemblies complete actual filling,
+closure, Q502 contact proof, robot re-pick and supported GOOD export. The
+[English report and actual narrated recording](docs/scenarios/NATIVE_AB_CYCLE_QUALIFICATION_EN.md)
+retain this bounded milestone. The original loaded run remains failed at
+347.5 s with B `PICK_CLEAR` timeout and neither body exported. The
 [settling diagnosis](docs/scenarios/ROBOT_SETTLING_DIAGNOSIS_EN.md) separates SDK
-velocity from observed encoder motion. An explicit encoder-sensor candidate,
-with unchanged limits and physical settings, now passes its fresh 47-phase
-empty-arm and idle admission at 273.1 s. A fresh loaded candidate has started;
-its full-cycle result is pending. Empty-arm admission does not establish actual export. External
+velocity from observed encoder motion. The new explicit encoder instrument
+keeps the same limits/physical settings, passes fresh 47-phase empty/idle
+admission at 273.1 s, and is reconstructed independently over the new loaded
+cycle. Earlier admissions and failures remain separate. External
 ROS2/PLC control and whole-factory operation are not established by the
 Q502 proof. The recorder now waits for complete native PNG files without advancing
 physics; its two original capture failures remain in the local evidence tree.
@@ -50,11 +51,11 @@ CIP, repeated production, receiving/export and actual PLC/ROS2 control still nee
 qualification in this new material-flow backend. Earlier backends retain their
 original, narrower evidence scopes.
 
-![Actual Isaac Sim coupled-loading endpoint](docs/evidence/original-body-loading-20261027/packaging.png)
+![Actual latest native commissioning endpoint](docs/evidence/original-body-cycle-20261027/actual_final_frame.png)
 
-This is an actual native simulator viewport, not a generated image or rendered
-explanatory animation. The blue Q502 deck receives the original container; it has
-not performed an inspection.
+This is the actual last indexed viewport at 502.7 s. Both original assemblies
+have completed supported export in the independently audited prepared-inlet
+commissioning case. The full upstream/CIP/control factory remains unfinished.
 
 ## Intended architecture
 
@@ -79,10 +80,11 @@ replacement product or resetting its pose cannot satisfy a handoff.
 | Document / directory | Purpose |
 |---|---|
 | [Current design diagrams and English video](docs/scenarios/CURRENT_DESIGN_AND_MEDIA_EN.md) | Current material-chain/runtime diagrams, actual narrated recording and evidence boundaries |
+| [Qualified A/B commissioning cycle](docs/scenarios/NATIVE_AB_CYCLE_QUALIFICATION_EN.md) | Both original assemblies reach supported export; actual English recording and independent audits |
 | [Whole-testbed goal](docs/GOAL_TESTBED_CLOSED_LOOP_V1_EN.md) | Current scope and completion gates; takes precedence over historical progress notes |
-| [Latest English engineering report](docs/scenarios/ORIGINAL_BODY_ROBOT_LOADING_EN.md) | Executed segment, measurements, limitations and retained failures |
+| [Earlier loading-only report](docs/scenarios/ORIGINAL_BODY_ROBOT_LOADING_EN.md) | Historical loading increment, measurements, limitations and retained failures |
 | [Q502 proof progress](docs/scenarios/Q502_PHYSICAL_PROOF_PROGRESS_EN.md) | Subsequent independently audited original-body retention proof and limitations |
-| [Outbound runtime](docs/scenarios/ORIGINAL_BODY_EXPORT_IMPLEMENTATION_EN.md) | Same-body unloading/receiving implementation; native qualification pending |
+| [Outbound runtime](docs/scenarios/ORIGINAL_BODY_EXPORT_IMPLEMENTATION_EN.md) | Same-body unloading/receiving implementation; two-order normal scope qualified, recovery pending |
 | [Loaded-cycle diagnosis](docs/scenarios/ROBOT_SETTLING_DIAGNOSIS_EN.md) | Retained failed normal episode, actual stage times and candidate sensor correction |
 | [Upstream enthalpy ports](docs/scenarios/UPSTREAM_ENTHALPY_PORTS_EN.md) | Separate property/conservation checks; full upstream/native integration pending |
 | [Finite accepted-feed progress](docs/scenarios/FINITE_ACCEPTED_FEED_PROGRESS_EN.md) | New pressure-coupled tank/valve/pipe candidate; initialization failures and incomplete qualification retained |

@@ -109,6 +109,35 @@ contains the plant and drives its inputs with explicit equations. It is being
 checked separately; neither compilation nor a completed reference alone would
 qualify the unfinished FMI matrix.
 
+The corrected normal and blocked native references now both pass their frozen
+600 s command/conservation/interface readers. A paired raw-data check also
+passes. At 250 s, both source valves remain fully open: receiver blockage raises
+inlet pressure from 102.863 to 104.435 kPa and lowers source flow from 0.018091
+to 0.014335 kg/s. Per-lane source transfer falls from 7.943014 to 6.573806 kg over
+the full case, a 1.369209 kg reduction. Closing tails of 0.003404 kg normal and
+0.002373 kg blocked remain accounted for. These are component native references,
+not a completed FMI or whole-factory qualification.
+
+The same-physics Co-Simulation candidate fails all four cases in early CVODE
+integration. Its native log reports relative tolerance 1e−9 despite a requested
+1e−10 setting; the independent reader rejects that mismatch. A new separately
+registered Model Exchange study extends only the external per-case wall budget
+from 300 to 1800 s, keeping the full 600 s horizon, physical model, commands,
+1e−10 solver tolerance and all physical/reference criteria. Original timeouts
+remain unchanged. Obtaining a result with more compute does not qualify
+benchmark scalability; numerical performance still needs improvement.
+
+Under the separate extended budget, the complete 0.05 s normal Model Exchange
+case passes physical checks and a frozen native-reference comparison at all
+6000 common observation times. Maximum source/dosing cumulative mass differences
+are 1.55e−9 / 1.06e−8 kg and energy differences 0.000195 / 0.001331 J. Its combined
+balance residuals remain below 5.09e−10 kg, 4.65e−16 kg tracer and 0.000397 J.
+The 0.1 s normal case instead reaches CVODE's internal work-step cap at
+452.299867 s, before its wall deadline. The other extended cases are still being
+observed. This is an individual-case result; the full FMI matrix remains
+unqualified. The next numerical correction must address the internal solver
+work budget and verify full cases, preserving all old failures and criteria.
+
 ## Integration boundary and next action
 
 The original native `nominal_cycle_v2` uses its unchanged older dosing FMU.

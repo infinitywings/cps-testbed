@@ -8,6 +8,7 @@ import math
 from pathlib import Path
 
 from sim.processnet.model_exchange import ModelExchange
+from sim.processnet.fmi import CoSimulation
 from sim.materialflow.wet_worker import FIELDS
 
 SOURCE_FIELDS = (
@@ -31,18 +32,24 @@ def commands(source, dosing):
 
 
 class FiniteFeedDosing:
-    def __init__(self, path, expected_sha256, dt):
+    def __init__(self, path, expected_sha256, dt, backend="me", tolerance=1e-10):
+        if backend not in ("me", "cs"):
+            raise ValueError("Explicit FMI Model Exchange or Co-Simulation backend required")
+        if isinstance(tolerance, bool) or not isinstance(tolerance, (int, float)) or not math.isfinite(tolerance) or tolerance <= 0:
+            raise ValueError("Finite positive solver tolerance required")
         if hashlib.sha256(Path(path).read_bytes()).hexdigest() != expected_sha256:
             raise ValueError("Finite-feed FMU hash mismatch")
         if isinstance(dt, bool) or not isinstance(dt, (int, float)) or not math.isfinite(dt) or not 0 < dt <= .1:
             raise ValueError("Explicit finite communication interval at most .1 s required")
         self.dt = dt
+        self.backend = backend
         self.names = [f"{lane}.{group}.{field}" for lane in ("A", "B")
                       for group, fields in (("source", SOURCE_FIELDS), ("dosing", DOSING_FIELDS))
                       for field in fields]
         self.names += [f"{lane}.{field}" for lane in ("A", "B") for field in INTERFACE_FIELDS]
-        self.model = ModelExchange(path, inputs=commands({"A": 0., "B": 0.}, {"A": 0., "B": 0.}),
-                                   tolerance=1e-10, max_step=min(.02, dt))
+        initial_commands = commands({"A": 0., "B": 0.}, {"A": 0., "B": 0.})
+        self.model = (ModelExchange(path, inputs=initial_commands, tolerance=tolerance, max_step=min(.02, dt))
+                      if backend == "me" else CoSimulation(path, inputs=initial_commands, tolerance=tolerance))
         try:
             self.initial = self.read()
         except BaseException:
@@ -51,7 +58,10 @@ class FiniteFeedDosing:
 
     def read(self):
         values = self.model.read(self.names)
-        return {"time": self.model.time, "dt": self.dt, "solver_events": self.model.events,
+        return {"time": self.model.time, "dt": self.dt, "solver_events": getattr(self.model, "events", None),
+                "fmi_backend": self.backend, "requested_solver_tolerance": self.model.tolerance,
+                "observed_solver_tolerance": self.model.tolerance if self.backend == "me" else None,
+                "solver_tolerance_source": "Python CVODE constructor" if self.backend == "me" else "Not exposed; verify the FMU native log",
                 **{lane: {"source": {f: values[f"{lane}.source.{f}"] for f in SOURCE_FIELDS},
                           "dosing": {f: values[f"{lane}.dosing.{f}"] for f in DOSING_FIELDS},
                           **{f: values[f"{lane}.{f}"] for f in INTERFACE_FIELDS}}

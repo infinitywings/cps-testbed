@@ -32,6 +32,11 @@ issuing corrective control actions. The diagrams are reproducible using
 
 ## Actual English-narrated native recording
 
+The newer [qualified A/B commissioning recording and report](NATIVE_AB_CYCLE_QUALIFICATION_EN.md)
+show both original bodies/lids through supported export at 502.8 s, with English
+narration. This is the current normal-segment evidence. The earlier failed clip
+below remains preserved as a separate diagnosis.
+
 [Watch / download the native failed-normal clip](../evidence/robot-settling-20261027/native_failed_normal_EN.mp4)
 and [read the English transcript](../evidence/robot-settling-20261027/narration_en.md).
 The 89.52 s MP4 is committed directly in Git (3,022,431 bytes). Its SHA-256 is
@@ -55,7 +60,7 @@ That stop is not a validated industrial emergency-stop/recovery procedure.
 | Original-body Q502 proof | Scoped independent pass at 259.7 s; contact retention, not a seal/leak test |
 | First full A/B loaded cycle | Failed at 347.5 s; no completed physical export |
 | Encoder-sensor candidate | Fresh 47-phase empty-arm admission and independent idle readback pass at 273.1 s; no payload/export credit |
-| Fresh loaded candidate | Started separately as `nominal_cycle_v2`; awaiting terminal result and frozen independent audits |
+| Fresh loaded cycle | `nominal_cycle_v2` passes frozen full-cycle and recording audits at 502.8 s; both original GOOD exports, not sustained or whole-factory qualification |
 | Enthalpy ports | Separate property/reference and finite-inlet conservation checks pass; not the wet FMU used in these native episodes |
 | Finite accepted-feed hydraulics | New source-tank/valve/pipe pressure feedback implemented; original initialization failure and later timeouts retained, fresh matrix still unqualified |
 | Full factory / recovery / PLC–ROS2 | Incomplete; no new detector/search comparison qualified |
@@ -68,6 +73,7 @@ retroactively change the failed loaded episode.
 ## Engineering reports and provenance
 
 - [Whole-testbed goal and G0–G7](../GOAL_TESTBED_CLOSED_LOOP_V1_EN.md)
+- [Qualified two-order original A/B cycle](NATIVE_AB_CYCLE_QUALIFICATION_EN.md)
 - [Same-body receiving/export implementation](ORIGINAL_BODY_EXPORT_IMPLEMENTATION_EN.md)
 - [Loaded stop, root evidence and sensor correction](ROBOT_SETTLING_DIAGNOSIS_EN.md)
 - [Separate upstream enthalpy-port validation](UPSTREAM_ENTHALPY_PORTS_EN.md)

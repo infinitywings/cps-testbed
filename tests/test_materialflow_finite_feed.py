@@ -67,6 +67,28 @@ class FiniteFeedTests(unittest.TestCase):
             self.assertFalse(report["passed"])
             self.assertIsNone(report["source_delivered_kg"]["A"])
 
+    def test_requested_tolerance_does_not_override_observed_cs_setting(self):
+        root = Path(__file__).resolve().parents[1] / "outputs" / "test-fixtures"
+        root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=root) as path:
+            base = Path(path)
+            (base / "failed").mkdir()
+            (base / "failed/result.json").write_text(json.dumps({"completed": False, "error": "integration failed"}))
+            (base / "failed/native.log").write_text("CVODE Using relative error tolerance 1.000000e-09\n")
+            report = audit_run(base, {"directory": "failed", "case": "normal", "dt": .1}, {"fmi_backend": "cs", "solver_tolerance": 1e-10})
+            self.assertFalse(report["checks"]["observed_solver_tolerance_matches_plan"])
+            self.assertEqual(report["observed_native_solver_tolerances"], [1e-9])
+
+    def test_missing_cs_tolerance_observation_is_not_assumed_correct(self):
+        root = Path(__file__).resolve().parents[1] / "outputs" / "test-fixtures"
+        root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=root) as path:
+            base = Path(path)
+            (base / "failed").mkdir()
+            (base / "failed/result.json").write_text(json.dumps({"completed": False}))
+            report = audit_run(base, {"directory": "failed", "case": "normal", "dt": .1}, {"fmi_backend": "cs", "solver_tolerance": 1e-10})
+            self.assertFalse(report["checks"]["observed_solver_tolerance_matches_plan"])
+
 
 if __name__ == "__main__":
     unittest.main()

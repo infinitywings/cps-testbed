@@ -4,6 +4,7 @@ import gzip
 import hashlib
 import json
 import math
+import re
 from pathlib import Path
 
 
@@ -32,14 +33,20 @@ def residuals(initial, current, lane):
 def audit_run(base, record, plan):
     directory = base / record["directory"]
     result = json.loads((directory / record.get("result_file", "result.json")).read_text())
+    native_tolerances = []
+    if plan.get("fmi_backend") == "cs" and (directory / "native.log").is_file():
+        native_tolerances = sorted({float(x) for x in re.findall(r"Using relative error tolerance\s+([0-9.eE+-]+)", (directory / "native.log").read_text(errors="replace"))})
+    cs_tolerance_ok = bool(native_tolerances) and all(abs(v - plan["solver_tolerance"]) <= 1e-18 for v in native_tolerances) if plan.get("fmi_backend") == "cs" else True
     if not result["completed"] or not (directory / "initial.json").is_file() or not (directory / "trace.jsonl.gz").is_file():
         return {"case": record["case"], "dt": record["dt"], "passed": False,
-                "checks": {"producer_completed_and_primary_data_present": False},
+                "checks": {"producer_completed_and_primary_data_present": False, "observed_solver_tolerance_matches_plan": cs_tolerance_ok},
+                "observed_native_solver_tolerances": native_tolerances,
                 "producer_error": result.get("error"),
                 "source_delivered_kg": {"A": None, "B": None},
                 "dosing_delivered_kg": {"A": None, "B": None}}
     initial = json.loads((directory / "initial.json").read_text())
     checks = {"producer_completed": result["completed"],
+              "observed_solver_tolerance_matches_plan": cs_tolerance_ok,
               "trace_hash_matches": sha(directory / "trace.jsonl.gz") == record["trace_sha256"],
               "canonical_clock_and_commands": True, "finite_positive_stocks": True,
               "physical_species_and_flow_envelope": True, "final_primary_matches_result": True}

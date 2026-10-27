@@ -30,7 +30,8 @@ def worker(output, manifest, case, dt, fmu):
                     raise ValueError("Worker source changed after snapshot: " + relative)
             plan = manifest["plan"]
             profile = plan["cases"][case]
-            owner = FiniteFeedDosing(fmu, manifest["fmu_sha256"], dt)
+            owner = FiniteFeedDosing(fmu, manifest["fmu_sha256"], dt,
+                                     backend=plan.get("fmi_backend", "me"), tolerance=plan.get("solver_tolerance", 1e-10))
             (out / "initial.json").write_text(json.dumps(owner.initial, indent=2) + "\n")
             ticks = round(plan["end_s"] / dt)
             if abs(ticks * dt - plan["end_s"]) > 1e-8:
@@ -71,6 +72,8 @@ def main():
     build = json.loads(a.build_manifest.read_text())
     if not build["passed"] or build["model"] != plan["model"] or build["artifact_sha256"] != digest(a.fmu):
         raise ValueError("Matching compiled finite-feed model required")
+    if build["export_mode"] != "FMI2-" + plan.get("fmi_backend", "me"):
+        raise ValueError("Compiled FMI interface differs from the declared numerical backend")
     sources = [Path(__file__), ROOT / "setup/check_finite_feed.py", ROOT / "sim/materialflow/finite_feed.py",
                ROOT / "sim/materialflow/wet_worker.py", ROOT / "sim/processnet/model_exchange.py",
                ROOT / "sim/processnet/fmi.py", ROOT / "sim/processnet/state_domains.py", ROOT / plan["source"],

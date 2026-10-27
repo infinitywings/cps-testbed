@@ -70,8 +70,9 @@ There is no averaging filter, timestamp shift, state reset or velocity-state wri
 The 0.02 rad/s gate, 0.3 s continuous dwell, target tolerances, motor forces,
 solver settings, contact geometry and wet FMU remain unchanged. Legacy profiles
 retain the old SDK measurement selection. The candidate's fresh empty-arm
-admission now passes at 273.1 s; a fresh original-body loaded cycle still needs
-terminal completion and independent qualification. Post-hoc
+admission passes at 273.1 s. A fresh original-body loaded cycle now passes its
+frozen independent audit at 502.8 s; the [new report and native recording](NATIVE_AB_CYCLE_QUALIFICATION_EN.md)
+keep that separate result explicit. Post-hoc
 encoder calculations cannot turn the original failed episode into a pass.
 
 New empty admission explicitly interleaves A→GOOD and B→GOOD cycles before a
@@ -80,7 +81,8 @@ encoder, target/dwell, collision and idle readback. This is a hardware admission
 not reject recovery or production evidence. Both frozen independent readers
 pass; 32,771 encoder-rate samples reconstruct exactly, and unintended robot/fixture
 contact is 0 N. [Portable readbacks](../evidence/robot-encoder-admission-20261027/)
-retain this unloaded-only scope. The fresh loaded `nominal_cycle_v2` is separate.
+retain this unloaded-only scope. The fresh loaded `nominal_cycle_v2` is separately
+qualified only for its two original GOOD-route commissioning orders.
 
 ## Original records and audit handling
 

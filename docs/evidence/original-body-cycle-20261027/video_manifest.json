@@ -1,0 +1,72 @@
+{
+  "scope": "Actual independently qualified original A/B commissioning footage, not whole-factory qualification or an attack case",
+  "video": "native_AB_cycle_EN.mp4",
+  "sha256": "66531a0cb374c6f1c0d2974f5f537d69f0dbcf50cd529f88bda9003eaf5df6da",
+  "bytes": 4322877,
+  "native_frame_count": 2514,
+  "video_fps": 25,
+  "playback_speed": 5,
+  "source_first_sim_s": 0.10000000000000003,
+  "source_last_sim_s": 502.7,
+  "native_video_duration_s": 100.56,
+  "labelled_freeze_duration_s": 18.08,
+  "total_video_duration_s": 118.64,
+  "decoded_video_frames": 2966,
+  "audit_sha256": "3022b4da15607787155b04e53ce30c2f57daa67df90d8bf4b5b6fd76bb31457d",
+  "recording_audit_sha256": "e6dcdb552b1074c5a4d053885cc8e35f640b555ade484fbd2d454b96bbef5daa",
+  "recording_index_sha256": "96c585f3ab4b75f8e11f142844c8e76f2e306b31b84ab6f7bc288a039b6dd864",
+  "renderer_source_sha256": "cdc3def416ffe74ee2c65f90cea207951ab99c06e74fc1a87b76d75d93cb384a",
+  "ASS_helper_sha256": "56142eb3159778dea851e60af64f72a4c7a7a9fb8ab756f31fddf8b890b5cb19",
+  "ffmpeg_sha256": "2ce797a0f88d7f067180338fb227f7b1928ea727bd9a4d7a1d022f7c52af71a3",
+  "speech_host": "C:\\Users\\missi\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\native\\powershell\\pwsh.exe",
+  "narration_voice": "Microsoft Zira Desktop en-US, locally synthesized narration",
+  "narration": [
+    {
+      "start_s": 0.0,
+      "duration_s": 11.827301587301587,
+      "text": "This is actual Isaac Sim footage at five times simulation speed. It records a two line packaging and handling cycle, using finite prepared liquid, original empty containers, and finite lids."
+    },
+    {
+      "start_s": 12.077301587301587,
+      "duration_s": 13.11673469387755,
+      "text": "Both lines fill their original containers. OpenModelica supplies conservative liquid dynamics and accounts for mass, passive tracer, and declared process energy. This liquid model is separate from the visible rigid body dynamics."
+    },
+    {
+      "start_s": 26.0,
+      "duration_s": 12.09201814058957,
+      "text": "Finite lid feeds deliver physical lids to the closure stations. The closed assemblies then pass gross weight checking and approach their supported robot pickup positions. Products do not appear halfway along the line."
+    },
+    {
+      "start_s": 39.0,
+      "duration_s": 9.182630385487528,
+      "text": "The robot grips container A zero zero zero by its body, lifts it through physical contact, and places the same body and lid on the Q five zero two support."
+    },
+    {
+      "start_s": 50.0,
+      "duration_s": 11.277460317460317,
+      "text": "The fixture locates the body and applies a measured lid retention pull near two newtons for one second. This is a contact retention check, not a seal or leak test. The fixture then parks."
+    },
+    {
+      "start_s": 62.0,
+      "duration_s": 11.512154195011338,
+      "text": "The robot retrieves the original assembly, rotates it ninety degrees, and lowers it onto the good receiving conveyor. Support, release, clearance, and downstream transport are checked independently."
+    },
+    {
+      "start_s": 75.0,
+      "duration_s": 12.152108843537414,
+      "text": "Container B follows the same loading, inspection, and unloading chain. Both original bodies and lids eventually cross the external export boundary while physically supported. No actor is replaced or removed."
+    },
+    {
+      "start_s": 89.0,
+      "duration_s": 11.81705215419501,
+      "text": "Frozen independent readers reconstruct both complete handoff sequences, both contact proofs, the process balances, and the native recording clock. The earlier failed run remains preserved separately."
+    },
+    {
+      "start_s": 102.0,
+      "duration_s": 16.106757369614513,
+      "text": "This qualifies a prepared inlet commissioning segment, not the whole factory. Full upstream recipes, shared utilities, cleaning, external P L C and R O S two control, sustained operation, and recovery remain required. No attack was applied."
+    }
+  ],
+  "scene_replay_or_generated_trajectories": false,
+  "whole_testbed_qualified": false
+}

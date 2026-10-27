@@ -1,0 +1,101 @@
+{
+  "scope": "Independent PASS for finite prepared-inlet two-order original-body GOOD export commissioning only.",
+  "whole_testbed_qualified": false,
+  "case_source": "outputs/materialflow_export_20261027/nominal_cycle_v2",
+  "final_sim_s": 502.8,
+  "actual_original_export_ids": [
+    "A000",
+    "B000"
+  ],
+  "screenshots": [
+    {
+      "file": "actual_robot_loading.png",
+      "original_file": "native_frames/001010.png",
+      "sim_s": 202.1,
+      "sha256": "4f3c0d9d88b8446efc7f6fb32c342ac74d420fde300f9b5354bfbcbdd3fcdc1c"
+    },
+    {
+      "file": "actual_final_frame.png",
+      "original_file": "native_frames/002513.png",
+      "sim_s": 502.7,
+      "sha256": "a85dbe58136a03dfa7dd3dd8ee664b74821a41f3fe1fae7f51d31a383b7f379d"
+    }
+  ],
+  "video_qa": {
+    "full_audio_video_decode_passed": true,
+    "decoded_frames": 2966,
+    "visual_checks_video_s": [
+      49,
+      110
+    ],
+    "mean_audio_dB": -20.6,
+    "peak_audio_dB": -2.6,
+    "narration": "Locally synthesized English Microsoft Zira Desktop",
+    "labelled_final_frame_freeze_s": 18.08
+  },
+  "files": [
+    {
+      "file": "actual_final_frame.png",
+      "bytes": 424700,
+      "sha256": "a85dbe58136a03dfa7dd3dd8ee664b74821a41f3fe1fae7f51d31a383b7f379d"
+    },
+    {
+      "file": "actual_robot_loading.png",
+      "bytes": 435053,
+      "sha256": "4f3c0d9d88b8446efc7f6fb32c342ac74d420fde300f9b5354bfbcbdd3fcdc1c"
+    },
+    {
+      "file": "cycle_frozen_receipt.json",
+      "bytes": 420,
+      "sha256": "7b250641136e773459f42fdb5d7e61fc2aaba771b1a40b27e094373258d61492"
+    },
+    {
+      "file": "cycle_readback.json",
+      "bytes": 30776,
+      "sha256": "3022b4da15607787155b04e53ce30c2f57daa67df90d8bf4b5b6fd76bb31457d"
+    },
+    {
+      "file": "narration_en.md",
+      "bytes": 1991,
+      "sha256": "a6f000767316a5ac88f81a7f10e829cdaa2dada264ee3ad81c64710b1b95bb54"
+    },
+    {
+      "file": "native_AB_cycle_EN.mp4",
+      "bytes": 4322877,
+      "sha256": "66531a0cb374c6f1c0d2974f5f537d69f0dbcf50cd529f88bda9003eaf5df6da"
+    },
+    {
+      "file": "original_body_timeline.png",
+      "bytes": 58432,
+      "sha256": "aaa7ad317e8fade2d18bfdac867b8fb6ae41c458ee78c372b6fdda0af76b485f"
+    },
+    {
+      "file": "recording_frozen_receipt.json",
+      "bytes": 420,
+      "sha256": "a674eabf0643bc99f3f9fec7c7f7bdc487bbfde5af3bd458323e0ab3e6c16142"
+    },
+    {
+      "file": "recording_readback.json",
+      "bytes": 947,
+      "sha256": "e6dcdb552b1074c5a4d053885cc8e35f640b555ade484fbd2d454b96bbef5daa"
+    },
+    {
+      "file": "timeline_manifest.json",
+      "bytes": 353,
+      "sha256": "13738b4a4836e57f764087c9d5a9d8a85dd3842fa2da84aa80104eada6c018a7"
+    },
+    {
+      "file": "video_manifest.json",
+      "bytes": 4175,
+      "sha256": "818d74fc83cfe9e3e187ae62237ca14a1ba37e718f2a10d3ab1deb9077599f6f"
+    }
+  ],
+  "managed_raw_archive": {
+    "rka_reassembly_manifest": "src_01M5ZRQM2VABCMFP08FSABZ5SE",
+    "bytes": 1618319815,
+    "sha256": "09283bfcb9e0f038b50c4cf1ad0cfbeaca91d4f3a0151e977c28c55de2704c1b",
+    "required_parts": 39,
+    "members": 3366,
+    "actual_managed_bytes_and_members_verified": true
+  }
+}

@@ -1,6 +1,8 @@
 # Connected original-body unloading and supported export
 
-27 October 2026. Export implementation **not yet native-qualified**. The
+27 October 2026. **The two-order native GOOD-export cycle now passes its
+independent audit at 502.8 s.** See the [current qualification report and actual
+English recording](NATIVE_AB_CYCLE_QUALIFICATION_EN.md). The
 original-body Q502 proof now passes its independent audit at 259.7 simulated
 seconds; the complete-scene unloaded sweep also passes at 215.1 s. All whole-testbed G0–G7 gates
 remain incomplete, and detector/search comparisons remain deferred.
@@ -90,7 +92,7 @@ segments. Abnormal/recovery recordings require separately admitted fault cases.
 
 ## Current limits
 
-137 material-flow unit/design cases pass, including physical-handoff and native
+145 material-flow unit/design cases pass, including physical-handoff and native
 recording counterexamples. Python syntax and shared saved-URDF IK checks pass.
 The actual complete-scene unloaded sweep and its independent admissions pass;
 the recorder's six startup frames pass byte/chunk/clock checks at 1280×720.
@@ -101,7 +103,8 @@ The [cycle acceptance contract](ORIGINAL_BODY_CYCLE_ACCEPTANCE_EN.md) specifies
 the independent checks required before a connected export claim. Its per-body
 Q502 reader accepts the original v9 bytes and still rejects the original v8
 under-skirt failure; the old loading/proof audit also passes its regression.
-Actual loaded export, rejected lid removal/scrap receipt, jams/drops/spill fate,
+Two original loaded GOOD exports are independently qualified in the new
+502.8 s episode. Rejected lid removal/scrap receipt, jams/drops/spill fate,
 full receiving recovery and repeated production remain unproven. The prepared
 inlet remains finite liquid already prepared outside the executed wet recipe.
 Full upstream/shared utilities/concentration/CIP, actual external PLC/ROS2 and
@@ -140,7 +143,8 @@ settings, limits and dwell. Its fresh 47-phase cyclic empty admission now passes
 at 273.1 s, with 0 N unintended robot/fixture contact. Frozen independent path
 and idle readers both pass; the path reader reconstructs 32,771 consecutive
 encoder differences with zero discrepancy. This remains unloaded hardware
-admission only. A separate fresh loaded `nominal_cycle_v2` is running and awaits
-terminal completion and independent audits. The earlier 215.1 s SDK-profile
+admission only. The separate fresh loaded `nominal_cycle_v2` has now ended at
+502.8 s and passes both frozen full-cycle and recording readers, including both
+original body/lid exports. The earlier 215.1 s SDK-profile
 admission remains historical evidence; it cannot certify the new sensor source
 or a loaded-cycle completion. See the [current diagrams and media index](CURRENT_DESIGN_AND_MEDIA_EN.md).

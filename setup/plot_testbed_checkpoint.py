@@ -61,7 +61,7 @@ def save(fig, name):
 def material_chain():
     fig, ax = canvas("Whole-factory material chain | design checkpoint",
                      "27 October 2026  •  Functional connections, not a scaled P&ID or a qualified whole-factory run")
-    ax.text(.4, 1.2, "BLUE: native segment implemented   |   AMBER: loaded cycle not qualified   |   DASHED: integration still required",
+    ax.text(.4, 1.2, "BLUE: native segment implemented   |   AMBER: GOOD commissioning passed; capacity / recovery pending   |   DASHED: integration required",
             fontsize=11, color="#475b70")
     box(ax, .4, 1.62, 15.2, .73, "Shared supply / hot / cold utility circuits",
         "Finite inventories, metered branches and returns; utility contention must affect both lines and stock recovery", GREY, True)
@@ -86,28 +86,28 @@ def material_chain():
     arrow(ax, [(10, 6.98), (10, 7.65)])
     box(ax, 8.8, 7.65, 6.8, 1.2, "Supported GOOD / REJECT receiving → external export",
         "Reserve slot → place / release → actual receipt → full trailing-edge exit\n"
-        "Loaded A/B export and reject recovery remain unqualified", AMBER)
+        "Two original GOOD exports qualified; sustained production / reject recovery pending", AMBER)
     box(ax, .4, 5.86, 7.75, 1.12, "CIP601 → isolated wet equipment → finite WASTE602",
         "Supply / isolation / cleaning / rinse / waste / restart must join the production loop", GREY, True)
     box(ax, .4, 7.65, 7.75, 1.2, "Rework-stock recovery (no separate R3 package route)",
         "RW103 → E300 evaporation → cooled B302 → accepted S102\n"
         "Vapour → C301 condenser → finite COND304 → non-product water receiver", GREY, True)
     arrow(ax, [(.75, 7.65), (.75, 7.25), (.15, 7.25), (.15, 4.0), (.4, 4.0)], dashed=True)
-    ax.text(.4, 9.35, "Checkpoint: Q502 single-body proof passes; original full A/B run failed at 347.5 s before any export.",
+    ax.text(.4, 9.35, "Checkpoint: both original A/B assemblies independently pass through supported GOOD export at 502.8 s.",
             fontsize=12, weight="bold", color=INK)
-    ax.text(.4, 9.72, "New encoder-profile empty admission passes at 273.1 s. Fresh loaded validation is pending. All G0–G7 remain incomplete.",
+    ax.text(.4, 9.72, "Encoder-profile admission passed at 273.1 s; original 347.5 s failure retained. All whole-testbed G0–G7 remain incomplete.",
             fontsize=11, color="#475b70")
     save(fig, "whole_factory_material_chain_checkpoint_20261027")
 
 
 def runtime():
     fig, ax = canvas("Simulation, control and evidence | authority boundaries",
-                     "27 October 2026  •  Current native runtime plus required replaceable interfaces; no attack applied in the published clip")
+                     "27 October 2026  •  Current native runtime plus required replaceable interfaces; current qualified clip contains no attack")
     box(ax, .4, 1.35, 15.2, .93, "Unified runner and experiment contract",
         "Replaceable testbed / detector / Random–GA–Qwen; separate attacker observation, action and knowledge configuration", GREY, True)
     ax.text(.4, 2.6, "Whole-factory runner connection and fair comparisons remain deferred until physical qualification.", fontsize=11, color="#475b70")
     box(ax, .4, 3.0, 4.45, 1.72, "OpenModelica / FMI worker",
-        "Current: conservative prepared-liquid dosing\nRequired: finite upstream recipes / utilities / CIP\nSeparate enthalpy-port component checks pass", BLUE)
+        "Current: conservative prepared-liquid dosing\nRequired: finite upstream recipes / utilities / CIP\nSeparate enthalpy / finite-feed native references", BLUE)
     box(ax, 5.75, 3.0, 4.5, 1.72, "Causal coupling / scheduler",
         "Accepted wet transfers → contents ledger\nDeclared extensive quantities → actor mass\nPhysics tick / sample clock / handover tokens", BLUE)
     box(ax, 11.15, 3.0, 4.45, 1.72, "Isaac Sim / PhysX",
@@ -129,7 +129,7 @@ def runtime():
     box(ax, 11.15, 7.38, 4.45, 1.5, "Durable checkpoint",
         "GitHub: code / diagrams / English clip\nRKA: journal / decisions / raw split archives\nVerified bytes; explicit evidence scope", PURPLE)
     arrow(ax, [(10.25, 8.13), (11.15, 8.13)])
-    ax.text(.4, 9.37, "Published video: actual failed normal packaging episode, 5× playback + labelled diagnostic freeze frame.",
+    ax.text(.4, 9.37, "Published current video: actual A/B commissioning through supported GOOD export; earlier failed recording retained.",
             fontsize=12, weight="bold", color=INK)
     ax.text(.4, 9.75, "Not whole-factory qualification, attack-effect evidence, a full liquid free-surface model or a sustainable capacity result.",
             fontsize=11, color="#475b70")
