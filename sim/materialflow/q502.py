@@ -22,6 +22,7 @@ class ProofImage:
     hook_strokes_m: tuple = (0., 0.)
     lid_pull_N: float = 0.
     scrap_count: int = 0
+    lid_position_m: tuple | None = None
 
     def __post_init__(self):
         if type(self.robot_clear) is not bool or type(self.scrap_count) is not int or self.scrap_count < 0:
@@ -34,6 +35,8 @@ class ProofImage:
                    self.fine_velocity_m_s, self.lid_pull_N]
         if not all(math.isfinite(x) for v in groups for x in v) or not all(math.isfinite(x) for x in scalars):
             raise ValueError('Nonfinite fixture instrument')
+        if self.lid_position_m is not None and (len(self.lid_position_m)!=3 or not all(math.isfinite(v) for v in self.lid_position_m)):
+            raise ValueError('Malformed public lid-position instrument')
 
 
 class ProofControl:
@@ -97,8 +100,14 @@ class ProofControl:
             if self.stable_since is not None and tick-self.stable_since >= round(p['clamp_stable_s']*600):
                 self.baseline = (tuple(image.body_position_m), image.lid_relative_z_m)
                 if p.get('use_public_tag_alignment',False):
-                    self.dock_target=image.body_position_m[1]-p['gantry_home_world_y_m']
-                if abs(self.dock_target+p['gantry_home_y_offset_m'])>p.get('gantry_alignment_limit_m',0.)+1e-10:
+                    target_position=image.body_position_m
+                    if p.get('alignment_reference','body')=='lid':
+                        if image.lid_position_m is None or abs(image.lid_position_m[1]-image.body_position_m[1])>p['maximum_lid_body_tag_offset_y_m']:
+                            self._finish('INDETERMINATE','lid_tag_missing_or_outside_fixture_domain',tick)
+                        else:target_position=image.lid_position_m
+                    self.dock_target=target_position[1]-p['gantry_home_world_y_m']
+                if self.state=='FAULT_HELD':pass
+                elif abs(self.dock_target+p['gantry_home_y_offset_m'])>p.get('gantry_alignment_limit_m',0.)+1e-10:
                     self._finish('INDETERMINATE','body_tag_outside_fixture_alignment_travel',tick)
                 else:self._move('DOCK', tick)
         elif self.state == 'DOCK' and abs(image.gantry_y_m-self.dock_target) < eps:

@@ -412,4 +412,5 @@ class ProofScene:
                           clamp_contact_N=contact,clamp_strokes_m=(abs(e['ClampMinus']),abs(e['ClampPlus'])),
                           gantry_y_m=e['GantryY'],coarse_z_m=e['CoarseZ'],fine_z_m=e['FineZ'],
                           fine_velocity_m_s=raw['fine_velocity_m_s'],hook_strokes_m=(abs(e['HookMinus']),abs(e['HookPlus'])),
-                          lid_pull_N=raw['lid_pull_N'],scrap_count=len(raw['scrap_lid_ids']))
+                          lid_pull_N=raw['lid_pull_N'],scrap_count=len(raw['scrap_lid_ids']),
+                          lid_position_m=tuple(raw['lid_states'][candidates[0]]['p']) if len(candidates)==1 else None)

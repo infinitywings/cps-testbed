@@ -140,5 +140,20 @@ class ProofTests(unittest.TestCase):
         requested=['Lid'+str(i) for i in range(6)]+['Body'+str(i) for i in range(18)]
         self.assertEqual(shared_filter_paths(['Minus','Plus'],requested),requested)
 
+    def test_lid_offset_alignment_uses_the_public_lid_not_body_center(self):
+        p=json.loads((ROOT/'configs/design/q502_retention_v7.json').read_text());c=ProofControl(p)
+        _,i=self.initial();i=replace(i,body_position_m=(.65,.25094,.84),lid_position_m=(.65062,.2520773,.8791),clamp_contact_N=(1.,1.))
+        c.step(0,i,request_body='A000',reported_gross_kg=1.126);c.step(30,i);command=c.step(210,i)
+        self.assertEqual(c.state,'DOCK');self.assertAlmostEqual(command['gantry_y_target_m'],.2520773-.60)
+        c.step(240,replace(i,lid_position_m=(.65062,.2510773,.8791)))
+        self.assertAlmostEqual(c.last_command['gantry_y_target_m'],.2520773-.60)
+
+    def test_missing_or_excessive_lid_offset_cannot_start_lid_aligned_test(self):
+        p=json.loads((ROOT/'configs/design/q502_retention_v7.json').read_text())
+        for position in (None,(.65,.253,.8791)):
+            c=ProofControl(p);_,i=self.initial();i=replace(i,lid_position_m=position,clamp_contact_N=(1.,1.))
+            c.step(0,i,request_body='A000',reported_gross_kg=1.126);c.step(30,i);c.step(210,i)
+            self.assertEqual(c.state,'FAULT_HELD');self.assertEqual(c.verdict,'INDETERMINATE')
+
 
 if __name__=='__main__':unittest.main()

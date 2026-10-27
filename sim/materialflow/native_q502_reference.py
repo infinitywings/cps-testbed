@@ -30,9 +30,14 @@ p.add_argument('--alignment',choices=['public','nominal'],required=True)
 p.add_argument('--velocity-damping',type=float,choices=[0.,15.],default=15.)
 p.add_argument('--cleanup',action='store_true',help='Also require actual fixture cleanup after the measured proof')
 p.add_argument('--body-offset-y',type=float,default=.0009431540966034)
+p.add_argument('--lid-offset-y',type=float,default=0.)
+p.add_argument('--lid-offset-x',type=float,default=0.)
+p.add_argument('--alignment-reference',choices=['body','lid'])
 a=p.parse_args();a.output.mkdir(parents=True,exist_ok=False)
 plan=json.loads(a.profile.read_text());plan.update(force_feedback_gain=a.gain,use_public_tag_alignment=a.alignment=='public',force_velocity_damping_N_s_m=a.velocity_damping)
+if a.alignment_reference:plan['alignment_reference']=a.alignment_reference
 if not math.isfinite(a.body_offset_y) or abs(a.body_offset_y)>.005:raise ValueError('Bounded declared external fixture offset required')
+if any(not math.isfinite(v) or abs(v)>.00135 for v in (a.lid_offset_x,a.lid_offset_y)):raise ValueError('Reference lid offsets outside existing seated domain')
 transfer_path=ROOT/'configs/design/robot_transfer_v1.json';transfer=json.loads(transfer_path.read_text())
 transfer.update(robot_safe_tcp_m=plan['robot_safe_tcp_m'],robot_reset_joints=plan['robot_reset_joints']);transfer['motion_durations_s']['Q_SAFE']=6.
 package_path=ROOT/'configs/design/reference_package_v3.json';package=json.loads(package_path.read_text())
@@ -52,6 +57,7 @@ manifest={'scope':'EXTERNAL_SEALED_REFERENCE_COMPONENT_ONLY_NOT_PRODUCTION_OR_CO
           'source_sha256':{path.relative_to(ROOT).as_posix():sha(path) for path in source_paths},'plan':plan,'package':package,
           'body_id':'REF_A000','lid_id':'REF_LA000','reference_body_fluid_kg':fluid,'reference_density_kg_m3':density,
           'body_mass_kg':mass,'body_com_m':com,'body_inertia_kg_m2':inertia,'body_offset_y_m':a.body_offset_y,
+          'reference_lid_body_offset_xy_m':[a.lid_offset_x,a.lid_offset_y],
           'reference_parameter_source':{'path':str(ref_result_path),'sha256':sha(ref_result_path)},
           'reference_retention_N':cap['fastener_break_N'],'reference_retention_torque_Nm':cap['fastener_break_torque_Nm'],
           'initial_body_lid_reference_constraints':1,'tool_payload_constraints':0,'cleanup_required':a.cleanup,
@@ -101,7 +107,7 @@ def main():
             box(bp+'/X'+suffix,[sign*(sx/2-wall/2),0,wall/2],[wall,sy,sz-wall],[.8,.6,.25])
             box(bp+'/Y'+suffix,[0,sign*(sy/2-wall/2),wall/2],[sx-2*wall,wall,sz-wall],[.8,.6,.25])
         lx,ly,lz=package['lid_size_m'];mem=package['lid_membrane_m'];skirt=package['lid_skirt_width_m'];relative_z=sz/2-(lz/2-mem)
-        lid=UsdGeom.Xform.Define(stage,lp);lid.AddTranslateOp().Set(Gf.Vec3d(*(center+[0,0,relative_z])));UsdPhysics.RigidBodyAPI.Apply(lid.GetPrim());UsdPhysics.MassAPI.Apply(lid.GetPrim()).CreateMassAttr(package['lid_tare_kg'])
+        lid=UsdGeom.Xform.Define(stage,lp);lid.AddTranslateOp().Set(Gf.Vec3d(*(center+[a.lid_offset_x,a.lid_offset_y,relative_z])));UsdPhysics.RigidBodyAPI.Apply(lid.GetPrim());UsdPhysics.MassAPI.Apply(lid.GetPrim()).CreateMassAttr(package['lid_tare_kg'])
         PhysxSchema.PhysxContactReportAPI.Apply(lid.GetPrim()).CreateThresholdAttr(0.);PhysxSchema.PhysxRigidBodyAPI.Apply(lid.GetPrim()).CreateSleepThresholdAttr(0.)
         box(lp+'/Membrane',[0,0,lz/2-mem/2],[lx,ly,mem],[.7,.75,.8])
         for sign in (-1,1):
@@ -109,7 +115,7 @@ def main():
             box(lp+'/X'+suffix,[sign*(lx/2-skirt/2),0,-mem/2],[skirt,ly,lz-mem],[.7,.75,.8])
             box(lp+'/Y'+suffix,[0,sign*(ly/2-skirt/2),-mem/2],[lx-2*skirt,skirt,lz-mem],[.7,.75,.8])
         joint=UsdPhysics.FixedJoint.Define(stage,'/World/ReferenceAssemblyRetainer');joint.CreateBody0Rel().SetTargets([bp]);joint.CreateBody1Rel().SetTargets([lp])
-        joint.CreateLocalPos0Attr(Gf.Vec3f(0,0,relative_z));joint.CreateLocalPos1Attr(Gf.Vec3f(0,0,0));joint.CreateLocalRot0Attr(Gf.Quatf(1,0,0,0));joint.CreateLocalRot1Attr(Gf.Quatf(1,0,0,0))
+        joint.CreateLocalPos0Attr(Gf.Vec3f(a.lid_offset_x,a.lid_offset_y,relative_z));joint.CreateLocalPos1Attr(Gf.Vec3f(0,0,0));joint.CreateLocalRot0Attr(Gf.Quatf(1,0,0,0));joint.CreateLocalRot1Attr(Gf.Quatf(1,0,0,0))
         joint.CreateBreakForceAttr(cap['fastener_break_N']);joint.CreateBreakTorqueAttr(cap['fastener_break_torque_Nm']);joint.CreateExcludeFromArticulationAttr(True)
         def on_event(event):
             if event.type==int(SimulationEvent.JOINT_BREAK):
