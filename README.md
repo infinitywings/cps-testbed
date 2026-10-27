@@ -10,8 +10,8 @@ detector training or comparing Random, GA and Qwen on that chain.
 The latest native episode connects finite empty containers and lids, conservative
 OpenModelica liquid dosing, physical filling/capping/checkweigh/conveying, and an
 actual Isaac Sim UR10 carrying the **same original filled container** to a supported
-Q502 receiver. It ends at 218.1 simulated seconds and passes its scoped independent
-audit. It does not yet perform Q502 retention inspection, unloading or final export.
+Q502 receiver. The first loading-only episode ends at 218.1 simulated seconds and
+passes its scoped independent audit.
 
 The subsequent [Q502 integration work](docs/scenarios/Q502_PHYSICAL_PROOF_PROGRESS_EN.md)
 adds a physical locator/probe and finite outbound components. Idle fixture readback
@@ -23,8 +23,17 @@ now has a passing external-reference comparison. The next original-body run
 met force/support criteria but failed the probe-midpoint geometry audit because
 CAP allowed a small lid/body offset. Public lid-centre alignment passes the
 matching offset-reference and both new hardware admissions under profile v7;
-a fresh original-body factory episode is running, with all old outcomes retained.
-No complete Q502 proof or outbound transfer is qualified yet.
+the subsequent original-body episode (`nominal_v9`) now passes its independent
+audit at 259.7 simulated seconds, including physical retention proof and fixture
+cleanup to READY_UNLOAD. Its 121 consecutive physics samples satisfy the unchanged
+2.0 ± 0.15 N pull requirement. [Portable audit and native image](docs/evidence/q502-original-body-proof-20261027/)
+retain this scoped result; all earlier failures remain separate.
+
+[Same-body unloading and supported export](docs/scenarios/ORIGINAL_BODY_EXPORT_IMPLEMENTATION_EN.md)
+are connected in the new runtime, but native qualification is pending. Actual
+external ROS2/PLC control and whole-factory operation are not established by the
+Q502 proof. The recorder now waits for complete native PNG files without advancing
+physics; its two original capture failures remain in the local evidence tree.
 
 **All whole-testbed gates G0–G7 remain incomplete.** The executed inlet is finite
 prepared liquid. Full upstream recipes, shared utilities, concentration/condensation,
@@ -62,6 +71,8 @@ replacement product or resetting its pose cannot satisfy a handoff.
 |---|---|
 | [Whole-testbed goal](docs/GOAL_TESTBED_CLOSED_LOOP_V1_EN.md) | Current scope and completion gates; takes precedence over historical progress notes |
 | [Latest English engineering report](docs/scenarios/ORIGINAL_BODY_ROBOT_LOADING_EN.md) | Executed segment, measurements, limitations and retained failures |
+| [Q502 proof progress](docs/scenarios/Q502_PHYSICAL_PROOF_PROGRESS_EN.md) | Subsequent independently audited original-body retention proof and limitations |
+| [Outbound runtime](docs/scenarios/ORIGINAL_BODY_EXPORT_IMPLEMENTATION_EN.md) | Same-body unloading/receiving implementation; native qualification pending |
 | [Material-flow modules](sim/materialflow/README.md) | Current component responsibilities and authority boundaries |
 | [Acceptance configuration](configs/design/testbed_acceptance_v1.json) | Versioned acceptance requirements |
 | [Unified runner](sim/runner/) and [runner configurations](configs/runner/) | Existing two-tank / earlier factory adapters and configurable comparison infrastructure |

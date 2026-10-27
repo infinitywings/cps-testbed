@@ -1,0 +1,2856 @@
+{
+  "component_expectation_met": true,
+  "case": "nominal",
+  "whole_testbed_qualified": false,
+  "final_sim_s": 259.7,
+  "samples": 2597,
+  "first_cap_s": {
+    "B": 97.31666666666666,
+    "A": 97.31666666666666
+  },
+  "body_count": 18,
+  "factory_ingress_ids": [
+    "A000",
+    "A001",
+    "A002",
+    "A003",
+    "B000",
+    "B001",
+    "B002",
+    "B003"
+  ],
+  "falls": [],
+  "overlaps": [],
+  "actual_body_masses_kg": [
+    1.117920160293579,
+    1.1168551445007324,
+    1.1159605979919434,
+    0.1120608001947403,
+    0.1120608001947403,
+    0.1120608001947403,
+    0.1120608001947403,
+    0.1120608001947403,
+    0.1120608001947403,
+    1.117920160293579,
+    1.1168551445007324,
+    1.1159605979919434,
+    0.1120608001947403,
+    0.1120608001947403,
+    0.1120608001947403,
+    0.1120608001947403,
+    0.1120608001947403,
+    0.1120608001947403
+  ],
+  "component_endpoint": true,
+  "full_stability_s": 1.0,
+  "first_pick_s": {
+    "A": 162.29166666666666,
+    "B": 162.52499999999998
+  },
+  "capper_claims": {
+    "A": {
+      "A000": {
+        "lid_id": "LA000",
+        "tick": 74940,
+        "kind": "reported_closed_not_physical_proof"
+      },
+      "A001": {
+        "lid_id": "LA001",
+        "tick": 125730,
+        "kind": "reported_closed_not_physical_proof"
+      }
+    },
+    "B": {
+      "B000": {
+        "lid_id": "LB000",
+        "tick": 74940,
+        "kind": "reported_closed_not_physical_proof"
+      },
+      "B001": {
+        "lid_id": "LB001",
+        "tick": 125760,
+        "kind": "reported_closed_not_physical_proof"
+      }
+    }
+  },
+  "capper_states": {
+    "A": "IDLE",
+    "B": "IDLE"
+  },
+  "physical_retainers": {
+    "A": {
+      "LA000": {
+        "body_id": "A000",
+        "joint_path": "/World/Capper_A/Fasteners/A000__LA000",
+        "formed_frame": 14541,
+        "broken": false
+      },
+      "LA001": {
+        "body_id": "A001",
+        "joint_path": "/World/Capper_A/Fasteners/A001__LA001",
+        "formed_frame": 24699,
+        "broken": false
+      }
+    },
+    "B": {
+      "LB000": {
+        "body_id": "B000",
+        "joint_path": "/World/Capper_B/Fasteners/B000__LB000",
+        "formed_frame": 14541,
+        "broken": false
+      },
+      "LB001": {
+        "body_id": "B001",
+        "joint_path": "/World/Capper_B/Fasteners/B001__LB001",
+        "formed_frame": 24706,
+        "broken": false
+      }
+    }
+  },
+  "weigh_claims": {
+    "A": {
+      "A000": {
+        "tick": 82140,
+        "reported_gross_kg": 1.131880870693361,
+        "reported_lid_present": true,
+        "precheck_ok": true
+      },
+      "A001": {
+        "tick": 132960,
+        "reported_gross_kg": 1.1308444344264246,
+        "reported_lid_present": true,
+        "precheck_ok": true
+      }
+    },
+    "B": {
+      "B000": {
+        "tick": 82200,
+        "reported_gross_kg": 1.1318893445579121,
+        "reported_lid_present": true,
+        "precheck_ok": true
+      },
+      "B001": {
+        "tick": 132960,
+        "reported_gross_kg": 1.1308143465364218,
+        "reported_lid_present": true,
+        "precheck_ok": true
+      }
+    }
+  },
+  "pick_proofs": {},
+  "lid_ids": {
+    "A": [
+      "LA000",
+      "LA001",
+      "LA002"
+    ],
+    "B": [
+      "LB000",
+      "LB001",
+      "LB002"
+    ]
+  },
+  "actual_lid_masses_kg": {
+    "A": [
+      0.013958459720015526,
+      0.013958459720015526,
+      0.013958459720015526
+    ],
+    "B": [
+      0.013958459720015526,
+      0.013958459720015526,
+      0.013958459720015526
+    ]
+  },
+  "controller": {
+    "mode": "dry_transport_commissioning",
+    "locations": {
+      "A008": "STAGE04_A",
+      "A007": "STAGE03_A",
+      "A006": "STAGE02_A",
+      "A005": "STAGE01_A",
+      "A004": "EXT_A",
+      "A003": "IN_A",
+      "A002": "FILL_A",
+      "A001": "PICK_A",
+      "B008": "STAGE04_B",
+      "B007": "STAGE03_B",
+      "B006": "STAGE02_B",
+      "B005": "STAGE01_B",
+      "B004": "EXT_B",
+      "B003": "IN_B",
+      "B002": "FILL_B",
+      "B001": "ACC2_B",
+      "B000": "PICK_B"
+    },
+    "active_transfers": {},
+    "delayed_transfer": null,
+    "positioners": {
+      "STAGE08_A": {
+        "item_id": null,
+        "parked": false,
+        "released": false,
+        "remaining_m": null
+      },
+      "STAGE07_A": {
+        "item_id": null,
+        "parked": false,
+        "released": false,
+        "remaining_m": null
+      },
+      "STAGE06_A": {
+        "item_id": null,
+        "parked": false,
+        "released": false,
+        "remaining_m": null
+      },
+      "STAGE05_A": {
+        "item_id": null,
+        "parked": false,
+        "released": false,
+        "remaining_m": null
+      },
+      "STAGE04_A": {
+        "item_id": "A008",
+        "parked": true,
+        "released": false,
+        "remaining_m": -0.002833333333328407
+      },
+      "STAGE03_A": {
+        "item_id": "A007",
+        "parked": true,
+        "released": false,
+        "remaining_m": -0.002833333333328407
+      },
+      "STAGE02_A": {
+        "item_id": "A006",
+        "parked": true,
+        "released": false,
+        "remaining_m": -0.002833333333328407
+      },
+      "STAGE01_A": {
+        "item_id": "A005",
+        "parked": true,
+        "released": false,
+        "remaining_m": -0.002833333333328407
+      },
+      "EXT_A": {
+        "item_id": "A004",
+        "parked": true,
+        "released": false,
+        "remaining_m": -0.002833333333328407
+      },
+      "IN_A": {
+        "item_id": "A003",
+        "parked": true,
+        "released": false,
+        "remaining_m": -0.0028333333333799213
+      },
+      "FILL_A": {
+        "item_id": "A002",
+        "parked": true,
+        "released": false,
+        "remaining_m": -0.002833333333328407
+      },
+      "CAP_A": {
+        "item_id": null,
+        "parked": false,
+        "released": false,
+        "remaining_m": null
+      },
+      "WEIGH_A": {
+        "item_id": null,
+        "parked": false,
+        "released": false,
+        "remaining_m": null
+      },
+      "ACC1_A": {
+        "item_id": null,
+        "parked": false,
+        "released": false,
+        "remaining_m": null
+      },
+      "ACC2_A": {
+        "item_id": null,
+        "parked": false,
+        "released": false,
+        "remaining_m": null
+      },
+      "PICK_A": {
+        "item_id": "A001",
+        "parked": false,
+        "released": false,
+        "remaining_m": 0.00854166666667084
+      },
+      "STAGE08_B": {
+        "item_id": null,
+        "parked": false,
+        "released": false,
+        "remaining_m": null
+      },
+      "STAGE07_B": {
+        "item_id": null,
+        "parked": false,
+        "released": false,
+        "remaining_m": null
+      },
+      "STAGE06_B": {
+        "item_id": null,
+        "parked": false,
+        "released": false,
+        "remaining_m": null
+      },
+      "STAGE05_B": {
+        "item_id": null,
+        "parked": false,
+        "released": false,
+        "remaining_m": null
+      },
+      "STAGE04_B": {
+        "item_id": "B008",
+        "parked": true,
+        "released": false,
+        "remaining_m": -0.002833333333328407
+      },
+      "STAGE03_B": {
+        "item_id": "B007",
+        "parked": true,
+        "released": false,
+        "remaining_m": -0.002833333333328407
+      },
+      "STAGE02_B": {
+        "item_id": "B006",
+        "parked": true,
+        "released": false,
+        "remaining_m": -0.002833333333328407
+      },
+      "STAGE01_B": {
+        "item_id": "B005",
+        "parked": true,
+        "released": false,
+        "remaining_m": -0.002833333333328407
+      },
+      "EXT_B": {
+        "item_id": "B004",
+        "parked": true,
+        "released": false,
+        "remaining_m": -0.002833333333328407
+      },
+      "IN_B": {
+        "item_id": "B003",
+        "parked": true,
+        "released": false,
+        "remaining_m": -0.0028333333333799213
+      },
+      "FILL_B": {
+        "item_id": "B002",
+        "parked": true,
+        "released": false,
+        "remaining_m": -0.002833333333328407
+      },
+      "CAP_B": {
+        "item_id": null,
+        "parked": false,
+        "released": false,
+        "remaining_m": null
+      },
+      "WEIGH_B": {
+        "item_id": null,
+        "parked": false,
+        "released": false,
+        "remaining_m": null
+      },
+      "ACC1_B": {
+        "item_id": null,
+        "parked": false,
+        "released": false,
+        "remaining_m": null
+      },
+      "ACC2_B": {
+        "item_id": "B001",
+        "parked": true,
+        "released": false,
+        "remaining_m": -0.002833333333328962
+      },
+      "PICK_B": {
+        "item_id": "B000",
+        "parked": true,
+        "released": false,
+        "remaining_m": -0.002833333333328962
+      }
+    },
+    "blocked_reasons": {
+      "PICK_B": "terminal_retained_no_robot_in_commissioning",
+      "ACC2_B": "receiver_occupied",
+      "FILL_B": "station_operation_pending",
+      "IN_B": "receiver_occupied",
+      "EXT_B": "receiver_occupied",
+      "STAGE01_B": "receiver_occupied",
+      "STAGE02_B": "receiver_occupied",
+      "STAGE03_B": "receiver_occupied",
+      "STAGE04_B": "receiver_occupied",
+      "FILL_A": "station_operation_pending",
+      "IN_A": "receiver_occupied",
+      "EXT_A": "receiver_occupied",
+      "STAGE01_A": "receiver_occupied",
+      "STAGE02_A": "receiver_occupied",
+      "STAGE03_A": "receiver_occupied",
+      "STAGE04_A": "receiver_occupied"
+    },
+    "receiver_wait_ticks": {
+      "STAGE08_A": 35700,
+      "STAGE07_A": 38400,
+      "STAGE06_A": 72600,
+      "STAGE05_A": 107880,
+      "STAGE04_A": 112680,
+      "STAGE03_A": 112740,
+      "STAGE02_A": 112740,
+      "STAGE01_A": 112740,
+      "EXT_A": 118680,
+      "IN_A": 91680,
+      "FILL_A": 97140,
+      "CAP_A": 26520,
+      "WEIGH_A": 0,
+      "ACC1_A": 0,
+      "ACC2_A": 0,
+      "PICK_A": 10380,
+      "STAGE08_B": 35700,
+      "STAGE07_B": 38400,
+      "STAGE06_B": 72600,
+      "STAGE05_B": 107880,
+      "STAGE04_B": 112680,
+      "STAGE03_B": 112740,
+      "STAGE02_B": 112740,
+      "STAGE01_B": 112740,
+      "EXT_B": 118680,
+      "IN_B": 91680,
+      "FILL_B": 97140,
+      "CAP_B": 26520,
+      "WEIGH_B": 0,
+      "ACC1_B": 0,
+      "ACC2_B": 11460,
+      "PICK_B": 50460
+    },
+    "reservations": {
+      "schema": 1,
+      "epoch": 1,
+      "last_tick": 155820,
+      "records": [
+        {
+          "transfer_id": "t00001",
+          "item_id": "B000",
+          "sender": "EXT_B",
+          "receiver": "IN_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 60,
+          "ready_until_tick": 660,
+          "expected_arrival_tick": 4650,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 60,
+          "claimed_received_tick": 3840,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00002",
+          "item_id": "A000",
+          "sender": "EXT_A",
+          "receiver": "IN_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 60,
+          "ready_until_tick": 660,
+          "expected_arrival_tick": 4650,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 60,
+          "claimed_received_tick": 3840,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00003",
+          "item_id": "B001",
+          "sender": "STAGE01_B",
+          "receiver": "EXT_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 3840,
+          "ready_until_tick": 4440,
+          "expected_arrival_tick": 9181,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 3840,
+          "claimed_received_tick": 8400,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00004",
+          "item_id": "A001",
+          "sender": "STAGE01_A",
+          "receiver": "EXT_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 3840,
+          "ready_until_tick": 4440,
+          "expected_arrival_tick": 9181,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 3840,
+          "claimed_received_tick": 8400,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00005",
+          "item_id": "B002",
+          "sender": "STAGE02_B",
+          "receiver": "STAGE01_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 8400,
+          "ready_until_tick": 9000,
+          "expected_arrival_tick": 13740,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 8400,
+          "claimed_received_tick": 12960,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00006",
+          "item_id": "A002",
+          "sender": "STAGE02_A",
+          "receiver": "STAGE01_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 8400,
+          "ready_until_tick": 9000,
+          "expected_arrival_tick": 13740,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 8400,
+          "claimed_received_tick": 12960,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00007",
+          "item_id": "B000",
+          "sender": "IN_B",
+          "receiver": "FILL_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 9600,
+          "ready_until_tick": 10200,
+          "expected_arrival_tick": 19066,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 9600,
+          "claimed_received_tick": 18180,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00008",
+          "item_id": "A000",
+          "sender": "IN_A",
+          "receiver": "FILL_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 9600,
+          "ready_until_tick": 10200,
+          "expected_arrival_tick": 19066,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 9600,
+          "claimed_received_tick": 18180,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00009",
+          "item_id": "B003",
+          "sender": "STAGE03_B",
+          "receiver": "STAGE02_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 12960,
+          "ready_until_tick": 13560,
+          "expected_arrival_tick": 18301,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 12960,
+          "claimed_received_tick": 17520,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00010",
+          "item_id": "A003",
+          "sender": "STAGE03_A",
+          "receiver": "STAGE02_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 12960,
+          "ready_until_tick": 13560,
+          "expected_arrival_tick": 18301,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 12960,
+          "claimed_received_tick": 17520,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00011",
+          "item_id": "B004",
+          "sender": "STAGE04_B",
+          "receiver": "STAGE03_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 17520,
+          "ready_until_tick": 18120,
+          "expected_arrival_tick": 22861,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 17520,
+          "claimed_received_tick": 22080,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00012",
+          "item_id": "A004",
+          "sender": "STAGE04_A",
+          "receiver": "STAGE03_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 17520,
+          "ready_until_tick": 18120,
+          "expected_arrival_tick": 22861,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 17520,
+          "claimed_received_tick": 22080,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00013",
+          "item_id": "B001",
+          "sender": "EXT_B",
+          "receiver": "IN_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 18180,
+          "ready_until_tick": 18780,
+          "expected_arrival_tick": 22770,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 18180,
+          "claimed_received_tick": 21960,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00014",
+          "item_id": "A001",
+          "sender": "EXT_A",
+          "receiver": "IN_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 18180,
+          "ready_until_tick": 18780,
+          "expected_arrival_tick": 22770,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 18180,
+          "claimed_received_tick": 21960,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00015",
+          "item_id": "B002",
+          "sender": "STAGE01_B",
+          "receiver": "EXT_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 21960,
+          "ready_until_tick": 22560,
+          "expected_arrival_tick": 27301,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 21960,
+          "claimed_received_tick": 26520,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00016",
+          "item_id": "A002",
+          "sender": "STAGE01_A",
+          "receiver": "EXT_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 21960,
+          "ready_until_tick": 22560,
+          "expected_arrival_tick": 27301,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 21960,
+          "claimed_received_tick": 26520,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00017",
+          "item_id": "B005",
+          "sender": "STAGE05_B",
+          "receiver": "STAGE04_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 22080,
+          "ready_until_tick": 22680,
+          "expected_arrival_tick": 27420,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 22080,
+          "claimed_received_tick": 26640,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00018",
+          "item_id": "A005",
+          "sender": "STAGE05_A",
+          "receiver": "STAGE04_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 22080,
+          "ready_until_tick": 22680,
+          "expected_arrival_tick": 27420,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 22080,
+          "claimed_received_tick": 26640,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00019",
+          "item_id": "B003",
+          "sender": "STAGE02_B",
+          "receiver": "STAGE01_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 26520,
+          "ready_until_tick": 27120,
+          "expected_arrival_tick": 31860,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 26520,
+          "claimed_received_tick": 31080,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00020",
+          "item_id": "A003",
+          "sender": "STAGE02_A",
+          "receiver": "STAGE01_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 26520,
+          "ready_until_tick": 27120,
+          "expected_arrival_tick": 31860,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 26520,
+          "claimed_received_tick": 31080,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00021",
+          "item_id": "B006",
+          "sender": "STAGE06_B",
+          "receiver": "STAGE05_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 26640,
+          "ready_until_tick": 27240,
+          "expected_arrival_tick": 31981,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 26640,
+          "claimed_received_tick": 31200,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00022",
+          "item_id": "A006",
+          "sender": "STAGE06_A",
+          "receiver": "STAGE05_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 26640,
+          "ready_until_tick": 27240,
+          "expected_arrival_tick": 31981,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 26640,
+          "claimed_received_tick": 31200,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00023",
+          "item_id": "B004",
+          "sender": "STAGE03_B",
+          "receiver": "STAGE02_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 31080,
+          "ready_until_tick": 31680,
+          "expected_arrival_tick": 36421,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 31080,
+          "claimed_received_tick": 35640,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00024",
+          "item_id": "A004",
+          "sender": "STAGE03_A",
+          "receiver": "STAGE02_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 31080,
+          "ready_until_tick": 31680,
+          "expected_arrival_tick": 36421,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 31080,
+          "claimed_received_tick": 35640,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00025",
+          "item_id": "B007",
+          "sender": "STAGE07_B",
+          "receiver": "STAGE06_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 31200,
+          "ready_until_tick": 31800,
+          "expected_arrival_tick": 36540,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 31200,
+          "claimed_received_tick": 35760,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00026",
+          "item_id": "A007",
+          "sender": "STAGE07_A",
+          "receiver": "STAGE06_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 31200,
+          "ready_until_tick": 31800,
+          "expected_arrival_tick": 36540,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 31200,
+          "claimed_received_tick": 35760,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00027",
+          "item_id": "B005",
+          "sender": "STAGE04_B",
+          "receiver": "STAGE03_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 35640,
+          "ready_until_tick": 36240,
+          "expected_arrival_tick": 40981,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 35640,
+          "claimed_received_tick": 40200,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00028",
+          "item_id": "A005",
+          "sender": "STAGE04_A",
+          "receiver": "STAGE03_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 35640,
+          "ready_until_tick": 36240,
+          "expected_arrival_tick": 40981,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 35640,
+          "claimed_received_tick": 40200,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00029",
+          "item_id": "B008",
+          "sender": "STAGE08_B",
+          "receiver": "STAGE07_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 35760,
+          "ready_until_tick": 36360,
+          "expected_arrival_tick": 41101,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 35760,
+          "claimed_received_tick": 40380,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00030",
+          "item_id": "A008",
+          "sender": "STAGE08_A",
+          "receiver": "STAGE07_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 35760,
+          "ready_until_tick": 36360,
+          "expected_arrival_tick": 41101,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 35760,
+          "claimed_received_tick": 40380,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00031",
+          "item_id": "B006",
+          "sender": "STAGE05_B",
+          "receiver": "STAGE04_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 40200,
+          "ready_until_tick": 40800,
+          "expected_arrival_tick": 45540,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 40200,
+          "claimed_received_tick": 44760,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00032",
+          "item_id": "A006",
+          "sender": "STAGE05_A",
+          "receiver": "STAGE04_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 40200,
+          "ready_until_tick": 40800,
+          "expected_arrival_tick": 45540,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 40200,
+          "claimed_received_tick": 44760,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00033",
+          "item_id": "B007",
+          "sender": "STAGE06_B",
+          "receiver": "STAGE05_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 44760,
+          "ready_until_tick": 45360,
+          "expected_arrival_tick": 50101,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 44760,
+          "claimed_received_tick": 49260,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00034",
+          "item_id": "A007",
+          "sender": "STAGE06_A",
+          "receiver": "STAGE05_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 44760,
+          "ready_until_tick": 45360,
+          "expected_arrival_tick": 50101,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 44760,
+          "claimed_received_tick": 49260,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00035",
+          "item_id": "B008",
+          "sender": "STAGE07_B",
+          "receiver": "STAGE06_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 49260,
+          "ready_until_tick": 49860,
+          "expected_arrival_tick": 54600,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 49260,
+          "claimed_received_tick": 53760,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00036",
+          "item_id": "A008",
+          "sender": "STAGE07_A",
+          "receiver": "STAGE06_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 49260,
+          "ready_until_tick": 49860,
+          "expected_arrival_tick": 54600,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 49260,
+          "claimed_received_tick": 53760,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00037",
+          "item_id": "B000",
+          "sender": "FILL_B",
+          "receiver": "CAP_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 52620,
+          "ready_until_tick": 53220,
+          "expected_arrival_tick": 59461,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 52620,
+          "claimed_received_tick": 58620,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00038",
+          "item_id": "A000",
+          "sender": "FILL_A",
+          "receiver": "CAP_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 52620,
+          "ready_until_tick": 53220,
+          "expected_arrival_tick": 59461,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 52620,
+          "claimed_received_tick": 58620,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00039",
+          "item_id": "B001",
+          "sender": "IN_B",
+          "receiver": "FILL_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 58620,
+          "ready_until_tick": 59220,
+          "expected_arrival_tick": 68086,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 58620,
+          "claimed_received_tick": 67320,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00040",
+          "item_id": "A001",
+          "sender": "IN_A",
+          "receiver": "FILL_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 58620,
+          "ready_until_tick": 59220,
+          "expected_arrival_tick": 68086,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 58620,
+          "claimed_received_tick": 67320,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00041",
+          "item_id": "B002",
+          "sender": "EXT_B",
+          "receiver": "IN_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 67320,
+          "ready_until_tick": 67920,
+          "expected_arrival_tick": 71910,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 67320,
+          "claimed_received_tick": 71160,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00042",
+          "item_id": "A002",
+          "sender": "EXT_A",
+          "receiver": "IN_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 67320,
+          "ready_until_tick": 67920,
+          "expected_arrival_tick": 71910,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 67320,
+          "claimed_received_tick": 71160,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00043",
+          "item_id": "B003",
+          "sender": "STAGE01_B",
+          "receiver": "EXT_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 71160,
+          "ready_until_tick": 71760,
+          "expected_arrival_tick": 76501,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 71160,
+          "claimed_received_tick": 75720,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00044",
+          "item_id": "A003",
+          "sender": "STAGE01_A",
+          "receiver": "EXT_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 71160,
+          "ready_until_tick": 71760,
+          "expected_arrival_tick": 76501,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 71160,
+          "claimed_received_tick": 75720,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00045",
+          "item_id": "B000",
+          "sender": "CAP_B",
+          "receiver": "WEIGH_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 74940,
+          "ready_until_tick": 75540,
+          "expected_arrival_tick": 81031,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 74940,
+          "claimed_received_tick": 80220,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00046",
+          "item_id": "A000",
+          "sender": "CAP_A",
+          "receiver": "WEIGH_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 74940,
+          "ready_until_tick": 75540,
+          "expected_arrival_tick": 81031,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 74940,
+          "claimed_received_tick": 80220,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00047",
+          "item_id": "B004",
+          "sender": "STAGE02_B",
+          "receiver": "STAGE01_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 75720,
+          "ready_until_tick": 76320,
+          "expected_arrival_tick": 81060,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 75720,
+          "claimed_received_tick": 80280,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00048",
+          "item_id": "A004",
+          "sender": "STAGE02_A",
+          "receiver": "STAGE01_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 75720,
+          "ready_until_tick": 76320,
+          "expected_arrival_tick": 81060,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 75720,
+          "claimed_received_tick": 80280,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00049",
+          "item_id": "B005",
+          "sender": "STAGE03_B",
+          "receiver": "STAGE02_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 80280,
+          "ready_until_tick": 80880,
+          "expected_arrival_tick": 85621,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 80280,
+          "claimed_received_tick": 84840,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00050",
+          "item_id": "A005",
+          "sender": "STAGE03_A",
+          "receiver": "STAGE02_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 80280,
+          "ready_until_tick": 80880,
+          "expected_arrival_tick": 85621,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 80280,
+          "claimed_received_tick": 84840,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00051",
+          "item_id": "A000",
+          "sender": "WEIGH_A",
+          "receiver": "ACC1_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 82140,
+          "ready_until_tick": 82740,
+          "expected_arrival_tick": 87481,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 82140,
+          "claimed_received_tick": 86700,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00052",
+          "item_id": "B000",
+          "sender": "WEIGH_B",
+          "receiver": "ACC1_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 82200,
+          "ready_until_tick": 82800,
+          "expected_arrival_tick": 87541,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 82200,
+          "claimed_received_tick": 86760,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00053",
+          "item_id": "B006",
+          "sender": "STAGE04_B",
+          "receiver": "STAGE03_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 84840,
+          "ready_until_tick": 85440,
+          "expected_arrival_tick": 90181,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 84840,
+          "claimed_received_tick": 89460,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00054",
+          "item_id": "A006",
+          "sender": "STAGE04_A",
+          "receiver": "STAGE03_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 84840,
+          "ready_until_tick": 85440,
+          "expected_arrival_tick": 90181,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 84840,
+          "claimed_received_tick": 89460,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00055",
+          "item_id": "A000",
+          "sender": "ACC1_A",
+          "receiver": "ACC2_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 87960,
+          "ready_until_tick": 88560,
+          "expected_arrival_tick": 92925,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 87960,
+          "claimed_received_tick": 92100,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00056",
+          "item_id": "B000",
+          "sender": "ACC1_B",
+          "receiver": "ACC2_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 88080,
+          "ready_until_tick": 88680,
+          "expected_arrival_tick": 93045,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 88080,
+          "claimed_received_tick": 92280,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00057",
+          "item_id": "B007",
+          "sender": "STAGE05_B",
+          "receiver": "STAGE04_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 89460,
+          "ready_until_tick": 90060,
+          "expected_arrival_tick": 94800,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 89460,
+          "claimed_received_tick": 94080,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00058",
+          "item_id": "A007",
+          "sender": "STAGE05_A",
+          "receiver": "STAGE04_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 89460,
+          "ready_until_tick": 90060,
+          "expected_arrival_tick": 94800,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 89460,
+          "claimed_received_tick": 94080,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00059",
+          "item_id": "A000",
+          "sender": "ACC2_A",
+          "receiver": "PICK_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 93420,
+          "ready_until_tick": 94020,
+          "expected_arrival_tick": 98386,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 93420,
+          "claimed_received_tick": 97620,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00060",
+          "item_id": "B000",
+          "sender": "ACC2_B",
+          "receiver": "PICK_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 93600,
+          "ready_until_tick": 94200,
+          "expected_arrival_tick": 98566,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 93600,
+          "claimed_received_tick": 97740,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00061",
+          "item_id": "B008",
+          "sender": "STAGE06_B",
+          "receiver": "STAGE05_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 94080,
+          "ready_until_tick": 94680,
+          "expected_arrival_tick": 99421,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 94080,
+          "claimed_received_tick": 98700,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00062",
+          "item_id": "A008",
+          "sender": "STAGE06_A",
+          "receiver": "STAGE05_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 94080,
+          "ready_until_tick": 94680,
+          "expected_arrival_tick": 99421,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 94080,
+          "claimed_received_tick": 98700,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00063",
+          "item_id": "B001",
+          "sender": "FILL_B",
+          "receiver": "CAP_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 103440,
+          "ready_until_tick": 104040,
+          "expected_arrival_tick": 110281,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 103440,
+          "claimed_received_tick": 109440,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00064",
+          "item_id": "A001",
+          "sender": "FILL_A",
+          "receiver": "CAP_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 103440,
+          "ready_until_tick": 104040,
+          "expected_arrival_tick": 110281,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 103440,
+          "claimed_received_tick": 109440,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00065",
+          "item_id": "B002",
+          "sender": "IN_B",
+          "receiver": "FILL_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 109440,
+          "ready_until_tick": 110040,
+          "expected_arrival_tick": 118906,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 109440,
+          "claimed_received_tick": 118080,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00066",
+          "item_id": "A002",
+          "sender": "IN_A",
+          "receiver": "FILL_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 109440,
+          "ready_until_tick": 110040,
+          "expected_arrival_tick": 118906,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 109440,
+          "claimed_received_tick": 118080,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00067",
+          "item_id": "B003",
+          "sender": "EXT_B",
+          "receiver": "IN_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 118080,
+          "ready_until_tick": 118680,
+          "expected_arrival_tick": 122670,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 118080,
+          "claimed_received_tick": 121920,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00068",
+          "item_id": "A003",
+          "sender": "EXT_A",
+          "receiver": "IN_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 118080,
+          "ready_until_tick": 118680,
+          "expected_arrival_tick": 122670,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 118080,
+          "claimed_received_tick": 121920,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00069",
+          "item_id": "B004",
+          "sender": "STAGE01_B",
+          "receiver": "EXT_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 121920,
+          "ready_until_tick": 122520,
+          "expected_arrival_tick": 127261,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 121920,
+          "claimed_received_tick": 126540,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00070",
+          "item_id": "A004",
+          "sender": "STAGE01_A",
+          "receiver": "EXT_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 121920,
+          "ready_until_tick": 122520,
+          "expected_arrival_tick": 127261,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 121920,
+          "claimed_received_tick": 126540,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00071",
+          "item_id": "B001",
+          "sender": "CAP_B",
+          "receiver": "WEIGH_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 125760,
+          "ready_until_tick": 126360,
+          "expected_arrival_tick": 131851,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 125760,
+          "claimed_received_tick": 131040,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00072",
+          "item_id": "A001",
+          "sender": "CAP_A",
+          "receiver": "WEIGH_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 125760,
+          "ready_until_tick": 126360,
+          "expected_arrival_tick": 131851,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 125760,
+          "claimed_received_tick": 131040,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00073",
+          "item_id": "B005",
+          "sender": "STAGE02_B",
+          "receiver": "STAGE01_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 126540,
+          "ready_until_tick": 127140,
+          "expected_arrival_tick": 131880,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 126540,
+          "claimed_received_tick": 131100,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00074",
+          "item_id": "A005",
+          "sender": "STAGE02_A",
+          "receiver": "STAGE01_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 126540,
+          "ready_until_tick": 127140,
+          "expected_arrival_tick": 131880,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 126540,
+          "claimed_received_tick": 131100,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00075",
+          "item_id": "B006",
+          "sender": "STAGE03_B",
+          "receiver": "STAGE02_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 131100,
+          "ready_until_tick": 131700,
+          "expected_arrival_tick": 136441,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 131100,
+          "claimed_received_tick": 135660,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00076",
+          "item_id": "A006",
+          "sender": "STAGE03_A",
+          "receiver": "STAGE02_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 131100,
+          "ready_until_tick": 131700,
+          "expected_arrival_tick": 136441,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 131100,
+          "claimed_received_tick": 135660,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00077",
+          "item_id": "B001",
+          "sender": "WEIGH_B",
+          "receiver": "ACC1_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 132960,
+          "ready_until_tick": 133560,
+          "expected_arrival_tick": 138301,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 132960,
+          "claimed_received_tick": 137520,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00078",
+          "item_id": "A001",
+          "sender": "WEIGH_A",
+          "receiver": "ACC1_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 132960,
+          "ready_until_tick": 133560,
+          "expected_arrival_tick": 138301,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 132960,
+          "claimed_received_tick": 137520,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00079",
+          "item_id": "B007",
+          "sender": "STAGE04_B",
+          "receiver": "STAGE03_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 135660,
+          "ready_until_tick": 136260,
+          "expected_arrival_tick": 141001,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 135660,
+          "claimed_received_tick": 140220,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00080",
+          "item_id": "A007",
+          "sender": "STAGE04_A",
+          "receiver": "STAGE03_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 135660,
+          "ready_until_tick": 136260,
+          "expected_arrival_tick": 141001,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 135660,
+          "claimed_received_tick": 140220,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00081",
+          "item_id": "A001",
+          "sender": "ACC1_A",
+          "receiver": "ACC2_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 138780,
+          "ready_until_tick": 139380,
+          "expected_arrival_tick": 143745,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 138780,
+          "claimed_received_tick": 142920,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00082",
+          "item_id": "B001",
+          "sender": "ACC1_B",
+          "receiver": "ACC2_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 138840,
+          "ready_until_tick": 139440,
+          "expected_arrival_tick": 143805,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 138840,
+          "claimed_received_tick": 143040,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00083",
+          "item_id": "B008",
+          "sender": "STAGE05_B",
+          "receiver": "STAGE04_B",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 140220,
+          "ready_until_tick": 140820,
+          "expected_arrival_tick": 145560,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 140220,
+          "claimed_received_tick": 144780,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00084",
+          "item_id": "A008",
+          "sender": "STAGE05_A",
+          "receiver": "STAGE04_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 140220,
+          "ready_until_tick": 140820,
+          "expected_arrival_tick": 145560,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 140220,
+          "claimed_received_tick": 144780,
+          "fault": null
+        },
+        {
+          "transfer_id": "t00085",
+          "item_id": "A001",
+          "sender": "ACC2_A",
+          "receiver": "PICK_A",
+          "slot": "slot",
+          "epoch": 1,
+          "created_tick": 144240,
+          "ready_until_tick": 144840,
+          "expected_arrival_tick": 149206,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 144240,
+          "claimed_received_tick": 148440,
+          "fault": null
+        }
+      ],
+      "reported_occupancy": [
+        {
+          "receiver": "ACC1_A",
+          "slot": "slot",
+          "item_id": null
+        },
+        {
+          "receiver": "ACC1_B",
+          "slot": "slot",
+          "item_id": null
+        },
+        {
+          "receiver": "ACC2_A",
+          "slot": "slot",
+          "item_id": null
+        },
+        {
+          "receiver": "ACC2_B",
+          "slot": "slot",
+          "item_id": "B001"
+        },
+        {
+          "receiver": "CAP_A",
+          "slot": "slot",
+          "item_id": null
+        },
+        {
+          "receiver": "CAP_B",
+          "slot": "slot",
+          "item_id": null
+        },
+        {
+          "receiver": "EXT_A",
+          "slot": "slot",
+          "item_id": "A004"
+        },
+        {
+          "receiver": "EXT_B",
+          "slot": "slot",
+          "item_id": "B004"
+        },
+        {
+          "receiver": "FILL_A",
+          "slot": "slot",
+          "item_id": "A002"
+        },
+        {
+          "receiver": "FILL_B",
+          "slot": "slot",
+          "item_id": "B002"
+        },
+        {
+          "receiver": "IN_A",
+          "slot": "slot",
+          "item_id": "A003"
+        },
+        {
+          "receiver": "IN_B",
+          "slot": "slot",
+          "item_id": "B003"
+        },
+        {
+          "receiver": "PICK_A",
+          "slot": "slot",
+          "item_id": "A001"
+        },
+        {
+          "receiver": "PICK_B",
+          "slot": "slot",
+          "item_id": "B000"
+        },
+        {
+          "receiver": "STAGE01_A",
+          "slot": "slot",
+          "item_id": "A005"
+        },
+        {
+          "receiver": "STAGE01_B",
+          "slot": "slot",
+          "item_id": "B005"
+        },
+        {
+          "receiver": "STAGE02_A",
+          "slot": "slot",
+          "item_id": "A006"
+        },
+        {
+          "receiver": "STAGE02_B",
+          "slot": "slot",
+          "item_id": "B006"
+        },
+        {
+          "receiver": "STAGE03_A",
+          "slot": "slot",
+          "item_id": "A007"
+        },
+        {
+          "receiver": "STAGE03_B",
+          "slot": "slot",
+          "item_id": "B007"
+        },
+        {
+          "receiver": "STAGE04_A",
+          "slot": "slot",
+          "item_id": "A008"
+        },
+        {
+          "receiver": "STAGE04_B",
+          "slot": "slot",
+          "item_id": "B008"
+        },
+        {
+          "receiver": "STAGE05_A",
+          "slot": "slot",
+          "item_id": null
+        },
+        {
+          "receiver": "STAGE05_B",
+          "slot": "slot",
+          "item_id": null
+        },
+        {
+          "receiver": "STAGE06_A",
+          "slot": "slot",
+          "item_id": null
+        },
+        {
+          "receiver": "STAGE06_B",
+          "slot": "slot",
+          "item_id": null
+        },
+        {
+          "receiver": "STAGE07_A",
+          "slot": "slot",
+          "item_id": null
+        },
+        {
+          "receiver": "STAGE07_B",
+          "slot": "slot",
+          "item_id": null
+        },
+        {
+          "receiver": "STAGE08_A",
+          "slot": "slot",
+          "item_id": null
+        },
+        {
+          "receiver": "STAGE08_B",
+          "slot": "slot",
+          "item_id": null
+        },
+        {
+          "receiver": "WEIGH_A",
+          "slot": "slot",
+          "item_id": null
+        },
+        {
+          "receiver": "WEIGH_B",
+          "slot": "slot",
+          "item_id": null
+        }
+      ]
+    },
+    "functional_fill_cap_or_production_performed": false,
+    "external_transfers": {
+      "grip_1_A000": {
+        "item_id": "A000",
+        "source": "PICK_A",
+        "receiver": "ROBOT",
+        "state": "REPORTED_RECEIVED"
+      }
+    },
+    "external_receipts_are_not_physical_proof": true
+  },
+  "physical_items": {
+    "A000": {
+      "body_path": "/World/Bodies/A000",
+      "owner": "Q502",
+      "in_transit": null
+    },
+    "A001": {
+      "body_path": "/World/Bodies/A001",
+      "owner": "PICK_A",
+      "in_transit": null
+    },
+    "A002": {
+      "body_path": "/World/Bodies/A002",
+      "owner": "FILL_A",
+      "in_transit": null
+    },
+    "A003": {
+      "body_path": "/World/Bodies/A003",
+      "owner": "IN_A",
+      "in_transit": null
+    },
+    "A004": {
+      "body_path": "/World/Bodies/A004",
+      "owner": "EXT_A",
+      "in_transit": null
+    },
+    "A005": {
+      "body_path": "/World/Bodies/A005",
+      "owner": "STAGE01_A",
+      "in_transit": null
+    },
+    "A006": {
+      "body_path": "/World/Bodies/A006",
+      "owner": "STAGE02_A",
+      "in_transit": null
+    },
+    "A007": {
+      "body_path": "/World/Bodies/A007",
+      "owner": "STAGE03_A",
+      "in_transit": null
+    },
+    "A008": {
+      "body_path": "/World/Bodies/A008",
+      "owner": "STAGE04_A",
+      "in_transit": null
+    },
+    "B000": {
+      "body_path": "/World/Bodies/B000",
+      "owner": "PICK_B",
+      "in_transit": null
+    },
+    "B001": {
+      "body_path": "/World/Bodies/B001",
+      "owner": "ACC2_B",
+      "in_transit": null
+    },
+    "B002": {
+      "body_path": "/World/Bodies/B002",
+      "owner": "FILL_B",
+      "in_transit": null
+    },
+    "B003": {
+      "body_path": "/World/Bodies/B003",
+      "owner": "IN_B",
+      "in_transit": null
+    },
+    "B004": {
+      "body_path": "/World/Bodies/B004",
+      "owner": "EXT_B",
+      "in_transit": null
+    },
+    "B005": {
+      "body_path": "/World/Bodies/B005",
+      "owner": "STAGE01_B",
+      "in_transit": null
+    },
+    "B006": {
+      "body_path": "/World/Bodies/B006",
+      "owner": "STAGE02_B",
+      "in_transit": null
+    },
+    "B007": {
+      "body_path": "/World/Bodies/B007",
+      "owner": "STAGE03_B",
+      "in_transit": null
+    },
+    "B008": {
+      "body_path": "/World/Bodies/B008",
+      "owner": "STAGE04_B",
+      "in_transit": null
+    }
+  },
+  "scope": "Fresh original-body filling/closure/checkweigh/actual UR10 loading and actual-contact Q502 retention proof; supported unload/export, reject recovery, actual ROS2/PLC and full wet/CIP/repeat qualification remain pending.",
+  "wet": {
+    "time": 259.69999999999055,
+    "dt": 0.1,
+    "solver_events": 6,
+    "root_counts": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "A": {
+      "bufferMass": 6.985446501988294,
+      "hoseMass": 0.015015806995653271,
+      "cupMass": 0.00029876256968485907,
+      "storedMass": 7.000761071553632,
+      "storedTracer": 4.200456642938982e-06,
+      "storedEnergy": 880254.4673811216,
+      "valvePosition": 1.3947342569991954e-10,
+      "nozzleFlow": 2.8997160419065662e-08,
+      "nozzleFraction": 6.000000150391233e-07,
+      "nozzleEnthalpy": 125837.28028510427,
+      "nozzleDensity": 995.76558682371,
+      "outletMass": 3.014752623196073,
+      "outletTracer": 1.8088515740290054e-06,
+      "outletEnergy": 379368.75201651396,
+      "inletMass": -1.0419214323112584e-17,
+      "inletTracer": 2.690913872860533e-17,
+      "inletEnergy": 1.6315504159847766e-16,
+      "mechanicalExchange": 301.87837191837866
+    },
+    "B": {
+      "bufferMass": 6.985446501987502,
+      "hoseMass": 0.015015806995673842,
+      "cupMass": 0.0002987629860200415,
+      "storedMass": 7.000761071969196,
+      "storedTracer": 8.400913286362678e-06,
+      "storedEnergy": 880254.4674333705,
+      "valvePosition": 1.394734256998935e-10,
+      "nozzleFlow": 2.973458145950936e-08,
+      "nozzleFraction": 1.1999999998776935e-06,
+      "nozzleEnthalpy": 125837.28028508596,
+      "nozzleDensity": 995.7655868237111,
+      "outletMass": 3.0147526227831505,
+      "outletTracer": 3.6177031473328854e-06,
+      "outletEnergy": 379368.75212863286,
+      "inletMass": 4.0534462610112986e-23,
+      "inletTracer": -4.052912859278853e-23,
+      "inletEnergy": -4.0661747254065634e-23,
+      "mechanicalExchange": 301.87837187772703
+    }
+  },
+  "handling": {
+    "state": "WAIT_PROOF",
+    "item_id": "A000",
+    "lane": "A",
+    "reported_gross_kg": 1.131880870693361,
+    "reported_owner": {
+      "A000": "Q502"
+    },
+    "fault": null,
+    "grip_reservations": {
+      "schema": 1,
+      "epoch": 1,
+      "last_tick": 130410,
+      "records": [
+        {
+          "transfer_id": "grip_1_A000",
+          "item_id": "A000",
+          "sender": "PICK_A",
+          "receiver": "ROBOT",
+          "slot": "grip",
+          "epoch": 1,
+          "created_tick": 112950,
+          "ready_until_tick": 113550,
+          "expected_arrival_tick": 120150,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 112950,
+          "claimed_received_tick": 115650,
+          "fault": null
+        }
+      ],
+      "reported_occupancy": [
+        {
+          "receiver": "ROBOT",
+          "slot": "grip",
+          "item_id": "A000"
+        }
+      ]
+    },
+    "q502_reservations": {
+      "schema": 1,
+      "epoch": 1,
+      "last_tick": 130410,
+      "records": [
+        {
+          "transfer_id": "q502_1_A000",
+          "item_id": "A000",
+          "sender": "PICK_A",
+          "receiver": "Q502",
+          "slot": "nest",
+          "epoch": 1,
+          "created_tick": 112950,
+          "ready_until_tick": 113550,
+          "expected_arrival_tick": 148950,
+          "state": "CLAIMED_RECEIVED",
+          "departed_tick": 112950,
+          "claimed_received_tick": 130410,
+          "fault": null
+        }
+      ],
+      "reported_occupancy": [
+        {
+          "receiver": "Q502",
+          "slot": "nest",
+          "item_id": "A000"
+        }
+      ]
+    }
+  },
+  "robot": {
+    "frame": 31164,
+    "joints": [
+      -3.3086938858032227,
+      -0.7830250263214111,
+      -2.0694422721862793,
+      -1.8599060773849487,
+      1.5707825422286987,
+      -1.7378976345062256
+    ],
+    "joint_velocities": [
+      0.0003216809418518096,
+      -0.0002800772781483829,
+      -7.204655412351713e-05,
+      0.0010695855598896742,
+      0.0004214467480778694,
+      -0.0001370210957247764
+    ],
+    "joint_targets": [
+      -3.3086943762301053,
+      -0.783023811562714,
+      -2.0694428312922746,
+      -1.8599061359192501,
+      1.5707825945547906,
+      -1.7378975573875886
+    ],
+    "flange": {
+      "p": [
+        0.19999423623085022,
+        -0.19999179244041443,
+        1.3099942207336426
+      ],
+      "q": [
+        0.707111656665802,
+        -5.858412350789877e-06,
+        0.7071020007133484,
+        -5.731971668865299e-06
+      ],
+      "v": [
+        0.00031191069865599275,
+        6.198365008458495e-05,
+        1.1359959898982197e-05
+      ],
+      "w": [
+        0.00029624573653563857,
+        -0.0007775636040605605,
+        0.00045871673501096666
+      ]
+    },
+    "base": {
+      "p": [
+        0.0,
+        0.0,
+        0.6800000071525574
+      ],
+      "q": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "v": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "w": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "tool": {
+      "carrier": {
+        "p": [
+          0.19999641180038452,
+          -0.19999441504478455,
+          1.1499942541122437
+        ],
+        "q": [
+          -1.0,
+          8.195638656616211e-06,
+          6.7949285948998295e-06,
+          -8.940695295223122e-08
+        ],
+        "v": [
+          0.00035578873939812183,
+          7.87003300501965e-05,
+          1.1351705325068906e-05
+        ],
+        "w": [
+          0.00029624573653563857,
+          -0.0007775636040605605,
+          0.00045871673501096666
+        ]
+      },
+      "jaws": [
+        {
+          "p": [
+            0.19999666512012482,
+            -0.28999432921409607,
+            1.1499950885772705
+          ],
+          "q": [
+            1.0,
+            -7.7858567237854e-06,
+            -6.757030860171653e-06,
+            2.5658488311819383e-07
+          ],
+          "v": [
+            0.0004673259682022035,
+            2.8662614568020217e-05,
+            -1.7962198398890905e-05
+          ],
+          "w": [
+            0.00029621479916386306,
+            -0.0007773897377774119,
+            0.00045873955241404474
+          ]
+        },
+        {
+          "p": [
+            0.19999651610851288,
+            -0.1099950447678566,
+            1.1499921083450317
+          ],
+          "q": [
+            1.0,
+            -8.128583431243896e-06,
+            -6.908778232173063e-06,
+            7.20667401310493e-07
+          ],
+          "v": [
+            0.00037654172047041357,
+            0.00044715532567352057,
+            4.0662504034116864e-05
+          ],
+          "w": [
+            0.0002962166618090123,
+            -0.000777201377786696,
+            0.00045857462100684643
+          ]
+        }
+      ],
+      "jaw_masses_kg": [
+        0.355320006608963,
+        0.355320006608963
+      ],
+      "carrier_mass_kg": 1.0546200275421143,
+      "target_z_m": 0.0,
+      "jaw_targets_m": [
+        0.0,
+        0.0
+      ],
+      "jaw_force_limits_N": [
+        10.0,
+        10.0
+      ]
+    },
+    "motion_token": "Q_SAFE:A000",
+    "motion_done": true,
+    "motion_pose_error_m_rad": [
+      5.784444342873336e-07,
+      8.25468000555604e-07
+    ],
+    "grip_load_kg": -0.0,
+    "jaw_strokes_m": [
+      8.582905701437493e-08,
+      6.297000105098816e-07
+    ],
+    "jaws_closed": false,
+    "jaws_open": true,
+    "source_workspace_clear": {
+      "A": true,
+      "B": true
+    },
+    "jaw_normal_forces_N": [
+      [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    ],
+    "jaw_friction_forces_N": [
+      [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    ],
+    "predicted_grasp_world": [
+      [
+        0.9999999999996606,
+        -5.675453389099964e-07,
+        5.975053697447287e-07,
+        0.20000057002837568
+      ],
+      [
+        5.675453674423942e-07,
+        0.9999999999998384,
+        -4.7718185033868685e-08,
+        -0.19999999490165202
+      ],
+      [
+        -5.975053426190016e-07,
+        4.771852411313651e-08,
+        0.9999999999998208,
+        1.1500000981815732
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "mode": "OPEN",
+    "actual_ROS2_control": false
+  },
+  "actual_robot_handling_observed": true,
+  "original_assembly_seated_and_retained": true,
+  "actual_ROS2_control": false,
+  "Q502_inspection_performed": true,
+  "q502_proof": {
+    "state": "READY_UNLOAD",
+    "item_id": "A000",
+    "lid_id": "LA000",
+    "verdict": "PASS",
+    "reason": "measured_contact_proof",
+    "hold_samples": 21,
+    "qualified_since_tick": 145350,
+    "measured_force_range_N": [
+      1.853427529335022,
+      2.0030478835105896
+    ],
+    "maximum_relative_displacement_m": 4.190208748639651e-05,
+    "scrap_reserved": false,
+    "recovery_qualified": false
+  },
+  "maximum_robot_fixture_contact_N": 0.0,
+  "unloaded_robot_path_preflight": false,
+  "contents": {
+    "items": {
+      "A000": [
+        1.005859344513724,
+        6.03515606708549e-07,
+        126574.82376939643
+      ],
+      "A001": [
+        1.0047943241340749,
+        6.028765944753691e-07,
+        126440.7331484667
+      ],
+      "A002": [
+        1.0038997860749301,
+        6.023398717616631e-07,
+        126328.13213940966
+      ],
+      "A003": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "A004": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "A005": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "A006": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "A007": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "A008": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "B000": [
+        1.0058593445069122,
+        1.2070312134083481e-06,
+        126574.82387566697
+      ],
+      "B001": [
+        1.004794324134785,
+        1.2057531889600189e-06,
+        126440.73314853037
+      ],
+      "B002": [
+        1.003899785662305,
+        1.2046797427928708e-06,
+        126328.1320875031
+      ],
+      "B003": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "B004": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "B005": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "B006": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "B007": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "B008": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "tray": [
+      0.0003983369524920796,
+      3.5850325507194535e-10,
+      50.125976173572184
+    ],
+    "floor": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "numerical_roundoff": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "fillers": {
+    "A": {
+      "state": "RAISE",
+      "completed": {
+        "A000": {
+          "tick": 52620,
+          "reported_load_kg": 1.005875915874274
+        },
+        "A001": {
+          "tick": 103440,
+          "reported_load_kg": 1.0047954791461855
+        }
+      }
+    },
+    "B": {
+      "state": "RAISE",
+      "completed": {
+        "B000": {
+          "tick": 52620,
+          "reported_load_kg": 1.0058696856730491
+        },
+        "B001": {
+          "tick": 103440,
+          "reported_load_kg": 1.0047940890708218
+        }
+      }
+    }
+  },
+  "maximum_balance_kg_kg_J": [
+    6.346034808757395e-12,
+    8.258655939024154e-17,
+    0.0010392321848868846
+  ],
+  "maximum_mass_mirror_pose_change_m": 5.960464477539063e-08,
+  "mass_updates": 3300
+}

@@ -5,6 +5,7 @@ control context and SHA-256. No scene-state replay or generated frame is used.
 """
 import hashlib
 import json
+import time
 from pathlib import Path
 
 
@@ -22,14 +23,24 @@ class NativeRecorder:
         from omni.kit.viewport.utility import capture_viewport_to_file,get_active_viewport
         view=get_active_viewport()
         if view is None:raise RuntimeError('Requested native recording has no active viewport')
-        step=SimulationManager.get_num_physics_steps();time=SimulationManager.get_simulation_time()
+        step=SimulationManager.get_num_physics_steps();sim_time=SimulationManager.get_simulation_time()
         path=self.folder/f'{len(self.frames):06d}.png'
-        self.app.run_coroutine(capture_viewport_to_file(view,str(path)).wait_for_result(completion_frames=2))
-        if SimulationManager.get_num_physics_steps()!=step or abs(SimulationManager.get_simulation_time()-time)>1e-10:
+        self.app.run_coroutine(capture_viewport_to_file(view,str(path)).wait_for_result(completion_frames=5))
+        # Capture completion may precede asynchronous PNG file completion.
+        # Advance render tasks only, not physics, until the complete IEND
+        # chunk exists; never hash or claim a partially written native frame.
+        deadline=time.monotonic()+15.;data=None
+        while time.monotonic()<deadline:
+            if path.is_file():
+                candidate=path.read_bytes()
+                if candidate.startswith(b'\x89PNG\r\n\x1a\n') and candidate.endswith(b'\x00\x00\x00\x00IEND\xaeB\x60\x82'):
+                    data=candidate;break
+            self.app.update()
+        if SimulationManager.get_num_physics_steps()!=step or abs(SimulationManager.get_simulation_time()-sim_time)>1e-10:
             raise RuntimeError('Native recorder advanced physics during render')
-        if not path.is_file():raise RuntimeError('Native frame was not saved')
+        if data is None:raise RuntimeError('Native PNG did not complete within the bounded render-only wait')
         self.frames.append({'file':path.relative_to(self.output).as_posix(),'sim_s':sim_s,'tick':tick,'physics_step':step,
-                            'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'control':context,'render_extra_physics_steps':0})
+                            'sha256':hashlib.sha256(data).hexdigest(),'control':context,'render_extra_physics_steps':0})
         self.next_due=sim_s+self.period
 
     def close(self):

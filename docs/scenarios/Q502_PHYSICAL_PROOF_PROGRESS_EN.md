@@ -1,10 +1,19 @@
 # Physical Q502 inspection and outbound integration
 
 27 October 2026. Engineering work in progress. **All whole-testbed gates G0–G7
-remain incomplete.** The existing original-body loading episode is qualified
-only through supported Q502 arrival. The new fixture has passed an idle hardware
-check and a complete unloaded motor/contact path with independent readback;
-the new fresh loaded original-body/Q502 episode is still running.
+remain incomplete.** The latest fresh original-body/Q502 episode, `nominal_v9`,
+now passes its independent audit through actual retention proof and fixture
+cleanup to READY_UNLOAD at 259.7 simulated seconds. This extends the earlier
+loading-only result; actual unloading, supported export, recovery and the full
+upstream plant remain unqualified.
+
+The [portable native result and audit](../evidence/q502-original-body-proof-20261027/)
+retain the original A000/LA000 identities. All 19 top-level independent checks
+pass, including 121 consecutive 120 Hz hold samples with measured pull between
+1.853427529 and 2.022566855 N, continuing support, actual geometry and cleanup.
+This is one handled original body with finite prepared-liquid inlet and native
+motor control; it does not establish actual external ROS2 control or a sustained
+whole-factory campaign. Earlier failed attempts below remain historical evidence.
 
 ## Connected station purpose
 
@@ -128,8 +137,9 @@ required before any attack comparison on this backend.
     The same 1.1373 mm offset passes the separately supplied reference proof and
     cleanup audit without relaxing geometry. Both independent `robot_path_v9`
     actual-path/initial-idle admissions pass with zero unintended contact;
-    a fresh `nominal_v9` original-body episode is running. No loaded proof,
-    actual unload/export or whole-factory qualification is claimed yet.
+    the subsequent fresh `nominal_v9` original-body episode passes the independent
+    loaded proof and cleanup audit at 259.7 s. Actual unload/export and
+    whole-factory qualification remain pending.
 
 The saved native schema data resolve the oversized-bound diagnosis: the base
 cylinder's authored extent is approximately ±7.5 m on two axes, while extent

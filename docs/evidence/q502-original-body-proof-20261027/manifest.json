@@ -1,0 +1,40 @@
+{
+  "episode": "nominal_v9",
+  "independent_audit_passed": true,
+  "independent_top_level_checks": 19,
+  "final_sim_s": 259.7,
+  "scope": "Original finite body/lid through filling, capping, weighing, actual UR10 loading, supported Q502 retention proof and fixture cleanup to READY_UNLOAD.",
+  "exclusions": [
+    "Unloading/export qualification",
+    "Complete upstream recipes/shared utilities/CIP",
+    "Sustained production/recovery",
+    "Actual external ROS2/PLC control"
+  ],
+  "whole_testbed_qualified": false,
+  "raw_archive": {
+    "rka_reassembly_manifest_source": "src_01M5Z9A78QZ2D4BAJSS75DBEMR",
+    "bytes": 213222755,
+    "sha256": "dc36d132dcd80eeb607396402baa75264b7e308b53f04638d77e5ea79b6c60a1",
+    "required_byte_parts": 6
+  },
+  "files": [
+    {
+      "file": "independent_readback.json",
+      "bytes": 22042,
+      "sha256": "cf02f3d265d588ec4fcf9ad8055e6403dc09bb517d2eafffbb5406d191b6e42f",
+      "original_path": "outputs/materialflow_q502_20261027/nominal_v9_readback.json"
+    },
+    {
+      "file": "result.json",
+      "bytes": 73238,
+      "sha256": "59556c18d10ab7d53d6ad340ba5c884a363e8892e2913cfaa94a8066d38aa53d",
+      "original_path": "outputs/materialflow_q502_20261027/nominal_v9/result.json"
+    },
+    {
+      "file": "packaging.png",
+      "bytes": 639749,
+      "sha256": "bd5830ec56f3c05a3247ba557d86864e365ae58059394ea7e5fee5505ae8cbb3",
+      "original_path": "outputs/materialflow_q502_20261027/nominal_v9/packaging.png"
+    }
+  ]
+}
