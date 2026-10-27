@@ -33,6 +33,10 @@
         {
           "path": "docs/scenarios/ROBOT_BODY_HANDLING_PROGRESS_EN.md",
           "scope": "under-base body-tool rationale, actual load-contact and unloaded UR10 frame evidence; no commercial wall-strength, actual payload/ROS2 transfer, proof fixture or full recovery qualification"
+        },
+        {
+          "path": "docs/scenarios/ORIGINAL_BODY_ROBOT_LOADING_EN.md",
+          "scope": "fresh dogleg sealed-product tool and supported Q502 handoff; finite prepared-liquid inlet, actual proof/export/ROS2/full recipe/CIP/repeat/structural certification and recovery remain incomplete"
         }
       ],
       "pass_condition": "all declared requirements justified, implemented and verified with scoped evidence; no completion by proxy"
@@ -101,6 +105,10 @@
         {
           "path": "outputs/materialflow_body_grip_20261027/load_path_readback_v3.json",
           "scope": "solid external calibration load: actual underside normal contact at120/240Hz, low friction and missed-close; full fault/recovery cohort incomplete, no actual arm payload or production credit"
+        },
+        {
+          "path": "outputs/materialflow_robot_loading_20261027/nominal_readback_v1_final.json",
+          "scope": "same original A000 from external empty source through actual fill/lid/WEIGH/PICK, contact UR10 lift and supported Q502 release; 18body/6lid census, both-line first production present, no actual Q502 inspection/unload/export/fullplant credit"
         }
       ],
       "pass_condition": "all declared requirements justified, implemented and verified with scoped evidence; no completion by proxy"
@@ -135,6 +143,10 @@
         {
           "path": "outputs/materialflow_arm_mount_20261027/matched_readback_v3.json",
           "scope": "actual unloaded six-axis motor/URDF/base/tool frame consistency at120/240Hz; direct native target control only, actual_ROS2=false and payload_count=0; no whole-cell or restart qualification"
+        },
+        {
+          "path": "outputs/materialflow_robot_loading_20261027/nominal_readback_v1_final.json",
+          "scope": "public handling images, actual arm targets, separate physical support/custody, sequenced sender claims and in-flight Q502 reservation beyond TTL; native120Hz/.05handling/.1wet; no actual ROS2/PLC/independent protection/restart admission"
         }
       ],
       "pass_condition": "all declared requirements justified, implemented and verified with scoped evidence; no completion by proxy"
@@ -224,12 +236,14 @@
   "initial_goal_card_revision_had_no_runtime_work": true,
   "runtime_component_work_started": true,
   "current_design": "configs/design/material_chain_v2.json",
-  "current_progress_report": "docs/scenarios/ROBOT_BODY_HANDLING_PROGRESS_EN.md",
+  "current_progress_report": "docs/scenarios/ORIGINAL_BODY_ROBOT_LOADING_EN.md",
   "current_filling_component_plan": "configs/design/filling_commissioning_v7.json",
   "current_package_collision_profile": "configs/design/reference_package_v3.json; fresh density-derived body/lid shell identity for capper and packaging commissioning; older filling evidence remains under its original profile",
   "current_capping_component_plan": "configs/design/capping_commissioning_v2.json",
   "current_packaging_commissioning_plan": "configs/design/packaging_commissioning_v2.json",
-  "current_body_gripper_prototype": "configs/design/body_gripper_v3.json",
-  "current_robot_handling_prototype": "configs/design/robot_handling_v3.json",
-  "actual_arm_payload_and_drop_recovery_qualified": false
+  "current_body_gripper_prototype": "configs/design/body_gripper_v4.json",
+  "current_robot_handling_prototype": "configs/design/robot_handling_v4.json",
+  "current_original_body_loading_plan": "configs/design/robot_packaging_commissioning_v1.json",
+  "original_body_loading_increment_readback_passed": true,
+  "actual_arm_full_payload_route_and_drop_recovery_qualified": false
 }

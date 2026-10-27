@@ -21,7 +21,7 @@ class BodyGripper:
         material.CreateStaticFrictionAttr(mu);material.CreateDynamicFrictionAttr(mu);material.CreateRestitutionAttr(0.)
         self.tool_mass=plan['tool_density_kg_m3']*sum(math.prod(plan[k]) for k in ('bridge_size_m','post_size_m'))
         self.calibration_rod_mass=plan['tool_density_kg_m3']*math.prod(plan.get('calibration_rod_size_m',[0,0,0])) if parent is None else 0.
-        self.jaw_mass=plan['tool_density_kg_m3']*sum(math.prod(plan[k]) for k in ('jaw_stem_size_m','ledge_size_m'))
+        self.jaw_mass=plan['tool_density_kg_m3']*sum(math.prod(plan[k]) for k in ('jaw_stem_size_m','ledge_size_m','jaw_knee_size_m','jaw_neck_size_m') if k in plan)
         self.tool_path=self.root+'/Carrier';self.rigid(self.tool_path,position,orientation,self.tool_mass+self.calibration_rod_mass)
         self.box(self.tool_path+'/Bridge',plan['bridge_center_m'],plan['bridge_size_m'],[.35,.5,.6])
         self.box(self.tool_path+'/Post',plan['post_center_m'],plan['post_size_m'],[.35,.5,.6])
@@ -54,6 +54,8 @@ class BodyGripper:
             p=np.array(position)+np.array([0,sign*plan['jaw_open_center_m'],0])@R
             self.rigid(path,p,orientation,self.jaw_mass)
             self.box(path+'/Stem',[0,0,plan['jaw_stem_center_z_m']],plan['jaw_stem_size_m'],[.55,.6,.65])
+            if 'jaw_knee_size_m' in plan:self.box(path+'/Knee',[0,sign*plan['jaw_knee_outward_offset_m'],plan['jaw_knee_center_z_m']],plan['jaw_knee_size_m'],[.55,.6,.65])
+            if 'jaw_neck_size_m' in plan:self.box(path+'/Neck',[0,sign*plan['jaw_neck_outward_offset_m'],plan['jaw_neck_center_z_m']],plan['jaw_neck_size_m'],[.55,.6,.65])
             ledge_y=-sign*(plan['jaw_stem_size_m'][1]/2+plan['ledge_size_m'][1]/2)
             self.box(path+'/Ledge',[0,ledge_y,plan['ledge_center_z_m']],plan['ledge_size_m'],[.2,.65,.5])
             j=UsdPhysics.PrismaticJoint.Define(stage,self.root+'/Joints/Jaw'+name);j.CreateBody0Rel().SetTargets([self.tool_path]);j.CreateBody1Rel().SetTargets([path]);j.CreateAxisAttr('Y')

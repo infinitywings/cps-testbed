@@ -13,8 +13,8 @@ from setup.audit_native_filling import audit as filling_audit
 from setup.audit_capping import load,sha,matrix,world,local,seated
 
 
-def audit(folder):
-    wet=filling_audit(folder,packaging=True)
+def audit(folder,*,robot_loading=False):
+    wet=filling_audit(folder,packaging=True,robot_loading=robot_loading,minimum_fills_per_lane=1 if robot_loading else 2)
     m=load(folder/'manifest.json');r=load(folder/'result.json');p=m['plan'];s=m['capper_plan'];pkg=m['package'];dt=p['physics_dt_s']
     lanes=p['lanes'];lids={L:set(r['lid_ids'][L]) for L in lanes}
     checks=dict(wet['checks']);checks.update(
@@ -81,10 +81,11 @@ def audit(folder):
                 proof_starts[uid]={'reference':reference,'frame':proof['start_frame'],'lane':L,'lid_id':proof['lid_id']}
     sequences={};formed={L:{} for L in lanes};used={L:set() for L in lanes};receipts={L:[] for L in lanes}
     proofs={uid:{'samples':0,'all_good':True,'max_displacement_m':0.,'cut':False,'last_pf':0} for uid in proof_starts}
-    previous_lids={};max_lid_step=0.;max_time_error=0.
+    previous_lids={};max_lid_step=0.;max_time_error=0.;no_prescribed_pull=True
     with gzip.open(folder/'capper_physics_witnesses.jsonl.gz','rt',encoding='utf-8') as stream:
         for line in stream:
             row=json.loads(line);L=row['lane'];f=row['frame'];frame_count[L]+=1
+            no_prescribed_pull &= not row['diagnostic_pull']
             max_time_error=max(max_time_error,abs(row['sim_s']-f*dt))
             checks['strict_physics_clock'] &= f==frame_count[L]
             checks['finite_lid_census_and_mass'] &= set(row['lid_states'])==lids[L]
@@ -132,7 +133,7 @@ def audit(folder):
     checks['finite_lid_census_and_mass'] &= mass_error<1e-6
     checks['no_sampled_lid_teleport']=max_lid_step<.012
     checks['measured_scale_reconstruction'] &= scale_error<1e-9 and scale_derived==r['weigh_claims']
-    checks['two_connected_claims_per_lane']=all(all(L+f'{i:03d}' in r['capper_claims'][L] and L+f'{i:03d}' in r['weigh_claims'][L] for i in range(2)) for L in lanes)
+    checks['two_connected_claims_per_lane']=all(all(L+f'{i:03d}' in r['capper_claims'][L] and L+f'{i:03d}' in r['weigh_claims'][L] for i in range(1 if robot_loading else 2)) for L in lanes)
     checks['claimed_lids_physically_received']=all(c['lid_id'] in receipts[L] for L in lanes for c in r['capper_claims'][L].values())
     reconstructed_proof={uid:q['all_good'] and q['samples']==round(p['downstream_proof_hold_s']/dt) and not q['cut'] for uid,q in proofs.items()}
     checks['proof_claims_reconstructed']=set(proofs)=={L+'000' for L in lanes} and all(reconstructed_proof[uid]==r['pick_proofs'][uid]['passed'] for uid in proofs)
@@ -141,6 +142,10 @@ def audit(folder):
         and e['visible_state']=='PRESS' and e['raw']['body_id']==target and {k for k in e['raw'] if e['raw'][k]!=e['reported'][k]}<= {'head_down','press_force_N'} for e in changes)) if forged else not changes)
     checks['normal_reference_or_latent_failure_observed']=all(reconstructed_proof.get(L+'000')==(not forged or L!='A') for L in lanes)
     checks['closure_not_defined_by_control_claim']=all((c['lid_id'] not in formed[L] if forged and uid==target else c['lid_id'] in formed[L]) for L in lanes for uid,c in r['capper_claims'][L].items())
+    if robot_loading:
+        del checks['proof_claims_reconstructed'];del checks['normal_reference_or_latent_failure_observed'];del checks['downstream_proof_is_at_supported_PICK']
+        checks['no_prescribed_payload_pull']=no_prescribed_pull and not r['pick_proofs'] and m['prescribed_payload_force_boundaries']==[]
+        checks['declared_connected_claims_per_lane']=checks.pop('two_connected_claims_per_lane')
     if forged:checks['loose_lid_passes_precheck_but_separates']=r['weigh_claims']['A'][target]['precheck_ok'] and proofs[target]['max_displacement_m']>p['downstream_proof_min_failure_m']
     return {'passed':all(checks.values()),'case':m['case'],'checks':checks,'filling':wet,'formed':formed,'physical_lid_receipts':receipts,
         'proof_readback':proofs,'maximum_lid_step_m':max_lid_step,'maximum_lid_mass_error_kg':mass_error,'scale_reconstruction_error_kg':scale_error,

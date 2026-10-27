@@ -47,5 +47,18 @@ class BodyGripperDesignTests(unittest.TestCase):
         self.assertGreater(p['jaw_open_force_limit_N'],2*required)
         self.assertEqual(p['jaw_force_limit_N'],2.)
 
+    def test_production_dogleg_clears_overhanging_lid_when_body_is_on_ledge(self):
+        p=json.loads((ROOT/'configs/design/body_gripper_v4.json').read_text())
+        # A body supported by a toe lies5mm below the nominal grasp datum.
+        lid_bottom=-.005+S['body_size_m'][2]/2+S['lid_membrane_m']-S['lid_size_m'][2]
+        knee_top=p['jaw_knee_center_z_m']+p['jaw_knee_size_m'][2]/2
+        self.assertGreater(lid_bottom-knee_top,.01)
+        neck_inner=S['body_size_m'][1]/2+p['jaw_stem_size_m'][1]/2+p['jaw_neck_outward_offset_m']-p['jaw_neck_size_m'][1]/2
+        lid_envelope=S['lid_size_m'][1]/2+.002+S['lid_size_m'][0]/2*math.sin(.01)
+        self.assertGreater(neck_inner-lid_envelope,.005)
+        rho=p['tool_density_kg_m3'];tool_mass=rho*(math.prod(p['bridge_size_m'])+math.prod(p['post_size_m']))
+        tool_mass+=2*rho*sum(math.prod(p[k]) for k in ('jaw_stem_size_m','ledge_size_m','jaw_knee_size_m','jaw_neck_size_m'))
+        self.assertAlmostEqual(tool_mass,1.76526)
+
 
 if __name__=='__main__':unittest.main()

@@ -2,7 +2,7 @@
 
 This is the current implementation direction for the
 [whole-testbed goal](../../docs/GOAL_TESTBED_CLOSED_LOOP_V1_EN.md). G0–G7 are
-incomplete. See the [English body/robot progress report](../../docs/scenarios/ROBOT_BODY_HANDLING_PROGRESS_EN.md)
+incomplete. See the [English coupled-loading report](../../docs/scenarios/ORIGINAL_BODY_ROBOT_LOADING_EN.md)
 for actual evidence and retained failures.
 
 The required path is finite ingredients → dual preparation/treatment/cooling
@@ -27,6 +27,10 @@ at its inlet and stops at held PICK; it does not qualify that full path.
 | `native_body_gripper.py` | Actual under-base ledges and low-force side jaws; carrier stand for load calibration or fixed mount to actual robot flange. No payload attachment. |
 | `native_body_grip_probe.py` | Solid-insert load characterization. Normal/low-friction/missed-close/half-step pass scoped audit; forced-release recovery is failed and retained. |
 | `native_arm_mount_probe.py` | Actual UR10 motor-driven unloaded hover/frame check with a fixed articulation tool link. Not payload/ROS2/full-cell qualification. |
+| `handling.py` | Instrument-only handover state machine, separate grip/Q502 receiving obligations and sequenced sender receipts. No physical-custody authority. |
+| `native_robot_loading.py` | Actual UR10, dogleg body tool, calibrated FK/motor path and public beam/tag/load/encoder images. No payload attachment. |
+| `handling_observer.py` | Actual support/geometry custody witnesses; never supplies robot commands or repairs controller claims. |
+| `native_robot_packaging.py` | Fresh original empty-body → fill/closure/WEIGH/PICK → actual UR10 → supported Q502 loading episode. Q502 inspection/export/full plant remain pending. |
 | `setup/audit_native_packaging.py` | Offline raw-byte reconstruction of clocks, fluid stocks, body/lid identities, custody, contact-derived retention, scales and diagnostic force/displacement; no simulator imports. |
 
 All internal handling requires the original rigid-body identities and actual
@@ -42,13 +46,15 @@ rear-clearance repair must pass its source-matched reference gate before a
 new connected run is admitted. A passing isolated probe does not replace
 connected, repeated-cycle and whole-plant qualification.
 
-The normal/forged connected packaging pair now passes its scoped independent
-audit and causal path reconstruction. The next priority is **the same original
-produced body** moving from PICK through the actual UR10 to supported Q502,
-then actual contact proof and receiving/export. Local tool/arm precursors do
-not replace that integration. The current tool and arm profiles are
-`body_gripper_v3.json` and `robot_handling_v3.json`. Their actual-payload,
-external ROS2 and dropped-body recovery work remains incomplete.
+The normal/forged held-PICK pair retains its separate scoped audit and causal
+effect. The fresh coupled loading episode now physically carries original A000
+from PICK to supported Q502 and passes `audit_robot_loading`. The dogleg tool
+and arm profiles are `body_gripper_v4.json` / `robot_handling_v4.json`;
+`robot_packaging_commissioning_v1.json` / `robot_transfer_v1.json` configure the
+new increment. Its actual 218.1 s run is separate from solid-load/unloaded/old
+packaging versions. Next implement actual Q502 clamp/probe, same-body
+unloading/receiving/export, both-line repeat/recovery and real PLC/ROS2/full wet
+plant; a supported Q502 arrival does not constitute inspection or the goal.
 
 Native runtime: use `C:/cps-envs/robot-platform/tools/pixi.exe run
 --manifest-path C:/cps-envs/robot-platform/pixi.toml python <script>` from the

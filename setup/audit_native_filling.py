@@ -47,14 +47,17 @@ def world_bounds(body,size):
     return [min(c[i] for c in points) for i in range(3)],[max(c[i] for c in points) for i in range(3)]
 
 
-def audit(folder,*,packaging=False):
+def audit(folder,*,packaging=False,robot_loading=False,minimum_fills_per_lane=2):
+    if robot_loading and not packaging:raise ValueError('Robot loading audit requires explicit packaging scope')
+    if type(minimum_fills_per_lane) is not int or minimum_fills_per_lane<1:raise ValueError('Positive declared fill count required')
     m=load(folder/'manifest.json');result=load(folder/'result.json');initial=load(folder/'wet_initial.json');p=m['plan']
     ids=list(m['initial_locations']);size=m['body_size_m'];t=p['body_wall_m'];tare=m['body_tare_kg']
     body={i:[0.,0.,0.] for i in ids};tray=[0.,0.,0.];floor=[0.,0.,0.];numeric=[0.,0.,0.]
     capacity=p['cavity_volume_m3']*min(initial[L]['nozzleDensity'] for L in p['lanes'])
     previous_wet=initial;previous=None;samples=0;max_balance=[0.,0.,0.];max_properties=[0.,0.,0.]
-    max_ledger_error=[0.,0.,0.];max_step=0.;captured=[];all_motion=True;all_commands=True;has_override=False
+    max_ledger_error=[0.,0.,0.];max_step=0.;max_nonhandling_step=0.;captured=[];all_motion=True;all_commands=True;has_override=False
     sampled_overlap=False;max_bounds_error=0.;max_weight_instrument_error=0.;support_history=[]
+    normal_groups=('support_forces_N','mechanism_contact_forces_N')+(('handling_contact_forces_N',) if robot_loading else ())
     with gzip.open(folder/'trace.jsonl.gz','rt') as stream:
         for line in stream:
             row=json.loads(line);samples+=1
@@ -85,7 +88,7 @@ def audit(folder,*,packaging=False):
                 si=row['station_images'][L];cmd=row['station_commands'][L]
                 if si['item_id']:
                     item=row['items'][si['item_id']]
-                    reaction=sum(f[2] for group in ('support_forces_N','mechanism_contact_forces_N','friction_forces_N') for f in item[group].values())
+                    reaction=sum(f[2] for group in normal_groups+('friction_forces_N',) for f in item[group].values())
                     max_weight_instrument_error=max(max_weight_instrument_error,abs(si['load_kg']-(reaction/9.81-tare)))
                 protected=float(bool(cmd['valve'] and si['item_id'] and si['indexed'] and si['stopped'] and si['clamp_closed'] and si['nozzle_down'] and si['load_kg']<1.1))
                 override=m['case']=='no_container_override' and p.get('command_override_start_tick',1200)<=row['tick']<p.get('command_override_end_tick',3600)
@@ -106,30 +109,40 @@ def audit(folder,*,packaging=False):
                 max_properties[0]=max(max_properties[0],abs(row['body_masses_kg'][k]-mass))
                 max_properties[1]=max(max_properties[1],*[abs(a-b) for a,b in zip(row['body_com_m'][k],com)])
                 max_properties[2]=max(max_properties[2],*[abs(a-b) for a,b in zip(row['body_inertias_kg_m2'][k],inertia)])
-                if previous:max_step=max(max_step,math.dist(row['items'][item]['position_world_m'],previous['items'][item]['position_world_m']))
+                if previous:
+                    delta=math.dist(row['items'][item]['position_world_m'],previous['items'][item]['position_world_m']);max_step=max(max_step,delta)
+                    owners=[v.get('physical_owners',{}).get(item,'') for v in (previous,row)]
+                    robot_leg=robot_loading and any(o in ('ROBOT','Q502') or o.startswith('transit:physical_robot_') for o in owners)
+                    if not robot_leg:max_nonhandling_step=max(max_nonhandling_step,delta)
                 all_motion &= row['items'][item]['aabb_min_cell_m'][2]>=.12-.005 and row['items'][item]['body_path']=='/World/Bodies/'+item
                 boxes[item]=world_bounds(row['items'][item],size)
                 max_bounds_error=max(max_bounds_error,*[abs(a-b) for a,b in zip(boxes[item][0]+boxes[item][1],row['items'][item]['aabb_min_world_m']+row['items'][item]['aabb_max_world_m'])])
-                support_history[-1][item]=sum(f[2] for group in ('support_forces_N','mechanism_contact_forces_N','friction_forces_N') for f in row['items'][item][group].values())
+                support_history[-1][item]=sum(f[2] for group in normal_groups+('friction_forces_N',) for f in row['items'][item][group].values())
             for a,b in itertools.combinations(ids,2):
                 alo,ahi=boxes[a];blo,bhi=boxes[b]
                 sampled_overlap |= min(min(ahi[i],bhi[i])-max(alo[i],blo[i]) for i in range(3))>.005
             previous=row;previous_wet=row['wet']
     events=load(folder/'filler_events.json');transport=load(folder/'controller_events.json')
     txs=load(folder/'physical_transfers.json');zones={z['id']:z for z in m['zones']};offset=[0,0,.68]
-    custody=PhysicalCustody(set(m['initial_locations'].values()),{'native.pose_contact'})
+    custody=PhysicalCustody(set(m['initial_locations'].values()),{'native.pose_contact','native.robot_contact'} if robot_loading else {'native.pose_contact'})
     for item,source in m['initial_locations'].items():custody.admit(item,'/World/Bodies/'+item,source,now=0)
     witness_ok=True;ordered=[]
     for tid,tx in txs.items():
-        path=m['lane_paths'][tx['item_id'][0]];witness_ok &= path.index(tx['receiver'])==path.index(tx['sender'])+1
+        dry=tx['sender'] in zones and tx['receiver'] in zones
+        if not dry and not robot_loading:raise ValueError('Undeclared non-dry transfer')
+        if dry:
+            path=m['lane_paths'][tx['item_id'][0]];witness_ok &= path.index(tx['receiver'])==path.index(tx['sender'])+1
+        else:witness_ok &= (tx['sender'].startswith('PICK_') and tx['receiver']=='ROBOT') or (tx['sender']=='ROBOT' and tx['receiver']=='Q502')
         w=tx['departure_witness'];lo,hi=world_bounds(w,size)
-        witness_ok &= lo[0]-offset[0]<zones[tx['sender']]['outlet_x']
+        if dry:witness_ok &= lo[0]-offset[0]<zones[tx['sender']]['outlet_x']
         ordered.append((tx['departed_tick'],0,tid,tx,w))
         if tx['received_tick'] is not None:
-            w=tx['arrival_witness'];lo,hi=world_bounds(w,size);z=zones[tx['receiver']]
-            witness_ok &= (hi[0]<z['inlet_x'] and lo[0]>z['outlet_x'] and lo[1]>=z['y']-z['width']/2
-                and hi[1]<=z['y']+z['width']/2 and abs(lo[2]-offset[2]-z['deck_z'])<.005
-                and w['support_forces_N'].get(z['id'],[0,0,0])[2]>.25*tare*9.81)
+            w=tx['arrival_witness'];lo,hi=world_bounds(w,size)
+            if dry:
+                z=zones[tx['receiver']]
+                witness_ok &= (hi[0]<z['inlet_x'] and lo[0]>z['outlet_x'] and lo[1]>=z['y']-z['width']/2
+                    and hi[1]<=z['y']+z['width']/2 and abs(lo[2]-offset[2]-z['deck_z'])<.005
+                    and w['support_forces_N'].get(z['id'],[0,0,0])[2]>.25*tare*9.81)
             ordered.append((tx['received_tick'],1,tid,tx,w))
     for tick,kind,tid,tx,w in sorted(ordered):
         if kind:custody.observe_arrival(tid,w,now=tick)
@@ -147,7 +160,7 @@ def audit(folder,*,packaging=False):
         'quaternion_bounds_reconstructed':max_bounds_error<2e-6,
         'weight_instrument_uses_full_contact_wrench':max_weight_instrument_error<1e-9,
         'declared_control_and_override_surface':all_commands and (has_override if m['case']=='no_container_override' else not has_override),
-        'two_actual_fills_per_lane':all(len(result['fillers'][L]['completed'])>=2 for L in p['lanes']) and all(abs(body[i][0]-p['target_contents_kg'])<=p['accepted_contents_error_kg'] for i in completed),
+        'two_actual_fills_per_lane':all(len(result['fillers'][L]['completed'])>=minimum_fills_per_lane for L in p['lanes']) and all(abs(body[i][0]-p['target_contents_kg'])<=p['accepted_contents_error_kg'] for i in completed),
         'actual_body_received_outlet':set(completed)<=set(i for _,i in captured),
         'mechanisms_cleared_after_fill':packaging or all(previous['station_images'][L]['nozzle_up'] and previous['station_images'][L]['clamp_open'] for L in p['lanes']),
         'no_unsealed_CAP_release':packaging or not any(e['event']=='transfer_released' and e['sender'].startswith('CAP_') for e in transport),
@@ -159,6 +172,15 @@ def audit(folder,*,packaging=False):
         # The packaging auditor must supply its own per-release control and
         # physical-closure checks. Default filling-only acceptance is unchanged.
         del checks['mechanisms_cleared_after_fill'];del checks['no_unsealed_CAP_release']
+    if robot_loading:
+        # High-speed robot continuity and non-dry witness geometry are required
+        # in the caller's independent per-physics audit. Default old gates stay
+        # unchanged; do not mislabel a macro-rate conveyor bound as that audit.
+        del checks['no_payload_reset_or_sampled_fall']
+        checks['no_mass_mirror_pose_change_or_sampled_fall']=all_motion and result['maximum_mass_mirror_pose_change_m']<1e-6
+        checks['nonhandling_macro_motion_bound']=max_nonhandling_step<.012
+        checks['dry_geometry_and_all_custody_replay']=checks.pop('physical_witness_geometry_and_custody_replay')
+    if minimum_fills_per_lane!=2:checks['declared_actual_fills_per_lane']=checks.pop('two_actual_fills_per_lane')
     if m['case']=='no_container_override':
         checks['absent_container_override_spills']=tray[0]+floor[0]>.05
         actual_ticks=[e['tick'] for e in load(folder/'command_override_events.json')]
@@ -171,7 +193,7 @@ def audit(folder,*,packaging=False):
         'maximum_mass_com_inertia_error':max_properties,'numerical_account_kg_kg_J':numeric,
         'completed_contents_kg':{i:body[i][0] for i in completed},'spill_kg':tray[0]+floor[0],
         'final_load_path_readback':loads,'maximum_bounds_reconstruction_error_m':max_bounds_error,'maximum_weight_instrument_error_kg':max_weight_instrument_error,
-        'source_sha256':m['source_sha256'],'whole_testbed_qualified':False}
+        'maximum_nonhandling_macro_step_m':max_nonhandling_step,'source_sha256':m['source_sha256'],'whole_testbed_qualified':False}
 
 
 def main():

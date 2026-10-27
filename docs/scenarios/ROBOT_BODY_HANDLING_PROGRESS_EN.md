@@ -5,6 +5,13 @@ incomplete**. This report separates three evidence scopes: the connected
 filling/packaging segment, a physical tool load calibration, and an actual
 unloaded industrial arm. They are not a completed whole-factory episode.
 
+Update: [original-body coupled robot loading](ORIGINAL_BODY_ROBOT_LOADING_EN.md)
+now passes its scoped native readback. It uses a dogleg v4 tool to clear the
+actual production lid and moves the original filled/capped A000 to supported
+Q502. This file retains the preceding solid-load and unloaded-arm history.
+Q502 inspection, export, actual PLC/ROS2, full upstream/CIP/repeat and recovery
+remain incomplete; the earlier drop failure is not solved by the positive handoff.
+
 ## 1. Current material path and module boundary
 
 The connected executable path currently runs finite external empty bodies
