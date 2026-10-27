@@ -1,0 +1,49 @@
+{
+  "id": "finite-outbound-receiving-v2-cycle-timing",
+  "status": "implementation_candidate_not_native_qualified",
+  "scope": "Connected same-body robot receiving and supported export conveyor; first integrated commissioning layout, not rated sustained-plant capacity.",
+  "world_flow_axis": "+Y",
+  "controller_coordinate_map": "s=-worldY; lane_coordinate=worldX; no physics pose transform or product creation",
+  "required_body_yaw_rad": 1.5707963267948966,
+  "deck_z_m": 0.8,
+  "speed_limit_m_s": 0.04,
+  "acceleration_m_s2": 0.1,
+  "control_period_s": 0.05,
+  "encoder_anchor_distance_m": 0.052,
+  "entry_width_m": 0.06,
+  "transport_width_m": 0.24,
+  "entry_y0_m": 0.45,
+  "zone_length_m": 0.6,
+  "zone_count_before_export": 3,
+  "internal_zone_lengths_m": [
+    0.6,
+    0.6,
+    0.9
+  ],
+  "supported_export_plane_y_m": 2.55,
+  "external_storage_slots_per_route": 4,
+  "routes": {
+    "GOOD": {
+      "world_x_m": -0.45
+    },
+    "REJECT": {
+      "world_x_m": 0.05
+    }
+  },
+  "robot_departure_waypoint_m": [
+    0.2,
+    0.2,
+    1.05
+  ],
+  "entry_robot_clear_margin_m": 0.15,
+  "entry_minimum_supported_weight_fraction": 0.8,
+  "entry_stability_s": 0.3,
+  "ready_validity_s": 1.0,
+  "robot_receiving_deadline_s": 60.0,
+  "minimum_stationary_speed_m_s": 0.01,
+  "gravity_m_s2": 9.81,
+  "capacity_policy": "Finite external supported storage; retain actors/identities and backpressure when full. Additional collection and repeated-cycle capacity must be qualified before whole-testbed completion.",
+  "authority": "Controller tag/load/clearance reports only change beliefs; an independent actual contact/geometry observer must transfer existing global custody. No second body admission at robot delivery.",
+  "previous_profile": "outbound_receiving_v1 candidate40s; no prior native receiving qualification",
+  "deadline_basis": "Commit precedes contact4s, clear5s, departure5s, out hover6s, lower6s, open/soft/retract/safe>12s plus settling. Preserve a full60s receiving obligation; measure the actual cycle before capacity qualification."
+}

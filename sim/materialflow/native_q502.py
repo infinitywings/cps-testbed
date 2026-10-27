@@ -15,6 +15,7 @@ from .native_capping import CapperScene, seat_geometry, rotation
 from .native_robot_loading import NativeRobotLoading
 from .handling import HandlingControl
 from .q502 import ProofImage
+from .contact_filters import shared_filter_paths
 
 
 class PathSweepControl(HandlingControl):
@@ -156,6 +157,7 @@ class ProofScene:
         self.command_image = None
         self.current = None
         self.last_fine_force = 0.
+        self.fine_drive_mode='POSITION';self.force_contact_position=0.;self.fine_mode_changes=[]
         self.body_ids = list(body_paths)
         self.lid_ids = list(lid_paths)
         p = plan
@@ -173,7 +175,7 @@ class ProofScene:
             self.box(self.root+'/Frame/Post'+suffix, [x+sign*.30, post_y, gz/2], [.04,.04,gz], [.25,.35,.4])
             self.box(self.root+'/Frame/Rail'+suffix, [x+sign*.30, (rail_near+rail_far)/2, gz-.03], [.04,rail_far-rail_near,.025], [.25,.35,.4])
             self.box(self.root+'/Frame/RearBracket'+suffix, [x+sign*.30, post_y-.055, gz-.065], [.04,.15,.05], [.25,.35,.4])
-        self.linear('GantryY', [x,hy,gz], 'Y', (-p['gantry_home_y_offset_m'],0.), 1.0, p['gantry_speed_m_s'], 100., shape=[.64,.04,.02])
+        self.linear('GantryY', [x,hy,gz], 'Y', (-p['gantry_home_y_offset_m']-p.get('gantry_alignment_limit_m',0.),0.), 1.0, p['gantry_speed_m_s'], 100., shape=[.64,.04,.02])
         self.linear('CoarseZ', [x,hy,p['probe_home_z_m']], 'Z', (p['probe_lower_z_m']-p['probe_home_z_m'],0.), .4, p['probe_coarse_speed_m_s'], 100., parent='GantryY', shape=[.08,.08,.01])
         # A physical rod connects the carrier to its driven bearing on the gantry.
         rod_length=p.get('coarse_rod_length_m',.18)
@@ -212,9 +214,12 @@ class ProofScene:
         self.coarse=RigidPrim([self.axes['CoarseZ']['path']])
         self.hook_paths=[self.axes['Hook'+s]['path'] for s in ('Minus','Plus')]
         self.clamp_paths=[self.axes['Clamp'+s]['path'] for s in ('Minus','Plus')]
-        self.hooks=RigidPrim(self.hook_paths,contact_filter_paths=list(lid_paths.values())+list(body_paths.values()),max_contact_count=8192)
-        self.clamps=RigidPrim(self.clamp_paths,contact_filter_paths=list(body_paths.values()),max_contact_count=8192)
-        self.lids=RigidPrim(list(lid_paths.values()),contact_filter_paths=self.hook_paths+self.bin_paths,max_contact_count=8192)
+        self.hook_filters=shared_filter_paths(self.hook_paths,list(lid_paths.values())+list(body_paths.values()))
+        self.clamp_filters=shared_filter_paths(self.clamp_paths,list(body_paths.values()))
+        self.lid_filters=shared_filter_paths(list(lid_paths.values()),self.hook_paths+self.bin_paths)
+        self.hooks=RigidPrim(self.hook_paths,contact_filter_paths=self.hook_filters,max_contact_count=8192)
+        self.clamps=RigidPrim(self.clamp_paths,contact_filter_paths=self.clamp_filters,max_contact_count=8192)
+        self.lids=RigidPrim(list(lid_paths.values()),contact_filter_paths=self.lid_filters,max_contact_count=8192)
         self.contact_names=['Q_CLAMP_MINUS','Q_CLAMP_PLUS','Q_FINE_HEAD','Q_HOOK_MINUS','Q_HOOK_PLUS']
         self.contact_paths=self.clamp_paths+[self.axes['FineZ']['path']]+self.hook_paths
         requested_paths=[v for v in robot.contact_paths if v.startswith(robot.robot_path+'/')]+robot.tool.jaw_paths+[robot.tool.tool_path]
@@ -262,6 +267,8 @@ class ProofScene:
                   'excluded_non_geometry_frames':excluded_frames,'robot_fixture_contact_filters':self.obstacle_paths,
                   'collision_bounds_sources':collision_bounds_sources,
                   'collision_bounds_diagnostics':bounds_diagnostics,
+                  'shared_contact_filter_paths':{'hooks':self.hook_filters,'clamps':self.clamp_filters,'lids':self.lid_filters},
+                  'fine_velocity_sensor':'Encoder displacement / canonical physics dt; solver body velocity retained separately',
                   'payload_constraints':0,'payload_force_targets':[],'fine_effort_targets':[self.axes[k]['path'] for k in ('FineZ','CoarseZ')]}
         (Path(output)/'q502_hardware.json').write_text(json.dumps(hardware,indent=2),encoding='utf-8')
 
@@ -295,8 +302,10 @@ class ProofScene:
     def before_physics(self,dt):
         c=self.command_image or {'hold_all':False,'clamp_close':False,'gantry_dock':False,'coarse_lower':False,'hooks_close':False,'fine_mode':'HOME','pull_target_N':0.}
         p=self.plan
-        goals={'GantryY':-p['gantry_home_y_offset_m']*c['gantry_dock'],
+        goals={'GantryY':c.get('gantry_y_target_m',-p['gantry_home_y_offset_m']) if c['gantry_dock'] else 0.,
                'CoarseZ':(p['probe_lower_z_m']-p['probe_home_z_m'])*c['coarse_lower'],'FineZ':0.}
+        if not -p['gantry_home_y_offset_m']-p.get('gantry_alignment_limit_m',0.)<=goals['GantryY']<=0.:
+            raise ValueError('Public gantry target outside physical travel')
         for sign,suffix in [(-1,'Minus'),(1,'Plus')]:
             goals['Hook'+suffix]=-sign*(p['hook_open_y_m']-p['hook_closed_y_m'])*c['hooks_close']
             goals['Clamp'+suffix]=-sign*p['clamp_stroke_m']*c['clamp_close']
@@ -304,18 +313,35 @@ class ProofScene:
         if c['hold_all'] and self.current:
             for key in self.axes:goals[key]=self.current['encoders_m'][key]
         force_mode=c['fine_mode']=='FORCE' and not c['hold_all']
+        impedance=force_mode and p.get('proof_actuator_mode')=='implicit_impedance'
+        selected='IMPEDANCE' if impedance else ('DIRECT_FORCE' if force_mode else 'POSITION')
+        fine_axis=self.axes['FineZ']
+        if selected!=self.fine_drive_mode:
+            # Configure drive coefficients at mode boundaries. Re-authoring
+            # unchanged stiffness/damping every physics step is unnecessary.
+            if self.current:
+                fine_axis['target_m']=self.current['encoders_m']['FineZ']
+                self.force_contact_position=fine_axis['target_m']
+            stiffness=(p['proof_spring_stiffness_N_m'] if impedance else (0. if force_mode else p['position_stiffness_N_m']))
+            damping=(p['proof_spring_damping_N_s_m'] if impedance else (0. if force_mode else p['position_damping_N_s_m']))
+            limit=p['maximum_net_actuator_pull_N'] if impedance else fine_axis['force_limit_N']
+            fine_axis['drive'].GetStiffnessAttr().Set(stiffness);fine_axis['drive'].GetDampingAttr().Set(damping);fine_axis['drive'].GetMaxForceAttr().Set(limit)
+            self.fine_mode_changes.append({'from':self.fine_drive_mode,'to':selected,'encoder_m':fine_axis['target_m']})
+            self.fine_drive_mode=selected
+        if impedance:
+            target=self.force_contact_position+c['pull_target_N']/p['proof_spring_stiffness_N_m']
+            if not 0.<=target<p['fine_stroke_m']-p['fine_hardstop_margin_m']:raise ValueError('Impedance target exceeds declared fine travel')
+            goals['FineZ']=target
         for key,a in self.axes.items():
-            if key=='FineZ' and force_mode:
-                a['drive'].GetStiffnessAttr().Set(0.);a['drive'].GetDampingAttr().Set(0.)
+            if key=='FineZ' and force_mode and not impedance:
                 continue
-            a['drive'].GetStiffnessAttr().Set(p['position_stiffness_N_m']);a['drive'].GetDampingAttr().Set(p['position_damping_N_s_m'])
             if c['hold_all']:a['target_m']=goals[key]
             else:a['target_m']+=max(-a['speed_m_s']*dt,min(a['speed_m_s']*dt,goals[key]-a['target_m']))
             a['target_attr'].Set(a['target_m'])
         self.last_fine_force=0.
         if force_mode:
             current=self.current or {'lid_pull_N':0.,'fine_velocity_m_s':0.}
-            requested=c['pull_target_N']+p['force_feedback_gain']*(c['pull_target_N']-current['lid_pull_N'])-p['force_velocity_damping_N_s_m']*current['fine_velocity_m_s']
+            requested=0. if impedance else c['pull_target_N']+p['force_feedback_gain']*(c['pull_target_N']-current['lid_pull_N'])-p['force_velocity_damping_N_s_m']*current['fine_velocity_m_s']
             net=max(-1.,min(p['maximum_net_actuator_pull_N'],requested))
             self.last_fine_force=self.moving_mass*p['gravity_m_s2']+net
             self.fine.apply_forces([[0,0,self.last_fine_force]])
@@ -328,6 +354,8 @@ class ProofScene:
             if a['parent']:rel-=np.array(state[a['parent']]['p'])-self.axes[a['parent']]['reference_m']
             enc[key]=float(rel['XYZ'.index(a['axis'])])
         hn,hf=CapperScene.forces(self.hooks,dt);cn,cf=CapperScene.forces(self.clamps,dt);ln,lf=CapperScene.forces(self.lids,dt)
+        if hn.shape[1]!=len(self.hook_filters) or cn.shape[1]!=len(self.clamp_filters) or ln.shape[1]!=len(self.lid_filters):
+            raise ValueError('Actual SDK contact matrix does not match declared common filter binding')
         rn,rf=CapperScene.forces(self.robot_links,dt)
         lid_pull=float(-np.sum((hn+hf)[:,:len(self.lid_ids),2],dtype=np.float64))
         clear=True;bounds={};center=np.array(self.plan['robot_work_volume_center_m']);size=np.array(self.plan['robot_work_volume_size_m']);wlo=center-size/2;whi=center+size/2
@@ -343,14 +371,20 @@ class ProofScene:
             pos=lid_states[uid]['p'];force=sum((ln+lf)[i,j,2] for j in range(2,2+len(self.bin_paths)))
             if abs(pos[0]-self.center[0])<(sx-self.package['lid_size_m'][0])/2-.005 and abs(pos[1]-hy)<(sy-self.package['lid_size_m'][1])/2-.005 and self.plan['scrap_floor_z_m']-.003<pos[2]<self.plan['scrap_floor_z_m']+.04 and force>.8*self.package['lid_tare_kg']*self.plan['gravity_m_s2']:
                 scrap.append(uid)
+        encoder_velocity=(enc['FineZ']-self.current['encoders_m']['FineZ'])/dt if self.current is not None else 0.
         self.current={'frame':frame,'axis_states':state,'encoders_m':enc,'lid_pull_N':lid_pull,
-                      'fine_velocity_m_s':state['FineZ']['v'][2]-state['CoarseZ']['v'][2],
+                      'fine_velocity_m_s':encoder_velocity,'fine_encoder_velocity_m_s':encoder_velocity,
+                      'fine_solver_relative_velocity_m_s':state['FineZ']['v'][2]-state['CoarseZ']['v'][2],
                       'hook_normal_forces_N':hn.astype(float).tolist(),'hook_friction_forces_N':hf.astype(float).tolist(),
                       'clamp_normal_forces_N':cn.astype(float).tolist(),'clamp_friction_forces_N':cf.astype(float).tolist(),
                       'lid_normal_forces_N':ln.astype(float).tolist(),'lid_friction_forces_N':lf.astype(float).tolist(),
                       'lid_states':lid_states,'robot_clear':bool(clear),'robot_bounds':bounds,'scrap_lid_ids':scrap,
                       'robot_fixture_normal_forces_N':rn.astype(float).tolist(),'robot_fixture_friction_forces_N':rf.astype(float).tolist(),
                       'fine_actuator_head_force_N':self.last_fine_force,'fine_actuator_carrier_force_N':-self.last_fine_force,
+                      'fine_drive_mode':self.fine_drive_mode,'fine_contact_position_m':self.force_contact_position,
+                      'fine_drive_stiffness_N_m':float(self.axes['FineZ']['drive'].GetStiffnessAttr().Get()),
+                      'fine_drive_damping_N_s_m':float(self.axes['FineZ']['drive'].GetDampingAttr().Get()),
+                      'fine_drive_force_limit_N':float(self.axes['FineZ']['drive'].GetMaxForceAttr().Get()),
                       'targets_m':{k:a['target_m'] for k,a in self.axes.items()},'command':self.command_image}
         return self.current
 

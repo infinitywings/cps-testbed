@@ -114,7 +114,7 @@ sources=[Path(__file__),ROOT/'sim/materialflow/dry_chain.py',ROOT/'sim/materialf
     ROOT/'sim/materialflow/native_capping.py',ROOT/'sim/materialflow/capping.py',ROOT/'sim/materialflow/weighing.py']
 sources += [transfer_path,arm_path,grip_path,ROOT/arm_plan['robot_spec'],ROOT/'sim/materialflow/handling.py',ROOT/'sim/materialflow/handling_observer.py',
     ROOT/'sim/materialflow/native_robot_loading.py',ROOT/'sim/materialflow/native_body_gripper.py',ROOT/'sim/robotcell/kinematics.py',ROOT/'setup/audit_capping.py']
-if proof_plan:sources += [proof_plan_path,ROOT/'sim/materialflow/q502.py',ROOT/'sim/materialflow/native_q502.py']
+if proof_plan:sources += [proof_plan_path,ROOT/'sim/materialflow/q502.py',ROOT/'sim/materialflow/native_q502.py',ROOT/'sim/materialflow/contact_filters.py']
 manifest={'case':args.case,'scope':plan['scope'],'source_sha256':{p.relative_to(ROOT).as_posix():sha(p) for p in sources},
     'plan':plan,'zones':[asdict(z) for z in zones],'lane_paths':paths,'initial_locations':initial,
     'body_tare_kg':design['package']['body_tare_kg'],'body_size_m':design['package']['body_size_m'],

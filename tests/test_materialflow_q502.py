@@ -3,6 +3,7 @@ import unittest
 from dataclasses import replace
 from pathlib import Path
 from sim.materialflow.q502 import ProofControl, ProofImage
+from sim.materialflow.contact_filters import shared_filter_paths
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = json.loads((ROOT/'configs/design/q502_retention_v1.json').read_text())
@@ -115,6 +116,29 @@ class ProofTests(unittest.TestCase):
         self.assertLessEqual(center[0]-size[0]/2,.65-.32)
         self.assertGreaterEqual(center[0]+size[0]/2,.65+.32)
         self.assertGreater(center[2]+size[2]/2,p['gantry_reference_z_m']+.01)
+
+    def test_tag_alignment_is_frozen_after_clamp_and_bounded(self):
+        p=json.loads((ROOT/'configs/design/q502_retention_v4.json').read_text());c=ProofControl(p)
+        _,i=self.initial();i=replace(i,body_position_m=(.65,.25094,.84),clamp_contact_N=(1.,1.))
+        c.step(0,i,request_body='A000',reported_gross_kg=1.126);c.step(30,i);command=c.step(210,i)
+        self.assertAlmostEqual(command['gantry_y_target_m'],-.34906)
+        c.step(240,replace(i,body_position_m=(.65,.25194,.84)))
+        self.assertAlmostEqual(c.last_command['gantry_y_target_m'],-.34906)
+
+    def test_out_of_travel_tag_cannot_start_probe(self):
+        p=json.loads((ROOT/'configs/design/q502_retention_v4.json').read_text());c=ProofControl(p)
+        _,i=self.initial();i=replace(i,body_position_m=(.65,.27,.84),clamp_contact_N=(1.,1.))
+        c.step(0,i,request_body='A000',reported_gross_kg=1.126);c.step(30,i);c.step(210,i)
+        self.assertEqual(c.verdict,'INDETERMINATE');self.assertEqual(c.state,'FAULT_HELD')
+
+    def test_two_hooks_two_counterparties_are_common_not_paired(self):
+        paths=shared_filter_paths(['HookMinus','HookPlus'],['Lid','Body'])
+        self.assertEqual(paths[:2],['Lid','Body']);self.assertNotEqual(len(paths),2)
+        self.assertEqual(paths[2],'/World/Floor')
+
+    def test_full_factory_filter_labels_preserved(self):
+        requested=['Lid'+str(i) for i in range(6)]+['Body'+str(i) for i in range(18)]
+        self.assertEqual(shared_filter_paths(['Minus','Plus'],requested),requested)
 
 
 if __name__=='__main__':unittest.main()

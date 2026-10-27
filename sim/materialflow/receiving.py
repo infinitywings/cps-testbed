@@ -59,14 +59,15 @@ class OutboundControl:
 
     def _robot_message(self,request):
         payload=request['payload'];tid=payload['transfer_id'];uid=payload['item_id'];route=payload['route']
-        if route not in self.entries or type(payload['tick']) is not int or payload['tick']!=self.now:
+        if (route not in self.entries or type(payload['tick']) is not int or payload['tick']>self.now
+                or self.now-payload['tick']>=round(self.plan['ready_validity_s']*600)):
             return {'accepted':False,'reason':'invalid_route_or_stale_scan'}
         entry=self.entries[route]
         if request['operation']=='reserve_original_body':
             mass=payload['gross_kg']
             if not isinstance(mass,(int,float)) or not math.isfinite(mass) or mass<=0:
                 return {'accepted':False,'reason':'invalid_reported_mass'}
-            if self.last_images is None or not self.last_images[entry].available or self.last_images[entry].present:
+            if self.last_images is None or not self.last_images[entry].available or self.last_images[entry].present or not self.last_entries[route].robot_clear:
                 return {'accepted':False,'reason':'entry_unavailable'}
             if uid in self.transport.locations or any(t['item_id']==uid for t in self.transport.active.values()):
                 return {'accepted':False,'reason':'original_body_already_in_outbound'}

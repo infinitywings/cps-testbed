@@ -1,0 +1,31 @@
+{
+  "id": "same-body-Q502-outbound-unload-v1",
+  "status": "implementation_candidate_not_native_qualified",
+  "outbound_profile": "configs/design/outbound_receiving_v2.json",
+  "motion_durations_s": {
+    "U_Q_HOVER": 6.0,
+    "U_Q_LOW": 6.0,
+    "U_Q_CONTACT": 4.0,
+    "U_Q_CLEAR": 5.0,
+    "U_DEPART": 5.0,
+    "U_OUT_HOVER": 6.0,
+    "U_OUT_LOW": 6.0,
+    "U_OUT_RETRACT": 5.0,
+    "U_OUT_SAFE": 6.0
+  },
+  "close_hold_s": 1.2,
+  "source_clear_stability_s": 0.2,
+  "receiver_support_stability_s": 0.5,
+  "grip_load_min_fraction": 0.75,
+  "q502_unloaded_fraction": 0.1,
+  "receiver_supported_fraction": 0.8,
+  "released_grip_fraction": 0.1,
+  "ready_message_validity_s": 1.0,
+  "grip_receipt_deadline_s": 12.0,
+  "binding_timeout_s": 4.0,
+  "receipt_timeout_s": 8.0,
+  "motion_timeout_extra_s": 5.0,
+  "timeout_policy": "Hold the existing body/tool and destination obligation. No cancellation or successful receipt inferred from elapsed time. Recovery remains explicit.",
+  "route_policy": "PASS may go GOOD after actual fixture cleanup. A REJECT requires measured lid-safe recovery/cleanup before REJECT unload; failed proof alone never releases a held fixture.",
+  "material_identity": "Same original body is re-gripped on Q502 and rotated upright around Z by actual arm motors; no body replacement, payload constraint or pose assignment."
+}

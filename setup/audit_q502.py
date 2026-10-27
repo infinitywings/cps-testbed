@@ -5,6 +5,7 @@ import hashlib
 import itertools
 import json
 import math
+import struct
 from pathlib import Path
 from setup.audit_capping import local, world
 from setup.audit_robot_loading import audit as loading_audit
@@ -65,7 +66,10 @@ def audit(folder):
                 baseline = (list(body['p']),local(ls['p'],body)[2])
             n, f = raw['hook_normal_forces_N'], raw['hook_friction_forces_N']
             ln, lf = raw['lid_normal_forces_N'], raw['lid_friction_forces_N']
-            sensed = -sum(n[i][j][2]+f[i][j][2] for i in range(2) for j in range(len(raw['lid_states'])))
+            # Tensor addition is float32 before the explicit float64 reduction.
+            # Preserve that source arithmetic instead of changing a tolerance.
+            f32=lambda x:struct.unpack('f',struct.pack('f',x))[0]
+            sensed = -sum(f32(n[i][j][2]+f[i][j][2]) for i in range(2) for j in range(len(raw['lid_states'])))
             max_force_error = max(max_force_error,abs(sensed-raw['lid_pull_N']))
             for i in range(2):
                 for j in range(len(raw['lid_states'])):

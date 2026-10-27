@@ -55,6 +55,7 @@ class ProofControl:
         self.maximum_relative_motion = 0.
         self.scrap_reserved = False
         self.last_command = None
+        self.dock_target = -plan['gantry_home_y_offset_m']
 
     def _move(self, state, tick):
         self.events.append({'tick': tick, 'from': self.state, 'to': state, 'item_id': self.item})
@@ -95,8 +96,12 @@ class ProofControl:
             self.stable_since = (tick if self.stable_since is None else self.stable_since) if stable else None
             if self.stable_since is not None and tick-self.stable_since >= round(p['clamp_stable_s']*600):
                 self.baseline = (tuple(image.body_position_m), image.lid_relative_z_m)
-                self._move('DOCK', tick)
-        elif self.state == 'DOCK' and abs(image.gantry_y_m+p['gantry_home_y_offset_m']) < eps:
+                if p.get('use_public_tag_alignment',False):
+                    self.dock_target=image.body_position_m[1]-p['gantry_home_world_y_m']
+                if abs(self.dock_target+p['gantry_home_y_offset_m'])>p.get('gantry_alignment_limit_m',0.)+1e-10:
+                    self._finish('INDETERMINATE','body_tag_outside_fixture_alignment_travel',tick)
+                else:self._move('DOCK', tick)
+        elif self.state == 'DOCK' and abs(image.gantry_y_m-self.dock_target) < eps:
             self._move('LOWER', tick)
         elif self.state == 'LOWER' and abs(image.coarse_z_m-(p['probe_lower_z_m']-p['probe_home_z_m'])) < eps:
             self._move('HOOK', tick)
@@ -152,6 +157,7 @@ class ProofControl:
         mode = 'SEEK' if self.state == 'SEEK' else ('FORCE' if self.state == 'PROOF' else ('HOLD' if self.state == 'FAULT_HELD' else 'HOME'))
         target = min(p['proof_force_N'], max(0.,(tick-self.proof_since)/600)*p['pull_ramp_N_s']) if self.state == 'PROOF' else 0.
         self.last_command = {'clamp_close': closed, 'gantry_dock': docked, 'coarse_lower': lowered,
+                             'gantry_y_target_m':self.dock_target,
                              'hooks_close': hooked, 'fine_mode': mode, 'pull_target_N': target,
                              'hold_all': self.state == 'FAULT_HELD', 'state': self.state}
         return self.last_command

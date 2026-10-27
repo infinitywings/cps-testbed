@@ -67,5 +67,17 @@ class ReceivingTests(unittest.TestCase):
         c,images,entries=self.setup_control();c.transport.locations['A000']='GOOD_07'
         self.assertFalse(self.send(c,'reserve_original_body',route='REJECT')['accepted'])
 
+    def test_bounded_network_delay_does_not_require_same_scan(self):
+        c,images,entries=self.setup_control()
+        request={'epoch':1,'sequence':1,'operation':'reserve_original_body',
+                 'payload':{'tick':0,'transfer_id':'delayed','item_id':'A000','route':'GOOD','gross_kg':1.126}}
+        c.step(30,images,entries);self.assertTrue(c.endpoint.handle(request)['accepted'])
+
+    def test_expired_request_cannot_renew_ready_permission(self):
+        c,images,entries=self.setup_control()
+        request={'epoch':1,'sequence':1,'operation':'reserve_original_body',
+                 'payload':{'tick':0,'transfer_id':'stale','item_id':'A000','route':'GOOD','gross_kg':1.126}}
+        c.step(900,images,entries);self.assertFalse(c.endpoint.handle(request)['accepted'])
+
 
 if __name__=='__main__':unittest.main()
