@@ -1,0 +1,85 @@
+{
+  "id": "native-original-body-loading-v2-encoder-instrument",
+  "status": "predeclared_coupled_loading_increment_not_whole_factory",
+  "arm_profile": "configs/design/robot_handling_v5.json",
+  "gripper_plan": "configs/design/body_gripper_v4.json",
+  "control_period_s": 0.05,
+  "target_body_id": "A000",
+  "pickup_centers_m": {
+    "A": [
+      0.65,
+      -0.35,
+      0.84
+    ],
+    "B": [
+      0.65,
+      -0.75,
+      0.84
+    ]
+  },
+  "q502_body_center_m": [
+    0.65,
+    0.25,
+    0.84
+  ],
+  "q502_deck_size_m": [
+    0.4,
+    0.06,
+    0.05
+  ],
+  "pickup_deck_width_m": 0.06,
+  "pickup_x_tolerance_m": 0.01,
+  "pickup_y_tolerance_m": 0.002,
+  "pickup_yaw_tolerance_rad": 0.01,
+  "stationary_speed_m_s": 0.01,
+  "station_pose_z_tolerance_m": 0.002,
+  "source_beam_z_m": 0.803,
+  "hover_above_body_m": 0.15,
+  "contact_lift_m": 0.012,
+  "q502_unload_tcp_z_m": 0.838,
+  "q502_acceptance_volume_m": [
+    0.3,
+    0.24,
+    0.16
+  ],
+  "q502_position_tolerance_m": 0.01,
+  "robot_clear_xy_m": 0.25,
+  "robot_clear_above_product_m": 0.03,
+  "motion_durations_s": {
+    "HOME": 8,
+    "PICK_HOVER": 5,
+    "PICK_LOW": 6,
+    "PICK_CONTACT": 4,
+    "PICK_CLEAR": 5,
+    "Q_HOVER": 6,
+    "Q_LOW": 6,
+    "Q_RETRACT": 5
+  },
+  "motion_settle_s": 0.3,
+  "motion_timeout_extra_s": 5,
+  "cartesian_path_points": 21,
+  "cartesian_position_tolerance_m": 0.0015,
+  "cartesian_rotation_tolerance_rad": 0.005,
+  "joint_velocity_tolerance_rad_s": 0.02,
+  "close_hold_s": 1.2,
+  "grip_load_min_weight_fraction": 0.75,
+  "source_clear_stability_s": 0.2,
+  "q502_support_min_weight_fraction": 0.8,
+  "q502_unloaded_grip_max_weight_fraction": 0.1,
+  "q502_soft_closing_force_N": 0.2,
+  "q502_support_stability_s": 0.5,
+  "jaw_closed_stroke_m": 0.022,
+  "jaw_open_stroke_m": 0.003,
+  "ready_message_validity_s": 1.0,
+  "grip_receipt_deadline_s": 12.0,
+  "q502_receipt_deadline_s": 60.0,
+  "minimum_observed_robot_lift_m": 0.1,
+  "physical_ledge_min_weight_fraction": 0.8,
+  "physical_source_support_max_weight_fraction": 0.1,
+  "physical_receipt_stability_s": 0.5,
+  "gravity_m_s2": 9.81,
+  "scope": "Finite original empty-body -> real fill/lid closure/WEIGH/PICK -> actual UR10 contact lift and supported Q502 receipt; prepared-fluid inlet remains external; Q502 inspection/probe, export, actualROS2/PLC/fullplant and recovery NOT qualified. No prescribed payload force in this episode.",
+  "endpoint": "Original A000 with original lid and received liquid reaches supported Q502, gripper actually releases/retracts; both first-lane fills/cap/prechecks present. Other WIP preserved. This is a coupled engineering increment, not goalcompletion.",
+  "unloaded_sweep_order": "interleaved_normal_cycles_then_reject",
+  "previous_profile": "configs/design/robot_transfer_v1.json"
+}

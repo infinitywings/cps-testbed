@@ -7,6 +7,7 @@ import math
 from pathlib import Path
 import numpy as np
 from setup.audit_arm_mount import pose,urdf_records,forward,difference,turn
+from setup.robot_motion_readback import RobotMotionReadback
 
 
 def audit(folder,*,cycle=False):
@@ -31,9 +32,11 @@ def audit(folder,*,cycle=False):
             'unloaded_source_scope_only':r['unloaded_robot_path_preflight'] is True and r['Q502_inspection_performed'] is False and r['actual_robot_handling_observed'] is False,
             'actual_final_workspace_clear':False,'producer_endpoint_agrees':r['component_expectation_met'] is True and r['handling']['state']=='SWEEP_DONE'}
     last={};frame=0;max_fk=[0.,0.];maximum_contact=0.;final=None
+    motion_readback=RobotMotionReadback(folder)
     with gzip.open(folder/'handling_physics_witnesses.jsonl.gz','rt',encoding='utf-8') as stream:
         for line in stream:
             row=json.loads(line);frame+=1;raw=row['robot'];token=raw['motion_token'];last[token]=raw
+            motion_readback.step(frame,raw)
             checks['canonical_full_physics_horizon'] &= row['frame']==frame and abs(row['sim_s']-frame*m['plan']['physics_dt_s'])<1e-7
             if frame>=c['frame']:
                 predicted=root@forward(records,arm['flange_link'],dict(zip(spec['joints'],raw['joints'])))@correction@mount
@@ -49,6 +52,7 @@ def audit(folder,*,cycle=False):
             checks['canonical_full_physics_horizon'] &= row['frame']==qframe
     checks['canonical_full_physics_horizon'] &= frame==qframe==round(r['final_sim_s']/m['plan']['physics_dt_s'])
     checks['actual_grasp_FK'] &= max_fk[0]<=arm['fk_position_tolerance_m'] and max_fk[1]<=arm['fk_rotation_tolerance_rad']
+    motion_report=motion_readback.summary();checks['selected_motion_instrument_and_dwell_reconstructed']=motion_report['passed']
     checks['no_unintended_fixture_contact'] &= maximum_contact<=plan['maximum_unintended_robot_fixture_contact_N'] and abs(maximum_contact-r['maximum_robot_fixture_contact_N'])<1e-7
     center=np.array(plan['robot_work_volume_center_m']);size=np.array(plan['robot_work_volume_size_m'])
     checks['actual_final_workspace_clear']=bool(final and final['robot_clear'] and all(not (np.all(np.array(b['max_m'])>center-size/2) and np.all(np.array(b['min_m'])<center+size/2)) for b in final['robot_bounds'].values()))
@@ -56,9 +60,13 @@ def audit(folder,*,cycle=False):
         checks['actual_both_loading_lanes_swept']={'A','B'}<=set(e.get('lane') for e in events if e['name']=='PICK_HOVER')
         checks['actual_both_receiving_routes_swept']={'GOOD','REJECT'}<=set(e.get('route') for e in events if e['name']=='U_OUT_LOW')
         checks['all_outbound_surfaces_in_contact_admission']=set(h.get('outbound_all_geometry_contact_filters',[]))<=set(h['robot_fixture_contact_filters']) and bool(h.get('outbound_all_geometry_contact_filters'))
+        if p.get('unloaded_sweep_order')=='interleaved_normal_cycles_then_reject':
+            order=[(e['name'],e.get('lane'),e.get('route')) for e in events if e['name'] in ('PICK_HOVER','U_OUT_LOW')]
+            checks['representative_A_good_B_good_then_reject_order']=order==[('PICK_HOVER','A','GOOD'),('U_OUT_LOW','A','GOOD'),('PICK_HOVER','B','GOOD'),('U_OUT_LOW','B','GOOD'),('U_OUT_LOW','B','REJECT')]
     checks={k:bool(v) for k,v in checks.items()}
     return {'passed':all(checks.values()),'scope':'unloaded_actual_Q502_outbound_cycle_path_only' if cycle else 'unloaded_actual_Q502_station_path_only','checks':checks,'maximum_robot_fixture_contact_N':maximum_contact,
             'maximum_actual_grasp_FK_error_m_rad':max_fk,'final_sim_s':r['final_sim_s'],'source_sha256':m['source_sha256'],
+            'motion_instrument_readback':motion_report,
             'whole_testbed_qualified':False,'payload_transfer_qualified':False,'retention_proof_qualified':False,
             'auditor_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
 

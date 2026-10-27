@@ -15,6 +15,7 @@ from isaacsim.storage.native import get_assets_root_path_async
 from sim.robotcell.kinematics import URDFKinematics,transform
 from sim.materialflow.native_body_gripper import BodyGripper
 from sim.materialflow.handling import HandlingImage,ReadyBody
+from sim.materialflow.joint_encoder import JointEncoderRate
 
 
 def quat(T):
@@ -32,6 +33,8 @@ class NativeRobotLoading:
         from isaacsim.ros2.control.urdf_synth import build_full_urdf
         self.stage=stage;self.output=Path(output);self.root=Path(root);self.plan=plan;self.package=package
         self.arm_plan=json.loads((self.root/plan['arm_profile']).read_text());self.grip_plan=json.loads((self.root/plan['gripper_plan']).read_text())
+        self.velocity_sensor=self.arm_plan.get('settling_velocity_sensor','solver_dof_velocity')
+        if self.velocity_sensor not in ('solver_dof_velocity','encoder_difference'):raise ValueError('Unknown declared joint velocity instrument')
         if self.arm_plan['gripper_plan']!=plan['gripper_plan']:raise ValueError('Arm and transfer tool profiles differ')
         self.spec=json.loads((self.root/self.arm_plan['robot_spec']).read_text());self.robot_path=self.arm_plan['robot_prim'];self.frame=0;self.dt=None
         self.world_root=None;self.correction=None;self.robot=None;self.motion=None;self.motion_token='';self.mode='OPEN';self.freeze_target=None
@@ -73,7 +76,7 @@ class NativeRobotLoading:
     def write(self,name,value):(self.output/name).write_text(json.dumps(value,indent=2,allow_nan=False),encoding='utf-8')
 
     def initialize(self,dt):
-        self.dt=dt;self.robot=Articulation(self.robot_path);self.names=list(self.robot.dof_names)
+        self.dt=dt;self.encoder_rate=JointEncoderRate(dt);self.robot=Articulation(self.robot_path);self.names=list(self.robot.dof_names)
         if set(self.names)!=set(self.spec['joints']):raise ValueError('Unexpected arm DOFs')
         self.idx=[self.names.index(n) for n in self.spec['joints']];q=self.robot.get_dof_positions().numpy()[0,self.idx].astype(float)
         self.last_target=q.copy();self._joint_motion('HOME:startup',q,np.array(self.arm_plan['home_joints_rad']),self.plan['motion_durations_s']['HOME'],0,'HOME')
@@ -135,6 +138,8 @@ class NativeRobotLoading:
 
     def read(self,frame):
         self.frame=frame;q=self.robot.get_dof_positions().numpy()[0,self.idx].astype(float);v=self.robot.get_dof_velocities().numpy()[0,self.idx].astype(float)
+        encoder=self.encoder_rate.update(frame,q)
+        measured=v if self.velocity_sensor=='solver_dof_velocity' else encoder
         F=BodyGripper.states(self.flange)[0];B=BodyGripper.states(self.base)[0];tool=self.tool.read();G=tool['carrier'];Tf=transform(F['p'],F['q']);Tb=transform(B['p'],B['q']);Tg=transform(G['p'],G['q'])
         done=False;goal=self.motion['goal_pose'];pose_error=None
         if frame>=self.motion['start_frame']+self.motion['frames']:
@@ -142,7 +147,7 @@ class NativeRobotLoading:
             else:
                 predicted=self.world_root@self.fk.forward(q);pose_error=[float(np.linalg.norm(predicted[:3,3]-goal[:3,3])),float(np.linalg.norm(Rotation.from_matrix(predicted[:3,:3]@goal[:3,:3].T).as_rotvec()))]
                 position_ok=pose_error[0]<self.plan['cartesian_position_tolerance_m'] and pose_error[1]<self.plan['cartesian_rotation_tolerance_rad']
-            stable=position_ok and float(np.max(np.abs(v)))<self.plan['joint_velocity_tolerance_rad_s']
+            stable=position_ok and measured is not None and float(np.max(np.abs(measured)))<self.plan['joint_velocity_tolerance_rad_s']
             self.stable_since=(frame if self.stable_since is None else self.stable_since) if stable else None
             done=self.stable_since is not None and frame-self.stable_since>=round(self.plan['motion_settle_s']/self.dt)
         if self.world_root is None and done:
@@ -163,6 +168,7 @@ class NativeRobotLoading:
         for lane,center in self.plan['pickup_centers_m'].items():
             clear[lane]=bool(predicted is not None and (np.linalg.norm(predicted[:2,3]-np.array(center[:2]))>self.plan['robot_clear_xy_m'] or predicted[2,3]+self.grip_plan['ledge_center_z_m']-self.grip_plan['ledge_size_m'][2]/2>center[2]+self.package['body_size_m'][2]/2+self.plan['robot_clear_above_product_m']))
         self.current={'frame':frame,'joints':q.tolist(),'joint_velocities':v.tolist(),'joint_targets':self.last_target.tolist(),'flange':F,'base':B,'tool':tool,
+            'joint_encoder_velocities_rad_s':list(encoder) if encoder is not None else None,'settling_velocity_sensor':self.velocity_sensor,
             'motion_token':self.motion_token,'motion_done':bool(done and self.world_root is not None),'motion_pose_error_m_rad':pose_error,
             'grip_load_kg':load,'jaw_strokes_m':strokes,'jaws_closed':bool(min(strokes)>=self.plan['jaw_closed_stroke_m']),
             'jaws_open':bool(max(strokes)<self.plan['jaw_open_stroke_m']),'source_workspace_clear':clear,

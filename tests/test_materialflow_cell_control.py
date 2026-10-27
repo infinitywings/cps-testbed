@@ -68,5 +68,13 @@ class CellTests(unittest.TestCase):
         self.assertTrue(fixture_is_parked(ProofImage(),plan))
         self.assertFalse(fixture_is_parked(ProofImage(coarse_z_m=-.01),plan))
 
+    def test_new_admission_sweeps_the_actual_A_good_then_B_good_cycle_order(self):
+        plan=json.loads((ROOT/'configs/design/robot_transfer_v2.json').read_text());unload=json.loads((ROOT/'configs/design/robot_unloading_v2.json').read_text())
+        plan['motion_durations_s'].update(unload['motion_durations_s']);plan['motion_durations_s']['Q_SAFE']=6.
+        control=CyclePathSweepControl(plan,unload)
+        seen=[row for row in control.schedule if row[0] in ('PICK_HOVER','U_OUT_LOW')]
+        self.assertEqual(seen,[('PICK_HOVER','A','GOOD'),('U_OUT_LOW','A','GOOD'),('PICK_HOVER','B','GOOD'),('U_OUT_LOW','B','GOOD'),('U_OUT_LOW','B','REJECT')])
+        self.assertEqual(len(control.schedule),47)
+
 
 if __name__=='__main__':unittest.main()

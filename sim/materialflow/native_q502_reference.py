@@ -47,7 +47,7 @@ fluid=ref['contents']['items']['A000'][0];density=ref['wet']['A']['nozzleDensity
 mass,com,inertia=body_properties(package['body_size_m'],package['body_wall_m'],package['body_tare_kg'],fluid,density)
 sha=lambda path:hashlib.sha256(path.read_bytes()).hexdigest()
 source_paths=[Path(__file__),a.profile.resolve(),transfer_path,package_path,cap_path,ROOT/'sim/materialflow/q502.py',
-              ROOT/'sim/materialflow/native_q502.py',ROOT/'sim/materialflow/native_robot_loading.py',ROOT/'sim/materialflow/native_body_gripper.py',
+              ROOT/'sim/materialflow/native_q502.py',ROOT/'sim/materialflow/native_robot_loading.py',ROOT/'sim/materialflow/native_body_gripper.py',ROOT/'sim/materialflow/joint_encoder.py',
               ROOT/'sim/materialflow/native_capping.py',ROOT/'sim/materialflow/capping.py',ROOT/'sim/materialflow/filling.py',
               ROOT/'sim/materialflow/handling.py',ROOT/'sim/materialflow/dry_chain.py',ROOT/'sim/materialflow/transfers.py',ROOT/'setup/audit_capping.py',
               ROOT/'sim/materialflow/contact_filters.py',

@@ -20,8 +20,16 @@ class CyclePathSweepControl(HandlingControl):
     def __init__(self,plan,unload_plan):
         super().__init__(plan);self.index=0;self.lane='A';self.route='GOOD'
         loading=('PICK_HOVER','PICK_LOW','PICK_CONTACT','PICK_CLEAR','Q_HOVER','Q_LOW','Q_RETRACT','Q_SAFE')
-        self.schedule=[('HOME','A','GOOD')]+[(name,lane,'GOOD') for lane in ('A','B') for name in loading]
-        self.schedule += [(name,'A',route) for route in ('GOOD','REJECT') for name in unload_plan['motion_durations_s']]
+        if plan.get('unloaded_sweep_order')=='interleaved_normal_cycles_then_reject':
+            self.schedule=[('HOME','A','GOOD')]
+            for lane in ('A','B'):
+                self.schedule += [(name,lane,'GOOD') for name in loading]
+                self.schedule += [(name,lane,'GOOD') for name in unload_plan['motion_durations_s']]
+            self.schedule += [(name,'B','REJECT') for name in unload_plan['motion_durations_s']]
+        elif plan.get('unloaded_sweep_order','grouped_legacy')=='grouped_legacy':
+            self.schedule=[('HOME','A','GOOD')]+[(name,lane,'GOOD') for lane in ('A','B') for name in loading]
+            self.schedule += [(name,'A',route) for route in ('GOOD','REJECT') for name in unload_plan['motion_durations_s']]
+        else:raise ValueError('Unknown explicit unloaded admission sequence')
 
     def token(self):return 'HOME:startup' if self.index==0 else f'{self.state}:sweep{self.index}:{self.lane}:{self.route}'
 

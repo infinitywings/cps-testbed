@@ -17,6 +17,7 @@ from setup.audit_capping import load,local,world,seated
 from setup.audit_native_filling import world_bounds
 from setup.audit_native_packaging import audit as packaging_audit
 from setup.audit_cycle_q502 import audit as proof_audit
+from setup.robot_motion_readback import RobotMotionReadback
 
 
 def records(path):
@@ -100,7 +101,12 @@ def audit(folder):
     folder=Path(folder);m=load(folder/'manifest.json');r=load(folder/'result.json');p=m['robot_transfer_plan'];op=m['outbound_plan'];dt=m['plan']['physics_dt_s']
     if not m.get('continuous_same_body_cycle_requested') or m['case']!='nominal' or r['unloaded_robot_path_preflight']:
         raise ValueError('Full fresh nominal cycle required; unloaded/reference/weak-recovery scopes cannot substitute')
-    completed=r['handling']['completed_receiving_orders'];uids=set(completed);exports=r['supported_exports'];ids=list(m['initial_locations']);zones,paths=outbound_geometry(op)
+    completed=r['handling']['completed_receiving_orders'];exports=r['supported_exports'];ids=list(m['initial_locations']);zones,paths=outbound_geometry(op)
+    txs=load(folder/'physical_transfers.json')
+    # A receiving claim may precede export, and a later job may stop halfway.
+    # Audit every actually handled original body without inventing missing
+    # handoffs or requiring a fake successful endpoint just to read failures.
+    uids={tx['item_id'] for tx in txs.values() if tx['sender']=='ROBOT' or tx['receiver']=='ROBOT'}
     core=packaging_audit(folder,robot_loading=True,robot_cycle=True)
     proof=proof_audit(folder,uids)
     checks={'conservative_fill_closure_and_global_custody':core['passed'],'independent_every_body_Q502_proof':proof['passed'],
@@ -120,19 +126,21 @@ def audit(folder):
     root=pose(c['base'])@np.linalg.inv(forward(urdf,arm['base_link'],{}));q=dict(zip(spec['joints'],c['joints']))
     correction=np.linalg.inv(forward(urdf,arm['flange_link'],q))@np.linalg.inv(root)@pose(c['flange'])
     checks['frame_calibration_reconstructed']=np.max(np.abs(root-np.array(c['world_root'])))<1e-8 and np.max(np.abs(correction-np.array(c['correction'])))<1e-8
-    txs=load(folder/'physical_transfers.json');selected={tid:tx for tid,tx in txs.items() if tx['sender'] in ('ROBOT','Q502') or tx['receiver']=='ROBOT' or tx['sender'] in zones or tx['receiver'] in zones}
+    selected={tid:tx for tid,tx in txs.items() if tx['sender'] in ('ROBOT','Q502') or tx['receiver']=='ROBOT' or tx['sender'] in zones or tx['receiver'] in zones}
     ticks={};expected={};carry_start={};export_ticks={};body_lids={}
     for uid in uids:
         body_lids[uid]=r['capper_claims'][uid[0]][uid]['lid_id']
         expected.update({'physical_robot_pick_'+uid:('PICK_'+uid[0],'ROBOT'),'physical_robot_place_'+uid:('ROBOT','Q502'),
                          'physical_robot_q_pick_'+uid:('Q502','ROBOT'),'physical_robot_outbound_place_'+uid:('ROBOT','GOOD_00')})
-        carry_start[uid]=txs['physical_robot_pick_'+uid]['departed_tick'];export_ticks[uid]=exports[uid]['tick']
+        carry_start[uid]=txs['physical_robot_pick_'+uid]['departed_tick'];export_ticks[uid]=exports.get(uid,{}).get('tick')
         record=r['physical_retainers'][uid[0]][body_lids[uid]]
         checks['same_original_lid_through_export'] &= record['body_id']==uid and not record['broken']
     checks['all_four_robot_handoffs_per_original']=all(tid in selected and (selected[tid]['sender'],selected[tid]['receiver'])==route and selected[tid]['received_tick'] is not None for tid,route in expected.items())
-    checks['no_unrequested_robot_handoff']=set(expected)=={tid for tid,tx in selected.items() if tx['sender']=='ROBOT' or tx['receiver']=='ROBOT'}
+    checks['no_unrequested_robot_handoff']={tid for tid,tx in selected.items() if tx['sender']=='ROBOT' or tx['receiver']=='ROBOT'}<=set(expected)
     checks['all_supported_outbound_stages_before_export']=True
     for uid in uids:
+        if uid not in exports:
+            checks['all_supported_outbound_stages_before_export']=False;continue
         path=paths[exports[uid]['route']]
         for sender,receiver in zip(path[:op['zone_count_before_export']],path[1:op['zone_count_before_export']+1]):
             hops=[tx for tx in selected.values() if tx['item_id']==uid and tx['sender']==sender and tx['receiver']==receiver]
@@ -142,9 +150,11 @@ def audit(folder):
             if tx[key] is not None:ticks.setdefault(tx[key],[]).append((tid,kind,tx))
     checked={};seen_export=set();previous={};stable={};expired_rows=0;frame=0;previous_mode='OPEN';max_motion=max_reaction=max_load=max_bounds=0.;max_fk=[0.,0.];max_mount=[0.,0.];cap=records(folder/'capper_physics_witnesses.jsonl.gz')
     scan_frames=round(p['control_period_s']/dt)
+    motion_readback=RobotMotionReadback(folder)
     for a,b,qrow in itertools.zip_longest(records(folder/'handling_physics_witnesses.jsonl.gz'),records(folder/'outbound_physics_witnesses.jsonl.gz'),records(folder/'q502_physics_witnesses.jsonl.gz')):
         if a is None or b is None or qrow is None:raise ValueError('Primary robot/outbound/fixture streams have different horizons')
         frame+=1;tick=round(frame*dt*600);raw=a['robot'];rows={**a['bodies'],**b['items']};caps={}
+        motion_readback.step(frame,raw)
         checks['canonical_complete_primary_streams'] &= a['frame']==b['frame']==qrow['frame']==frame and abs(a['sim_s']-frame*dt)<1e-7 and abs(b['sim_s']-frame*dt)<1e-7 and b['tick']==qrow['tick']==tick
         checks['primary_body_census_and_geometry'] &= a['body_ids']==b['body_ids']==ids
         for name in set(a['bodies'])&set(b['items']):checks['primary_body_census_and_geometry'] &= a['bodies'][name]==b['items'][name]
@@ -205,6 +215,7 @@ def audit(folder):
                     if not measured['robot_clear'] or reserved:checks['actual_entry_belt_stopped_under_interlock'] &= abs(b['images'][entry]['belt_speed_m_s'])<1e-7
     if next(cap,None) is not None:checks['canonical_complete_primary_streams']=False
     checks['canonical_complete_primary_streams'] &= frame==round(r['final_sim_s']/dt)
+    motion_report=motion_readback.summary();checks['selected_motion_instrument_and_dwell_reconstructed']=motion_report['passed']
     checks['primary_body_census_and_geometry'] &= max_bounds<2e-6
     checks['independent_robot_FK_and_mount'] &= max_fk[0]<arm['fk_position_tolerance_m'] and max_fk[1]<arm['fk_rotation_tolerance_rad'] and max_mount[0]<arm['mount_position_tolerance_m'] and max_mount[1]<arm['mount_rotation_tolerance_rad']
     checks['continuous_original_body_motion'] &= max_motion<.002 and r['maximum_mass_mirror_pose_change_m']<1e-6
@@ -224,22 +235,30 @@ def audit(folder):
     for uid,events in bindings.items():
         message_ok &= len(events)==2 and [e[0] for e in events]==['reserve_original_body','commit_robot_delivery']
         if len(events)==2:
-            message_ok &= events[0][2]==events[1][2] and events[1][1]<=selected['physical_robot_q_pick_'+uid]['departed_tick']
+            pickup=selected.get('physical_robot_q_pick_'+uid)
+            message_ok &= bool(pickup and events[0][2]==events[1][2] and events[1][1]<=pickup['departed_tick'])
     checks['sequenced_receiver_binding_precedes_physical_Q_departure']=message_ok
     timing={}
     for uid in sorted(uids):
-        stamps={key:round(selected[prefix+uid][field])/600 for key,prefix,field in (
+        stamps={key:selected[prefix+uid][field]/600 if prefix+uid in selected and selected[prefix+uid][field] is not None else None for key,prefix,field in (
             ('PICK_departure_s','physical_robot_pick_','departed_tick'),('first_robot_receipt_s','physical_robot_pick_','received_tick'),
             ('Q502_supported_receipt_s','physical_robot_place_','received_tick'),('Q502_departure_s','physical_robot_q_pick_','departed_tick'),
-            ('second_robot_receipt_s','physical_robot_q_pick_','received_tick'),('outbound_entry_receipt_s','physical_robot_outbound_place_','received_tick')) if selected[prefix+uid][field] is not None}
-        stamps.update(proof_hold_start_s=proof['jobs'][uid]['start_tick']/600,proof_verdict_s=proof['jobs'][uid]['end_tick']/600,actual_supported_export_s=export_ticks[uid]/600)
-        stamps['Q502_occupied_s']=stamps['Q502_departure_s']-stamps['Q502_supported_receipt_s'];stamps['actual_PICK_to_export_s']=stamps['actual_supported_export_s']-stamps['PICK_departure_s'];timing[uid]=stamps
+            ('second_robot_receipt_s','physical_robot_q_pick_','received_tick'),('outbound_entry_receipt_s','physical_robot_outbound_place_','received_tick'))}
+        job=proof['jobs'].get(uid,{})
+        stamps.update(proof_hold_start_s=job['start_tick']/600 if job.get('start_tick') is not None else None,proof_verdict_s=job['end_tick']/600 if job.get('end_tick') is not None else None,actual_supported_export_s=export_ticks[uid]/600 if export_ticks[uid] is not None else None)
+        for name,end,start in (('Q502_occupied_s','Q502_departure_s','Q502_supported_receipt_s'),('actual_PICK_to_export_s','actual_supported_export_s','PICK_departure_s')):
+            stamps[name]=stamps[end]-stamps[start] if stamps[end] is not None and stamps[start] is not None else None
+        timing[uid]=stamps
     checks={k:bool(v) for k,v in checks.items()}
     return {'passed':all(checks.values()),'scope':'Finite original-body dual-line fill/closure/Q502/unload/supported-export commissioning only; upstream/shared utilities/CIP/actual PLC/ROS2/sustained campaigns/recovery not qualified.',
             'checks':checks,'packaging':core,'proof':proof,'handoff_checks':checked,'original_ids':sorted(uids),'physics_frames':frame,
             'maximum_body_motion_residual_m':max_motion,'maximum_bounds_reconstruction_error_m':max_bounds,'maximum_FK_error_m_rad':max_fk,'maximum_mount_error_m_rad':max_mount,
             'jaw_load_error_kg':max_load,'body_jaw_reaction_error_N':max_reaction,'inflight_after_TTL_rows':expired_rows,
             'event_derived_stage_times':timing,'steady_state_capacity_qualified':False,
+            'motion_instrument_readback':motion_report,
+            'reported_receiving_order_ids':completed,'physically_exported_ids':sorted(exports),
+            'missing_physical_exports':sorted(uids-set(exports)),
+            'missing_required_robot_handoffs':sorted(set(expected)-set(selected)),
             'source_sha256':m['source_sha256'],'whole_testbed_qualified':False,
             'auditor_sha256':{name:hashlib.sha256((Path(__file__).parent/name).read_bytes()).hexdigest() for name in ('audit_robot_cycle.py','audit_cycle_q502.py','audit_native_packaging.py','audit_native_filling.py')}}
 

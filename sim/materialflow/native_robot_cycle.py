@@ -39,7 +39,7 @@ parser.add_argument('--fixture-preflight',action='store_true',help='Only qualify
 parser.add_argument('--robot-path-preflight',action='store_true',help='Unloaded actual motor sweep through all station poses; no production/proof credit')
 parser.add_argument('--fixture-gate',type=Path,help='Source-matched independent idle-fixture audit required for full inspection runs')
 parser.add_argument('--robot-path-gate',type=Path,help='Source-matched independent unloaded actual motor/contact path audit required for full inspection runs')
-parser.add_argument('--plan',type=Path,default=ROOT/'configs/design/robot_packaging_commissioning_v1.json')
+parser.add_argument('--plan',type=Path,default=ROOT/'configs/design/robot_packaging_commissioning_v2.json')
 parser.add_argument('--wet-gate',type=Path,default=ROOT/'outputs/materialflow_filling_20261026/wet_coupling_v10/result.json')
 parser.add_argument('--inlet-gate',type=Path,default=ROOT/'outputs/materialflow_filling_20261026/wet_dilution_v10/result.json')
 parser.add_argument('--unload-profile',type=Path,default=ROOT/'configs/design/robot_unloading_v2.json')
@@ -135,7 +135,7 @@ sources=[Path(__file__),ROOT/'sim/materialflow/dry_chain.py',ROOT/'sim/materialf
 sources += [transfer_path,arm_path,grip_path,ROOT/arm_plan['robot_spec'],ROOT/'sim/materialflow/handling.py',ROOT/'sim/materialflow/handling_observer.py',
     ROOT/'sim/materialflow/native_robot_loading.py',ROOT/'sim/materialflow/native_body_gripper.py',ROOT/'sim/robotcell/kinematics.py',ROOT/'setup/audit_capping.py']
 if proof_plan:sources += [proof_plan_path,ROOT/'sim/materialflow/q502.py',ROOT/'sim/materialflow/native_q502.py',ROOT/'sim/materialflow/contact_filters.py']
-sources += [unload_path,outbound_path,ROOT/'sim/materialflow/unloading.py',ROOT/'sim/materialflow/path_planning.py',ROOT/'sim/materialflow/native_cycle_robot.py',ROOT/'sim/materialflow/native_cycle_scene.py',ROOT/'sim/materialflow/native_receiving.py',ROOT/'sim/materialflow/receiving.py',ROOT/'sim/materialflow/receiving_observer.py',ROOT/'sim/materialflow/cell_control.py',ROOT/'sim/materialflow/native_recording.py']
+sources += [unload_path,outbound_path,ROOT/'sim/materialflow/unloading.py',ROOT/'sim/materialflow/path_planning.py',ROOT/'sim/materialflow/native_cycle_robot.py',ROOT/'sim/materialflow/native_cycle_scene.py',ROOT/'sim/materialflow/native_receiving.py',ROOT/'sim/materialflow/receiving.py',ROOT/'sim/materialflow/receiving_observer.py',ROOT/'sim/materialflow/cell_control.py',ROOT/'sim/materialflow/native_recording.py',ROOT/'sim/materialflow/joint_encoder.py']
 manifest={'case':args.case,'scope':plan['scope'],'source_sha256':{p.relative_to(ROOT).as_posix():sha(p) for p in sources},
     'plan':plan,'zones':[asdict(z) for z in zones],'lane_paths':paths,'initial_locations':initial,
     'body_tare_kg':design['package']['body_tare_kg'],'body_size_m':design['package']['body_size_m'],
@@ -171,6 +171,7 @@ manifest.pop('Q502_inspection_performed',None);manifest.pop('production_or_robot
 manifest['Q502_inspection_requested']=not(args.fixture_preflight or args.robot_path_preflight)
 manifest['supported_export_requested']=not(args.fixture_preflight or args.robot_path_preflight)
 manifest['native_recording']={'period_s':args.record_period_s,'after_s':args.record_after_s,'before_s':args.record_before_s,'actual_viewport':True}
+manifest['joint_velocity_settling_sensor']=arm_plan.get('settling_velocity_sensor','solver_dof_velocity')
 manifest['requested_operations'] += ['same_body_Q_repick','actual_upright_yaw90','supported_GOOD_REJECT_receiving','supported_external_export']
 write('manifest.json',manifest)
 write('runtime_identity.json',{'pid':os.getpid(),'executable':sys.executable,
