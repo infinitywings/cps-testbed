@@ -1,0 +1,2007 @@
+{
+  "schema_version": 1,
+  "id": "material-chain-design-v2",
+  "status": "design_only_not_runtime_qualified",
+  "date_local": "2026-10-26",
+  "timezone": "America/New_York",
+  "purpose": "Continuous dual-line liquid-to-package material flow with explicit sources, persistent packages, finite handoffs and robot inspection.",
+  "authoring_basis": {
+    "pi_requirement": "Procedures connect through actual material handoffs; internal intermediate products must not appear on conveyors.",
+    "review": "docs/TESTBED_DESIGN_REVIEW_2026-10-26_EN.md",
+    "existing_runtime_unchanged": true,
+    "previous_design": "configs/design/material_chain_v1.json",
+    "goal_contract": "docs/GOAL_TESTBED_CLOSED_LOOP_V1_EN.md",
+    "comparison_deferred_until_qualification": true
+  },
+  "frame": {
+    "name": "cell",
+    "units": "m",
+    "world_translation_m": [
+      0,
+      0,
+      0.68
+    ],
+    "robot_base_cell_m": [
+      0,
+      0,
+      0
+    ],
+    "deck_z_m": 0.12,
+    "package_root_z_m": 0.16,
+    "flow_infeed_axis": [
+      -1,
+      0,
+      0
+    ],
+    "flow_outfeed_axis": [
+      0,
+      1,
+      0
+    ],
+    "layout_status": "candidate_geometry; collision/IK/contact and height tolerances require native qualification"
+  },
+  "package": {
+    "id": "P1_1kg_rectangular_container",
+    "body_size_m": [
+      0.16,
+      0.12,
+      0.08
+    ],
+    "inner_size_m": [
+      0.158,
+      0.118,
+      0.076
+    ],
+    "body_tare_kg": 0.09,
+    "lid_tare_kg": 0.01,
+    "lid_size_m": [
+      0.16,
+      0.12,
+      0.003
+    ],
+    "contents_target_kg": 1,
+    "operating_high_high_kg": 1.1,
+    "geometric_liquid_capacity_kg": 1.416944,
+    "nominal_sealed_gross_kg": 1.1,
+    "root_identity": "body identity persists from external entry to exit; lid has its own dry-part ID and physical contact attachment",
+    "create_allowed_at": [
+      "reset_manifest_inventory",
+      "external_container_receiving_dock",
+      "external_lid_receiving_dock"
+    ],
+    "internal_create": false,
+    "internal_pose_reset": false,
+    "body_collision": "hollow compound primitive walls and floor; outer cube may not obstruct nozzle/lid entry",
+    "mass_owner": "one contents ledger; PhysX mass mirrors body tare plus contents, lid mass remains on lid body",
+    "parameter_basis": "engineering assumptions, not a measured commercial package",
+    "grasp": "parallel jaws on reinforced rigid body handling faces; lid carries no package lifting load",
+    "grip_candidate": {
+      "kind": "parallel_jaw_body",
+      "jaw_opening_m": 0.14,
+      "body_contact_span_m": 0.12,
+      "force_per_jaw_N": 40,
+      "minimum_contact_mu": 0.4,
+      "maximum_carry_acceleration_m_s2": 0.5,
+      "planning_load_factor": 2,
+      "scope": "rigid reference body and reinforced handling faces; contact, deformation/load and new tool IK qualification pending"
+    }
+  },
+  "material": {
+    "species": [
+      "water",
+      "passive_T"
+    ],
+    "packet_fields": [
+      "mass_kg",
+      "species_mass_kg",
+      "enthalpy_J",
+      "source_lineage_kg"
+    ],
+    "quality_history_separate": true,
+    "recipe_feed_bookkeeping_separate_from_species": true,
+    "feed_share_definition": "B_feed_share is mass metered from accepted S102 stock relative to fresh-water feed, not mass fraction of a pure chemical B",
+    "water_like_density_kg_m3": 1000,
+    "water_like_cp_J_kgK": 4186,
+    "enthalpy_reference_K": 273.15,
+    "phase_properties": "IF97 carrier water with dilute passive_T; no concentrated real-solute property claim"
+  },
+  "skus": [
+    {
+      "id": "R1",
+      "source": "batch_buffer",
+      "batch_kg": 20,
+      "heat_C": 55,
+      "hold_s": 180,
+      "release_max_C": 36,
+      "fill_kg": 1,
+      "B_feed_share": 0.3,
+      "stock_T_fraction": 0.000002,
+      "target_T_fraction": 6e-7
+    },
+    {
+      "id": "R2",
+      "source": "batch_buffer",
+      "batch_kg": 18,
+      "heat_C": 60,
+      "hold_s": 240,
+      "release_max_C": 36,
+      "fill_kg": 1,
+      "B_feed_share": 0.6,
+      "stock_T_fraction": 0.000002,
+      "target_T_fraction": 0.0000012
+    }
+  ],
+  "sizing": {
+    "reference_demand_kg_h": 40,
+    "reference_order_interval_per_line_s": 180,
+    "high_load_target_kg_h": 50,
+    "high_load_order_interval_per_line_s": 144,
+    "nozzle_rate_assumption_kg_s": 0.025,
+    "ideal_fill_s": 40,
+    "robot_cycle_assumption_s": null,
+    "robot_service_ideal_kg_h": null,
+    "robot_timing_required": "full new-tool trajectories plus grip/release, fixture proof, regrasp and empty return; legacy60s not admitted as measured rate",
+    "fill_cycle": {
+      "occupancy": "leading face at inlet through trailing face clear of outlet; stop at nest",
+      "travel_speed_m_s": 0.04,
+      "acceleration_m_s2": 0.1,
+      "entry_distance_m": 0.38,
+      "exit_distance_m": 0.38,
+      "clamp_close_s": 0.5,
+      "nozzle_lower_s": 0.5,
+      "fill_s": 40,
+      "postfill_settle_s": 0.6,
+      "nozzle_raise_s": 0.5,
+      "clamp_open_s": 0.5,
+      "expected_travel_s": 19.8,
+      "expected_cycle_s": 62.4,
+      "arithmetic_packages_per_hour": 57.69230769230769,
+      "scope": "isolated conservative stage occupancy calculation, not measured plant throughput"
+    },
+    "qualification": "all motion/actuation times assumed; sustained demand and robot/dock capacity require native whole-plant measurement",
+    "demand_releases_containers": true,
+    "bulk_batches_require_buffer_reservation": true
+  },
+  "mechanical_rules": {
+    "port_position_tolerance_m": 0.002,
+    "deck_step_tolerance_m": 0.001,
+    "max_unbridged_gap_m": 0.004,
+    "bridge_plate_length_m": 0.03,
+    "rail_inner_width_m": 0.19,
+    "preseal_speed_m_s": 0.04,
+    "sealed_speed_m_s": 0.08,
+    "acceleration_limit_m_s2": 0.1,
+    "minimum_package_pitch_m": 0.24,
+    "one_owner_per_package": true,
+    "material_in_transit_is_inventory": true
+  },
+  "lanes": [
+    {
+      "id": "A",
+      "y_m": -0.35,
+      "external_source": {
+        "id": "EXT_A",
+        "stock_units": 80,
+        "admission_position_cell_m": [
+          4.55,
+          -0.35,
+          0.16
+        ],
+        "support_extent_x_m": [
+          4.4,
+          4.7
+        ],
+        "factory_entry_plane_x_m": 4.4,
+        "count_when": "trailing face crosses inlet plane",
+        "same_body_after_entry": true
+      },
+      "lid_supply": {
+        "external_dock_id": "LID_EXT_A",
+        "magazine_units": 12,
+        "total_stock_units": 80,
+        "anchor_cell_m": [
+          2.6,
+          0.10000000000000003,
+          0.28
+        ],
+        "feed": "escapement -> guided chute -> press; same lid body seats by contact",
+        "sealed_joint": "create latch only at seated physical contact; preserve both IDs and masses"
+      },
+      "segments": [
+        {
+          "id": "IN_A",
+          "kind": "powered_contact_conveyor",
+          "process": "empty infeed",
+          "deck_z_m": 0.12,
+          "width_m": 0.24,
+          "in_port": [
+            4.4,
+            -0.35,
+            0.12
+          ],
+          "out_port": [
+            3.45,
+            -0.35,
+            0.12
+          ],
+          "flow_axis": [
+            -1,
+            0,
+            0
+          ],
+          "capacity_packages": 1,
+          "stop_at_cell_m": [
+            3.9250000000000003,
+            -0.35,
+            0.16
+          ]
+        },
+        {
+          "id": "FILL_A",
+          "kind": "powered_contact_conveyor",
+          "process": "clamped filling",
+          "deck_z_m": 0.12,
+          "width_m": 0.24,
+          "in_port": [
+            3.45,
+            -0.35,
+            0.12
+          ],
+          "out_port": [
+            2.85,
+            -0.35,
+            0.12
+          ],
+          "flow_axis": [
+            -1,
+            0,
+            0
+          ],
+          "capacity_packages": 1,
+          "stop_at_cell_m": [
+            3.1500000000000004,
+            -0.35,
+            0.16
+          ]
+        },
+        {
+          "id": "CAP_A",
+          "kind": "powered_contact_conveyor",
+          "process": "lid feed and closure",
+          "deck_z_m": 0.12,
+          "width_m": 0.24,
+          "in_port": [
+            2.85,
+            -0.35,
+            0.12
+          ],
+          "out_port": [
+            2.35,
+            -0.35,
+            0.12
+          ],
+          "flow_axis": [
+            -1,
+            0,
+            0
+          ],
+          "capacity_packages": 1,
+          "stop_at_cell_m": [
+            2.6,
+            -0.35,
+            0.16
+          ]
+        },
+        {
+          "id": "WEIGH_A",
+          "kind": "powered_contact_conveyor",
+          "process": "checkweigh and local reject",
+          "deck_z_m": 0.12,
+          "width_m": 0.24,
+          "in_port": [
+            2.35,
+            -0.35,
+            0.12
+          ],
+          "out_port": [
+            1.95,
+            -0.35,
+            0.12
+          ],
+          "flow_axis": [
+            -1,
+            0,
+            0
+          ],
+          "capacity_packages": 1,
+          "stop_at_cell_m": [
+            2.15,
+            -0.35,
+            0.16
+          ]
+        },
+        {
+          "id": "ACC1_A",
+          "kind": "powered_contact_conveyor",
+          "process": "accumulation zone 1",
+          "deck_z_m": 0.12,
+          "width_m": 0.24,
+          "in_port": [
+            1.95,
+            -0.35,
+            0.12
+          ],
+          "out_port": [
+            1.6,
+            -0.35,
+            0.12
+          ],
+          "flow_axis": [
+            -1,
+            0,
+            0
+          ],
+          "capacity_packages": 1,
+          "stop_at_cell_m": [
+            1.775,
+            -0.35,
+            0.16
+          ]
+        },
+        {
+          "id": "ACC2_A",
+          "kind": "powered_contact_conveyor",
+          "process": "accumulation zone 2",
+          "deck_z_m": 0.12,
+          "width_m": 0.24,
+          "in_port": [
+            1.6,
+            -0.35,
+            0.12
+          ],
+          "out_port": [
+            1.25,
+            -0.35,
+            0.12
+          ],
+          "flow_axis": [
+            -1,
+            0,
+            0
+          ],
+          "capacity_packages": 1,
+          "stop_at_cell_m": [
+            1.425,
+            -0.35,
+            0.16
+          ]
+        },
+        {
+          "id": "PICK_A",
+          "kind": "powered_contact_conveyor",
+          "process": "mechanically retained pickup",
+          "deck_z_m": 0.12,
+          "width_m": 0.24,
+          "in_port": [
+            1.25,
+            -0.35,
+            0.12
+          ],
+          "out_port": [
+            0.45,
+            -0.35,
+            0.12
+          ],
+          "flow_axis": [
+            -1,
+            0,
+            0
+          ],
+          "capacity_packages": 1,
+          "stop_at_cell_m": [
+            0.65,
+            -0.35,
+            0.16
+          ]
+        }
+      ],
+      "handoffs": [
+        {
+          "id": "H_IN_A__FILL_A",
+          "from": "IN_A",
+          "to": "FILL_A",
+          "material": "package_assembly",
+          "mechanism": "contact conveyor with bridged coplanar interface",
+          "requires": [
+            "receiver_space",
+            "recipe_compatible",
+            "transfer_id",
+            "physical_arrival"
+          ]
+        },
+        {
+          "id": "H_FILL_A__CAP_A",
+          "from": "FILL_A",
+          "to": "CAP_A",
+          "material": "package_assembly",
+          "mechanism": "contact conveyor with bridged coplanar interface",
+          "requires": [
+            "receiver_space",
+            "recipe_compatible",
+            "transfer_id",
+            "physical_arrival"
+          ]
+        },
+        {
+          "id": "H_CAP_A__WEIGH_A",
+          "from": "CAP_A",
+          "to": "WEIGH_A",
+          "material": "package_assembly",
+          "mechanism": "contact conveyor with bridged coplanar interface",
+          "requires": [
+            "receiver_space",
+            "recipe_compatible",
+            "transfer_id",
+            "physical_arrival"
+          ]
+        },
+        {
+          "id": "H_WEIGH_A__ACC1_A",
+          "from": "WEIGH_A",
+          "to": "ACC1_A",
+          "material": "package_assembly",
+          "mechanism": "contact conveyor with bridged coplanar interface",
+          "requires": [
+            "receiver_space",
+            "recipe_compatible",
+            "transfer_id",
+            "physical_arrival"
+          ]
+        },
+        {
+          "id": "H_ACC1_A__ACC2_A",
+          "from": "ACC1_A",
+          "to": "ACC2_A",
+          "material": "package_assembly",
+          "mechanism": "contact conveyor with bridged coplanar interface",
+          "requires": [
+            "receiver_space",
+            "recipe_compatible",
+            "transfer_id",
+            "physical_arrival"
+          ]
+        },
+        {
+          "id": "H_ACC2_A__PICK_A",
+          "from": "ACC2_A",
+          "to": "PICK_A",
+          "material": "package_assembly",
+          "mechanism": "contact conveyor with bridged coplanar interface",
+          "requires": [
+            "receiver_space",
+            "recipe_compatible",
+            "transfer_id",
+            "physical_arrival"
+          ]
+        }
+      ],
+      "pickup": {
+        "root_pose_cell_m": [
+          0.65,
+          -0.35,
+          0.16
+        ],
+        "index_stopper_x_m": 0.57,
+        "independent_retainer_x_m": 0.47,
+        "belt_end_x_m": 0.45,
+        "automatic_lost_item_recreation": false
+      },
+      "local_reject": {
+        "capacity_packages": 2,
+        "branch_port_cell_m": [
+          2.15,
+          -0.35,
+          0.12
+        ],
+        "route_cell_m": [
+          [
+            2.15,
+            -0.35,
+            0.12
+          ],
+          [
+            2.15,
+            -0.14999999999999997,
+            0.12
+          ],
+          [
+            2.15,
+            0.10000000000000003,
+            0.12
+          ]
+        ],
+        "receiving_center_cell_m": [
+          2.15,
+          0.25,
+          0.12
+        ],
+        "mechanism": "opened side guide and physical cross-transfer pusher/belt, level supported deck into a two-slot receiver"
+      },
+      "drip_tray_capacity_kg": 5
+    },
+    {
+      "id": "B",
+      "y_m": -0.75,
+      "external_source": {
+        "id": "EXT_B",
+        "stock_units": 80,
+        "admission_position_cell_m": [
+          4.55,
+          -0.75,
+          0.16
+        ],
+        "support_extent_x_m": [
+          4.4,
+          4.7
+        ],
+        "factory_entry_plane_x_m": 4.4,
+        "count_when": "trailing face crosses inlet plane",
+        "same_body_after_entry": true
+      },
+      "lid_supply": {
+        "external_dock_id": "LID_EXT_B",
+        "magazine_units": 12,
+        "total_stock_units": 80,
+        "anchor_cell_m": [
+          2.6,
+          -1.2,
+          0.28
+        ],
+        "feed": "escapement -> guided chute -> press; same lid body seats by contact",
+        "sealed_joint": "create latch only at seated physical contact; preserve both IDs and masses"
+      },
+      "segments": [
+        {
+          "id": "IN_B",
+          "kind": "powered_contact_conveyor",
+          "process": "empty infeed",
+          "deck_z_m": 0.12,
+          "width_m": 0.24,
+          "in_port": [
+            4.4,
+            -0.75,
+            0.12
+          ],
+          "out_port": [
+            3.45,
+            -0.75,
+            0.12
+          ],
+          "flow_axis": [
+            -1,
+            0,
+            0
+          ],
+          "capacity_packages": 1,
+          "stop_at_cell_m": [
+            3.9250000000000003,
+            -0.75,
+            0.16
+          ]
+        },
+        {
+          "id": "FILL_B",
+          "kind": "powered_contact_conveyor",
+          "process": "clamped filling",
+          "deck_z_m": 0.12,
+          "width_m": 0.24,
+          "in_port": [
+            3.45,
+            -0.75,
+            0.12
+          ],
+          "out_port": [
+            2.85,
+            -0.75,
+            0.12
+          ],
+          "flow_axis": [
+            -1,
+            0,
+            0
+          ],
+          "capacity_packages": 1,
+          "stop_at_cell_m": [
+            3.1500000000000004,
+            -0.75,
+            0.16
+          ]
+        },
+        {
+          "id": "CAP_B",
+          "kind": "powered_contact_conveyor",
+          "process": "lid feed and closure",
+          "deck_z_m": 0.12,
+          "width_m": 0.24,
+          "in_port": [
+            2.85,
+            -0.75,
+            0.12
+          ],
+          "out_port": [
+            2.35,
+            -0.75,
+            0.12
+          ],
+          "flow_axis": [
+            -1,
+            0,
+            0
+          ],
+          "capacity_packages": 1,
+          "stop_at_cell_m": [
+            2.6,
+            -0.75,
+            0.16
+          ]
+        },
+        {
+          "id": "WEIGH_B",
+          "kind": "powered_contact_conveyor",
+          "process": "checkweigh and local reject",
+          "deck_z_m": 0.12,
+          "width_m": 0.24,
+          "in_port": [
+            2.35,
+            -0.75,
+            0.12
+          ],
+          "out_port": [
+            1.95,
+            -0.75,
+            0.12
+          ],
+          "flow_axis": [
+            -1,
+            0,
+            0
+          ],
+          "capacity_packages": 1,
+          "stop_at_cell_m": [
+            2.15,
+            -0.75,
+            0.16
+          ]
+        },
+        {
+          "id": "ACC1_B",
+          "kind": "powered_contact_conveyor",
+          "process": "accumulation zone 1",
+          "deck_z_m": 0.12,
+          "width_m": 0.24,
+          "in_port": [
+            1.95,
+            -0.75,
+            0.12
+          ],
+          "out_port": [
+            1.6,
+            -0.75,
+            0.12
+          ],
+          "flow_axis": [
+            -1,
+            0,
+            0
+          ],
+          "capacity_packages": 1,
+          "stop_at_cell_m": [
+            1.775,
+            -0.75,
+            0.16
+          ]
+        },
+        {
+          "id": "ACC2_B",
+          "kind": "powered_contact_conveyor",
+          "process": "accumulation zone 2",
+          "deck_z_m": 0.12,
+          "width_m": 0.24,
+          "in_port": [
+            1.6,
+            -0.75,
+            0.12
+          ],
+          "out_port": [
+            1.25,
+            -0.75,
+            0.12
+          ],
+          "flow_axis": [
+            -1,
+            0,
+            0
+          ],
+          "capacity_packages": 1,
+          "stop_at_cell_m": [
+            1.425,
+            -0.75,
+            0.16
+          ]
+        },
+        {
+          "id": "PICK_B",
+          "kind": "powered_contact_conveyor",
+          "process": "mechanically retained pickup",
+          "deck_z_m": 0.12,
+          "width_m": 0.24,
+          "in_port": [
+            1.25,
+            -0.75,
+            0.12
+          ],
+          "out_port": [
+            0.45,
+            -0.75,
+            0.12
+          ],
+          "flow_axis": [
+            -1,
+            0,
+            0
+          ],
+          "capacity_packages": 1,
+          "stop_at_cell_m": [
+            0.65,
+            -0.75,
+            0.16
+          ]
+        }
+      ],
+      "handoffs": [
+        {
+          "id": "H_IN_B__FILL_B",
+          "from": "IN_B",
+          "to": "FILL_B",
+          "material": "package_assembly",
+          "mechanism": "contact conveyor with bridged coplanar interface",
+          "requires": [
+            "receiver_space",
+            "recipe_compatible",
+            "transfer_id",
+            "physical_arrival"
+          ]
+        },
+        {
+          "id": "H_FILL_B__CAP_B",
+          "from": "FILL_B",
+          "to": "CAP_B",
+          "material": "package_assembly",
+          "mechanism": "contact conveyor with bridged coplanar interface",
+          "requires": [
+            "receiver_space",
+            "recipe_compatible",
+            "transfer_id",
+            "physical_arrival"
+          ]
+        },
+        {
+          "id": "H_CAP_B__WEIGH_B",
+          "from": "CAP_B",
+          "to": "WEIGH_B",
+          "material": "package_assembly",
+          "mechanism": "contact conveyor with bridged coplanar interface",
+          "requires": [
+            "receiver_space",
+            "recipe_compatible",
+            "transfer_id",
+            "physical_arrival"
+          ]
+        },
+        {
+          "id": "H_WEIGH_B__ACC1_B",
+          "from": "WEIGH_B",
+          "to": "ACC1_B",
+          "material": "package_assembly",
+          "mechanism": "contact conveyor with bridged coplanar interface",
+          "requires": [
+            "receiver_space",
+            "recipe_compatible",
+            "transfer_id",
+            "physical_arrival"
+          ]
+        },
+        {
+          "id": "H_ACC1_B__ACC2_B",
+          "from": "ACC1_B",
+          "to": "ACC2_B",
+          "material": "package_assembly",
+          "mechanism": "contact conveyor with bridged coplanar interface",
+          "requires": [
+            "receiver_space",
+            "recipe_compatible",
+            "transfer_id",
+            "physical_arrival"
+          ]
+        },
+        {
+          "id": "H_ACC2_B__PICK_B",
+          "from": "ACC2_B",
+          "to": "PICK_B",
+          "material": "package_assembly",
+          "mechanism": "contact conveyor with bridged coplanar interface",
+          "requires": [
+            "receiver_space",
+            "recipe_compatible",
+            "transfer_id",
+            "physical_arrival"
+          ]
+        }
+      ],
+      "pickup": {
+        "root_pose_cell_m": [
+          0.65,
+          -0.75,
+          0.16
+        ],
+        "index_stopper_x_m": 0.57,
+        "independent_retainer_x_m": 0.47,
+        "belt_end_x_m": 0.45,
+        "automatic_lost_item_recreation": false
+      },
+      "local_reject": {
+        "capacity_packages": 2,
+        "branch_port_cell_m": [
+          2.15,
+          -0.75,
+          0.12
+        ],
+        "route_cell_m": [
+          [
+            2.15,
+            -0.75,
+            0.12
+          ],
+          [
+            2.15,
+            -0.95,
+            0.12
+          ],
+          [
+            2.15,
+            -1.2,
+            0.12
+          ]
+        ],
+        "receiving_center_cell_m": [
+          2.15,
+          -1.35,
+          0.12
+        ],
+        "mechanism": "opened side guide and physical cross-transfer pusher/belt, level supported deck into a two-slot receiver"
+      },
+      "drip_tray_capacity_kg": 5
+    }
+  ],
+  "outbound": [
+    {
+      "id": "GOOD",
+      "x_m": 0.35,
+      "segments": [
+        {
+          "id": "GOOD_OUT",
+          "in_port": [
+            0.35,
+            0.45,
+            0.12
+          ],
+          "out_port": [
+            0.35,
+            1.65,
+            0.12
+          ],
+          "flow_axis": [
+            0,
+            1,
+            0
+          ],
+          "width_m": 0.24,
+          "deck_z_m": 0.12,
+          "capacity_packages": 2,
+          "zone_length_m": 0.6
+        },
+        {
+          "id": "GOOD_RCV",
+          "in_port": [
+            0.35,
+            1.65,
+            0.12
+          ],
+          "out_port": [
+            0.35,
+            2.55,
+            0.12
+          ],
+          "flow_axis": [
+            0,
+            1,
+            0
+          ],
+          "width_m": 0.24,
+          "deck_z_m": 0.12,
+          "capacity_packages": 3,
+          "zone_length_m": 0.3
+        }
+      ],
+      "robot_place_cell_m": [
+        0.35,
+        0.65,
+        0.16
+      ],
+      "external_exit_plane_y_m": 2.55,
+      "shipment_condition": "full body beyond factory plane y=2.55 and accepted while supported by external dock; robot placement or marker crossing alone insufficient",
+      "external_ready": "explicit warehouse/reject collection availability schedule",
+      "clearance": "no body deletion or pose reset before witnessed export; retained post-exit record",
+      "external_dock": {
+        "id": "GOOD_EXT_DOCK",
+        "in_port": [
+          0.35,
+          2.55,
+          0.12
+        ],
+        "out_port": [
+          0.35,
+          3.05,
+          0.12
+        ],
+        "flow_axis": [
+          0,
+          1,
+          0
+        ],
+        "deck_z_m": 0.12,
+        "width_m": 0.24,
+        "capacity_packages": 1,
+        "accept_center_cell_m": [
+          0.35,
+          2.7,
+          0.16
+        ],
+        "retirement_center_cell_m": [
+          0.35,
+          2.9,
+          0.16
+        ],
+        "stopper_plane_y_m": 2.96,
+        "collection_cycle_s": 60,
+        "external_acceptance_budget_packages": 160,
+        "retire_rule": "only after witnessed full-body export, explicit external custody acceptance and supported arrival inside occluded external collection region; record ID/pose/mass before scene retirement",
+        "internal_retirement": false
+      }
+    },
+    {
+      "id": "REJECT",
+      "x_m": -0.35,
+      "segments": [
+        {
+          "id": "REJECT_OUT",
+          "in_port": [
+            -0.35,
+            0.45,
+            0.12
+          ],
+          "out_port": [
+            -0.35,
+            1.65,
+            0.12
+          ],
+          "flow_axis": [
+            0,
+            1,
+            0
+          ],
+          "width_m": 0.24,
+          "deck_z_m": 0.12,
+          "capacity_packages": 2,
+          "zone_length_m": 0.6
+        },
+        {
+          "id": "REJECT_RCV",
+          "in_port": [
+            -0.35,
+            1.65,
+            0.12
+          ],
+          "out_port": [
+            -0.35,
+            2.55,
+            0.12
+          ],
+          "flow_axis": [
+            0,
+            1,
+            0
+          ],
+          "width_m": 0.24,
+          "deck_z_m": 0.12,
+          "capacity_packages": 3,
+          "zone_length_m": 0.3
+        }
+      ],
+      "robot_place_cell_m": [
+        -0.35,
+        0.65,
+        0.16
+      ],
+      "external_exit_plane_y_m": 2.55,
+      "shipment_condition": "full body beyond factory plane y=2.55 and accepted while supported by external dock; robot placement or marker crossing alone insufficient",
+      "external_ready": "explicit warehouse/reject collection availability schedule",
+      "clearance": "no body deletion or pose reset before witnessed export; retained post-exit record",
+      "external_dock": {
+        "id": "REJECT_EXT_DOCK",
+        "in_port": [
+          -0.35,
+          2.55,
+          0.12
+        ],
+        "out_port": [
+          -0.35,
+          3.05,
+          0.12
+        ],
+        "flow_axis": [
+          0,
+          1,
+          0
+        ],
+        "deck_z_m": 0.12,
+        "width_m": 0.24,
+        "capacity_packages": 1,
+        "accept_center_cell_m": [
+          -0.35,
+          2.7,
+          0.16
+        ],
+        "retirement_center_cell_m": [
+          -0.35,
+          2.9,
+          0.16
+        ],
+        "stopper_plane_y_m": 2.96,
+        "collection_cycle_s": 60,
+        "external_acceptance_budget_packages": 160,
+        "retire_rule": "only after witnessed full-body export, explicit external custody acceptance and supported arrival inside occluded external collection region; record ID/pose/mass before scene retirement",
+        "internal_retirement": false
+      }
+    }
+  ],
+  "robot": {
+    "id": "R501",
+    "base_cell_m": [
+      0,
+      0,
+      0
+    ],
+    "pickup_A_cell_m": [
+      0.65,
+      -0.35,
+      0.16
+    ],
+    "pickup_B_cell_m": [
+      0.65,
+      -0.75,
+      0.16
+    ],
+    "inspection_cell_m": [
+      0.65,
+      0.25,
+      0.16
+    ],
+    "good_place_cell_m": [
+      0.35,
+      0.65,
+      0.16
+    ],
+    "reject_place_cell_m": [
+      -0.35,
+      0.65,
+      0.16
+    ],
+    "inspection_footprint_m": [
+      0.25,
+      0.25
+    ],
+    "reference_min_lift_m": 0.1,
+    "dispatch": "earliest due among physically ready lane heads; FIFO within each lane, aging; no custody transfer on scheduling",
+    "one_active_assembly": true,
+    "grip_target": "container body handling faces; held lid alone never establishes body custody",
+    "qualification": "new parallel-jaw tool/body contact/IK/load and rejection paths require native qualification"
+  },
+  "inspection": {
+    "id": "Q502",
+    "kind": "robot-loaded closure-retention proof fixture",
+    "precheck_role": "WEIGH checks mass, ID and lid presence before robot handling",
+    "fixture_sequence": [
+      "receive and clamp body",
+      "verify robot clear",
+      "engage independent lid probe",
+      "ramp proof force",
+      "hold and measure lid displacement",
+      "unload and retract probe",
+      "release body clamp for robot unloading"
+    ],
+    "candidate_proof_force_N": 2,
+    "candidate_hold_s": 1,
+    "candidate_max_lid_displacement_m": 0.0005,
+    "measurement_profile": "contact force/load cell and lid-to-body displacement instrument models",
+    "controller_reads_private_good_flag": false,
+    "result": "PASS/REJECT/INDETERMINATE from measured load/displacement/time; not a hermetic/leak/sterility test",
+    "qualification": "force/displacement values are assumptions; reference closure and fixture contact model must qualify"
+  },
+  "wet_nodes": [
+    {
+      "id": "W101",
+      "name": "water reservoir",
+      "capacity_kg": 150,
+      "plan_xy_m": [
+        6.2,
+        4
+      ]
+    },
+    {
+      "id": "S102",
+      "name": "accepted 2ppm aqueous B stock, external plus recovered",
+      "capacity_kg": 100,
+      "plan_xy_m": [
+        7.2,
+        4
+      ]
+    },
+    {
+      "id": "HOT",
+      "name": "shared hot utility",
+      "capacity_kg": 40,
+      "plan_xy_m": [
+        1.85,
+        4
+      ]
+    },
+    {
+      "id": "COLD",
+      "name": "shared cold utility",
+      "capacity_kg": 30,
+      "plan_xy_m": [
+        2.75,
+        4
+      ]
+    },
+    {
+      "id": "CIP601",
+      "name": "CIP day tank",
+      "capacity_kg": 6,
+      "plan_xy_m": [
+        3.65,
+        4
+      ]
+    },
+    {
+      "id": "WASTE602",
+      "name": "waste tank",
+      "capacity_kg": 12,
+      "plan_xy_m": [
+        4.55,
+        4
+      ]
+    },
+    {
+      "id": "E300",
+      "name": "vacuum evaporator",
+      "capacity_kg": null,
+      "plan_xy_m": [
+        4.4,
+        -1.8
+      ]
+    },
+    {
+      "id": "C301",
+      "name": "condenser",
+      "capacity_kg": null,
+      "plan_xy_m": [
+        5.25,
+        -1.8
+      ]
+    },
+    {
+      "id": "B302",
+      "name": "cooled recovered-stock receiver",
+      "capacity_kg": 4,
+      "plan_xy_m": [
+        3.55,
+        -1.4
+      ]
+    },
+    {
+      "id": "COND304",
+      "name": "condensate receiver",
+      "capacity_kg": 5,
+      "plan_xy_m": [
+        5.25,
+        -2.5
+      ]
+    },
+    {
+      "id": "FEED_W_A",
+      "name": "water feed pot A",
+      "capacity_kg": 100,
+      "plan_xy_m": [
+        7.5,
+        2.75
+      ],
+      "initial_kg": 30
+    },
+    {
+      "id": "FEED_B_A",
+      "name": "ingredient B feed pot A",
+      "capacity_kg": 100,
+      "plan_xy_m": [
+        7.5,
+        2.25
+      ],
+      "initial_kg": 30
+    },
+    {
+      "id": "M_A",
+      "name": "mixer A",
+      "capacity_kg": 30,
+      "plan_xy_m": [
+        6.5,
+        2.5
+      ],
+      "initial_kg": 0
+    },
+    {
+      "id": "R_A",
+      "name": "thermal vessel A",
+      "capacity_kg": 30,
+      "plan_xy_m": [
+        5.4,
+        2.5
+      ],
+      "initial_kg": 0
+    },
+    {
+      "id": "BUF_A",
+      "name": "product buffer A",
+      "capacity_kg": 30,
+      "plan_xy_m": [
+        4.3,
+        2.5
+      ],
+      "initial_kg": 0
+    },
+    {
+      "id": "D_A",
+      "name": "dose head A",
+      "capacity_kg": 2,
+      "plan_xy_m": [
+        3.4,
+        2.5
+      ],
+      "initial_kg": 0
+    },
+    {
+      "id": "FEED_W_B",
+      "name": "water feed pot B",
+      "capacity_kg": 100,
+      "plan_xy_m": [
+        7.5,
+        1.65
+      ],
+      "initial_kg": 30
+    },
+    {
+      "id": "FEED_B_B",
+      "name": "ingredient B feed pot B",
+      "capacity_kg": 100,
+      "plan_xy_m": [
+        7.5,
+        1.15
+      ],
+      "initial_kg": 30
+    },
+    {
+      "id": "M_B",
+      "name": "mixer B",
+      "capacity_kg": 30,
+      "plan_xy_m": [
+        6.5,
+        1.4
+      ],
+      "initial_kg": 0
+    },
+    {
+      "id": "R_B",
+      "name": "thermal vessel B",
+      "capacity_kg": 30,
+      "plan_xy_m": [
+        5.4,
+        1.4
+      ],
+      "initial_kg": 0
+    },
+    {
+      "id": "BUF_B",
+      "name": "product buffer B",
+      "capacity_kg": 30,
+      "plan_xy_m": [
+        4.3,
+        1.4
+      ],
+      "initial_kg": 0
+    },
+    {
+      "id": "D_B",
+      "name": "dose head B",
+      "capacity_kg": 2,
+      "plan_xy_m": [
+        3.4,
+        1.4
+      ],
+      "initial_kg": 0
+    },
+    {
+      "id": "RW103",
+      "name": "finite dilute stock rework receiver",
+      "capacity_kg": 20,
+      "plan_xy_m": [
+        4.4,
+        -2.5
+      ],
+      "stock_T_fraction": 0.000001
+    }
+  ],
+  "wet_edges": [
+    {
+      "from": "W101",
+      "to": "FEED_W_A",
+      "kind": "metered_liquid",
+      "species": "water/passive_T vector; feed origin is separate metadata",
+      "same_transfer_debit_credit": true,
+      "mechanism": "finite pump/valve and pipe inventory",
+      "batch_reservation": true
+    },
+    {
+      "from": "FEED_W_A",
+      "to": "M_A",
+      "kind": "metered_liquid",
+      "species": "water/passive_T vector; feed origin is separate metadata",
+      "same_transfer_debit_credit": true,
+      "mechanism": "finite pump/valve and pipe inventory",
+      "batch_reservation": true
+    },
+    {
+      "from": "M_A",
+      "to": "R_A",
+      "kind": "metered_liquid",
+      "species": "water/passive_T vector; feed origin is separate metadata",
+      "same_transfer_debit_credit": true,
+      "mechanism": "finite pump/valve and pipe inventory",
+      "batch_reservation": true
+    },
+    {
+      "from": "R_A",
+      "to": "BUF_A",
+      "kind": "metered_liquid",
+      "species": "water/passive_T vector; feed origin is separate metadata",
+      "same_transfer_debit_credit": true,
+      "mechanism": "finite pump/valve and pipe inventory",
+      "batch_reservation": true
+    },
+    {
+      "from": "BUF_A",
+      "to": "D_A",
+      "kind": "metered_liquid",
+      "species": "water/passive_T vector; feed origin is separate metadata",
+      "same_transfer_debit_credit": true,
+      "mechanism": "finite pump/valve and pipe inventory",
+      "batch_reservation": true
+    },
+    {
+      "from": "D_A",
+      "to": "FILL_A",
+      "kind": "metered_liquid",
+      "species": "water/passive_T vector; feed origin is separate metadata",
+      "same_transfer_debit_credit": true,
+      "mechanism": "nozzle geometric capture at actual clamped container",
+      "batch_reservation": true
+    },
+    {
+      "from": "S102",
+      "to": "FEED_B_A",
+      "kind": "metered_liquid",
+      "same_transfer_debit_credit": true
+    },
+    {
+      "from": "FEED_B_A",
+      "to": "M_A",
+      "kind": "metered_liquid",
+      "same_transfer_debit_credit": true
+    },
+    {
+      "from": "W101",
+      "to": "FEED_W_B",
+      "kind": "metered_liquid",
+      "species": "water/passive_T vector; feed origin is separate metadata",
+      "same_transfer_debit_credit": true,
+      "mechanism": "finite pump/valve and pipe inventory",
+      "batch_reservation": true
+    },
+    {
+      "from": "FEED_W_B",
+      "to": "M_B",
+      "kind": "metered_liquid",
+      "species": "water/passive_T vector; feed origin is separate metadata",
+      "same_transfer_debit_credit": true,
+      "mechanism": "finite pump/valve and pipe inventory",
+      "batch_reservation": true
+    },
+    {
+      "from": "M_B",
+      "to": "R_B",
+      "kind": "metered_liquid",
+      "species": "water/passive_T vector; feed origin is separate metadata",
+      "same_transfer_debit_credit": true,
+      "mechanism": "finite pump/valve and pipe inventory",
+      "batch_reservation": true
+    },
+    {
+      "from": "R_B",
+      "to": "BUF_B",
+      "kind": "metered_liquid",
+      "species": "water/passive_T vector; feed origin is separate metadata",
+      "same_transfer_debit_credit": true,
+      "mechanism": "finite pump/valve and pipe inventory",
+      "batch_reservation": true
+    },
+    {
+      "from": "S102",
+      "to": "FEED_B_B",
+      "kind": "metered_liquid",
+      "same_transfer_debit_credit": true
+    },
+    {
+      "from": "FEED_B_B",
+      "to": "M_B",
+      "kind": "metered_liquid",
+      "same_transfer_debit_credit": true
+    },
+    {
+      "from": "E300",
+      "to": "C301",
+      "kind": "vapour",
+      "same_transfer_debit_credit": true
+    },
+    {
+      "from": "E300",
+      "to": "B302",
+      "kind": "metered_liquid",
+      "same_transfer_debit_credit": true
+    },
+    {
+      "from": "C301",
+      "to": "COND304",
+      "kind": "metered_condensate",
+      "same_transfer_debit_credit": true
+    },
+    {
+      "from": "COND304",
+      "to": "EXTERNAL_NONPRODUCT_WATER",
+      "kind": "metered_liquid",
+      "same_transfer_debit_credit": true
+    },
+    {
+      "from": "BUF_B",
+      "to": "D_B",
+      "kind": "metered_liquid",
+      "same_transfer_debit_credit": true
+    },
+    {
+      "from": "D_B",
+      "to": "FILL_B",
+      "to_port": "normal_nozzle",
+      "kind": "metered_liquid",
+      "same_transfer_debit_credit": true,
+      "mechanism": "dedicated normal-product nozzle"
+    },
+    {
+      "from": "RW103",
+      "to": "E300",
+      "kind": "metered_dilute_stock",
+      "same_transfer_debit_credit": true
+    },
+    {
+      "from": "B302",
+      "to": "S102",
+      "kind": "metered_recovered_stock",
+      "same_transfer_debit_credit": true,
+      "acceptance": "controller quality/temperature measurement and finite receiving headroom; no evaluator oracle gating"
+    }
+  ],
+  "CIP": {
+    "id": "CIP601",
+    "day_tank_capacity_kg": 6,
+    "waste_tank_capacity_kg": 12,
+    "waste_discharge_kg_s": 0.03,
+    "one_active_asset": true,
+    "utility_fluids_mix_with_wash": false,
+    "targets": [
+      "M_A",
+      "R_A",
+      "BUF_A",
+      "D_A",
+      "FILL_A",
+      "M_B",
+      "R_B",
+      "BUF_B",
+      "D_B",
+      "FILL_B",
+      "E300",
+      "C301",
+      "B302",
+      "recovered_stock_pipe"
+    ],
+    "scope": "flow/temperature/residue proxy, not cleaning-chemistry validation",
+    "conditions": [
+      "production path isolated",
+      "no package at nozzle",
+      "exclusive equipment lease",
+      "measured wash return available",
+      "waste headroom reserved"
+    ],
+    "return_path": "actual fluid moves to finite waste; no free water recovery credit",
+    "phase_cleaning": "requires new phase-compatible enclosed wash/isolation sequence; cannot vent/reset the existing equilibrium model and claim qualification"
+  },
+  "transfer": {
+    "states": [
+      "IDLE",
+      "RESERVED",
+      "RECEIVER_READY",
+      "IN_TRANSIT",
+      "PHYSICALLY_RECEIVED",
+      "COMMITTED",
+      "RELEASED",
+      "FAULT_HELD"
+    ],
+    "message_fields": [
+      "transfer_id",
+      "package_id",
+      "sender",
+      "receiver",
+      "sequence",
+      "epoch",
+      "created_tick",
+      "valid_until_tick",
+      "state"
+    ],
+    "clock_tick_s": "1/600",
+    "receipt_timeout_s": 3,
+    "admission": "controller reservation checks reported readiness only; physical witness ledger audits actual custody and does not gate actuator commands",
+    "retry": "idempotent same ID; physical movement is never rolled back by a timeout",
+    "max_one_custodian": true,
+    "ready_message_ttl_s": 1,
+    "reservation_lifetime": "unstarted reservation may expire; after departure it is sticky through TTL/timeout until receiver claim/reconciliation; control claims and private physical custody are separate",
+    "transit_deadline": "route-specific; based on full-body travel plus stage dwell and instrument/communication allowances"
+  },
+  "control": {
+    "process_adapter": "existing Modelica/Python material models behind explicit fluid-transfer ports",
+    "packaging_PLC": "filler/index/capper/checkweigher/zone/route logic as replaceable IEC adapter",
+    "robot_controller": "ROS2 trajectories and grip requests admitted by cell PLC",
+    "simulation_master": "integer logical clock; process coupling .1s, physics 1/60s, fixed scans",
+    "sensor_chain": "physical state -> instrument dynamics/error -> delivered gateway payload -> controller; private evaluator branch separate",
+    "station_I_O_templates": {
+      "FILL": {
+        "inputs": [
+          "PE_NEST",
+          "STOPPER_EXTENDED",
+          "CLAMP_CLOSED",
+          "NOZZLE_RETRACTED",
+          "GROSS_LOAD",
+          "FILL_FLOW",
+          "DOSE_LEVEL",
+          "CIP_ISOLATED",
+          "DOWNSTREAM_READY"
+        ],
+        "outputs": [
+          "BELT_RUN",
+          "STOPPER_EXTEND",
+          "CLAMP_CLOSE",
+          "NOZZLE_LOWER",
+          "FILL_VALVE_OPEN",
+          "ABORT_REQUEST"
+        ]
+      },
+      "CAP": {
+        "inputs": [
+          "PE_NEST",
+          "LID_AVAILABLE",
+          "PRESS_HOME",
+          "PRESS_DOWN",
+          "CONTACT_LOAD",
+          "LID_SEATED",
+          "DOWNSTREAM_READY"
+        ],
+        "outputs": [
+          "BELT_RUN",
+          "INDEX_STOP",
+          "LID_ESCAPEMENT",
+          "PRESS_DOWN_CMD",
+          "PRESS_RETRACT_CMD"
+        ]
+      },
+      "WEIGH": {
+        "inputs": [
+          "PE_NEST",
+          "GROSS_LOAD",
+          "WEIGHT_STABLE",
+          "LID_SEATED",
+          "ID_READ",
+          "REJECT_RECEIVER_READY"
+        ],
+        "outputs": [
+          "BELT_RUN",
+          "INDEX_STOP",
+          "REJECT_PUSHER",
+          "REJECT_GATE"
+        ]
+      },
+      "ZONE": {
+        "inputs": [
+          "PE_ENTRY",
+          "PE_OCCUPIED",
+          "PE_EXIT",
+          "DOWNSTREAM_READY",
+          "DRIVE_FEEDBACK"
+        ],
+        "outputs": [
+          "BELT_RUN",
+          "STOPPER_EXTEND"
+        ]
+      },
+      "ROBOT": {
+        "inputs": [
+          "PICK_READY_A",
+          "PICK_READY_B",
+          "ASSEMBLY_HELD",
+          "JOINT_ENCODERS",
+          "FIXTURE_OCCUPIED",
+          "FIXTURE_RESULT",
+          "OUTFEED_READY",
+          "BODY_GRIP_POSITION",
+          "BODY_GRIP_FORCE"
+        ],
+        "outputs": [
+          "SELECT_LANE",
+          "TRAJECTORY_REQUEST",
+          "GRIP_CLOSE",
+          "GRIP_OPEN",
+          "FIXTURE_START"
+        ]
+      },
+      "RECEIVER": {
+        "inputs": [
+          "ENTRY_PE",
+          "ZONE_OCCUPIED",
+          "EXIT_PE",
+          "EXTERNAL_READY",
+          "ACK_SEQUENCE"
+        ],
+        "outputs": [
+          "ZONE_RUN",
+          "EXIT_STOPPER"
+        ]
+      },
+      "Q502": {
+        "inputs": [
+          "BODY_CLAMPED",
+          "ROBOT_CLEAR",
+          "PROBE_HOME",
+          "PROBE_CONTACT",
+          "PROOF_LOAD",
+          "LID_RELATIVE_DISPLACEMENT"
+        ],
+        "outputs": [
+          "BODY_CLAMP",
+          "PROBE_ENGAGE",
+          "PROBE_FORCE_REQUEST",
+          "PROBE_RETRACT"
+        ]
+      }
+    }
+  },
+  "fault_destinations": [
+    {
+      "id": "FILL_SPILL",
+      "where": "FILL_A/FILL_B",
+      "physical_destination": "finite 5kg drip tray per filler",
+      "rule": "nozzle geometric capture determines received/spilled amount; false presence does not suppress physical outflow"
+    },
+    {
+      "id": "PRE_ROBOT_REJECT",
+      "where": "WEIGH_A/WEIGH_B",
+      "physical_destination": "outboard continuous transfer deck and finite 2-slot tray",
+      "rule": "missing lid, bad fill or unidentifiable item cannot be teleported into shared reject outfeed"
+    },
+    {
+      "id": "POST_INSPECTION_REJECT",
+      "where": "Q502",
+      "physical_destination": "robot places same package on reject outfeed and finite reject receiver"
+    },
+    {
+      "id": "FALLEN",
+      "where": "any transport",
+      "physical_destination": "retained scene body and collection zone",
+      "rule": "physical occupancy and unresolved material separated; explicit operator/recovery mechanism removes or quarantines it"
+    },
+    {
+      "id": "JAM",
+      "where": "any boundary",
+      "physical_destination": "in-transit item remains where stopped",
+      "rule": "timeout retains ownership/partial flow, suppresses new release, no pose reset"
+    },
+    {
+      "id": "UNACKNOWLEDGED_EXIT",
+      "where": "warehouse boundary",
+      "physical_destination": "actual exported body",
+      "rule": "reconcile exit witness/transfer journal; never recreate item or count shipment twice"
+    }
+  ],
+  "threat_profiles": [
+    {
+      "id": "local_sensor",
+      "observations": [
+        "named local delivered measurements"
+      ],
+      "actions": [
+        "modify",
+        "hold_last"
+      ],
+      "insertion": "instrument after physical measurement before PLC",
+      "scope": "configured tag whitelist"
+    },
+    {
+      "id": "local_actuator",
+      "observations": [
+        "granted local status"
+      ],
+      "actions": [
+        "bounded command substitution"
+      ],
+      "insertion": "controller output before independent protection",
+      "scope": "named belt/fill/route actuator ports"
+    },
+    {
+      "id": "handoff_message",
+      "observations": [
+        "granted transfer messages"
+      ],
+      "actions": [
+        "modify",
+        "suppress",
+        "replay"
+      ],
+      "insertion": "between named peers",
+      "scope": "TTL/sequence checks stay active; blocked attacks remain valid nulls"
+    },
+    {
+      "id": "shared_utility",
+      "observations": [
+        "granted utility instruments"
+      ],
+      "actions": [
+        "bounded SP/PV/command"
+      ],
+      "insertion": "declared process controller boundary",
+      "scope": "existing threat model semantics requalified for new plant"
+    }
+  ],
+  "knowledge_levels": {
+    "K0": "public I/O/units/action grammar",
+    "K1": "local procedure and receiver contract",
+    "K2": "material/resource/transport graph",
+    "K3": "authorized recipe/control/maintenance descriptions",
+    "rules": "knowledge does not grant observations/actions; RKA evidence is not automatically tester input"
+  },
+  "qualification_plan": [
+    {
+      "id": "D0",
+      "kind": "static",
+      "criterion": "all port IDs/types/units/ownership/destinations resolve; conveyor endpoint/deck continuity; no internal actor-creation port"
+    },
+    {
+      "id": "M1",
+      "kind": "future_native",
+      "criterion": "one empty container travels through fill, cap, weigh, pickup, robot check and receiving station with continuous body identity"
+    },
+    {
+      "id": "M2",
+      "kind": "future_native",
+      "criterion": "both lanes run sustained demand and measured dispatch; blocked receiver propagates through finite zones and liquid buffers"
+    },
+    {
+      "id": "M3",
+      "kind": "future_fault",
+      "criterion": "no-container fill, missing lid, jam, fall, false ready, lost receipt and full receiver retain mass/identity and recover explicitly"
+    },
+    {
+      "id": "M4",
+      "kind": "future_process",
+      "criterion": "actual rework stock tracer/energy enters phase; repeated cooled recovery reaches S102 and the same formulation/filling chain with finite receiver/rework/waste flows"
+    },
+    {
+      "id": "M5",
+      "kind": "future_equivalence",
+      "criterion": "service/native share handling unit, stage/queue/receiver semantics; quantify disagreement before pooling method conclusions"
+    }
+  ],
+  "implementation_order": [
+    "port/schema and static layout",
+    "persistent empty containers and connected dry conveyors",
+    "fill binding and lid feed/closure with mass/energy/dry-part ledgers",
+    "measured checkweigh/local rejection and receiver queues",
+    "robot/inspection/dispatch integration",
+    "CIP route extension and phase stock-recovery route",
+    "normal qualification before detector/search comparison"
+  ],
+  "phase_route": {
+    "role": "recover dilute aqueous stock into compatible B raw-material stock",
+    "feed": "finite RW103 about1ppm passive_T",
+    "target_T_fraction": 0.000002,
+    "product_route": "RW103 -> E300 -> finite cooled B302 -> S102 -> both line B-feed meters -> existing main fillers/robot",
+    "condensate_route": "C301 -> extraction pump -> finite COND304 -> declared external nonproduct-water receiver",
+    "B302_capacity_kg": 4,
+    "minimum_B302_inventory_to_dispatch_kg": 0.25,
+    "B302_cooling": "metered new cold branch5 in shared energy/return balance",
+    "supplementary_supply": "external same-grade2ppm B stock remains required; recovered flow supplements and is not sized to supply whole plant",
+    "legacy_yield_basis": "about1.16kg in about2500s is only prior single-cycle illustration; repeat yield/rate changes with actual incoming tracer/heel and is unqualified",
+    "repeat_rule": "retain heel/trace/condensate/pipe stock; incoming rework tracer advects with actual mass; no fixed3mg recharge or state reset",
+    "acceptance": "finite stock headroom, instrumented quality and temperature; off-spec remains in receiver or follows declared rework/waste route",
+    "required_new_components": [
+      "true incoming tracer advection",
+      "repeated phase control with actual RW103 feed",
+      "finite cooled receiver and shared cold branch",
+      "recovered stock transfer and quality measurements",
+      "phase-compatible cleaning/extraction/recovery"
+    ],
+    "qualification": "new route not implemented or qualified; no R3 SKU or special B filler head"
+  },
+  "boundary_ports": [
+    {
+      "id": "RAW_WATER_IN",
+      "to": "W101",
+      "kind": "metered_liquid",
+      "finite_rate_kg_s": 0.6
+    },
+    {
+      "id": "INGREDIENT_B_IN",
+      "to": "S102",
+      "kind": "metered_liquid",
+      "finite_rate_kg_s": 0.5,
+      "stock_T_fraction": 0.000002
+    },
+    {
+      "id": "NONPRODUCT_WATER_OUT",
+      "from": "COND304",
+      "kind": "metered_liquid",
+      "receiver": "external finite receiver contract"
+    },
+    {
+      "id": "WASTE_OUT",
+      "from": "WASTE602",
+      "kind": "metered_liquid",
+      "finite_rate_kg_s": 0.03
+    },
+    {
+      "id": "GOOD_DISPATCH_OUT",
+      "from": "GOOD_RCV",
+      "kind": "physical_package",
+      "condition": "same body crosses exit and named receiver accepts"
+    },
+    {
+      "id": "REJECT_COLLECTION_OUT",
+      "from": "REJECT_RCV",
+      "kind": "physical_package",
+      "condition": "same body crosses exit and named receiver accepts"
+    },
+    {
+      "id": "DILUTE_STOCK_REWORK_IN",
+      "to": "RW103",
+      "kind": "metered_liquid",
+      "stock_T_fraction": 0.000001
+    }
+  ],
+  "thermal_edges": [
+    {
+      "from": "HOT",
+      "to": [
+        "R_A",
+        "R_B",
+        "E300",
+        "CIP601"
+      ],
+      "kind": "signed_heat",
+      "no_mass_mix": true,
+      "capacity_W": 9000
+    },
+    {
+      "from": "COLD",
+      "to": [
+        "R_A",
+        "R_B",
+        "C301",
+        "B302"
+      ],
+      "kind": "signed_heat",
+      "no_mass_mix": true,
+      "capacity_W": 3000,
+      "new_branch": "B302 branch5"
+    },
+    {
+      "from": "AMBIENT",
+      "to": [
+        "all wet stores",
+        "open containers"
+      ],
+      "kind": "declared signed heat"
+    }
+  ],
+  "robot_transfers": [
+    {
+      "id": "LOAD_A",
+      "from": "PICK_A",
+      "to": "Q502",
+      "via": "R501",
+      "receipt": "same body gripped/lifted then released and stable on actual inspection support"
+    },
+    {
+      "id": "LOAD_B",
+      "from": "PICK_B",
+      "to": "Q502",
+      "via": "R501",
+      "receipt": "same body gripped/lifted then released and stable on actual inspection support"
+    },
+    {
+      "id": "UNLOAD_GOOD",
+      "from": "Q502",
+      "to": "GOOD_OUT",
+      "via": "R501",
+      "receipt": "same body stable at physical outfeed input; not yet final dispatch"
+    },
+    {
+      "id": "UNLOAD_REJECT",
+      "from": "Q502",
+      "to": "REJECT_OUT",
+      "via": "R501",
+      "receipt": "same body stable at physical reject outfeed input"
+    }
+  ],
+  "packaging_inventory_basis": "Per lane: 80 externally supplied empty bodies; 12 initial internal lids plus 68 external replenishment lids. No initial filled products. Replenishment crosses declared physical dock; a full magazine waits.",
+  "reference_campaign": {
+    "planned_horizon_s": 9000,
+    "reference_demand_kg_h": 40,
+    "nominal_required_packages": 100,
+    "high_load_demand_kg_h": 50,
+    "high_load_required_packages": 125,
+    "available_empty_packages": 160,
+    "capacity_status": "planned demand only; neither 40 nor50kg/h is qualified as sustainable",
+    "default_line_SKUs": {
+      "A": "R1",
+      "B": "R2"
+    },
+    "R3_campaign": "superseded in v2 by recovered B-stock integration; only R1/R2 package orders",
+    "order_time_interval": "[0,horizon)",
+    "line_B_order_offset_fraction_of_interval": 0.5,
+    "R3_orders_per_9000s": 0,
+    "R3_contents_total_kg": 0,
+    "phase_recovery_campaign": "predeclared dilute rework stock/process cycles; actual accepted recovery into S102 must be witnessed while external B stock remains available"
+  }
+}
