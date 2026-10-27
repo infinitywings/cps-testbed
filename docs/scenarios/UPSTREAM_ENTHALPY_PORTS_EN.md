@@ -4,6 +4,12 @@
 pending. All G0–G7 gates remain incomplete.** This work does not change the wet
 model used by the retained native robot episode.
 
+The subsequent [finite accepted-feed integration](FINITE_ACCEPTED_FEED_PROGRESS_EN.md)
+adds actual source-tank/valve/pipe hydraulics with receiving-pressure feedback.
+Its original initialization failure and later timeout remain retained; the new
+cold-start candidate still needs a complete independent qualification. The
+passing enthalpy fixture below does not qualify that changed hydraulic system.
+
 ## Why temperature alone is insufficient
 
 The legacy upstream stock uses constant-property water with cp=4186 J/(kg·K)

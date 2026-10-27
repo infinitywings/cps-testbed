@@ -85,6 +85,7 @@ replacement product or resetting its pose cannot satisfy a handoff.
 | [Outbound runtime](docs/scenarios/ORIGINAL_BODY_EXPORT_IMPLEMENTATION_EN.md) | Same-body unloading/receiving implementation; native qualification pending |
 | [Loaded-cycle diagnosis](docs/scenarios/ROBOT_SETTLING_DIAGNOSIS_EN.md) | Retained failed normal episode, actual stage times and candidate sensor correction |
 | [Upstream enthalpy ports](docs/scenarios/UPSTREAM_ENTHALPY_PORTS_EN.md) | Separate property/conservation checks; full upstream/native integration pending |
+| [Finite accepted-feed progress](docs/scenarios/FINITE_ACCEPTED_FEED_PROGRESS_EN.md) | New pressure-coupled tank/valve/pipe candidate; initialization failures and incomplete qualification retained |
 | [Material-flow modules](sim/materialflow/README.md) | Current component responsibilities and authority boundaries |
 | [Acceptance configuration](configs/design/testbed_acceptance_v1.json) | Versioned acceptance requirements |
 | [Unified runner](sim/runner/) and [runner configurations](configs/runner/) | Existing two-tank / earlier factory adapters and configurable comparison infrastructure |

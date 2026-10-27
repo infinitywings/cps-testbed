@@ -57,6 +57,7 @@ That stop is not a validated industrial emergency-stop/recovery procedure.
 | Encoder-sensor candidate | Fresh 47-phase empty-arm admission and independent idle readback pass at 273.1 s; no payload/export credit |
 | Fresh loaded candidate | Started separately as `nominal_cycle_v2`; awaiting terminal result and frozen independent audits |
 | Enthalpy ports | Separate property/reference and finite-inlet conservation checks pass; not the wet FMU used in these native episodes |
+| Finite accepted-feed hydraulics | New source-tank/valve/pipe pressure feedback implemented; original initialization failure and later timeouts retained, fresh matrix still unqualified |
 | Full factory / recovery / PLC–ROS2 | Incomplete; no new detector/search comparison qualified |
 
 The new empty admission retains the same physical settings, velocity limit and
@@ -70,6 +71,7 @@ retroactively change the failed loaded episode.
 - [Same-body receiving/export implementation](ORIGINAL_BODY_EXPORT_IMPLEMENTATION_EN.md)
 - [Loaded stop, root evidence and sensor correction](ROBOT_SETTLING_DIAGNOSIS_EN.md)
 - [Separate upstream enthalpy-port validation](UPSTREAM_ENTHALPY_PORTS_EN.md)
+- [Finite accepted-feed hydraulics and solver diagnosis](FINITE_ACCEPTED_FEED_PROGRESS_EN.md)
 - [Portable empty encoder-admission records](../evidence/robot-encoder-admission-20261027/)
 
 Large original records are excluded from Git but preserved in verified managed

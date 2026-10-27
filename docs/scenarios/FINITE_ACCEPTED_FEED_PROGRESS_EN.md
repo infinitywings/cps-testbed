@@ -1,0 +1,103 @@
+# Finite accepted feed → dosing: hydraulic integration progress
+
+27 October 2026. **Candidate implementation; not qualified.** This step replaces
+a prescribed inlet fixture with actual finite source hydraulics. It does not
+complete upstream blending, thermal treatment, utilities, CIP or native factory
+integration. All whole-testbed G0–G7 gates remain incomplete.
+
+## Physical connection
+
+Each line has a finite 20 kg accepted-liquid stock, an actuated inlet valve,
+a 1 m long / 8 mm diameter pipe falling 0.4 m, and an outlet check valve.
+The existing dosing circuit retains its finite 10 kg prepared inventory,
+buffer, hose, cup and nozzle. These initial prepared stocks are declared
+component boundaries; they are not produced by an upstream recipe in this test.
+Geometry and nominal valve parameters are engineering candidates, not identified
+commercial equipment.
+
+The source outlet sees the **actual dosing inlet pressure**. Its computed mass
+flow, stream enthalpy and physical passive-tracer fraction drive the dosing
+inlet in the same Modelica model. The interface has no artificial inventory.
+Source stock and pipe debits must equal actual dosing credit, and receiver
+pressure changes can reduce upstream transfer. There is no prescribed flow
+override, invented pump-work credit, energy correction or stock refill.
+
+The independent reader joins source and dosing mass, physical tracer and stored
+internal energy, cumulative outlet/inlet enthalpy and declared vessel/pipe
+mechanical-exchange terms. Pipe liquid and post-command valve tails remain in
+their actual physical inventories. Passive tracer in the source pipe is a
+declared lumped scalar transport model; this is not resolved species CFD.
+
+## Frozen validation
+
+The [v1 plan](../../configs/design/finite_feed_dosing_v1.json) declares 600 s
+normal and receiver-blocked cases at 0.1 and 0.05 s communication intervals.
+The feed valve opens during 5–450 s; normal dosing opens during 2–300 s.
+The blocked case leaves the dosing valve closed. Required evidence includes:
+
+- Source and combined residuals below 1e−6 kg, 1e−11 kg tracer and 2 J.
+- Matching pressure, mass-flow and enthalpy interfaces and cumulative packets.
+- Positive finite stocks, retained closing tails and actual source debit.
+- At least 0.1 kg less source transfer in the matched blocked case.
+- At most 0.01 kg change in transferred mass between communication intervals.
+- A 300 s wall budget per case; timeout is incomplete evidence, not zero effect.
+
+Later profiles preserve these schedules, horizons and numerical criteria, while
+explicitly identifying different pipe states and initialization. Results from
+changed physical/discretization versions are not pooled.
+
+## Retained failures and candidates
+
+| Version | Observation | Interpretation |
+|---|---|---|
+| Original one-node `a_vb` pipe | FMU builds; all four cases fail in initial discrete iteration, before a primary sample | Implementation failure, no physical test result |
+| Two-node `av_vb` endpoints | Initialization succeeds; first communication interval exceeds 300 s and is stopped by an owned-process deadline monitor | Interrupted/inconclusive; remaining cases were not executed |
+| Cold hydrostatic initialization | Initial source outlet flow is zero; first 0.1 s case advances beyond 300 simulated seconds but reaches its 300 s wall limit | First case interrupted/inconclusive; remaining matrix still running |
+
+The original generated C code exposes the first cause directly: it divides the
+pipe's inlet momentum-state flow by the exact-zero valve area to solve valve
+pressure drop. At closed initialization that is 0/0. The
+[v2 source](../../models/materialflow/CPSFiniteFeedV2.mo) retains total geometry
+and ideal closure, but uses compressible endpoint pressure states so valve flow
+can be solved forward. It adds no leak or clipped opening.
+
+That first amended initialization also retains upstream-stock pressure in an
+isolated downstream pipe: its recorded initial discharge is 0.09464 kg/s despite
+the closed feed valve. This is a prepressurized startup, outside the earlier
+0.05 kg/s inlet API envelope. The exact cause of its computational stall remains
+unproven. The separate [cold-start v3 source](../../models/materialflow/CPSFiniteFeedV3.mo)
+initializes pipe pressure at the receiving hydrostatic boundary and accounts for
+the declared 0.4 m elevation change. It changes no state during a running case.
+
+The current [bounded producer](../../setup/check_finite_feed_bounded.py) runs
+each case in a dedicated child. The parent enforces the frozen deadline even
+when an FMI call does not return, retaining partial data and a distinct external
+stop result. It cannot label an unfinished case as physically passed. The
+[independent reader](../../setup/audit_finite_feed.py) reports missing or
+interrupted cases explicitly. The executed older reader bytes were recovered
+and hash-matched after a result-file handling extension; original readbacks
+remain unchanged.
+
+A visible prefix at 340.2 simulated seconds has only three total input/state/time
+events, unchanged since 300.1 s. It therefore does not support an event-restart
+storm as the cause of slow advancement. A separate same-physics
+[callback-timing diagnostic](../../setup/diagnose_finite_feed_solver.py) records
+RHS/root evaluations and their C-call time without changing their arguments or
+return values. Its first observations exceed 200,000 RHS calls by approximately
+2.3 simulated seconds; numerical stiffness and solver work need further analysis.
+This instrumented diagnostic is separate from the frozen qualification matrix.
+
+## Integration boundary and next action
+
+The original native `nominal_cycle_v2` uses its unchanged older dosing FMU.
+These finite-feed candidates have not been substituted into that live episode.
+The native original-body cycle, its raw capture and its later independent audit
+remain separate evidence.
+
+Next, finish and audit the whole 600 s matrix; diagnose any numerical timeout
+without shortening the horizon or treating a prefix as success. Then connect
+actual upstream recipe/thermal/quality acceptance and finite replenishment to
+this hydraulic source, followed by shared-resource and cleaning paths. Full
+production, physical package export, recovery and external PLC/ROS2 control
+still require their own qualification. New detector/search comparisons remain
+deferred.
