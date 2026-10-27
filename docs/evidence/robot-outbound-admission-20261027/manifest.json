@@ -1,0 +1,34 @@
+{
+  "episode": "complete_path_v3",
+  "scope": "Actual unloaded A/B loading and GOOD/REJECT receiving motor/contact admission only; image is empty-scene startup.",
+  "final_sim_s": 215.1,
+  "unintended_robot_fixture_contact_N": 0.0,
+  "payload_transfer_qualified": false,
+  "whole_testbed_qualified": false,
+  "files": [
+    {
+      "file": "path_readback.json",
+      "bytes": 6085,
+      "sha256": "0f0f54902e53032e3fab00dc8056a87139426d62f580d3e4776afab6a239da17",
+      "original_path": "outputs/materialflow_export_20261027/complete_path_v3_readback.json"
+    },
+    {
+      "file": "idle_readback.json",
+      "bytes": 6203,
+      "sha256": "7a8032030b935fad6182819929b000d15f33c4e9c8a23423ea52af6771e797dc",
+      "original_path": "outputs/materialflow_export_20261027/complete_path_v3_idle_readback.json"
+    },
+    {
+      "file": "recording_readback.json",
+      "bytes": 942,
+      "sha256": "8b87201cefffbd4f9236e09708d85c9a52feab900220f73db69454690f5c85b9",
+      "original_path": "outputs/materialflow_export_20261027/complete_path_v3_recording_readback.json"
+    },
+    {
+      "file": "empty_scene_startup.png",
+      "bytes": 395915,
+      "sha256": "543c17f6130988db1f4e4b4a0f70896fa47bfe83f627c32ec2b1e83aade7bd0c",
+      "original_path": "outputs/materialflow_export_20261027/complete_path_v3/native_frames/000000.png"
+    }
+  ]
+}

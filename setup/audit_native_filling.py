@@ -47,10 +47,12 @@ def world_bounds(body,size):
     return [min(c[i] for c in points) for i in range(3)],[max(c[i] for c in points) for i in range(3)]
 
 
-def audit(folder,*,packaging=False,robot_loading=False,minimum_fills_per_lane=2):
+def audit(folder,*,packaging=False,robot_loading=False,robot_cycle=False,minimum_fills_per_lane=2):
     if robot_loading and not packaging:raise ValueError('Robot loading audit requires explicit packaging scope')
+    if robot_cycle and not (robot_loading and packaging):raise ValueError('Cycle audit requires the complete packaging/robot scope')
     if type(minimum_fills_per_lane) is not int or minimum_fills_per_lane<1:raise ValueError('Positive declared fill count required')
     m=load(folder/'manifest.json');result=load(folder/'result.json');initial=load(folder/'wet_initial.json');p=m['plan']
+    if robot_cycle and not m.get('continuous_same_body_cycle_requested'):raise ValueError('Explicit native cycle manifest required')
     ids=list(m['initial_locations']);size=m['body_size_m'];t=p['body_wall_m'];tare=m['body_tare_kg']
     body={i:[0.,0.,0.] for i in ids};tray=[0.,0.,0.];floor=[0.,0.,0.];numeric=[0.,0.,0.]
     capacity=p['cavity_volume_m3']*min(initial[L]['nozzleDensity'] for L in p['lanes'])
@@ -124,7 +126,19 @@ def audit(folder,*,packaging=False,robot_loading=False,minimum_fills_per_lane=2)
             previous=row;previous_wet=row['wet']
     events=load(folder/'filler_events.json');transport=load(folder/'controller_events.json')
     txs=load(folder/'physical_transfers.json');zones={z['id']:z for z in m['zones']};offset=[0,0,.68]
-    custody=PhysicalCustody(set(m['initial_locations'].values()),{'native.pose_contact','native.robot_contact'} if robot_loading else {'native.pose_contact'})
+    observers={'native.pose_contact','native.robot_contact'} if robot_loading else {'native.pose_contact'}
+    outbound={};outbound_paths={}
+    if robot_cycle:
+        observers.add('native.outbound_contact');op=m['outbound_plan']
+        lengths=op['internal_zone_lengths_m']+[op['zone_length_m']]*(1+op['external_storage_slots_per_route'])
+        for route,datum in op['routes'].items():
+            start=op['entry_y0_m'];path=[]
+            for index,length in enumerate(lengths):
+                name=f'{route}_{index:02d}';path.append(name)
+                outbound[name]={'route':route,'x':datum['world_x_m'],'y0':start,'y1':start+length}
+                start+=length
+            outbound_paths[route]=path
+    custody=PhysicalCustody(set(m['initial_locations'].values()),observers)
     for item,source in m['initial_locations'].items():custody.admit(item,'/World/Bodies/'+item,source,now=0)
     witness_ok=True;ordered=[]
     for tid,tx in txs.items():
@@ -132,9 +146,17 @@ def audit(folder,*,packaging=False,robot_loading=False,minimum_fills_per_lane=2)
         if not dry and not robot_loading:raise ValueError('Undeclared non-dry transfer')
         if dry:
             path=m['lane_paths'][tx['item_id'][0]];witness_ok &= path.index(tx['receiver'])==path.index(tx['sender'])+1
-        else:witness_ok &= (tx['sender'].startswith('PICK_') and tx['receiver']=='ROBOT') or (tx['sender']=='ROBOT' and tx['receiver']=='Q502')
+        else:
+            allowed=(tx['sender']=='PICK_'+tx['item_id'][0] and tx['receiver']=='ROBOT') or (tx['sender']=='ROBOT' and tx['receiver']=='Q502')
+            if robot_cycle:
+                allowed |= (tx['sender']=='Q502' and tx['receiver']=='ROBOT') or (tx['sender']=='ROBOT' and tx['receiver'] in {v[0] for v in outbound_paths.values()})
+                if tx['sender'] in outbound and tx['receiver'] in outbound:
+                    path=outbound_paths[outbound[tx['sender']]['route']]
+                    allowed |= tx['receiver'] in path and path.index(tx['receiver'])==path.index(tx['sender'])+1
+            witness_ok &= allowed
         w=tx['departure_witness'];lo,hi=world_bounds(w,size)
         if dry:witness_ok &= lo[0]-offset[0]<zones[tx['sender']]['outlet_x']
+        if robot_cycle and tx['sender'] in outbound:witness_ok &= hi[1]>outbound[tx['sender']]['y1']
         ordered.append((tx['departed_tick'],0,tid,tx,w))
         if tx['received_tick'] is not None:
             w=tx['arrival_witness'];lo,hi=world_bounds(w,size)
@@ -143,6 +165,10 @@ def audit(folder,*,packaging=False,robot_loading=False,minimum_fills_per_lane=2)
                 witness_ok &= (hi[0]<z['inlet_x'] and lo[0]>z['outlet_x'] and lo[1]>=z['y']-z['width']/2
                     and hi[1]<=z['y']+z['width']/2 and abs(lo[2]-offset[2]-z['deck_z'])<.005
                     and w['support_forces_N'].get(z['id'],[0,0,0])[2]>.25*tare*9.81)
+            elif robot_cycle and tx['receiver'] in outbound:
+                z=outbound[tx['receiver']]
+                witness_ok &= (lo[0]>=z['x']-op['transport_width_m']/2 and hi[0]<=z['x']+op['transport_width_m']/2
+                    and lo[1]>z['y0'] and hi[1]<z['y1'] and abs(lo[2]-op['deck_z_m'])<.005)
             ordered.append((tx['received_tick'],1,tid,tx,w))
     for tick,kind,tid,tx,w in sorted(ordered):
         if kind:custody.observe_arrival(tid,w,now=tick)
@@ -167,7 +193,8 @@ def audit(folder,*,packaging=False,robot_loading=False,minimum_fills_per_lane=2)
         'no_sampled_body_overlap':not sampled_overlap and not result['falls'] and not result['overlaps'],
         'reported_endpoint':result['component_expectation_met'] is True and result['full_stability_s']>=p['endpoint_stability_s']-1e-7,
         'not_whole_factory_qualification':result['whole_testbed_qualified'] is False and
-            (m['production_or_robot_export_performed'] is False if packaging else m['actual_closure_or_production_performed'] is False)}
+            (m['whole_testbed_qualified'] is False if robot_cycle else
+             m['production_or_robot_export_performed'] is False if packaging else m['actual_closure_or_production_performed'] is False)}
     if packaging:
         # The packaging auditor must supply its own per-release control and
         # physical-closure checks. Default filling-only acceptance is unchanged.

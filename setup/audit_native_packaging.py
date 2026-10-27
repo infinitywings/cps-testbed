@@ -13,8 +13,8 @@ from setup.audit_native_filling import audit as filling_audit
 from setup.audit_capping import load,sha,matrix,world,local,seated
 
 
-def audit(folder,*,robot_loading=False):
-    wet=filling_audit(folder,packaging=True,robot_loading=robot_loading,minimum_fills_per_lane=1 if robot_loading else 2)
+def audit(folder,*,robot_loading=False,robot_cycle=False):
+    wet=filling_audit(folder,packaging=True,robot_loading=robot_loading,robot_cycle=robot_cycle,minimum_fills_per_lane=1 if robot_loading else 2)
     m=load(folder/'manifest.json');r=load(folder/'result.json');p=m['plan'];s=m['capper_plan'];pkg=m['package'];dt=p['physics_dt_s']
     lanes=p['lanes'];lids={L:set(r['lid_ids'][L]) for L in lanes}
     checks=dict(wet['checks']);checks.update(

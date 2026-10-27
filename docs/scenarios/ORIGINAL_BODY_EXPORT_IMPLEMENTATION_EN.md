@@ -1,7 +1,8 @@
 # Connected original-body unloading and supported export
 
-27 October 2026. Implementation prepared; **not yet native-qualified**. The
-original-body Q502 proof episode is still running. All whole-testbed G0–G7 gates
+27 October 2026. Export implementation **not yet native-qualified**. The
+original-body Q502 proof now passes its independent audit at 259.7 simulated
+seconds; the complete-scene unloaded sweep also passes at 215.1 s. All whole-testbed G0–G7 gates
 remain incomplete, and detector/search comparisons remain deferred.
 
 ## Material and control connection
@@ -67,11 +68,16 @@ the episode's saved URDF/calibration under
 The tiny endpoint residual is numerical IK accuracy, **not physical accuracy**.
 These offline results cannot qualify collisions, loaded support or throughput.
 
-The new actual unloaded sweep must cover A/B loading and both receiving routes,
+The new actual unloaded sweep covers A/B loading and both receiving routes,
 with unique command tokens, unchanged actual collision checks and every new deck,
 stand and external floor in the robot contact filters. New producer coverage and
 all source hashes are mandatory; the old Q-only admission cannot certify this
-changed scene. Only then may a fresh coupled original-body export case run.
+changed scene. `complete_path_v3` passes both independent complete-path and
+121-sample initial-idle checks. Maximum actual robot/fixture contact is **0 N**;
+reconstructed grasp FK errors are at most 9.677 µm / 25.728 µrad. These results
+admit a fresh loaded episode; they are not a payload/export qualification.
+The [portable admission evidence](../evidence/robot-outbound-admission-20261027/)
+contains both readbacks and an explicitly empty-scene native startup frame.
 
 ## Native evidence capture
 
@@ -84,8 +90,17 @@ segments. Abnormal/recovery recordings require separately admitted fault cases.
 
 ## Current limits
 
-119 material-flow unit/design cases pass. Python syntax and shared saved-URDF IK
-checks pass; the new continuous driver and its recorder have not yet run natively.
+127 material-flow unit/design cases pass, including physical-handoff and native
+recording counterexamples. Python syntax and shared saved-URDF IK checks pass.
+The actual complete-scene unloaded sweep and its independent admissions pass;
+the recorder's six startup frames pass byte/chunk/clock checks at 1280×720.
+The first two capture attempts remain failed and
+preserved (asynchronous PNG completion race, then timer-name shadowing). These
+startup frames and the empty-arm sweep do not qualify production.
+The [cycle acceptance contract](ORIGINAL_BODY_CYCLE_ACCEPTANCE_EN.md) specifies
+the independent checks required before a connected export claim. Its per-body
+Q502 reader accepts the original v9 bytes and still rejects the original v8
+under-skirt failure; the old loading/proof audit also passes its regression.
 Actual loaded export, rejected lid removal/scrap receipt, jams/drops/spill fate,
 full receiving recovery and repeated production remain unproven. The prepared
 inlet remains finite liquid already prepared outside the executed wet recipe.
