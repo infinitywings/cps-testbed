@@ -51,12 +51,16 @@ def audit(folder):
     max_force_error = max_reaction = max_gap = max_shift = max_motion = 0.
     force_min, force_max = math.inf, -math.inf
     dt = m['plan']['physics_dt_s']
-    fine_frames = 0
+    fine_frames = 0;previous_encoder=None;maximum_encoder_velocity_error=0.
+    if plan.get('fine_velocity_sensor'):assertions['encoder_velocity_reconstructed']=True
     with gzip.open(folder/'q502_physics_witnesses.jsonl.gz','rt',encoding='utf-8') as stream:
         for line in stream:
             row = json.loads(line)
             frame_count += 1
             raw = row['raw']
+            encoder=raw['encoders_m']['FineZ'];ev=(encoder-previous_encoder)/dt if previous_encoder is not None else 0.;previous_encoder=encoder
+            if plan.get('fine_velocity_sensor'):
+                maximum_encoder_velocity_error=max(maximum_encoder_velocity_error,abs(ev-raw['fine_encoder_velocity_m_s']))
             tick = row['tick']
             assertions['canonical_full_physics_stream'] &= row['frame'] == frame_count and abs(row['sim_s']-frame_count*dt) < 1e-7 and tick == round(frame_count*dt*600)
             body_row = row['body']
@@ -97,6 +101,7 @@ def audit(folder):
             count += 1
             force_min,force_max = min(force_min,sensed),max(force_max,sensed)
             assertions['continuous_physics_force_hold'] &= abs(sensed-plan['proof_force_N']) <= plan['proof_force_tolerance_N']
+            if plan.get('fine_velocity_sensor'):assertions['encoder_velocity_reconstructed'] &= abs(ev)<=.001
             if baseline is None:
                 assertions['actual_relative_displacement'] = False
                 continue
@@ -116,6 +121,7 @@ def audit(folder):
     assertions['contact_action_reaction'] = max_reaction < .001
     assertions['canonical_full_physics_stream'] &= frame_count == round(result['final_sim_s']/dt)
     assertions['actual_internal_effort_reaction'] &= fine_frames > 0
+    if plan.get('fine_velocity_sensor'):assertions['encoder_velocity_reconstructed'] &= maximum_encoder_velocity_error<1e-9
     if m['case'] == 'nominal':
         prefix = loading_audit(folder,inspection=True)
         assertions['original_loading_independent_audit'] = prefix['passed']
@@ -131,6 +137,7 @@ def audit(folder):
             'physics_hold_samples':count,'force_range_N':[force_min,force_max] if count else None,
             'maximum_force_reconstruction_error_N':max_force_error,'maximum_contact_reaction_error_N':max_reaction,
             'maximum_rim_gap_m':max_gap,'maximum_relative_lid_motion_m':max_motion,'maximum_body_displacement_m':max_shift,
+            'maximum_encoder_velocity_reconstruction_error_m_s':maximum_encoder_velocity_error,
             'actual_fine_effort_frames':fine_frames,'whole_testbed_qualified':False,
             'scope':'Actual same-body loading and contact-driven Q502 reference retention proof. No export/full-plant qualification.',
             'auditor_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}

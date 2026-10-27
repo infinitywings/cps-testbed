@@ -24,11 +24,15 @@ def audit(folder):
             'actual_joint_intact':not r['reference_joint_broken'],'measured_proof_passed':r['proof_passed'] is True,
             'required_cleanup_complete':not m.get('cleanup_required',False) or r['fixture_cleaned'] is True}
     dt=m['physics_dt_s'];count=frame=0;baseline=None;maximum_force_error=maximum_reaction=maximum_gap=maximum_shift=maximum_lid_motion=0.
-    force_min=math.inf;force_max=-math.inf;all_force=[]
+    force_min=math.inf;force_max=-math.inf;all_force=[];previous_encoder=None;maximum_encoder_velocity_error=0.
+    checks['encoder_velocity_reconstructed']=True
     f32=lambda x:struct.unpack('f',struct.pack('f',x))[0]
     with gzip.open(folder/'reference_physics.jsonl.gz','rt',encoding='utf-8') as stream:
         for line in stream:
             row=json.loads(line);raw=row['raw'];frame+=1;tick=row['tick'];body=row['body'];lid=raw['lid_states'][m['lid_id']]
+            encoder=raw['encoders_m']['FineZ'];ev=(encoder-previous_encoder)/dt if previous_encoder is not None else 0.;previous_encoder=encoder
+            if p.get('fine_velocity_sensor'):
+                maximum_encoder_velocity_error=max(maximum_encoder_velocity_error,abs(ev-raw['fine_encoder_velocity_m_s']))
             checks['clock_and_full_horizon'] &= row['frame']==frame and abs(row['sim_s']-frame*dt)<1e-7 and tick==round(frame*dt*600)
             checks['one_finite_reference_body_lid'] &= set(raw['lid_states'])=={m['lid_id']}
             n,f=raw['hook_normal_forces_N'],raw['hook_friction_forces_N'];ln,lf=raw['lid_normal_forces_N'],raw['lid_friction_forces_N']
@@ -42,6 +46,7 @@ def audit(folder):
             if start is None or end is None or not start<=tick<=end:continue
             count+=1;force_min=min(force_min,actual);force_max=max(force_max,actual)
             checks['continuous_raw_force_hold'] &= abs(actual-p['proof_force_N'])<=p['proof_force_tolerance_N']
+            checks['encoder_velocity_reconstructed'] &= abs(ev)<=.001
             if baseline is None:checks['relative_geometry_and_body_stability']=False;continue
             motion=abs(local(lid['p'],body)[2]-baseline[1]);shift=math.dist(body['p'],baseline[0]);underside=package['lid_size_m'][2]/2-package['lid_membrane_m']
             gap=max(abs(local(world([a*package['body_size_m'][0]/2,b*package['body_size_m'][1]/2,package['body_size_m'][2]/2],body),lid)[2]-underside) for a in (-1,1) for b in (-1,1))
@@ -58,10 +63,12 @@ def audit(folder):
     checks['clock_and_full_horizon'] &= frame==round(r['final_sim_s']/dt)
     checks['continuous_raw_force_hold'] &= start is not None and end is not None and end-start>=round(p['proof_hold_s']*600) and count==round((end-start)/600/dt)+1
     checks['raw_hook_lid_action_reaction']=maximum_reaction<.001;checks['force_reconstructed']=maximum_force_error<1e-7
+    checks['encoder_velocity_reconstructed'] &= maximum_encoder_velocity_error<1e-9
     checks={key:bool(value) for key,value in checks.items()}
     return {'passed':all(checks.values()),'scope':m['scope'],'checks':checks,'raw_hold_samples':count,
             'force_range_N':[force_min,force_max] if count else None,'maximum_force_reconstruction_error_N':maximum_force_error,
             'maximum_action_reaction_error_N':maximum_reaction,'maximum_relative_lid_motion_m':maximum_lid_motion,
+            'maximum_encoder_velocity_reconstruction_error_m_s':maximum_encoder_velocity_error,
             'maximum_rim_gap_m':maximum_gap,'maximum_body_shift_m':maximum_shift,
             'all_force_mode_range_N':[min(all_force),sum(all_force)/len(all_force),max(all_force)] if all_force else None,
             'whole_testbed_qualified':False,'production_qualified':False,'full_factory_proof_qualified':False,

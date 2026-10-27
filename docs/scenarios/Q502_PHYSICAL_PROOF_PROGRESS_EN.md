@@ -32,7 +32,7 @@ a replacement product or admits a second global body identity.
 | Instruments | Ideal tag/depth scanner, hook contact load cell, deck load, joint encoders and conservative robot-link bounds. Control has no private bond/custody handle. |
 | Independent audit | Reconstructs actual contact action/reaction, force, relative geometry, support, robot clearance and canonical time from saved native data. |
 
-The [current fixture profile](../../configs/design/q502_retention_v3.json) declares a
+The [current fixture profile](../../configs/design/q502_retention_v6.json) declares a
 **2.0 ± 0.15 N actual contact pull for at least 1 continuous second**, relative
 lid displacement and rim gap no greater than 0.5 mm, body displacement no
 greater than 1 mm, continuing deck support and a finite fine-axis stroke.
@@ -110,10 +110,19 @@ required before any attack comparison on this backend.
    complete actual-path audit and separately scoped 121-sample initial idle audit
    pass with the same frozen producer sources. No payload transfer or retention
    proof is credited to this unloaded run.
-9. `nominal_v7`: a new full finite original-empty-body/fill/closure/checkweigh/
-   robot/Q502-proof episode is running, admitted by both independent source-matched
-   gates. It must finish and pass `setup.audit_q502`; admission and a producer
-   success flag alone cannot qualify the loaded proof or whole testbed.
+9. `nominal_v7`: FAILED at 249.9 s, after original-body fill/closure/checkweigh/
+   actual robot delivery and hook contact. The gain-2 force loop had a mean near
+   2 N but no full-level samples in the required band, and the proof timed out.
+   Its original and arithmetic-corrected audit reports remain failed and retained.
+10. Separate external-reference diagnostics identified a filter-cardinality bug
+    and a solver-velocity/encoder-sensing mismatch. Under corrected measurements,
+    the matched gain-0 reference passes 121 raw hold samples and actual cleanup;
+    gain 2 still fails. These are component tests, not production/restart evidence.
+    See the [force-control diagnosis](Q502_FORCE_CONTROL_DIAGNOSIS_EN.md).
+11. `robot_path_v8` passes both independent profile-v6 actual-path and initial-idle
+    admissions with zero unintended fixture contact. A fresh original-body
+    `nominal_v8` is running; it must finish and pass `setup.audit_q502` before
+    any loaded proof is qualified. Actual unload/export remains pending.
 
 The saved native schema data resolve the oversized-bound diagnosis: the base
 cylinder's authored extent is approximately ±7.5 m on two axes, while extent
@@ -161,8 +170,9 @@ is not a sustained campaign/capacity qualification or a completed export.
 
 ## Verification and next work
 
-Ninety-one material-flow unit/design cases pass, including the new proof and outbound
-protocol cases. These do not substitute for native qualification. The new raw
+One hundred fourteen material-flow unit/design cases pass. They cover proof control,
+unload receipts, independent supported receiving/export and bounded message
+delays. They do not substitute for native qualification. The new raw
 Q502 auditor is implemented but cannot yet establish a passing complete proof;
 the weak-closure full carry/rupture/recovery audit explicitly remains incomplete.
 
@@ -198,7 +208,7 @@ Additional managed-byte archives:
 | Failed startup v5 and separately passing initial-state/idle v6 | `src_01M5YY0MF5Z6D90S4KB80B04CJ` | 36,103,127 | `69a877d9be1522f1e0739d82c5fa3c854117900b3279bef1e024ff4c10d2bb45` |
 | Passing actual unloaded path and same-source idle admission v7 | `src_01M5YY8HBNV6G0AWT62BERF1QP` | 33,174,524 | `30a10b389b208d467a2ae2534b682035e41330ddf2caa9ae1ea4e13061c89d93` |
 
-Current candidate admission choice is `dec_01M5YXWZN2NNM77C8FZ9QYWH57`, under
-the original-body loading foundation decision. It does not supersede observations
-or change the whole-testbed objective. Active `nominal_v7` bytes are not included
-in these closed archives.
+Current candidate implementation choice is `dec_01M5Z49ZKX9GTQKNC4WAP1T4QT`,
+which supersedes the v3 instruction after the force/sensor diagnosis. It preserves
+the original-body loading observations and whole-testbed objective. Active
+`nominal_v8` bytes are not included in the closed evidence archives.

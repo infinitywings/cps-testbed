@@ -1,0 +1,14 @@
+{
+  "package_relative_path": "isaacsim.core.experimental.prims/isaacsim/core/experimental/prims/impl/rigid_prim.py",
+  "sha256": "f9d5863e2cf4b9f4746831e0f26e4f346046a107fa6f96bc8dbe16e058cd50eb",
+  "inspected_methods": [
+    "RigidPrim._on_physics_ready",
+    "RigidPrim.get_contact_force_matrix",
+    "RigidPrim.get_velocities"
+  ],
+  "arity_branch_lines": [
+    1949,
+    1954
+  ],
+  "interpretation": "Equal numbers of flat filters and sensors bind per sensor; otherwise every sensor receives the common filter list. Original installed source not modified."
+}

@@ -1,0 +1,65 @@
+{
+  "scope": "Separate scopes: retained FAILED factory7 and external-reference diagnoses, matched gain0PASS/gain2FAIL. No full factory proof/export qualification. Native nominal_v8 excluded.",
+  "files": [
+    {
+      "file": "q502_force_diagnosis.png",
+      "source": "outputs/materialflow_q502_force_20261027/summary_v2/q502_force_diagnosis.png",
+      "bytes": 320736,
+      "sha256": "14236ae9a89b6a6a27df445ff4924db8fa1abd9e42f0e30c29de2947ace1cbef"
+    },
+    {
+      "file": "q502_force_diagnosis.pdf",
+      "source": "outputs/materialflow_q502_force_20261027/summary_v2/q502_force_diagnosis.pdf",
+      "bytes": 52368,
+      "sha256": "d3e4f9aee000dad07edb009c2af6d88190ad5b726c9fde122e4a65ca03f1197f"
+    },
+    {
+      "file": "diagnostic.json",
+      "source": "outputs/materialflow_q502_force_20261027/summary_v2/diagnostic.json",
+      "bytes": 11150,
+      "sha256": "eed16fde1d464086e202e5814cdf223bce7c2f86c829f2116441eaad3660b5a7"
+    },
+    {
+      "file": "matched_low_gain.csv",
+      "source": "outputs/materialflow_q502_force_20261027/summary_v2/matched_low_gain.csv",
+      "bytes": 53189,
+      "sha256": "cc25316cc0c9716cf1d84a2349dc0eb9d633b5bf83a6aa46de3c8682282d2dc6"
+    },
+    {
+      "file": "matched_high_gain.csv",
+      "source": "outputs/materialflow_q502_force_20261027/summary_v2/matched_high_gain.csv",
+      "bytes": 220419,
+      "sha256": "eb48e059bd76467302624ca6b0e508bcc7626d9741dbb92f2d1fa36eaf70bd69"
+    },
+    {
+      "file": "failed_factory.csv",
+      "source": "outputs/materialflow_q502_force_20261027/summary_v2/failed_factory.csv",
+      "bytes": 219949,
+      "sha256": "713359ea87933fd5135dd5f15590cb6da73c545eb779ff3c9ed33365b3c6cfc3"
+    },
+    {
+      "file": "reference_corrected_direct_v5_readback.json",
+      "source": "outputs/materialflow_q502_force_20261027/reference_corrected_direct_v5_readback_v2.json",
+      "bytes": 1445,
+      "sha256": "c3766bfe0eea1cb03ad827f8e9371044ac0edb41e492bf9e478e237735dbbc31"
+    },
+    {
+      "file": "reference_corrected_gain2_v6_failed_readback.json",
+      "source": "outputs/materialflow_q502_force_20261027/reference_corrected_gain2_v6_readback.json",
+      "bytes": 1342,
+      "sha256": "1decd6b3e00aba83ac56711ff46ebae376a72d26c7afda941bcc627883f9add1"
+    },
+    {
+      "file": "historical_binding_velocity_diagnostic.json",
+      "source": "outputs/materialflow_q502_force_20261027/reference_contact_binding_velocity_diagnostic.json",
+      "bytes": 1981,
+      "sha256": "c0f75f48fd4af6a43534339679035130e080007162b9868dc5dd5c571c3cc516"
+    },
+    {
+      "file": "sdk_contact_source_metadata.json",
+      "source": "outputs/materialflow_q502_force_20261027/sdk_contact_source_metadata.json",
+      "bytes": 578,
+      "sha256": "5a7c3b7c4fbebdd9f225492cc4532f7c2e35a49227e334dac69c11c61600d45f"
+    }
+  ]
+}

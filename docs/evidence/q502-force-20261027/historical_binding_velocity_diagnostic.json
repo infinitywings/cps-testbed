@@ -1,0 +1,70 @@
+[
+  {
+    "case": "reference_gain0_aligned_v1",
+    "recorded_hook_matrix_shape": [
+      2,
+      1,
+      3
+    ],
+    "independent_inverse_lid_force_min_mean_max_N": [
+      2.1464441492002493,
+      2.155159446281311,
+      2.1760095267460144
+    ],
+    "inverse_lid_force_band_fraction": 0.0008291873963515755,
+    "body_velocity_max_m_s": 0.010494261011451123,
+    "encoder_difference_velocity_max_m_s": 0.00024318695068359375,
+    "recorded_force_mean_N": 1.1324348666181612
+  },
+  {
+    "case": "reference_gain0_damping0_aligned_v2",
+    "recorded_hook_matrix_shape": [
+      2,
+      1,
+      3
+    ],
+    "independent_inverse_lid_force_min_mean_max_N": [
+      1.9885605106555744,
+      2.0000144156759614,
+      2.0253047640326827
+    ],
+    "inverse_lid_force_band_fraction": 1.0,
+    "body_velocity_max_m_s": 0.009777821571333334,
+    "encoder_difference_velocity_max_m_s": 0.00023603439331054688,
+    "recorded_force_mean_N": 1.047241665632966
+  },
+  {
+    "case": "reference_gain0_damping0_cached_v3",
+    "recorded_hook_matrix_shape": [
+      2,
+      1,
+      3
+    ],
+    "independent_inverse_lid_force_min_mean_max_N": [
+      1.9885605106555744,
+      2.0000144156759614,
+      2.0253047640326827
+    ],
+    "inverse_lid_force_band_fraction": 1.0,
+    "body_velocity_max_m_s": 0.009777821571333334,
+    "encoder_difference_velocity_max_m_s": 0.00023603439331054688,
+    "recorded_force_mean_N": 1.047241665632966
+  },
+  {
+    "case": "reference_impedance_aligned_v4",
+    "recorded_hook_matrix_shape": [
+      2,
+      1,
+      3
+    ],
+    "independent_inverse_lid_force_min_mean_max_N": [
+      1.8994865764888615,
+      1.9394287541556525,
+      1.9451030975375758
+    ],
+    "inverse_lid_force_band_fraction": 1.0,
+    "body_velocity_max_m_s": 0.0011063585690495592,
+    "encoder_difference_velocity_max_m_s": 7.867813110351562e-05,
+    "recorded_force_mean_N": 1.0232944809777622
+  }
+]

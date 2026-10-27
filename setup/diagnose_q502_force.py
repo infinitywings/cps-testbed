@@ -39,19 +39,21 @@ def main():
         reports[key],arrays[key]=collect(folder)
         np.savetxt(a.output/(key+'.csv'),arrays[key],delimiter=',',comments='',header='relative_force_s,target_N,logged_contact_N,inverse_lid_contact_N,solver_relative_velocity_m_s,encoder_derivative_m_s')
     reports['matched_sources_identical']=reports['matched_low_gain']['source_sha256']==reports['matched_high_gain']['source_sha256']
+    reports['diagnostic_script_sha256']=hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     (a.output/'diagnostic.json').write_text(json.dumps(reports,indent=2)+'\n',encoding='utf-8')
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
-    fig,axes=plt.subplots(2,1,figsize=(10,6),constrained_layout=True)
-    for key,color,label in [('matched_low_gain','#176b38','Gain 0: corrected external reference'),('matched_high_gain','#bb2929','Gain 2: matched external reference')]:
-        t=arrays[key];axes[0].plot(t[:,0],t[:,3],lw=.8,label=label,color=color)
-    axes[0].axhspan(1.85,2.15,color='#aaaaaa',alpha=.25,label='Frozen force band: 2.0 +/- 0.15 N')
-    axes[0].set(ylabel='Actual inverse lid contact (N)',xlabel='Time after force mode starts (s)',title='Matched external-reference calibration only; no production qualification')
-    axes[0].legend(fontsize=8);axes[0].grid(alpha=.2)
-    t=arrays['failed_factory'];axes[1].plot(t[:,0],t[:,3],lw=.6,color='#984200');axes[1].axhspan(1.85,2.15,color='#aaaaaa',alpha=.25)
-    axes[1].set(ylabel='Actual inverse lid contact (N)',xlabel='Time after force mode starts (s)',title='Original produced-package factory attempt: FAILED, retained separately')
-    axes[1].grid(alpha=.2);fig.savefig(a.output/'q502_force_diagnosis.png',dpi=160);fig.savefig(a.output/'q502_force_diagnosis.pdf');plt.close(fig)
+    fig,axes=plt.subplots(3,1,figsize=(10,8.5),constrained_layout=True)
+    panels=[('matched_low_gain','#176b38','External reference, gain 0: qualified proof + cleanup'),
+            ('matched_high_gain','#bb2929','Matched external reference, gain 2: FAILED'),
+            ('failed_factory','#984200','Original produced-package factory attempt: FAILED (separate scope)')]
+    for axis,(key,color,title) in zip(axes,panels):
+        t=arrays[key];axis.plot(t[:,0],t[:,3],lw=.8,color=color)
+        axis.axhspan(1.85,2.15,color='#aaaaaa',alpha=.25,label='Frozen band: 2.0 +/- 0.15 N')
+        axis.set(ylabel='Actual lid contact (N)',xlabel='Time after force mode starts (s)',title=title);axis.grid(alpha=.2)
+        axis.legend(fontsize=8,loc='upper left')
+    fig.savefig(a.output/'q502_force_diagnosis.png',dpi=160);fig.savefig(a.output/'q502_force_diagnosis.pdf');plt.close(fig)
     print(json.dumps({key:{k:v for k,v in value.items() if k not in ('source_sha256',)} if isinstance(value,dict) else value for key,value in reports.items()},indent=2))
 
 

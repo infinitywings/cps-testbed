@@ -17,7 +17,10 @@ The subsequent [Q502 integration work](docs/scenarios/Q502_PHYSICAL_PROOF_PROGRE
 adds a physical locator/probe and finite outbound components. Idle fixture readback
 passes; full production attempts exposed a robot/frame path collision and a
 clearance-frame bug, with failures retained. The repaired unloaded station path
-and its independent idle admission now pass; a fresh loaded proof is running.
+and its independent idle admission now pass. A loaded attempt exposed a force
+limit cycle and was retained; [force/sensor diagnosis](docs/scenarios/Q502_FORCE_CONTROL_DIAGNOSIS_EN.md)
+now has a passing external-reference comparison. A fresh original-body loaded
+proof is running under corrected profile v6.
 No complete Q502 proof or outbound transfer is qualified yet.
 
 **All whole-testbed gates G0–G7 remain incomplete.** The executed inlet is finite
