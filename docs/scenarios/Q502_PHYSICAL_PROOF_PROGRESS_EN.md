@@ -3,8 +3,8 @@
 27 October 2026. Engineering work in progress. **All whole-testbed gates G0–G7
 remain incomplete.** The existing original-body loading episode is qualified
 only through supported Q502 arrival. The new fixture has passed an idle hardware
-check; the fresh full prefix stopped before pickup and a repaired unloaded
-station path is now under qualification.
+check and a complete unloaded motor/contact path with independent readback;
+the new fresh loaded original-body/Q502 episode is still running.
 
 ## Connected station purpose
 
@@ -103,10 +103,17 @@ required before any attack comparison on this backend.
    and extended independent audit pass: actual initial robot poses match the
    declared reset and actual startup robot/fixture contact is **0 N**. The final
    1 s has 121 valid physics samples; maximum coarse home error is 0.927615 mm.
-8. `robot_path_v7`: the complete unloaded motor/contact path is running with the
-   repaired initial condition and collision-shape extent computation. It remains
-   distinct from loaded production/proof. Both its actual-path audit and the
-   source-matched idle audit must pass before a new full original-body episode.
+8. `robot_path_v7`: **PASS within its unloaded scope**, 53.7 simulated seconds.
+   All nine actual motor phases reach their declared goals, measured maximum
+   robot/fixture contact is **0 N**, and the final operating volume is clear.
+   Independent actual grasp/FK error is at most 9.54 µm / 22.69 µrad. Both the
+   complete actual-path audit and separately scoped 121-sample initial idle audit
+   pass with the same frozen producer sources. No payload transfer or retention
+   proof is credited to this unloaded run.
+9. `nominal_v7`: a new full finite original-empty-body/fill/closure/checkweigh/
+   robot/Q502-proof episode is running, admitted by both independent source-matched
+   gates. It must finish and pass `setup.audit_q502`; admission and a producer
+   success flag alone cannot qualify the loaded proof or whole testbed.
 
 The saved native schema data resolve the oversized-bound diagnosis: the base
 cylinder's authored extent is approximately ±7.5 m on two axes, while extent
@@ -183,3 +190,15 @@ The later terminal `nominal_v3` and `robot_path_v4` failures have a separate
 Its verified reassembly manifest is RKA source `src_01M5YWQFARRVEH7GYAJP2A263R`;
 all five byte parts are required. Reassembly from actual managed RKA bytes and
 all 148 ZIP member hashes were verified. No raw stream was rewritten.
+
+Additional managed-byte archives:
+
+| Scope | Source | Bytes | SHA-256 |
+|---|---|---:|---|
+| Failed startup v5 and separately passing initial-state/idle v6 | `src_01M5YY0MF5Z6D90S4KB80B04CJ` | 36,103,127 | `69a877d9be1522f1e0739d82c5fa3c854117900b3279bef1e024ff4c10d2bb45` |
+| Passing actual unloaded path and same-source idle admission v7 | `src_01M5YY8HBNV6G0AWT62BERF1QP` | 33,174,524 | `30a10b389b208d467a2ae2534b682035e41330ddf2caa9ae1ea4e13061c89d93` |
+
+Current candidate admission choice is `dec_01M5YXWZN2NNM77C8FZ9QYWH57`, under
+the original-body loading foundation decision. It does not supersede observations
+or change the whole-testbed objective. Active `nominal_v7` bytes are not included
+in these closed archives.
