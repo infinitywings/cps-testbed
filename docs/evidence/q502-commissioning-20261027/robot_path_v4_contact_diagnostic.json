@@ -1,0 +1,45 @@
+{
+  "peak": {
+    "N": 834.6168002633001,
+    "sim_s": 10.541666666666666,
+    "robot_part": "/World/RobotMount/UR10/wrist_2_link",
+    "fixture": "/World/Q502Proof/Frame/RailMinus",
+    "state": "IDLE",
+    "robot_pose": {
+      "p": [
+        0.2828383147716522,
+        0.34964025020599365,
+        1.347796082496643
+      ],
+      "q": [
+        0.698797881603241,
+        -0.6987842917442322,
+        0.10809965431690216,
+        -0.10815030336380005
+      ],
+      "v": [
+        0.0014269780367612839,
+        0.006741682533174753,
+        0.0003561191260814667
+      ],
+      "w": [
+        0.00905694905668497,
+        -0.020498964935541153,
+        0.0015474548563361168
+      ]
+    }
+  },
+  "phase_peaks_N": {
+    "IDLE": 834.6168002633001
+  },
+  "final_robot_clear": false,
+  "final_intersections": [
+    "/World/RobotMount/UR10/base_link",
+    "/World/RobotMount/UR10/shoulder_link",
+    "/World/RobotMount/UR10/upper_arm_link",
+    "/World/RobotMount/UR10/forearm_link",
+    "/World/RobotMount/UR10/wrist_1_link",
+    "/World/RobotMount/UR10/wrist_2_link",
+    "/World/RobotMount/UR10/wrist_3_link"
+  ]
+}

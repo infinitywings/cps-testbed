@@ -1,0 +1,58 @@
+[
+  {
+    "case": "nominal_v1",
+    "source": "outputs/materialflow_q502_20261027/nominal_v1/failure.json",
+    "sha256": "040aab2f0957062d66c46ac52e3796917cd462dd002de2189941235245cef4c7",
+    "retained_scope": "Original failed/censored attempt; no completed retention proof or export",
+    "result": {
+      "component_expectation_met": false,
+      "error": "AttributeError(\"'NoneType' object has no attribute 'get_contact_force_matrix'\")"
+    }
+  },
+  {
+    "case": "nominal_v2",
+    "source": "outputs/materialflow_q502_20261027/nominal_v2/censored_stop.json",
+    "sha256": "5b4655f5359419e890f17224f43a9385674294a763b5276d805e20c046dedb25",
+    "retained_scope": "Original failed/censored attempt; no completed retention proof or export",
+    "result": {
+      "stop_reason": "implementation_failure",
+      "last_observed_sim_s": 43.0,
+      "recovery_censored": true
+    }
+  },
+  {
+    "case": "nominal_v3",
+    "source": "outputs/materialflow_q502_20261027/nominal_v3/result.json",
+    "sha256": "54c1881b10d7d92368169aa22a57073f7e554c7e487c87835f45b23c7d1fec85",
+    "retained_scope": "Original failed/censored attempt; no completed retention proof or export",
+    "result": {
+      "component_expectation_met": false,
+      "final_sim_s": 185.29999999999998,
+      "failure_reason": "fall_overlap_or_absorbing_station_fault"
+    }
+  },
+  {
+    "case": "robot_path_v4",
+    "source": "outputs/materialflow_q502_20261027/robot_path_v4/result.json",
+    "sha256": "a72229f08a93a39618e0445d714a05db4a5fc927508c794d27dfaf9f898ef17f",
+    "retained_scope": "Original failed/censored attempt; no completed retention proof or export",
+    "result": {
+      "component_expectation_met": false,
+      "final_sim_s": 53.7,
+      "failure_reason": "unloaded_sweep_contact_or_uncleared_envelope",
+      "maximum_robot_fixture_contact_N": 834.6168002633001
+    }
+  },
+  {
+    "case": "robot_path_v5",
+    "source": "outputs/materialflow_q502_20261027/robot_path_v5/result.json",
+    "sha256": "af31c166d806e243dc72ff7881449906a354841c392977e2364707bab5335317",
+    "retained_scope": "Original failed/censored attempt; no completed retention proof or export",
+    "result": {
+      "component_expectation_met": false,
+      "final_sim_s": 53.7,
+      "failure_reason": "unloaded_sweep_contact_or_uncleared_envelope",
+      "maximum_robot_fixture_contact_N": 369.33686667254545
+    }
+  }
+]

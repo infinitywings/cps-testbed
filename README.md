@@ -13,6 +13,12 @@ actual Isaac Sim UR10 carrying the **same original filled container** to a suppo
 Q502 receiver. It ends at 218.1 simulated seconds and passes its scoped independent
 audit. It does not yet perform Q502 retention inspection, unloading or final export.
 
+The subsequent [Q502 integration work](docs/scenarios/Q502_PHYSICAL_PROOF_PROGRESS_EN.md)
+adds a physical locator/probe and finite outbound components. Idle fixture readback
+passes; full production attempts exposed a robot/frame path collision and a
+clearance-frame bug, with failures retained. The repaired unloaded station path
+is under qualification. No complete Q502 proof or outbound transfer is qualified yet.
+
 **All whole-testbed gates G0–G7 remain incomplete.** The executed inlet is finite
 prepared liquid. Full upstream recipes, shared utilities, concentration/condensation,
 CIP, repeated production, receiving/export and actual PLC/ROS2 control still need

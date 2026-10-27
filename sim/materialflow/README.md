@@ -57,6 +57,14 @@ packaging versions. Next implement actual Q502 clamp/probe, same-body
 unloading/receiving/export, both-line repeat/recovery and real PLC/ROS2/full wet
 plant; a supported Q502 arrival does not constitute inspection or the goal.
 
+The [Q502 integration progress report](../../docs/scenarios/Q502_PHYSICAL_PROOF_PROGRESS_EN.md)
+records subsequent physical fixture/control work in `q502.py` / `native_q502.py`,
+separate idle and unloaded-path admissions, and retained failed full-prefix runs.
+`receiving.py` / `native_receiving.py` prepare finite supported outbound transport
+without body creation; that path is not yet connected or native-qualified.
+Use `native_robot_packaging.py --inspection-profile ...` only with the required
+source-matched gates; preflight modes explicitly cannot claim production/proof.
+
 Native runtime: use `C:/cps-envs/robot-platform/tools/pixi.exe run
 --manifest-path C:/cps-envs/robot-platform/pixi.toml python <script>` from the
 repository root. The wet owner is in isolated WSL

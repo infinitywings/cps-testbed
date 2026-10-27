@@ -1,0 +1,185 @@
+# Physical Q502 inspection and outbound integration
+
+27 October 2026. Engineering work in progress. **All whole-testbed gates G0–G7
+remain incomplete.** The existing original-body loading episode is qualified
+only through supported Q502 arrival. The new fixture has passed an idle hardware
+check; the fresh full prefix stopped before pickup and a repaired unloaded
+station path is now under qualification.
+
+## Connected station purpose
+
+The robot delivers the same original filled/capped body to an independent
+retention-test station. Low body locators act below the lid. Separate hooks enter
+under the actual lid overhang, then a short force-controlled axis pulls the lid.
+The robot must leave the fixture operating envelope before inspection starts.
+After a successful test the fixture returns its axes home, opens its locators and
+permits subsequent unloading. This gives the station and robot distinct tasks.
+
+The process order remains finite original body/lid ingress → liquid filling →
+closure → checkweigh → PICK → actual UR10 body-gripping transfer → Q502. Planned
+unloading uses that same body, rotates it upright through 90 degrees about Z,
+and places it on a narrow supported entry conveyor. No receiving module creates
+a replacement product or admits a second global body identity.
+
+## Actual hardware and authority
+
+| Component | Physical action / control boundary |
+|---|---|
+| X body locators | Two 2 N prismatic drives contact the body below the lid skirt. |
+| Y gantry / coarse Z | Position the probe independently after robot clearance. Fixed rails and brackets must remain outside the moving crossbar sweep. |
+| Two lid hooks | Close beneath the reference lid skirt while retaining a 2 mm nominal body-side gap and 1.5 mm lid overlap. |
+| Fine Z | A 6 mm real prismatic joint; actuator effort acts on the head and equal/opposite carrier, with moving-head/hook gravity compensation. No force is applied directly to the lid or body. |
+| Instruments | Ideal tag/depth scanner, hook contact load cell, deck load, joint encoders and conservative robot-link bounds. Control has no private bond/custody handle. |
+| Independent audit | Reconstructs actual contact action/reaction, force, relative geometry, support, robot clearance and canonical time from saved native data. |
+
+The [current fixture profile](../../configs/design/q502_retention_v3.json) declares a
+**2.0 ± 0.15 N actual contact pull for at least 1 continuous second**, relative
+lid displacement and rim gap no greater than 0.5 mm, body displacement no
+greater than 1 mm, continuing deck support and a finite fine-axis stroke.
+Minimum supported gross mass is 0.5 kg. Missing contact, a hard stop, intrusion,
+lost support, body movement or timeout cannot produce a PASS.
+
+These are reference engineering discriminability settings: the existing nominal
+connector is 8 N and its weak variant is 0.5 N. They are not commercial container
+strength, pressure-seal, sterility or real-plant calibration claims. The package
+and throughput candidates remain subject to whole-testbed qualification.
+
+Normal proof cleanup is implemented. A failed/indeterminate trial retains the
+original body/lid in a held state for explicit recovery; lid removal to the finite
+scrap tray, reject unloading and successful recovery are **not yet qualified**.
+The weakened-closure case is an equipment-fault diagnostic, not an attacker
+experiment. Independent observation/action/knowledge threat binding is still
+required before any attack comparison on this backend.
+
+## Preserved attempts and correction
+
+1. `nominal_v1`: contact-view initialization failed before a proof was performed.
+   New rigid actors lacked `PhysxContactReportAPI`; tensor logs identify those
+   exact paths. Source, error, traceback and original native log remain retained.
+2. `nominal_v2`: the new contact views worked, but the moving crossbar intersected
+   its fixed rails by 20 mm. Idle gantry error was about 18.84 mm and the fine
+   head oscillated. Only the verified owned native process was stopped; its
+   incomplete raw stream, stop receipt and source snapshots are preserved. A
+   separately identified recovered readable prefix contains 5,271 complete
+   physics records. It does not replace the interrupted original or invent its
+   missing tail. Last saved macro progress is 43 s; no proof/recovery is claimed.
+3. `fixture_idle_v3`: fixed rails are 30 mm below the gantry datum and rear
+   brackets 65 mm below it. A distinct 3 s idle-only native check passes its
+   independent raw-pose audit. In the final 1 s, **121 physics samples** all meet
+   the unchanged 1 mm encoder and 1 mm/s relative fine-speed limits. Maximum
+   coarse-axis home error is 0.927754 mm; other maximum errors are below 1.1 µm.
+   Maximum relative fine speed is 7.46e-9 m/s. No retention proof or robot delivery
+   is claimed by this short check.
+4. `nominal_v3`: the full fresh prefix stopped at 185.3 s with an actual
+   `PICK_HOVER` motor timeout. The unloaded joint-interpolated route crosses the
+   new frame: measured tool position remained near (0.264, 0.685, 0.991) m by the
+   (0.35, 0.72) m support. No payload pickup/proof completed. Separately, the
+   geometry-free `ee_link` has an empty USD bounding range; accepting its finite
+   sentinel endpoints as corners would falsely block all robot clearance.
+5. `robot_path_v4`: a distinct unloaded actual-motor sweep now tests the entire
+   station path before repeating production. The inspection adapter uses
+   Cartesian continuation from HOME to PICK. Empty frames are excluded only
+   after native stage traversal finds zero collision shapes; the decision and
+   frame identity are recorded. The sweep ended at 53.7 s: all poses were reached,
+   but actual wrist/left-rail contact peaked **834.6168 N at 10.5417 s**. It is
+   FAILED under the predeclared 0.1 N maximum unintended contact criterion.
+   Joint guide drawings also produced invalid oversized clearance bounds when
+   included indiscriminately; they are separate from actual collision geometry.
+6. `robot_path_v5`: the new [v2 physical layout](../../configs/design/q502_retention_v2.json)
+   raises the gantry from 1.44 to 1.80 m and the probe home from 1.26 to 1.60 m,
+   placing rails above 1.7 m and moving columns from world Y=0.72 to 1.10 m.
+   Proof force/displacement/dwell criteria are unchanged. The moving-work
+   envelope now includes the full crossbar. Clearance bounds use enabled
+   collision shapes, including invisible/instanced geometry; joint guide
+   drawings are excluded. Missing physical links fail admission. A new actual
+   unloaded motor/contact sweep is running; this changed physical layout must
+   be qualified separately before another full original-body episode. This
+   sweep ended FAILED at 53.7 s: actual upper-arm/ClampMinus contact peaked
+   **369.3369 N at 0.25 s**, during the asset-default straight-arm startup.
+7. `fixture_idle_v6`: [profile v3](../../configs/design/q502_retention_v3.json)
+   explicitly authors consistent robot/tool HOME initial transforms and angular
+   joint state **before first physics**. Product/lid actors are unchanged; no
+   runtime pose reset or arbitrary-pose homing is claimed. The native 3 s check
+   and extended independent audit pass: actual initial robot poses match the
+   declared reset and actual startup robot/fixture contact is **0 N**. The final
+   1 s has 121 valid physics samples; maximum coarse home error is 0.927615 mm.
+8. `robot_path_v7`: the complete unloaded motor/contact path is running with the
+   repaired initial condition and collision-shape extent computation. It remains
+   distinct from loaded production/proof. Both its actual-path audit and the
+   source-matched idle audit must pass before a new full original-body episode.
+
+The saved native schema data resolve the oversized-bound diagnosis: the base
+cylinder's authored extent is approximately ±7.5 m on two axes, while extent
+recomputed from its shape attributes is approximately ±75 mm radially and ±15 mm
+axially. Physics parameters were not shrunk. Clearance now uses recomputed
+collision-shape extents and metric transforms, with both original and computed
+data retained. OpenUSD documents the distinction between
+[authored cached extent and plugin recomputation](https://openusd.org/release/api/class_usd_geom_boundable.html).
+The robot-only initial-state declaration uses NVIDIA's documented
+[articulation JointStateAPI](https://docs.omniverse.nvidia.com/kit/docs/omni_physics/108.0/dev_guide/rigid_bodies_articulations/articulations.html).
+
+![Actual declared-HOME idle fixture](../evidence/q502-commissioning-20261027/fixture_idle_v6.png)
+
+Actual native idle/setup screenshot; it does not show a completed retention test
+or a whole factory. The [portable evidence snapshot](../evidence/q502-commissioning-20261027/)
+retains the passing idle audit and failed contact diagnostics.
+
+All attempts are under `outputs/materialflow_q502_20261027/`. Normal/weak runs
+must use separate fresh output directories and frozen source identities. Never
+resume from a USD image/pose export as though it were a complete coupled restart.
+
+## Outbound component prepared for connection
+
+[`receiving.py`](../../sim/materialflow/receiving.py) reuses the existing
+sensor-driven conveyor and reservation machinery. The robot reserves a finite
+entry before moving; a started reservation remains held after readiness expiry
+or arrival timeout. Tags alone cannot create an outbound controller product.
+A declared original-body delivery needs measured support, gripper release,
+stationarity and robot clearance before its control receipt releases transport.
+Global physical custody remains an independent observer's responsibility.
+
+[`native_receiving.py`](../../sim/materialflow/native_receiving.py) authors
+only supported conveyor decks, stands and external floor; it creates no body or
+lid. It drives +Y surface velocities and reads the existing global body registry.
+It is prepared code, **not yet connected or native-qualified**.
+
+The [outbound layout](../../configs/design/outbound_receiving_v1.json) has
+GOOD/REJECT centerlines at world X = −0.45 / +0.05 m. The earlier +0.35 m reject
+candidate intersects the Q502 support post at approximately (0.35, 0.72) m and is
+discarded before native admission. Internal zones are continuous from Y=0.45 m,
+with lengths 0.6, 0.6 and 0.9 m. The external supported receiving dock begins at
+the declared Y=2.55 m production boundary. Four finite downstream storage zones
+per route retain actors and enforce backpressure. This commissioning capacity
+is not a sustained campaign/capacity qualification or a completed export.
+
+## Verification and next work
+
+Ninety-one material-flow unit/design cases pass, including the new proof and outbound
+protocol cases. These do not substitute for native qualification. The new raw
+Q502 auditor is implemented but cannot yet establish a passing complete proof;
+the weak-closure full carry/rupture/recovery audit explicitly remains incomplete.
+
+Complete and independently audit nominal Q502 first. Then test a source-matched
+weak closure, implement actual lid recovery, and connect actual same-body robot
+unloading to both supported routes/export with independent custody observations.
+Repeat with both lines and resource backpressure. Actual external PLC/ROS2,
+full finite upstream/shared-utility/CIP/phase production, repeated campaigns and
+all remaining goal gates stay required; detector/search comparisons stay deferred.
+
+The failure/preflight archive requires both hash-verified local RKA sources:
+
+| Source | Bytes | SHA-256 |
+|---|---:|---|
+| `src_01M5YTM2YGKKK1Z3J7RBY4KXZ2` | 39,853,903 | `83285f6a3758e4e13fd190c611e60044fcb2f5376de353a1eb37c05a6055bf64` |
+| `src_01M5YTM3KKXGJJHFK0G5HTAH6D` | 13,962,550 | `e74408f3445114dae8c86fea5a4b2b4495bbdddd4b6600efeb1bcbf1ad46603a` |
+
+Stored managed bytes and every packaged member hash were read back and checked.
+The oversized initial ZIP is retained locally and was not uploaded. This first
+closed failure/preflight archive excludes `nominal_v3` and newer data.
+
+The later terminal `nominal_v3` and `robot_path_v4` failures have a separate
+175,943,716-byte archive, SHA-256
+`5c91ab4f0a17702d4a419b5d222851d9c5b255a8b89bca49ec0a919b0ca34d91`.
+Its verified reassembly manifest is RKA source `src_01M5YWQFARRVEH7GYAJP2A263R`;
+all five byte parts are required. Reassembly from actual managed RKA bytes and
+all 148 ZIP member hashes were verified. No raw stream was rewritten.

@@ -30,7 +30,12 @@ from sim.materialflow.handling_observer import HandlingObserver
 
 parser=argparse.ArgumentParser()
 parser.add_argument('--output',type=Path,required=True)
-parser.add_argument('--case',choices=['nominal'],required=True)
+parser.add_argument('--case',choices=['nominal','weak_closure'],required=True)
+parser.add_argument('--inspection-profile',type=Path,help='Optional actual-contact Q502 fixture profile; no payload-force boundary')
+parser.add_argument('--fixture-preflight',action='store_true',help='Only qualify idle fixture encoders/contact readback; never a loading/proof result')
+parser.add_argument('--robot-path-preflight',action='store_true',help='Unloaded actual motor sweep through all station poses; no production/proof credit')
+parser.add_argument('--fixture-gate',type=Path,help='Source-matched independent idle-fixture audit required for full inspection runs')
+parser.add_argument('--robot-path-gate',type=Path,help='Source-matched independent unloaded actual motor/contact path audit required for full inspection runs')
 parser.add_argument('--plan',type=Path,default=ROOT/'configs/design/robot_packaging_commissioning_v1.json')
 parser.add_argument('--wet-gate',type=Path,default=ROOT/'outputs/materialflow_filling_20261026/wet_coupling_v10/result.json')
 parser.add_argument('--inlet-gate',type=Path,default=ROOT/'outputs/materialflow_filling_20261026/wet_dilution_v10/result.json')
@@ -40,6 +45,26 @@ design=json.loads(design_path.read_text());plan=json.loads(plan_path.read_text()
 package_path=ROOT/plan['package_profile'];package=json.loads(package_path.read_text())
 cap_plan_path=ROOT/plan['capper_plan'];cap_plan=json.loads(cap_plan_path.read_text())
 transfer_path=ROOT/plan['robot_transfer_profile'];transfer_plan=json.loads(transfer_path.read_text())
+proof_plan_path=args.inspection_profile.resolve() if args.inspection_profile else None
+proof_plan=json.loads(proof_plan_path.read_text()) if proof_plan_path else None
+if args.fixture_preflight and not proof_plan:raise ValueError('Fixture preflight requires an inspection profile')
+if args.robot_path_preflight and not proof_plan:raise ValueError('Unloaded sweep requires the actual inspection fixture')
+if args.robot_path_preflight and args.fixture_preflight:raise ValueError('Choose one distinct hardware preflight')
+if proof_plan and not (args.fixture_preflight or args.robot_path_preflight):
+    for gate_path,scope in [(args.fixture_gate,'idle_Q502_fixture_only'),(args.robot_path_gate,'unloaded_actual_Q502_station_path_only')]:
+        if gate_path is None:raise ValueError('Full Q502 inspection requires matching independent idle and actual robot-path gates')
+        gate=json.loads(gate_path.read_text())
+        if not gate.get('passed') or gate.get('scope')!=scope:raise ValueError('Invalid Q502 admission gate: '+scope)
+        for name,expected in gate['source_sha256'].items():
+            if hashlib.sha256((ROOT/name).read_bytes()).hexdigest()!=expected:raise ValueError('Q502 admission source mismatch: '+name)
+if args.case=='weak_closure' and not proof_plan:raise ValueError('Weak closure case requires the declared Q502 inspection fixture')
+if proof_plan:
+    transfer_plan['robot_safe_tcp_m']=proof_plan['robot_safe_tcp_m']
+    if proof_plan.get('robot_reset_joints'):transfer_plan['robot_reset_joints']=proof_plan['robot_reset_joints']
+    transfer_plan['motion_durations_s']['Q_SAFE']=6.
+    plan['scope']='Fresh original-body filling/closure/checkweigh/actual UR10 loading and actual-contact Q502 retention proof; supported unload/export, reject recovery, actual ROS2/PLC and full wet/CIP/repeat qualification remain pending.'
+    if args.fixture_preflight:plan['scope']='Idle Q502 hardware encoder/contact-view preflight only; no loading or retention proof is claimed.'
+    if args.robot_path_preflight:plan['scope']='Unloaded actual UR10/cartesian motor sweep against the complete Q502 hardware; no product delivery, retention proof or production credit.'
 arm_path=ROOT/transfer_plan['arm_profile'];arm_plan=json.loads(arm_path.read_text())
 grip_path=ROOT/transfer_plan['gripper_plan'];grip_plan=json.loads(grip_path.read_text())
 design['package'].update(body_size_m=package['body_size_m'],body_tare_kg=package['body_tare_kg'],lid_size_m=package['lid_size_m'],lid_tare_kg=package['lid_tare_kg'])
@@ -89,6 +114,7 @@ sources=[Path(__file__),ROOT/'sim/materialflow/dry_chain.py',ROOT/'sim/materialf
     ROOT/'sim/materialflow/native_capping.py',ROOT/'sim/materialflow/capping.py',ROOT/'sim/materialflow/weighing.py']
 sources += [transfer_path,arm_path,grip_path,ROOT/arm_plan['robot_spec'],ROOT/'sim/materialflow/handling.py',ROOT/'sim/materialflow/handling_observer.py',
     ROOT/'sim/materialflow/native_robot_loading.py',ROOT/'sim/materialflow/native_body_gripper.py',ROOT/'sim/robotcell/kinematics.py',ROOT/'setup/audit_capping.py']
+if proof_plan:sources += [proof_plan_path,ROOT/'sim/materialflow/q502.py',ROOT/'sim/materialflow/native_q502.py']
 manifest={'case':args.case,'scope':plan['scope'],'source_sha256':{p.relative_to(ROOT).as_posix():sha(p) for p in sources},
     'plan':plan,'zones':[asdict(z) for z in zones],'lane_paths':paths,'initial_locations':initial,
     'body_tare_kg':design['package']['body_tare_kg'],'body_size_m':design['package']['body_size_m'],
@@ -114,6 +140,11 @@ def write(name,value):
     (args.output/name).write_text(json.dumps(value,indent=2,allow_nan=False),encoding='utf-8')
 
 
+if proof_plan:
+    manifest.update(q502_proof_plan=proof_plan,q502_retention_scope='2N actual hook contact proof; not commercial seal certification',physical_fault_profile='all A reference fasteners weakened to0.5N at formation' if args.case=='weak_closure' else 'none')
+    if args.fixture_gate:manifest['fixture_idle_readback_sha256']=sha(args.fixture_gate)
+    if args.robot_path_gate:manifest['robot_path_readback_sha256']=sha(args.robot_path_gate)
+    manifest['requested_operations'].append('actual_Q502_contact_proof')
 write('manifest.json',manifest)
 write('runtime_identity.json',{'pid':os.getpid(),'executable':sys.executable,
     'started_utc':datetime.now(timezone.utc).isoformat(),'case':args.case,'output':str(args.output.resolve())})
@@ -132,12 +163,18 @@ from pxr import Gf,UsdGeom,UsdPhysics,UsdLux,UsdShade,PhysxSchema
 import carb.settings
 from sim.materialflow.native_capping import CapperScene,seat_geometry,rotation as part_rotation
 from sim.materialflow.native_robot_loading import NativeRobotLoading
+if proof_plan:
+    from sim.materialflow.native_q502 import ProofScene,InspectRobot,InspectHandlingControl,PathSweepControl
+    from sim.materialflow.q502 import ProofControl
 
 
 def main():
     timeline=omni.timeline.get_timeline_interface();result={'component_expectation_met':False,'case':args.case,'whole_testbed_qualified':False}
     observer=None;controller=None;stream=None;wet=None;contents=None;fillers={};fault_events=[];cappers={};cap_controls={};weighers={};cap_stream=None
     robot=None;handling=None;handling_observer=None;handling_stream=None;handling_images={};handling_command=None
+    proof_scene=None;proof_control=None;proof_stream=None;proof_raw=None;proof_image=None
+    fixture_home_checks={'at_least_one_sample':False,'encoders_within_tolerance':True,'relative_fine_axis_stopped':True}
+    maximum_robot_fixture_contact=0.
     try:
         NativeRobotLoading.prepare_runtime(app)
         stage=stage_utils.create_new_stage();stage_utils.set_stage_units(meters_per_unit=1)
@@ -225,11 +262,16 @@ def main():
         mechanics=RigidPrim(mechanism_paths)
         rollers=RigidPrim(roller_paths)
         for L in plan['lanes']:
-            z=by_name['CAP_'+L];cappers[L]=CapperScene(stage,cap_plan,package,dict(zip(item_ids,body_paths)),lane=L,x=z.stop_x,y=z.y)
+            z=by_name['CAP_'+L];cappers[L]=CapperScene(stage,cap_plan,package,dict(zip(item_ids,body_paths)),lane=L,x=z.stop_x,y=z.y,weak=args.case=='weak_closure' and L=='A')
             attrs['CAP_'+L]=cappers[L].body_belt_attr;cap_controls[L]=CapControl(cap_plan)
             weighers[L]=WeighControl(package['nominal_sealed_gross_kg'],plan['weigh_gross_tolerance_kg'],plan['weigh_settle_s'])
-        robot=NativeRobotLoading(stage,app,ROOT,transfer_plan,package,dict(zip(item_ids,body_paths)),args.output)
-        handling=HandlingControl(transfer_plan)
+        robot=(InspectRobot if proof_plan else NativeRobotLoading)(stage,app,ROOT,transfer_plan,package,dict(zip(item_ids,body_paths)),args.output)
+        handling=(InspectHandlingControl if proof_plan else HandlingControl)(transfer_plan)
+        if args.robot_path_preflight:handling=PathSweepControl(transfer_plan)
+        if proof_plan:
+            proof_control=ProofControl(proof_plan)
+            proof_scene=ProofScene(stage,proof_plan,package,transfer_plan['q502_body_center_m'],dict(zip(item_ids,body_paths)),{uid:path for cap in cappers.values() for uid,path in cap.lid_paths.items()},robot,args.output)
+            robot.contact_names += proof_scene.contact_names;robot.contact_paths += proof_scene.contact_paths
         bodies=RigidPrim(body_paths,contact_filter_paths=belt_paths+[v['contact_path'] for v in mechanisms.values()]+robot.contact_paths,max_contact_count=16384)
         write('mechanisms.json',mechanisms)
         SimulationManager.setup_simulation(dt=dt,device='cpu')
@@ -267,6 +309,7 @@ def main():
         stream=gzip.open(args.output/'trace.jsonl.gz','wt',encoding='utf-8')
         cap_stream=gzip.open(args.output/'capper_physics_witnesses.jsonl.gz','wt',encoding='utf-8')
         handling_stream=gzip.open(args.output/'handling_physics_witnesses.jsonl.gz','wt',encoding='utf-8');handling_scan_frames=round(transfer_plan['control_period_s']/dt)
+        if proof_scene:proof_stream=gzip.open(args.output/'q502_physics_witnesses.jsonl.gz','wt',encoding='utf-8')
         def snapshot():
             pos,quat=bodies.get_world_poses();linear,angular=bodies.get_velocities()
             positions=pos.numpy();quats=quat.numpy();vel=np.concatenate([linear.numpy(),angular.numpy()],axis=1)
@@ -329,10 +372,19 @@ def main():
                 # merge the station's public creep request before applying it.
                 cap.body_belt_attr.Set(Gf.Vec3f(-drives['CAP_'+L].speed,0,0))
             robot.before_physics(frames+1)
+            if proof_scene:proof_scene.before_physics(dt)
             SimulationManager.step();app.update();frames+=1;now=SimulationManager.get_simulation_time()-origin;tick=round(now*600)
             if abs(now-frames*dt)>1e-7:raise ValueError('Manual physics frame/time mismatch')
             items=snapshot()
             robot_raw=robot.read(frames)
+            if proof_scene:proof_raw=proof_scene.read(frames,dt,items)
+            if proof_scene:
+                n=np.array(proof_raw['robot_fixture_normal_forces_N']);f=np.array(proof_raw['robot_fixture_friction_forces_N'])
+                maximum_robot_fixture_contact=max(maximum_robot_fixture_contact,float(np.max(np.linalg.norm(n+f,axis=2))))
+            if args.fixture_preflight and proof_plan['fixture_home_check_s']-proof_plan['fixture_home_stability_s']<=now<=proof_plan['fixture_home_check_s']:
+                fixture_home_checks['at_least_one_sample']=True
+                fixture_home_checks['encoders_within_tolerance'] &= all(abs(v)<=proof_plan['axis_position_tolerance_m'] for v in proof_raw['encoders_m'].values())
+                fixture_home_checks['relative_fine_axis_stopped'] &= abs(proof_raw['fine_velocity_m_s'])<=proof_plan['maximum_idle_axis_speed_m_s']
             for L,cap in cappers.items():
                 raw=cap.read(frames,dt);cap_raw[L]=raw
                 pair_witnesses={}
@@ -384,6 +436,13 @@ def main():
                     reply=controller.external_endpoint.handle(message)
                     if not reply['accepted']:handling.fault('transport_receipt_denied:'+reply.get('reason','unknown'),tick);handling_command={**handling_command,'fault':handling.fault_reason}
                 robot.apply(handling_command,frames)
+                if proof_scene:
+                    proof_image=proof_scene.image(items,hi,cap_plan)
+                    request=handling.item if handling.state=='WAIT_PROOF' else None
+                    proof_command=proof_control.step(tick,proof_image,request_body=request,reported_gross_kg=handling.mass)
+                    proof_scene.command(proof_command)
+            if proof_stream:
+                proof_stream.write(json.dumps({'frame':frames,'tick':tick,'sim_s':now,'raw':proof_raw,'image':asdict(proof_image) if proof_image else None,'control':proof_control.summary(),'body':items.get(transfer_plan['target_body_id'])},allow_nan=False)+'\n')
             tracked={uid:row for uid,row in items.items() if uid==handling.item or observer.items[uid]['owner']=='ROBOT' or observer.items[uid]['in_transit'] and observer.items[uid]['in_transit'].startswith('physical_robot_')}
             handling_stream.write(json.dumps({'frame':frames,'sim_s':now,'body_ids':item_ids,'robot':robot_raw,'control':handling.summary(),
                 'instrument_image':handling_images,'command':handling_command,'bodies':tracked,'body_masses_kg':dict(zip(item_ids,actual_masses)),
@@ -448,7 +507,7 @@ def main():
                 for k in ('JawMinus','JawPlus'):
                     key=k+'_'+L;joint_goals[key]=-mechanisms[key]['sign']*plan['jaw_stroke_m']*cmd['clamp_close']
                 joint_goals['Nozzle_'+L]=-plan['nozzle_stroke_m']*cmd['nozzle_lower']
-            targets=controller.step(tick,image,permits)
+            targets={name:0. for name in targets} if args.robot_path_preflight else controller.step(tick,image,permits)
             for tid,tx in controller.declarations.items():
                 if tid not in registered:registered.add(tid);pending_observations[tid]=copy_tx=dict(tx)
             for i,left in enumerate(item_ids):
@@ -460,7 +519,23 @@ def main():
             selected_lid=lid_claim.get('lid_id');record=cappers[selected_lane].law.records.get(selected_lid,{})
             assembly_valid=bool(selected_lid and record.get('body_id')==selected and not record.get('broken',True)
                 and seat_geometry(cap_raw[selected_lane]['bodies'][selected],cap_raw[selected_lane]['lids'][selected_lid],package,cap_plan)['seated'])
-            full=all(L+'000' in fillers[L].completed and L+'000' in cap_controls[L].claims and L+'000' in weighers[L].claims for L in plan['lanes']) and handling.state=='HOLD_Q' and observer.items[selected]['owner']=='Q502' and assembly_valid and abs(contents.items[selected][0]-plan['target_contents_kg'])<=plan['accepted_contents_error_kg']
+            prefix_ready=all(L+'000' in fillers[L].completed and L+'000' in cap_controls[L].claims and L+'000' in weighers[L].claims for L in plan['lanes']) and observer.items[selected]['owner']=='Q502' and abs(contents.items[selected][0]-plan['target_contents_kg'])<=plan['accepted_contents_error_kg']
+            if proof_control:
+                expected=(proof_control.state=='READY_UNLOAD' and proof_control.verdict=='PASS' and assembly_valid) if args.case=='nominal' else (proof_control.state=='FAULT_HELD' and proof_control.verdict=='REJECT' and record.get('broken') is True)
+                full=bool(prefix_ready and expected and handling.state=='WAIT_PROOF')
+            else:full=bool(prefix_ready and handling.state=='HOLD_Q' and assembly_valid)
+            if args.fixture_preflight:
+                full=bool(now>=proof_plan['fixture_home_check_s'] and all(fixture_home_checks.values()))
+                if now>=proof_plan['fixture_home_check_s']:
+                    result['fixture_home_checks']=fixture_home_checks;result['component_expectation_met']=full
+                    if not full:result['failure_reason']='fixture_idle_home_preflight_failed'
+                    break
+            if args.robot_path_preflight:
+                full=bool(handling.state=='SWEEP_DONE' and proof_raw['robot_clear'] and maximum_robot_fixture_contact<=proof_plan['maximum_unintended_robot_fixture_contact_N'])
+                if handling.state=='SWEEP_DONE':
+                    result['component_expectation_met']=full
+                    if not full:result['failure_reason']='unloaded_sweep_contact_or_uncleared_envelope'
+                    break
             complete=full
             full_since=(now if full_since is None else full_since) if complete else None
             stream.write(json.dumps({'tick':tick,'sim_s':now,'items':items,'instrument_image':{n:asdict(v) for n,v in image.items()},
@@ -478,7 +553,7 @@ def main():
                 'capper_claims':{L:c.claims for L,c in cap_controls.items()},'weigh_images':weigh_images,'weigh_claims':{L:w.claims for L,w in weighers.items()},
                 'pick_proofs':pick_proofs,'actual_lid_masses_kg':{L:cap.lids.get_masses().numpy().astype(float).reshape(-1).tolist() for L,cap in cappers.items()},
                 'robot':robot_raw,'handling':handling.summary(),'handling_image':handling_images,'handling_command':handling_command,
-                'global_control_locations':{**controller.locations,**handling.reported_owner}},allow_nan=False)+'\n')
+                'q502_proof':proof_control.summary() if proof_control else None,'global_control_locations':{**controller.locations,**handling.reported_owner}},allow_nan=False)+'\n')
             samples+=1
             if samples%10==0:
                 stream.flush();write('progress.json',{'sim_s':now,'samples':samples,'first_cap_s':first_cap,
@@ -486,11 +561,15 @@ def main():
                     'contents_kg':{i:p[0] for i,p in contents.items.items() if p[0]>1e-8},'tray_kg':contents.tray[0],
                     'capper_states':{L:c.state for L,c in cap_controls.items()},'closed_claim_counts':{L:len(c.claims) for L,c in cap_controls.items()},
                     'weigh_counts':{L:len(w.claims) for L,w in weighers.items()},'first_pick_s':first_pick,'pick_proofs':pick_proofs,
-                    'handling':handling.summary(),'robot_motion_token':robot_raw['motion_token'],'robot_motion_done':robot_raw['motion_done'],
+                    'q502_proof':proof_control.summary() if proof_control else None,'proof_image':asdict(proof_image) if proof_image else None,'handling':handling.summary(),'robot_motion_token':robot_raw['motion_token'],'robot_motion_done':robot_raw['motion_done'],
                     'maximum_balance_kg_kg_J':maximum_balance,'numerical_roundoff_kg_kg_J':contents.numerical,
                     'wet_solver_events':wet_now.get('solver_events'),'active_transfers':len(controller.active),'falls':falls,'overlaps':overlaps})
             if falls or overlaps or handling.state=='FAULT' or any(f.state=='FAULT' for f in fillers.values()) or any(c.state=='FAULT' for c in cap_controls.values()):
                 result['failure_reason']='fall_overlap_or_absorbing_station_fault';break
+            if (args.output/'stop_requested.json').exists():
+                result['failure_reason']='privileged_harness_stop';result['experiment_censored']=True;break
+            if proof_control and (proof_control.verdict=='INDETERMINATE' or args.case=='nominal' and proof_control.verdict=='REJECT' or args.case=='weak_closure' and proof_control.verdict=='PASS'):
+                result['failure_reason']='unexpected_or_indeterminate_Q502_proof';break
             if full_since is not None and now-full_since>=plan['endpoint_stability_s']:
                 result['component_expectation_met']=True;break
             if now>=plan['maximum_simulation_s']:break
@@ -504,7 +583,8 @@ def main():
             controller=controller.summary(),physical_items=observer.items,scope=plan['scope'],wet=wet_previous,
             handling=handling.summary(),robot=robot.current,actual_robot_handling_observed=observer.items[transfer_plan['target_body_id']]['owner']=='Q502',
             original_assembly_seated_and_retained=assembly_valid,
-            actual_ROS2_control=False,Q502_inspection_performed=False,
+            actual_ROS2_control=False,Q502_inspection_performed=bool(proof_control and proof_control.proof_since is not None),q502_proof=proof_control.summary() if proof_control else None,
+            maximum_robot_fixture_contact_N=maximum_robot_fixture_contact,unloaded_robot_path_preflight=args.robot_path_preflight,
             contents=contents.snapshot(),fillers={L:{'state':f.state,'completed':f.completed} for L,f in fillers.items()},
             maximum_balance_kg_kg_J=maximum_balance,maximum_mass_mirror_pose_change_m=maximum_mirror_pose_change,mass_updates=mass_update_count)
         timeline.pause();stage.GetRootLayer().Export(str(args.output/'packaging.usda'))
@@ -524,6 +604,9 @@ def main():
         if stream:stream.close()
         if cap_stream:cap_stream.close()
         if handling_stream:handling_stream.close()
+        if proof_stream:proof_stream.close()
+        if proof_control:
+            write('q502_controller_events.json',proof_control.events);write('q502_control_checkpoint.json',proof_control.summary())
         if controller:
             write('controller_events.json',controller.events);write('reservation_events.json',controller.book.events)
             write('controller_checkpoint.json',controller.summary())

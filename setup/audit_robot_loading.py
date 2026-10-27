@@ -10,17 +10,21 @@ from setup.audit_arm_mount import pose,turn,urdf_records,forward,difference
 from setup.audit_capping import load,local,world,seated
 
 
-def audit(folder):
+def audit(folder,*,inspection=False):
     core=packaging_audit(folder,robot_loading=True);m=load(folder/'manifest.json');r=load(folder/'result.json');p=m['robot_transfer_plan'];dt=m['plan']['physics_dt_s'];uid=p['target_body_id']
     arm=load(folder/'source'/p['arm_profile']);grip=load(folder/'source'/p['gripper_plan']);spec=load(folder/'source'/arm['robot_spec'])
     calibration=load(folder/'robot_frame_calibration.json');records=urdf_records((folder/'robot.urdf').read_text());mount=np.eye(4)
     mount[:3,:3]=turn([0,1,0],grip['robot_mount_candidate']['grasp_rotation_about_flange_Y_rad']);mount[:3,3]=grip['robot_mount_candidate']['flange_local_translation_m']
     raw_calib_base=pose(calibration['base']);raw_calib_flange=pose(calibration['flange']);qc=dict(zip(spec['joints'],calibration['joints']))
     root=raw_calib_base@np.linalg.inv(forward(records,arm['base_link'],{}));correction=np.linalg.inv(forward(records,arm['flange_link'],qc))@np.linalg.inv(root)@raw_calib_flange
+    if inspection and not m.get('q502_proof_plan'):raise ValueError('Explicit Q502 profile required for extended inspection scope')
     checks=dict(core['checks']);checks.update(per_physics_clock_and_body_census=True,independent_arm_grasp_FK=True,
         actual_flange_tool_mount=True,real_jaw_load_instrument=True,body_jaw_action_reaction=True,actual_jaw_force_command=True,
-        continuous_original_body_motion=True,no_unrequested_robot_item=True,reported_receiver_and_physical_custody_both_complete=r['handling']['state']=='HOLD_Q' and r['physical_items'][uid]['owner']=='Q502',
-        no_inspection_export_or_ROS2_overclaim=r['Q502_inspection_performed'] is False and r['actual_ROS2_control'] is False and m['production_or_robot_export_performed'] is False and m['prescribed_payload_force_boundaries']==[])
+        continuous_original_body_motion=True,no_unrequested_robot_item=True,reported_receiver_and_physical_custody_both_complete=r['handling']['state']==('WAIT_PROOF' if inspection else 'HOLD_Q') and r['physical_items'][uid]['owner']=='Q502',
+        no_inspection_export_or_ROS2_overclaim=r['Q502_inspection_performed'] is inspection and r['actual_ROS2_control'] is False and m['production_or_robot_export_performed'] is False and m['prescribed_payload_force_boundaries']==[])
+    if inspection:
+        checks['no_export_or_ROS2_overclaim']=checks.pop('no_inspection_export_or_ROS2_overclaim')
+        checks['explicit_separate_Q502_proof_audit_required']=m.get('q502_proof_plan') is not None
     checks['frame_calibration_recomputed']=np.max(np.abs(root-np.array(calibration['world_root'])))<1e-8 and np.max(np.abs(correction-np.array(calibration['correction'])))<1e-8
     txs=load(folder/'physical_transfers.json');selected={tid:tx for tid,tx in txs.items() if tx['item_id']==uid and (tx['sender']=='ROBOT' or tx['receiver']=='ROBOT')}
     expected={'physical_robot_pick_'+uid:(f'PICK_{uid[0]}','ROBOT'),'physical_robot_place_'+uid:('ROBOT','Q502')}
@@ -114,8 +118,8 @@ def audit(folder):
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('folder',type=Path);p.add_argument('--output',required=True,type=Path);a=p.parse_args()
-    try:r=audit(a.folder)
+    p=argparse.ArgumentParser();p.add_argument('folder',type=Path);p.add_argument('--output',required=True,type=Path);p.add_argument('--inspection',action='store_true',help='Explicit post-loading Q502 scope; retention proof must be audited separately');a=p.parse_args()
+    try:r=audit(a.folder,inspection=a.inspection)
     except Exception as exc:r={'passed':False,'error':repr(exc),'whole_testbed_qualified':False}
     a.output.write_text(json.dumps(r,indent=2,allow_nan=False));print(json.dumps(r,indent=2));raise SystemExit(0 if r['passed'] else 1)
 

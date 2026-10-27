@@ -1,0 +1,43 @@
+{
+  "scope": "Actual Q502 commissioning evidence; startup/home and idle checks only pass. Full physical retention and export are incomplete. Live robot_path_v7 excluded.",
+  "files": [
+    {
+      "file": "fixture_idle_v6.png",
+      "source": "outputs/materialflow_q502_20261027/fixture_idle_v6/packaging.png",
+      "bytes": 618852,
+      "sha256": "d51dc4ececd5fd2734c1a773e9914b89376c9bdb9d869b1affb50c04cf2084d4"
+    },
+    {
+      "file": "fixture_idle_v6_readback.json",
+      "source": "outputs/materialflow_q502_20261027/fixture_idle_v6_readback.json",
+      "bytes": 4858,
+      "sha256": "9f4a415669a62236cdf2ce54b6d4eaf793736142d04a6ceca10937723d6627dc"
+    },
+    {
+      "file": "robot_path_v4_failed_readback.json",
+      "source": "outputs/materialflow_q502_20261027/robot_path_v4_readback.json",
+      "bytes": 4551,
+      "sha256": "2e81511cc961cb277dbf5518cc98250c220e81beec1b268863fd6de8cf1c94a9"
+    },
+    {
+      "file": "robot_path_v4_contact_diagnostic.json",
+      "source": "outputs/materialflow_q502_20261027/robot_path_v4_contact_diagnostic.json",
+      "bytes": 1164,
+      "sha256": "3b4ee43354b7fca248a77908726c3d73ca67e608862e96d08b69f42dc7a68f37"
+    },
+    {
+      "file": "robot_path_v5_contact_diagnostic.json",
+      "source": "outputs/materialflow_q502_20261027/robot_path_v5_contact_diagnostic.json",
+      "bytes": 1035,
+      "sha256": "dbf10553e41577b6bfb5aecab9c80c49a9bd6898544a3a1d99f4d8b1a95ac880"
+    },
+    {
+      "file": "unit_tests_91.log",
+      "source": "outputs/materialflow_q502_20261027/unit_tests_91.log",
+      "bytes": 195,
+      "sha256": "eda4f97f79b77d690429a0ef34d6d29a1a7f772d6bdcc7cab02c3f8a40656c57"
+    }
+  ],
+  "raw_evidence_rka_project": "prj_01M5315F5HGSWTYBAS18P17E7C",
+  "failure_archive_reassembly_manifest_source": "src_01M5YWQFARRVEH7GYAJP2A263R"
+}

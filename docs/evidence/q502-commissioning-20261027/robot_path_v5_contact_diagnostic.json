@@ -1,0 +1,41 @@
+{
+  "peak": {
+    "N": 369.33686667254545,
+    "sim_s": 0.25,
+    "robot_part": "/World/RobotMount/UR10/upper_arm_link",
+    "fixture": "/World/Q502Proof/Axes/ClampMinus",
+    "robot_pose": {
+      "p": [
+        0.0,
+        0.0,
+        0.8073000907897949
+      ],
+      "q": [
+        0.016682583838701248,
+        0.01404067873954773,
+        0.7069674134254456,
+        0.7069099545478821
+      ],
+      "v": [
+        0.0006739422678947449,
+        -0.0012395750964060426,
+        -0.01122768223285675
+      ],
+      "w": [
+        0.0015935736009851098,
+        0.03665731102228165,
+        -0.003951478749513626
+      ]
+    }
+  },
+  "final_clear": false,
+  "final_intersections": [
+    "/World/RobotMount/UR10/base_link",
+    "/World/RobotMount/UR10/shoulder_link",
+    "/World/RobotMount/UR10/upper_arm_link",
+    "/World/RobotMount/UR10/forearm_link",
+    "/World/RobotMount/UR10/wrist_1_link",
+    "/World/RobotMount/UR10/wrist_2_link",
+    "/World/RobotMount/UR10/wrist_3_link"
+  ]
+}
