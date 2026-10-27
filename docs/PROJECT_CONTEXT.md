@@ -1,5 +1,12 @@
 # Project context: an executable CPS anomaly-detection benchmark
 
+**Current entry point, 27 October 2026:** see [README](../README.md), the
+[whole-testbed goal](GOAL_TESTBED_CLOSED_LOOP_V1_EN.md) and the
+[latest English loading report](scenarios/ORIGINAL_BODY_ROBOT_LOADING_EN.md).
+The October 22 live-worker and priority statements below are historical and
+superseded. The current material-flow backend has all G0–G7 incomplete; detector
+training and strategy comparisons are deferred until whole-testbed qualification.
+
 Read this first when you pick the project up on a new machine or in a new session.
 Status as of 2026-10-22 (local). Running log of what was done and what is waiting: [PROGRESS.md](PROGRESS.md).
 Deployment steps: [DEPLOY.md](DEPLOY.md). Prior work: [RELATED_WORK.md](RELATED_WORK.md).

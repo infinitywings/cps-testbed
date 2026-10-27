@@ -21,7 +21,7 @@ from a saved pose, created at the filler, attached to the tool by a constraint
 or moved by a pose/velocity assignment. The independently tracked body path is
 still `/World/Bodies/A000`; its actual supplied lid is LA000.
 
-![Actual coupled native loading endpoint](../../outputs/materialflow_robot_loading_20261027/nominal_v1/packaging.png)
+![Actual coupled native loading endpoint](../evidence/original-body-loading-20261027/packaging.png)
 
 Actual Isaac Sim viewport after the scoped endpoint. The same filled/capped
 body rests on the blue Q502 support and the open tool has moved upward. This
@@ -33,7 +33,7 @@ external ROS2 controller; `actual_ROS2_control` remains false.
 ## 2. Continuous identity and material evidence
 
 The fresh episode ends at 218.1 simulated seconds. The
-[final independent readback](../../outputs/materialflow_robot_loading_20261027/nominal_readback_v1_final.json)
+[final independent readback](../evidence/original-body-loading-20261027/nominal_readback_v1_final.json)
 passes the declared geometry, contact, custody, command, source, clock and
 material checks. It includes the original filling/capping/precheck audit with
 explicit robot scope, plus a separate per-physics handling audit.
@@ -64,7 +64,7 @@ within the declared reference seat tolerance. Its original retention connector
 is not broken. This is rigid reference-model evidence, not a pressure seal,
 sterility or commercial container-strength certification.
 
-![Actual original-body path and received liquid](../../outputs/materialflow_robot_loading_20261027/summary_v1_final/original_body_path.png)
+![Actual original-body path and received liquid](../evidence/original-body-loading-20261027/original_body_path.png)
 
 Actual saved 0.1 s macro data; CSV, PDF and source hashes are beside the figure.
 The mass rise precedes robot movement. The Y/Z change at the robot cell is
@@ -141,9 +141,11 @@ auditor summed their serialized values in float64. The maximum difference is
 addition, reduction and gravity division. The consistency limit remains
 1e-9 kg; the reconstructed error is zero. The float64 difference is still
 reported. No native physics/controller/tolerance was changed or rerun for that
-audit repair. The original failed report and log remain beside the final one.
+audit repair. The original failed report and log remain in the output tree;
+the [portable failed report](../evidence/original-body-loading-20261027/nominal_readback_v1_failed.json)
+is preserved alongside the portable final report.
 
-The [final summary](../../outputs/materialflow_robot_loading_20261027/summary_v1_final/summary.json)
+The [final summary](../evidence/original-body-loading-20261027/summary.json)
 uses integer canonical ticks for its exact 2,580-sample interval. The earlier
 float-window diagnostic remains historical. Seventy unit/design cases pass;
 the unchanged default packaging audit also rechecks the old normal/forged pair.

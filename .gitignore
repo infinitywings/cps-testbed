@@ -3,6 +3,13 @@
 __pycache__/
 *.pyc
 .env.local
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
 
 # Build output (setup/make_package.ps1)
 dist/

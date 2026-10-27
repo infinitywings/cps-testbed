@@ -13,3 +13,6 @@
 *.plclab3d   binary
 *.identity   binary
 models/**/ProjectSettings.bin binary
+
+# Curated experiment evidence must retain the exact bytes in its SHA-256 manifest.
+docs/evidence/** -text

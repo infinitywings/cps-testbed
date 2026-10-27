@@ -1,5 +1,15 @@
 # CPS workspace
 
+**Current direction (27 October 2026):** read `README.md`,
+`docs/GOAL_TESTBED_CLOSED_LOOP_V1_EN.md` and
+`docs/scenarios/ORIGINAL_BODY_ROBOT_LOADING_EN.md` first. The current branch is
+`codex/native-factory-loop`; the continuous material-flow backend is under
+qualification and all whole-testbed gates remain incomplete. Historical worker
+status, default architecture and priority statements below are superseded by those
+documents. Do not treat an old "running" statement as a live process.
+
+## Historical workspace and deployment reference
+
 Cyber-physical systems work: 3D automation stations modelled in **Blender 5.2**, simulated in
 **PLC-Lab 3D Studio 1.6** (MHJ-Software), controlled by Python soft-PLCs over **MQTT**.
 For any modelling / simulation / control task, load the `plclab3d` skill first

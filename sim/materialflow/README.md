@@ -11,7 +11,8 @@ checkweigh → accumulation → body-gripping robot → mechanical retention
 fixture → good/reject receiving → supported external export. Shared utilities,
 recovered stock, CIP/waste and repeated production are part of the goal.
 The current executable commissioning segment uses finite **prepared** liquid
-at its inlet and stops at held PICK; it does not qualify that full path.
+at its inlet and now carries the original A000 body through PICK to a supported
+Q502 deck; it does not qualify inspection/export or that full path.
 
 | Component | Responsibility and authority |
 |---|---|

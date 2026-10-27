@@ -1,0 +1,82 @@
+{
+  "snapshot_date": "2026-10-27",
+  "experiment_code_commit": "69b1dd3598ee5c6c0c34f94badccaf3e74c1e052",
+  "scope": "Original-body filling/capping/checkweigh/PICK/actual-UR10/supported-Q502 loading only. All whole-testbed gates incomplete.",
+  "rka_project": "prj_01M5315F5HGSWTYBAS18P17E7C",
+  "rka_sources": [
+    {
+      "id": "src_01M5YP5RV154B81R0BHDK3BNAD",
+      "role": "macro/source/flow/protocol/audits/figures and original failed audit",
+      "bytes": 29422421,
+      "sha256": "c1455187faf4cfe69336874a45e3dafeef1c5d5a4f3d7667697221afd81bd915"
+    },
+    {
+      "id": "src_01M5YP5SBG8S50QGNP44ZXK7NJ",
+      "role": "capper/lid per-physics data",
+      "bytes": 25958743,
+      "sha256": "b95dc28fd091890d4dca61f377789e0a9c7f0ca6fe2233bdacd449f84aea781f"
+    },
+    {
+      "id": "src_01M5YP5SSN41Q2D6Y2W3HA4YXB",
+      "role": "robot/body/tool/control/custody per-physics data",
+      "bytes": 18983213,
+      "sha256": "d002545cce1a8d40361e92a033d0acd0ae71ee35d9c82f3440ac0002621ea6ce"
+    }
+  ],
+  "files": [
+    {
+      "file": "packaging.png",
+      "source": "outputs/materialflow_robot_loading_20261027/nominal_v1/packaging.png",
+      "bytes": 607881,
+      "sha256": "3e255cd3311a9e3f6fbceb1b08f57a9bad15da0ba7a15f72a2ee391408a4f97f"
+    },
+    {
+      "file": "original_body_path.png",
+      "source": "outputs/materialflow_robot_loading_20261027/summary_v1_final/original_body_path.png",
+      "bytes": 135189,
+      "sha256": "d0b0fd86d900ab57451b829d1afff23480648481be495dd54d0c89fc4eb50d92"
+    },
+    {
+      "file": "original_body_path.pdf",
+      "source": "outputs/materialflow_robot_loading_20261027/summary_v1_final/original_body_path.pdf",
+      "bytes": 23500,
+      "sha256": "638e33ee36a9de9734a821b8caa832d1c9bb203c12a6a9bc14d63f233cdb4411"
+    },
+    {
+      "file": "nominal_readback_v1_final.json",
+      "source": "outputs/materialflow_robot_loading_20261027/nominal_readback_v1_final.json",
+      "bytes": 18457,
+      "sha256": "a3cfaf55f0c4da247bc106f15f9c2e3ebbc275ba47e9883d48d9165219f9e87e"
+    },
+    {
+      "file": "nominal_readback_v1_failed.json",
+      "source": "outputs/materialflow_robot_loading_20261027/nominal_readback_v1.json",
+      "bytes": 18159,
+      "sha256": "b8b3a319a6d760a75f1b44048f1a13046dc08c87e660f945c28874e55ef5a63e"
+    },
+    {
+      "file": "unit_tests.log",
+      "source": "outputs/materialflow_robot_loading_20261027/unit_tests.log",
+      "bytes": 174,
+      "sha256": "d302f7cc70b61564b7554902358a621c66fd341d079df19600dfb48de434db2e"
+    },
+    {
+      "file": "original_body_macro_trace.csv",
+      "source": "outputs/materialflow_robot_loading_20261027/summary_v1_final/original_body_macro_trace.csv",
+      "bytes": 215560,
+      "sha256": "c26fcb88946f4a25a5a7f90bf153b0b5f5859a4eb521c0fba175323a26fc7960"
+    },
+    {
+      "file": "provenance.json",
+      "source": "outputs/materialflow_robot_loading_20261027/summary_v1_final/provenance.json",
+      "bytes": 1009,
+      "sha256": "6dab8e116ea739119d902d2fe0635520f3c0d76367888aee602821154052cc49"
+    },
+    {
+      "file": "summary.json",
+      "source": "outputs/materialflow_robot_loading_20261027/summary_v1_final/summary.json",
+      "bytes": 2468,
+      "sha256": "6efbec939a1fc725f5beba7f611ebd7b10fb6100190ac72eeffe16858cc79686"
+    }
+  ]
+}

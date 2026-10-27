@@ -1,0 +1,326 @@
+{
+  "passed": false,
+  "checks": {
+    "no_native_failure": true,
+    "source_bytes_unchanged": true,
+    "same_persistent_bodies": true,
+    "physical_ledger_reconstructed": true,
+    "global_conservation": true,
+    "bounded_separate_numeric_account": true,
+    "actual_mass_com_inertia_readback": true,
+    "quaternion_bounds_reconstructed": true,
+    "weight_instrument_uses_full_contact_wrench": true,
+    "declared_control_and_override_surface": true,
+    "actual_body_received_outlet": true,
+    "no_sampled_body_overlap": true,
+    "reported_endpoint": true,
+    "not_whole_factory_qualification": true,
+    "no_mass_mirror_pose_change_or_sampled_fall": true,
+    "dry_geometry_and_all_custody_replay": true,
+    "declared_actual_fills_per_lane": true,
+    "final_filled_bodies_supported": true,
+    "manual_clock": true,
+    "finite_lid_census_and_mass": true,
+    "initial_lid_ingress_is_external": true,
+    "measured_scale_reconstruction": true,
+    "release_uses_visible_station_permit": true,
+    "physical_pair_geometry": true,
+    "strict_physics_clock": true,
+    "dry_lid_motion_and_support": true,
+    "physical_connector_history_reconstructed": true,
+    "no_sampled_lid_teleport": true,
+    "claimed_lids_physically_received": true,
+    "bounded_feedback_replacement": true,
+    "closure_not_defined_by_control_claim": true,
+    "no_prescribed_payload_pull": true,
+    "declared_connected_claims_per_lane": true,
+    "per_physics_clock_and_body_census": true,
+    "independent_arm_grasp_FK": true,
+    "actual_flange_tool_mount": true,
+    "real_jaw_load_instrument": false,
+    "body_jaw_action_reaction": true,
+    "actual_jaw_force_command": true,
+    "continuous_original_body_motion": true,
+    "reported_receiver_and_physical_custody_both_complete": true,
+    "no_inspection_export_or_ROS2_overclaim": true,
+    "frame_calibration_recomputed": true,
+    "two_real_original_body_handoffs": true,
+    "per_physics_witness_pose_matches": true,
+    "receiver_reservation_survives_started_TTL": true,
+    "all_four_geometric_support_witnesses": true,
+    "full_physics_horizon": true,
+    "minimum_actual_robot_lift": true,
+    "same_original_lid_retained": true,
+    "original_lid_seated_at_actual_receiver": true
+  },
+  "packaging": {
+    "passed": true,
+    "case": "nominal",
+    "checks": {
+      "no_native_failure": true,
+      "source_bytes_unchanged": true,
+      "same_persistent_bodies": true,
+      "physical_ledger_reconstructed": true,
+      "global_conservation": true,
+      "bounded_separate_numeric_account": true,
+      "actual_mass_com_inertia_readback": true,
+      "quaternion_bounds_reconstructed": true,
+      "weight_instrument_uses_full_contact_wrench": true,
+      "declared_control_and_override_surface": true,
+      "actual_body_received_outlet": true,
+      "no_sampled_body_overlap": true,
+      "reported_endpoint": true,
+      "not_whole_factory_qualification": true,
+      "no_mass_mirror_pose_change_or_sampled_fall": true,
+      "dry_geometry_and_all_custody_replay": true,
+      "declared_actual_fills_per_lane": true,
+      "final_filled_bodies_supported": true,
+      "manual_clock": true,
+      "finite_lid_census_and_mass": true,
+      "initial_lid_ingress_is_external": true,
+      "measured_scale_reconstruction": true,
+      "release_uses_visible_station_permit": true,
+      "physical_pair_geometry": true,
+      "strict_physics_clock": true,
+      "dry_lid_motion_and_support": true,
+      "physical_connector_history_reconstructed": true,
+      "no_sampled_lid_teleport": true,
+      "claimed_lids_physically_received": true,
+      "bounded_feedback_replacement": true,
+      "closure_not_defined_by_control_claim": true,
+      "no_prescribed_payload_pull": true,
+      "declared_connected_claims_per_lane": true
+    },
+    "filling": {
+      "case": "nominal",
+      "passed": true,
+      "checks": {
+        "no_native_failure": true,
+        "source_bytes_unchanged": true,
+        "same_persistent_bodies": true,
+        "physical_ledger_reconstructed": true,
+        "global_conservation": true,
+        "bounded_separate_numeric_account": true,
+        "actual_mass_com_inertia_readback": true,
+        "quaternion_bounds_reconstructed": true,
+        "weight_instrument_uses_full_contact_wrench": true,
+        "declared_control_and_override_surface": true,
+        "actual_body_received_outlet": true,
+        "no_sampled_body_overlap": true,
+        "reported_endpoint": true,
+        "not_whole_factory_qualification": true,
+        "no_mass_mirror_pose_change_or_sampled_fall": true,
+        "dry_geometry_and_all_custody_replay": true,
+        "declared_actual_fills_per_lane": true,
+        "final_filled_bodies_supported": true
+      },
+      "samples": 2181,
+      "final_sim_s": 218.1,
+      "maximum_balance_kg_kg_J": [
+        6.346034808757395e-12,
+        5.872310016724613e-17,
+        0.0010392321848868846
+      ],
+      "maximum_ledger_reconstruction_error_kg_kg_J": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "maximum_mass_com_inertia_error": [
+        8.690856390103363e-08,
+        9.313211001005239e-10,
+        3.4909374219474487e-10
+      ],
+      "numerical_account_kg_kg_J": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "completed_contents_kg": {
+        "A000": 1.005859344513724,
+        "A001": 1.0047943241340749,
+        "B000": 1.0058593445069122,
+        "B001": 1.004794324134785
+      },
+      "spill_kg": 0.0003983369524920796,
+      "final_load_path_readback": {
+        "A000": {
+          "mean_last_second_vertical_N": 11.10420789718628,
+          "expected_weight_N": 10.966796617679634
+        },
+        "A001": {
+          "mean_last_second_vertical_N": 11.09331727027893,
+          "expected_weight_N": 10.956348767755276
+        },
+        "B000": {
+          "mean_last_second_vertical_N": 11.103727340698242,
+          "expected_weight_N": 10.96679661761281
+        },
+        "B001": {
+          "mean_last_second_vertical_N": 11.093307375907898,
+          "expected_weight_N": 10.956348767762242
+        }
+      },
+      "maximum_bounds_reconstruction_error_m": 8.881784197001252e-16,
+      "maximum_weight_instrument_error_kg": 0.0,
+      "source_sha256": {
+        "sim/materialflow/native_robot_packaging.py": "c8214bac666d421d55c33df0fcbacbf212522a7687f853b92ae65eb71a2880ed",
+        "sim/materialflow/dry_chain.py": "70f05556daf91d1e41ad962d4ebe92c8a23f1a9690c0697ee5667d0dddcd94b5",
+        "sim/materialflow/transfers.py": "3e04a5f487b415d1824bc9981ac2b7b4ec33fe07b696dfd5160660d52a118a67",
+        "sim/materialflow/filling.py": "41c6d50a01f662ff7f4cf7bb00dbcb43242689e1df6d470b2b5c630abc097fb2",
+        "sim/materialflow/wet_bridge.py": "1f0d26a23b4c335e8d22773b52b56072742087f6f5b9a03865bc675d0e393452",
+        "sim/materialflow/wet_worker.py": "b8fe45e90daca419b97c22352ebe38837619b9478d64c76a11200a9cfc78e38a",
+        "sim/processnet/model_exchange.py": "e3232dce2311b9e239d18bec7994f00c9d38bf613d702750f02f28ded2f78bdd",
+        "sim/processnet/fmi.py": "eac413abcdd8edc2cb3a7e87cecf277fd2fb72eb7bb0b4279eb90e9a994ea865",
+        "sim/processnet/bridge.py": "f4624d34fe7f7751429e5f849a1606b300343b99595662bd833d1c767ae2d6bc",
+        "sim/processnet/state_domains.py": "4e9e402696bb03d8700b0a57042e2193d8b66fa03c359a190ef79d3cdcbc5b44",
+        "setup/check_filling_wet.py": "eda2ed662270a6b7dac5dc9a3c6c6ed4fcc7d17fdb28de04f298378aceca1288",
+        "models/materialflow/CPSDosingConservative.mo": "237ee25a938b7666d8c58f2642b0c16adf3fa08304c1ca773cf7dde45b802103",
+        "configs/design/material_chain_v2.json": "a979323373395585b3dd815bc81a8cf31f7ec525a7416cc7f8b231c3a5d11556",
+        "configs/design/robot_packaging_commissioning_v1.json": "47a8b8a5dbb29805d7b3733752f655b39b3ea4ba89ca5210586949c7fd623df7",
+        "configs/design/reference_package_v3.json": "0769d94f5bac8b71e3e9b3945fbf0f1fa5ae44c7e66a0d488756a9ba76a808a4",
+        "configs/design/capping_commissioning_v2.json": "3fb3656a504bd53a69b3c8917a6436ff3e413b6a42cc2cde3c6a0514b9b5d1b1",
+        "sim/materialflow/native_capping.py": "cb1b3aceedaae185c8a050ec4343021ea4d51ff5393a9849ae64a6f8cec99eab",
+        "sim/materialflow/capping.py": "491d71a463a2ec80dae9c826a8703cf21f58d99466b952ee62f6a45fdcaa0f64",
+        "sim/materialflow/weighing.py": "d82c45d2c6d5910185fed90eb20d283f93b3d5a564440edbf9df50d7a2ca2e18",
+        "configs/design/robot_transfer_v1.json": "2dc28df0bb145e04d7caf1e0fb5b29a53c7a5d44db8ff1ee56d8383e51c0f237",
+        "configs/design/robot_handling_v4.json": "7880dc0d901ca19951f0a53e9facbf9d39afc847d880589c4c15082ef6d20a6d",
+        "configs/design/body_gripper_v4.json": "197b11053e0eeb7fbcad0a2ca210a62b3f2e32d04d0e034739f0d466e356f930",
+        "configs/robot/ur10_cell.json": "c2ce7ef5561fdaf17b989a5f526b417c6569193372f4f6ae22ff4fc6759114ea",
+        "sim/materialflow/handling.py": "ba9a76f0e1cd2e3d8c15156ef1ff56f326be93d6cd849121c492f157f520cfd7",
+        "sim/materialflow/handling_observer.py": "1799b8eb2afd3ca0f8ae4246c862a7bf2aa0f2bb32f229fc14fdeb983e5e5701",
+        "sim/materialflow/native_robot_loading.py": "89fcaec90acc441182f01630e3910db6296e12e041d719a7a385a53c15c7c208",
+        "sim/materialflow/native_body_gripper.py": "150e3716eec4c5635459ef944fd0d75bb62e848f52fc2792fdb344a2d940e1e2",
+        "sim/robotcell/kinematics.py": "f9498f56253dd76e35e9cc89731ac42628ba69fe033f125264ec06f96d26fa36",
+        "setup/audit_capping.py": "05d1c79b0561885d143248ebe08caebac59f5564563b59cf78de4cb027684a6b"
+      },
+      "whole_testbed_qualified": false
+    },
+    "formed": {
+      "A": {
+        "LA000": {
+          "body_id": "A000",
+          "frame": 14542
+        },
+        "LA001": {
+          "body_id": "A001",
+          "frame": 24699
+        }
+      },
+      "B": {
+        "LB000": {
+          "body_id": "B000",
+          "frame": 14547
+        },
+        "LB001": {
+          "body_id": "B001",
+          "frame": 24705
+        }
+      }
+    },
+    "physical_lid_receipts": {
+      "A": [
+        "LA000",
+        "LA001"
+      ],
+      "B": [
+        "LB000",
+        "LB001"
+      ]
+    },
+    "proof_readback": {},
+    "maximum_lid_step_m": 0.0024908878837862697,
+    "maximum_lid_mass_error_kg": 2.7998447137134175e-10,
+    "scale_reconstruction_error_kg": 0.0,
+    "physics_frames_per_lane": {
+      "A": 26172,
+      "B": 26172
+    },
+    "source_sha256": {
+      "sim/materialflow/native_robot_packaging.py": "c8214bac666d421d55c33df0fcbacbf212522a7687f853b92ae65eb71a2880ed",
+      "sim/materialflow/dry_chain.py": "70f05556daf91d1e41ad962d4ebe92c8a23f1a9690c0697ee5667d0dddcd94b5",
+      "sim/materialflow/transfers.py": "3e04a5f487b415d1824bc9981ac2b7b4ec33fe07b696dfd5160660d52a118a67",
+      "sim/materialflow/filling.py": "41c6d50a01f662ff7f4cf7bb00dbcb43242689e1df6d470b2b5c630abc097fb2",
+      "sim/materialflow/wet_bridge.py": "1f0d26a23b4c335e8d22773b52b56072742087f6f5b9a03865bc675d0e393452",
+      "sim/materialflow/wet_worker.py": "b8fe45e90daca419b97c22352ebe38837619b9478d64c76a11200a9cfc78e38a",
+      "sim/processnet/model_exchange.py": "e3232dce2311b9e239d18bec7994f00c9d38bf613d702750f02f28ded2f78bdd",
+      "sim/processnet/fmi.py": "eac413abcdd8edc2cb3a7e87cecf277fd2fb72eb7bb0b4279eb90e9a994ea865",
+      "sim/processnet/bridge.py": "f4624d34fe7f7751429e5f849a1606b300343b99595662bd833d1c767ae2d6bc",
+      "sim/processnet/state_domains.py": "4e9e402696bb03d8700b0a57042e2193d8b66fa03c359a190ef79d3cdcbc5b44",
+      "setup/check_filling_wet.py": "eda2ed662270a6b7dac5dc9a3c6c6ed4fcc7d17fdb28de04f298378aceca1288",
+      "models/materialflow/CPSDosingConservative.mo": "237ee25a938b7666d8c58f2642b0c16adf3fa08304c1ca773cf7dde45b802103",
+      "configs/design/material_chain_v2.json": "a979323373395585b3dd815bc81a8cf31f7ec525a7416cc7f8b231c3a5d11556",
+      "configs/design/robot_packaging_commissioning_v1.json": "47a8b8a5dbb29805d7b3733752f655b39b3ea4ba89ca5210586949c7fd623df7",
+      "configs/design/reference_package_v3.json": "0769d94f5bac8b71e3e9b3945fbf0f1fa5ae44c7e66a0d488756a9ba76a808a4",
+      "configs/design/capping_commissioning_v2.json": "3fb3656a504bd53a69b3c8917a6436ff3e413b6a42cc2cde3c6a0514b9b5d1b1",
+      "sim/materialflow/native_capping.py": "cb1b3aceedaae185c8a050ec4343021ea4d51ff5393a9849ae64a6f8cec99eab",
+      "sim/materialflow/capping.py": "491d71a463a2ec80dae9c826a8703cf21f58d99466b952ee62f6a45fdcaa0f64",
+      "sim/materialflow/weighing.py": "d82c45d2c6d5910185fed90eb20d283f93b3d5a564440edbf9df50d7a2ca2e18",
+      "configs/design/robot_transfer_v1.json": "2dc28df0bb145e04d7caf1e0fb5b29a53c7a5d44db8ff1ee56d8383e51c0f237",
+      "configs/design/robot_handling_v4.json": "7880dc0d901ca19951f0a53e9facbf9d39afc847d880589c4c15082ef6d20a6d",
+      "configs/design/body_gripper_v4.json": "197b11053e0eeb7fbcad0a2ca210a62b3f2e32d04d0e034739f0d466e356f930",
+      "configs/robot/ur10_cell.json": "c2ce7ef5561fdaf17b989a5f526b417c6569193372f4f6ae22ff4fc6759114ea",
+      "sim/materialflow/handling.py": "ba9a76f0e1cd2e3d8c15156ef1ff56f326be93d6cd849121c492f157f520cfd7",
+      "sim/materialflow/handling_observer.py": "1799b8eb2afd3ca0f8ae4246c862a7bf2aa0f2bb32f229fc14fdeb983e5e5701",
+      "sim/materialflow/native_robot_loading.py": "89fcaec90acc441182f01630e3910db6296e12e041d719a7a385a53c15c7c208",
+      "sim/materialflow/native_body_gripper.py": "150e3716eec4c5635459ef944fd0d75bb62e848f52fc2792fdb344a2d940e1e2",
+      "sim/robotcell/kinematics.py": "f9498f56253dd76e35e9cc89731ac42628ba69fe033f125264ec06f96d26fa36",
+      "setup/audit_capping.py": "05d1c79b0561885d143248ebe08caebac59f5564563b59cf78de4cb027684a6b"
+    },
+    "whole_testbed_qualified": false
+  },
+  "witness_checks": {
+    "physical_robot_pick_A000:departure": true,
+    "physical_robot_pick_A000:arrival": true,
+    "physical_robot_place_A000:departure": true,
+    "physical_robot_place_A000:arrival": true
+  },
+  "maximum_body_motion_residual_m": 0.0005264032494996883,
+  "maximum_robot_lift_m": 0.14504269492166244,
+  "maximum_FK_error_m_rad": [
+    5.946001831411222e-06,
+    2.2820334742948575e-05
+  ],
+  "maximum_mount_error_m_rad": [
+    9.858731658115406e-08,
+    8.862978040238555e-08
+  ],
+  "jaw_sensor_error_kg": 1.8130505607949488e-07,
+  "action_reaction_error_N": 0.0,
+  "inflight_after_TTL_rows": 3790,
+  "robot_receipt_s": 195.98333333333332,
+  "q502_receipt_s": 212.3,
+  "source_sha256": {
+    "sim/materialflow/native_robot_packaging.py": "c8214bac666d421d55c33df0fcbacbf212522a7687f853b92ae65eb71a2880ed",
+    "sim/materialflow/dry_chain.py": "70f05556daf91d1e41ad962d4ebe92c8a23f1a9690c0697ee5667d0dddcd94b5",
+    "sim/materialflow/transfers.py": "3e04a5f487b415d1824bc9981ac2b7b4ec33fe07b696dfd5160660d52a118a67",
+    "sim/materialflow/filling.py": "41c6d50a01f662ff7f4cf7bb00dbcb43242689e1df6d470b2b5c630abc097fb2",
+    "sim/materialflow/wet_bridge.py": "1f0d26a23b4c335e8d22773b52b56072742087f6f5b9a03865bc675d0e393452",
+    "sim/materialflow/wet_worker.py": "b8fe45e90daca419b97c22352ebe38837619b9478d64c76a11200a9cfc78e38a",
+    "sim/processnet/model_exchange.py": "e3232dce2311b9e239d18bec7994f00c9d38bf613d702750f02f28ded2f78bdd",
+    "sim/processnet/fmi.py": "eac413abcdd8edc2cb3a7e87cecf277fd2fb72eb7bb0b4279eb90e9a994ea865",
+    "sim/processnet/bridge.py": "f4624d34fe7f7751429e5f849a1606b300343b99595662bd833d1c767ae2d6bc",
+    "sim/processnet/state_domains.py": "4e9e402696bb03d8700b0a57042e2193d8b66fa03c359a190ef79d3cdcbc5b44",
+    "setup/check_filling_wet.py": "eda2ed662270a6b7dac5dc9a3c6c6ed4fcc7d17fdb28de04f298378aceca1288",
+    "models/materialflow/CPSDosingConservative.mo": "237ee25a938b7666d8c58f2642b0c16adf3fa08304c1ca773cf7dde45b802103",
+    "configs/design/material_chain_v2.json": "a979323373395585b3dd815bc81a8cf31f7ec525a7416cc7f8b231c3a5d11556",
+    "configs/design/robot_packaging_commissioning_v1.json": "47a8b8a5dbb29805d7b3733752f655b39b3ea4ba89ca5210586949c7fd623df7",
+    "configs/design/reference_package_v3.json": "0769d94f5bac8b71e3e9b3945fbf0f1fa5ae44c7e66a0d488756a9ba76a808a4",
+    "configs/design/capping_commissioning_v2.json": "3fb3656a504bd53a69b3c8917a6436ff3e413b6a42cc2cde3c6a0514b9b5d1b1",
+    "sim/materialflow/native_capping.py": "cb1b3aceedaae185c8a050ec4343021ea4d51ff5393a9849ae64a6f8cec99eab",
+    "sim/materialflow/capping.py": "491d71a463a2ec80dae9c826a8703cf21f58d99466b952ee62f6a45fdcaa0f64",
+    "sim/materialflow/weighing.py": "d82c45d2c6d5910185fed90eb20d283f93b3d5a564440edbf9df50d7a2ca2e18",
+    "configs/design/robot_transfer_v1.json": "2dc28df0bb145e04d7caf1e0fb5b29a53c7a5d44db8ff1ee56d8383e51c0f237",
+    "configs/design/robot_handling_v4.json": "7880dc0d901ca19951f0a53e9facbf9d39afc847d880589c4c15082ef6d20a6d",
+    "configs/design/body_gripper_v4.json": "197b11053e0eeb7fbcad0a2ca210a62b3f2e32d04d0e034739f0d466e356f930",
+    "configs/robot/ur10_cell.json": "c2ce7ef5561fdaf17b989a5f526b417c6569193372f4f6ae22ff4fc6759114ea",
+    "sim/materialflow/handling.py": "ba9a76f0e1cd2e3d8c15156ef1ff56f326be93d6cd849121c492f157f520cfd7",
+    "sim/materialflow/handling_observer.py": "1799b8eb2afd3ca0f8ae4246c862a7bf2aa0f2bb32f229fc14fdeb983e5e5701",
+    "sim/materialflow/native_robot_loading.py": "89fcaec90acc441182f01630e3910db6296e12e041d719a7a385a53c15c7c208",
+    "sim/materialflow/native_body_gripper.py": "150e3716eec4c5635459ef944fd0d75bb62e848f52fc2792fdb344a2d940e1e2",
+    "sim/robotcell/kinematics.py": "f9498f56253dd76e35e9cc89731ac42628ba69fe033f125264ec06f96d26fa36",
+    "setup/audit_capping.py": "05d1c79b0561885d143248ebe08caebac59f5564563b59cf78de4cb027684a6b"
+  },
+  "scope": "Finite original empty-body -> real fill/lid closure/WEIGH/PICK -> actual UR10 contact lift and supported Q502 receipt; prepared-fluid inlet remains external; Q502 inspection/probe, export, actualROS2/PLC/fullplant and recovery NOT qualified. No prescribed payload force in this episode.",
+  "whole_testbed_qualified": false
+}

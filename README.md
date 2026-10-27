@@ -1,0 +1,99 @@
+# CPS Testbed
+
+A research workspace for physically connected industrial CPS simulation and
+configurable anomaly-detector / adversarial-testing benchmarks. The current
+priority is qualifying the **complete physical material chain** before extending
+detector training or comparing Random, GA and Qwen on that chain.
+
+## Current status — 27 October 2026
+
+The latest native episode connects finite empty containers and lids, conservative
+OpenModelica liquid dosing, physical filling/capping/checkweigh/conveying, and an
+actual Isaac Sim UR10 carrying the **same original filled container** to a supported
+Q502 receiver. It ends at 218.1 simulated seconds and passes its scoped independent
+audit. It does not yet perform Q502 retention inspection, unloading or final export.
+
+**All whole-testbed gates G0–G7 remain incomplete.** The executed inlet is finite
+prepared liquid. Full upstream recipes, shared utilities, concentration/condensation,
+CIP, repeated production, receiving/export and actual PLC/ROS2 control still need
+qualification in this new material-flow backend. Earlier backends retain their
+original, narrower evidence scopes.
+
+![Actual Isaac Sim coupled-loading endpoint](docs/evidence/original-body-loading-20261027/packaging.png)
+
+This is an actual native simulator viewport, not a generated image or rendered
+explanatory animation. The blue Q502 deck receives the original container; it has
+not performed an inspection.
+
+## Intended architecture
+
+- **OpenModelica/FMI:** liquid, species and declared-energy balances; finite stocks,
+  process equipment, utilities and cleaning circuits.
+- **Isaac Sim:** discrete bodies, lids, contacts, conveyors, robot joints and tools.
+- **Replaceable PLC/control and ROS2 adapters:** declared sensor/actuator interfaces,
+  sequenced handovers, interlocks and a causal simulation clock.
+- **Unified runner:** replaceable testbeds, detectors, testers and evaluators;
+  independently configurable attacker observation, action and knowledge privileges.
+- **Independent audits and RKA:** raw-data reconstruction, immutable provenance,
+  original failures, revised decisions and explicitly bounded conclusions.
+
+The required chain is finite ingredients → dual preparation/treatment/cooling →
+container filling → finite lid feed/closure → checking → robot handling → supported
+good/reject receiving/export. Shared utilities and CIP must connect to that chain.
+Internal products must retain their identities and move physically; spawning a
+replacement product or resetting its pose cannot satisfy a handoff.
+
+## Start here
+
+| Document / directory | Purpose |
+|---|---|
+| [Whole-testbed goal](docs/GOAL_TESTBED_CLOSED_LOOP_V1_EN.md) | Current scope and completion gates; takes precedence over historical progress notes |
+| [Latest English engineering report](docs/scenarios/ORIGINAL_BODY_ROBOT_LOADING_EN.md) | Executed segment, measurements, limitations and retained failures |
+| [Material-flow modules](sim/materialflow/README.md) | Current component responsibilities and authority boundaries |
+| [Acceptance configuration](configs/design/testbed_acceptance_v1.json) | Versioned acceptance requirements |
+| [Unified runner](sim/runner/) and [runner configurations](configs/runner/) | Existing two-tank / earlier factory adapters and configurable comparison infrastructure |
+| [RKA project](docs/RKA_PROJECT.md) | Local research project and provenance conventions |
+| [Evidence snapshot](docs/evidence/original-body-loading-20261027/) | Portable figures, final audit, original failed audit and byte hashes |
+
+`sim/processnet`, `sim/plantwide`, `sim/native_factory`, `sim/robotcell`, two-tank
+and PLC-Lab examples preserve earlier work. Their results are not interchangeable
+with qualification of `sim/materialflow`. Historical documents may mention workers
+that have since terminated; do not launch/resume jobs from an old progress sentence.
+
+## Lightweight checks
+
+From the repository root, using Python 3.11+:
+
+```powershell
+python -m unittest discover -s tests -p "test_materialflow_*.py"
+python -m sim.runner validate configs/runner/twotank_minmax_random.json
+```
+
+The runner also needs its numerical dependencies. `pyproject.toml` / `uv.lock`
+describe the base environment; GDN, Isaac Sim and OpenModelica use separate runtimes.
+The lightweight checks do not establish whole-factory qualification.
+
+The current native setup uses Isaac Sim 6.2, the isolated runtime described by
+[`configs/robot/runtime`](configs/robot/runtime/), and an OpenModelica 1.27.1 / FMI
+worker in isolated WSL. Native entry point:
+[`sim/materialflow/native_robot_packaging.py`](sim/materialflow/native_robot_packaging.py).
+It intentionally requires source-matched wet/capping admission artifacts. A fresh
+clone does not contain those runtime artifacts and is not a one-command native demo.
+Use a new output directory for every run and preserve failed attempts.
+
+## Local configuration and evidence
+
+Copy [`.env.example`](.env.example) to `.env.local` and provide your own local model
+credential if required. The service URL/model are configured separately in
+`configs/runner/local_llm.json`; the committed LAN address is machine-specific.
+No model service is needed for the lightweight material-flow tests.
+
+Git contains source, configurations, reports, small reference assets and selected
+evidence. `outputs/`, `logs/`, local credentials, runtime installations, downloaded
+upstream runtimes and large raw recordings are excluded. Original successful and
+failed records remain in the local output tree and hash-verified RKA archives; the
+portable evidence manifest identifies the latest archive sources. This repository
+alone is not a complete backup of those raw experiments.
+
+No project-wide open-source license has been selected. Existing third-party
+notices, including the GDN license, retain their own terms.

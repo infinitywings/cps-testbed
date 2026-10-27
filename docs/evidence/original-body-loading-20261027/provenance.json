@@ -1,0 +1,12 @@
+{
+  "source_sha256": {
+    "manifest.json": "b635f4a8a266ebb6d0b5c721f1724cbb7093b7c4a6651aa9ae1ac4bab0491502",
+    "result.json": "8e2fddcf23ec366679023ac18f5e8c38e2b16ec9c2eff24b534d6ba641a2e90d",
+    "trace.jsonl.gz": "6f189097bc33ac88453c0747a9e55b9b1e9c31d145aa1f08c78dcfbab5533719",
+    "physical_transfers.json": "2dd422deaa1f9006b73666eee2ac557dcd12e596451bb8d3e403e195631e3401",
+    "handling_controller_events.json": "e7cbece033ba24f7e6d7b45a27b2b3f6bf3298b0725ae3f48b8d3a4738e9e443",
+    "capper_physics_witnesses.jsonl.gz": "169cd09610c8d22b61ecf3927f90caadbac77190586126c2fd010947b6d41a1f"
+  },
+  "readback_sha256": "a3cfaf55f0c4da247bc106f15f9c2e3ebbc275ba47e9883d48d9165219f9e87e",
+  "scope": "Finite original empty-body -> real fill/lid closure/WEIGH/PICK -> actual UR10 contact lift and supported Q502 receipt; prepared-fluid inlet remains external; Q502 inspection/probe, export, actualROS2/PLC/fullplant and recovery NOT qualified. No prescribed payload force in this episode."
+}

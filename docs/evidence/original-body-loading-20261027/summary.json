@@ -1,0 +1,74 @@
+{
+  "case_scope": "Finite original empty-body -> real fill/lid closure/WEIGH/PICK -> actual UR10 contact lift and supported Q502 receipt; prepared-fluid inlet remains external; Q502 inspection/probe, export, actualROS2/PLC/fullplant and recovery NOT qualified. No prescribed payload force in this episode.",
+  "body_id": "A000",
+  "lid_id": "LA000",
+  "endpoint_s": 218.1,
+  "actual_received_liquid_kg": 1.005859344513724,
+  "body_count": 18,
+  "lid_count": 6,
+  "actual_fill_counts": {
+    "A": 2,
+    "B": 2
+  },
+  "physical_arrivals_s": {
+    "IN_A": 6.008333333333334,
+    "FILL_A": 29.866666666666667,
+    "CAP_A": 97.31666666666666,
+    "WEIGH_A": 133.30833333333334,
+    "ACC1_A": 144.10833333333332,
+    "ACC2_A": 153.10833333333332,
+    "PICK_A": 162.11666666666667,
+    "ROBOT": 195.98333333333332,
+    "Q502": 212.3
+  },
+  "control_state_times_s": {
+    "IDLE": 8.3,
+    "PICK_HOVER": 175.2,
+    "PICK_LOW": 180.5,
+    "CLOSE": 186.8,
+    "PICK_CONTACT": 188.0,
+    "PICK_CLEAR": 192.5,
+    "Q_HOVER": 197.8,
+    "Q_LOW": 204.1,
+    "SOFT_Q": 210.4,
+    "OPEN_Q": 210.95,
+    "Q_RETRACT": 211.8,
+    "HOLD_Q": 217.1
+  },
+  "q502_reservation": {
+    "transfer_id": "q502_1_A000",
+    "item_id": "A000",
+    "sender": "PICK_A",
+    "receiver": "Q502",
+    "slot": "nest",
+    "epoch": 1,
+    "created_tick": 112800,
+    "ready_until_tick": 113400,
+    "expected_arrival_tick": 148800,
+    "state": "CLAIMED_RECEIVED",
+    "departed_tick": 112800,
+    "claimed_received_tick": 130260,
+    "fault": null
+  },
+  "q502_claim_after_ready_TTL_s": 28.099999999999994,
+  "actual_robot_lift_m": 0.14504269492166244,
+  "robot_receipt_is_safe_lift_qualification": "Physical ROBOT receipt requires >=100mm actual lift and stable support; early controller grip claim is not that completed handoff.",
+  "carry_lid_sample_window_ticks_half_open": [
+    114480,
+    127380
+  ],
+  "carry_lid_expected_samples": 2580,
+  "carry_lid_samples": 2580,
+  "carry_lid_unseated_samples": 0,
+  "maximum_independently_reconstructed_rim_vertical_error_m": 1.8450213480602378e-05,
+  "maximum_balance_kg_kg_J": [
+    6.346034808757395e-12,
+    5.872310016724613e-17,
+    0.0010392321848868846
+  ],
+  "float32_instrument_reconstruction_error_kg": 0.0,
+  "float64_vs_native_difference_kg": 1.8130505607949488e-07,
+  "actual_ROS2_control": false,
+  "Q502_inspection_performed": false,
+  "whole_testbed_qualified": false
+}
