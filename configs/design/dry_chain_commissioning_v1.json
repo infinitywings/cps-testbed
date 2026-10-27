@@ -1,0 +1,26 @@
+{
+  "id": "dry-chain-commissioning-v1",
+  "status": "component_plan_not_production_qualification",
+  "design": "configs/design/material_chain_v2.json",
+  "lanes": ["A", "B"],
+  "bodies_per_lane": 9,
+  "physics_dt_s": 0.016666666666666666,
+  "control_period_s": 0.1,
+  "maximum_simulation_s": 360,
+  "maximum_wall_s": 600,
+  "body_contents_kg": 0,
+  "lid_present": false,
+  "approach_beam_distance_m": 0.05,
+  "approach_beam_half_width_m": 0.006,
+  "encoder_anchor_distance_m": 0.052,
+  "nest_sensor_tolerance_m": 0.015,
+  "body_stopped_tolerance_m_s": 0.01,
+  "full_receipt_boundary_margin_m": 0.015,
+  "main_line_full_stability_s": 1,
+  "cases": [
+    {"id": "nominal", "change": "none", "required": "same first empty body reaches every main station; all seven positions in each lane fill and hold physically, with online reservations and no falls or collisions"},
+    {"id": "late_receipt", "change": "delay first IN_A to FILL_A receiving message by 5 seconds", "required": "physical arrival can precede controller receipt; timeout retains reservation; late receipt resolves without duplicated custody; path still fills"},
+    {"id": "receiver_block", "change": "CAP_A receiving-available input false until t=90s", "required": "upstream A physical/control waiting before release; lane B independent; A resumes after receiving availability returns"}
+  ],
+  "scope": "actual empty-container transport and control commissioning; dry holds do not perform filling, closure, weighing, robot work, PLC/ROS2, liquid or production"
+}

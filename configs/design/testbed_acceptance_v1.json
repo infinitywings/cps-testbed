@@ -56,6 +56,10 @@
         {
           "path": "outputs/materialflow_g0_v2_20261026/native_support_pair_readback_v5_final.json",
           "scope": "exploratory empty-body receiving support and corrected-speed component only; full lane/filling/lid/robot incomplete"
+        },
+        {
+          "path": "outputs/materialflow_dry_chain_20261026/matched_readback_v1.json",
+          "scope": "three matched native empty-container full-lane commissioning cases: persistent eighteen bodies, online reservations, fourteen main positions,126 handoffs/case; filling/lid/robot/export and whole production remain incomplete"
         }
       ],
       "pass_condition": "all declared requirements justified, implemented and verified with scoped evidence; no completion by proxy"
@@ -74,6 +78,10 @@
         {
           "path": "outputs/materialflow_g0_v2_20261026/combined_unit_tests.log",
           "scope": "34 unit/design scenarios including synthetic-witness reservation/custody separation; full online PLC/ROS2/control-clock integration incomplete"
+        },
+        {
+          "path": "outputs/materialflow_dry_chain_20261026/matched_readback_v1.json",
+          "scope": "online Python instrument/encoder-driven fixed-step dry conveyor control, delayed receipt with retained timeout and blocked receiver recovery; actual PLC/ROS2/coupled wet clock integration not exercised"
         }
       ],
       "pass_condition": "all declared requirements justified, implemented and verified with scoped evidence; no completion by proxy"
