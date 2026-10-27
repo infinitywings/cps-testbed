@@ -32,14 +32,23 @@
     {
       "id": "G1",
       "name": "wet_material_and_declared_energy",
-      "status": "pending",
+      "status": "in_progress",
       "required": [
         "mass_species_enthalpy_balance",
         "pipe_pump_film_hold_up",
         "property_parameter_reference",
         "numerical_convergence"
       ],
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "outputs/materialflow_filling_20261026/wet_coupling_v10/result.json",
+          "scope": "finite accepted-buffer/hose/cup dosing, conserved mass states, three communication steps; full upstream/shared utility/CIP/phase and empirical parameter qualification incomplete"
+        },
+        {
+          "path": "outputs/materialflow_filling_20261026/wet_dilution_v10/result.json",
+          "scope": "finite carrier inlet and changing passive tracer, not integrated stock-recovery/CIP production"
+        }
+      ],
       "pass_condition": "all declared requirements justified, implemented and verified with scoped evidence; no completion by proxy"
     },
     {
@@ -60,6 +69,10 @@
         {
           "path": "outputs/materialflow_dry_chain_20261026/matched_readback_v1.json",
           "scope": "three matched native empty-container full-lane commissioning cases: persistent eighteen bodies, online reservations, fourteen main positions,126 handoffs/case; filling/lid/robot/export and whole production remain incomplete"
+        },
+        {
+          "path": "outputs/materialflow_filling_20261026/matched_readback_v6.json",
+          "scope": "same-body actual filling and mass/COM/inertia with rolling centering, four fills per diagnostic case and unsealed CAP hold; finite lids/closure/robot/export and whole production remain incomplete"
         }
       ],
       "pass_condition": "all declared requirements justified, implemented and verified with scoped evidence; no completion by proxy"
@@ -82,6 +95,10 @@
         {
           "path": "outputs/materialflow_dry_chain_20261026/matched_readback_v1.json",
           "scope": "online Python instrument/encoder-driven fixed-step dry conveyor control, delayed receipt with retained timeout and blocked receiver recovery; actual PLC/ROS2/coupled wet clock integration not exercised"
+        },
+        {
+          "path": "outputs/materialflow_filling_20261026/matched_readback_v6.json",
+          "scope": "fixed native/FMI clock, full-wrench instrument-driven filling, exact forty-scan actuator replacement; separate safety-channel independence, actual PLC/ROS2 and whole restart remain incomplete"
         }
       ],
       "pass_condition": "all declared requirements justified, implemented and verified with scoped evidence; no completion by proxy"
@@ -155,10 +172,14 @@
     "1kg_package",
     "40kg_h_reference",
     "50kg_h_high_load",
-    "R3_product_route",
-    "lid_grasp"
+    "rigid_reference_package_parameter_plausibility",
+    "robot_body_grip_and_retention_fixture_parameters"
   ],
-  "no_runtime_work_started_by_this_revision": true,
+  "retired_candidates": ["R3_product_route", "lid_grasp"],
+  "initial_goal_card_revision_had_no_runtime_work": true,
+  "runtime_component_work_started": true,
   "current_design": "configs/design/material_chain_v2.json",
-  "current_progress_report": "docs/scenarios/MATERIALFLOW_G0_PROGRESS_EN.md"
+  "current_progress_report": "docs/scenarios/FILLING_INTEGRATION_PROGRESS_EN.md",
+  "current_filling_component_plan": "configs/design/filling_commissioning_v7.json",
+  "current_package_collision_profile": "actual2mm shell geometry in the filling component plan; earlier inner-dimension drawing remains unqualified"
 }

@@ -188,10 +188,13 @@ class DryChainController:
                         created_tick=row['created'],replay_identical=True)
         self.outbox=pending
 
-    def step(self,now,images):
+    def step(self,now,images,departure_permits=None):
         if type(now) is not int or now<self.now:raise ValueError('Invalid controller clock')
         if set(images)!=set(self.zones) or any(not isinstance(i,ZoneReading) for i in images.values()):
             raise ValueError('Controller requires only the declared zone instrument image')
+        departure_permits={} if departure_permits is None else departure_permits
+        if set(departure_permits)-set(self.zones) or any(type(v) is not bool for v in departure_permits.values()):
+            raise ValueError('Station departure permits must be declared Boolean inputs')
         delta=now-self.now
         for name in self.blocked:self.wait_ticks[name]+=delta
         self.now=now
@@ -213,6 +216,9 @@ class DryChainController:
             p=self.positioners[source];image=images[source];reason=None
             item=p.item
             if item is None or not p.done(now) or self.locations.get(item)!=source or source in sending or source in receiving:
+                continue
+            if not departure_permits.get(source,True):
+                current_blocked[source]='station_operation_pending'
                 continue
             target=self.next.get(source)
             if target is None:reason='terminal_retained_no_robot_in_commissioning'
