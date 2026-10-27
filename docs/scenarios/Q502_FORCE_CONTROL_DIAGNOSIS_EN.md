@@ -2,8 +2,9 @@
 
 27 October 2026. This report distinguishes an original produced-package failure
 from separately declared external-reference diagnostics. **All whole-testbed
-gates G0–G7 remain incomplete.** Profile v6 has passed component/reference and
-unloaded-path admission; a fresh loaded factory episode is running.
+gates G0–G7 remain incomplete.** Profile v6 passed force/reference and unloaded
+admission, but its loaded integration failed a separate geometric check.
+Profile v7 now accounts for the actual lid-centre manufacturing tolerance.
 
 ## Original coupled failure
 
@@ -93,10 +94,31 @@ and passive damping based on the actual encoder. The required **2 ± 0.15 N,
 continuous 1 s, 0.5 mm relative/rim and 1 mm body-displacement limits** are unchanged.
 
 `robot_path_v8` passes both independent full-path and source-matched initial-idle
-audits with zero unintended robot/fixture contact. A fresh `nominal_v8` starts
-all finite original empty bodies/lids and the actual Modelica fill/closure/robot
-prefix. It must finish and pass the full independent Q502 audit. Component
-success cannot qualify this production episode in advance.
+audits with zero unintended robot/fixture contact. Fresh `nominal_v8` executes
+the finite original empty-body/lid and Modelica fill/closure/robot prefix and
+ends at 259.7 s with a producer PASS, but the full independent audit is FAILED.
+It passes force, material, source, support, clock and actual cleanup checks.
+Its 121-sample force range is 1.850613–2.021409 N. A separate geometry check fails
+and prevents production-proof qualification.
+
+The actual lid/body relative Y offset is +1.1371–1.1375 mm, valid under the
+existing CAP seating tolerance. Body-centred probe alignment leaves the Minus
+hook midpoint at approximately −64.266 mm in the lid frame, beyond the frozen
+allowed absolute range 61.2–63.8 mm, for all 121 hold samples. Height passes.
+Force and a controller PASS alone therefore cannot establish the intended
+mechanical load path.
+
+[`q502_retention_v7.json`](../../configs/design/q502_retention_v7.json) freezes
+the PUBLIC lid-tag centre after clamp settlement; it does not follow the lid
+during pull. Missing tags or offsets outside the existing 1.35 mm seated domain
+hold the fixture indeterminate. No body/lid pose is assigned and the midpoint
+geometry criterion is unchanged. An external reference with initial X=0.6213 mm,
+Y=1.1373 mm lid/body offsets now passes the independent 121-sample proof and
+actual cleanup audit: 1.852108–2.021324 N, all midpoint/support checks passing.
+This covers the discovered tolerance condition, not a manufactured factory unit.
+Both new `robot_path_v9` admissions pass with zero unintended contact; a fresh
+`nominal_v9` original-body episode is running. Its full independent audit remains
+required before any produced-package proof is qualified.
 
 The first failed full audit also mixed float64 additions with source float32
 tensor additions. A separately saved arithmetic-corrected readback retains the
@@ -105,14 +127,15 @@ actual proof and endpoint criteria. No old failure report is overwritten.
 
 Same-body unloading control, fair A/B order orchestration, actual-motor route
 preparation and independent supported receiving/export observation now have
-unit/design coverage (114 material-flow cases), but are not yet native-integrated
+unit/design coverage (116 material-flow cases), but are not yet native-integrated
 or qualified. Controller order completion never infers physical export. Full upstream/shared-utility/CIP,
 external PLC/ROS2, both-line repeated campaigns and failure recovery remain
 required. Detector training and Random/GA/Qwen comparisons remain deferred.
 
-Current implementation choice `dec_01M5Z49ZKX9GTQKNC4WAP1T4QT` supersedes the
-earlier v3 candidate instruction; it preserves the earlier observations and
-whole-testbed objective. The older mechanism inference note is explicitly
+Current implementation choice `dec_01M5Z7365P352KHZXKDXCFPAEG` extends the
+corrected force/sensor work with public lid-centre alignment and supersedes the
+v6 instruction. It preserves earlier observations and the whole-testbed
+objective. The older mechanism inference note is explicitly
 superseded by the instrument correction, while its raw failed runs are retained.
 
 The complete closed evidence package is 348,435,354 bytes, SHA-256
@@ -121,4 +144,20 @@ RKA source `src_01M5Z4X865NPY5VYJVSX29TFM3` is its verified reassembly manifest;
 all nine byte parts are required. Reassembly from actual managed RKA bytes and
 all 388 ZIP member hashes were checked. It retains the failed factory episode,
 all reference attempts, original/arithmetic-corrected audits, matched diagnostics
-and new unloaded admissions. Active `nominal_v8` is excluded from this archive.
+and new unloaded admissions. Later `nominal_v8` is excluded from this archive.
+
+The retained native-PASS/independent-geometry-FAIL `nominal_v8` and separately
+passing manufacturing-offset reference have their own complete archive:
+233,821,174 bytes, SHA-256
+`6a918484b685b20bb2050be59f770c31d9e271638c5f6bf28e6308bbbe6f00ec`.
+RKA reassembly manifest `src_01M5Z71KETP9CDB3KF7WVV79WG` identifies six required
+byte parts. Managed-byte reassembly and all 114 ZIP members were verified.
+The [portable geometry audit snapshot](../evidence/q502-lid-alignment-20261027/)
+keeps the failed full audit, measured hook-position ranges and positive offset
+reference readback together without pooling their scopes.
+
+The subsequent profile-v7 unloaded/initial-idle admission is managed source
+`src_01M5Z7BACYY5F13BT2T1MKHV88`, 33,192,018 bytes, SHA-256
+`37e2743b80b791f8f0574132c2e81ed8bbd3e545b263d41941caea1e57bc2aaa`.
+All 76 packaged member hashes and managed stored bytes were checked. Active
+`nominal_v9` is not included and remains independently unqualified.

@@ -1,0 +1,27 @@
+{
+  "scope": "Produced-package nativePASS/independentgeometryFAIL and separately supplied offset referencePASS. Source measurements/criteria unchanged; no full factory proof/export qualification.",
+  "files": [
+    {
+      "file": "nominal_v8_failed_readback.json",
+      "source": "outputs/materialflow_q502_20261027/nominal_v8_readback.json",
+      "bytes": 22045,
+      "sha256": "83619cb07fa5da9a88c0a91183b307fb59e8da70eedd54988044ad7dda53d28b"
+    },
+    {
+      "file": "nominal_v8_hook_geometry_diagnostic.json",
+      "source": "outputs/materialflow_q502_20261027/nominal_v8_hook_geometry_diagnostic.json",
+      "bytes": 1626,
+      "sha256": "bfcf6f8672f8f3e53372e8c8a15faa47ba509eee407493e7a3f41513453e2659"
+    },
+    {
+      "file": "offset_reference_v7_readback.json",
+      "source": "outputs/materialflow_q502_force_20261027/reference_lid_aligned_offset_v7_readback.json",
+      "bytes": 1447,
+      "sha256": "0c42074bd3d88e73159c625fd73f4498244a23dc4bc08bdfd2e6c195084fcab2"
+    }
+  ],
+  "rka_reassembly_manifest_source": "src_01M5Z71KETP9CDB3KF7WVV79WG",
+  "raw_archive_bytes": 233821174,
+  "raw_archive_sha256": "6a918484b685b20bb2050be59f770c31d9e271638c5f6bf28e6308bbbe6f00ec",
+  "parts_required": 6
+}

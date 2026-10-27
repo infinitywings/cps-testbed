@@ -32,7 +32,7 @@ a replacement product or admits a second global body identity.
 | Instruments | Ideal tag/depth scanner, hook contact load cell, deck load, joint encoders and conservative robot-link bounds. Control has no private bond/custody handle. |
 | Independent audit | Reconstructs actual contact action/reaction, force, relative geometry, support, robot clearance and canonical time from saved native data. |
 
-The [current fixture profile](../../configs/design/q502_retention_v6.json) declares a
+The [current fixture profile](../../configs/design/q502_retention_v7.json) declares a
 **2.0 ± 0.15 N actual contact pull for at least 1 continuous second**, relative
 lid displacement and rim gap no greater than 0.5 mm, body displacement no
 greater than 1 mm, continuing deck support and a finite fine-axis stroke.
@@ -120,9 +120,16 @@ required before any attack comparison on this backend.
     gain 2 still fails. These are component tests, not production/restart evidence.
     See the [force-control diagnosis](Q502_FORCE_CONTROL_DIAGNOSIS_EN.md).
 11. `robot_path_v8` passes both independent profile-v6 actual-path and initial-idle
-    admissions with zero unintended fixture contact. A fresh original-body
-    `nominal_v8` is running; it must finish and pass `setup.audit_q502` before
-    any loaded proof is qualified. Actual unload/export remains pending.
+    admissions with zero unintended fixture contact. Fresh `nominal_v8` ends at
+    259.7 s with producer PASS, but independent audit FAIL: forces, material,
+    support, motion and cleanup pass; the Minus hook midpoint is outside the
+    frozen under-skirt range because real CAP leaves a 1.137 mm lid/body offset.
+12. Profile v7 freezes the public **lid** tag centre after body-clamp settlement.
+    The same 1.1373 mm offset passes the separately supplied reference proof and
+    cleanup audit without relaxing geometry. Both independent `robot_path_v9`
+    actual-path/initial-idle admissions pass with zero unintended contact;
+    a fresh `nominal_v9` original-body episode is running. No loaded proof,
+    actual unload/export or whole-factory qualification is claimed yet.
 
 The saved native schema data resolve the oversized-bound diagnosis: the base
 cylinder's authored extent is approximately ±7.5 m on two axes, while extent
@@ -170,7 +177,7 @@ is not a sustained campaign/capacity qualification or a completed export.
 
 ## Verification and next work
 
-One hundred fourteen material-flow unit/design cases pass. They cover proof control,
+One hundred sixteen material-flow unit/design cases pass. They cover proof control,
 unload receipts, independent supported receiving/export and bounded message
 delays. They do not substitute for native qualification. The new raw
 Q502 auditor is implemented but cannot yet establish a passing complete proof;
@@ -208,7 +215,9 @@ Additional managed-byte archives:
 | Failed startup v5 and separately passing initial-state/idle v6 | `src_01M5YY0MF5Z6D90S4KB80B04CJ` | 36,103,127 | `69a877d9be1522f1e0739d82c5fa3c854117900b3279bef1e024ff4c10d2bb45` |
 | Passing actual unloaded path and same-source idle admission v7 | `src_01M5YY8HBNV6G0AWT62BERF1QP` | 33,174,524 | `30a10b389b208d467a2ae2534b682035e41330ddf2caa9ae1ea4e13061c89d93` |
 
-Current candidate implementation choice is `dec_01M5Z49ZKX9GTQKNC4WAP1T4QT`,
-which supersedes the v3 instruction after the force/sensor diagnosis. It preserves
-the original-body loading observations and whole-testbed objective. Active
-`nominal_v8` bytes are not included in the closed evidence archives.
+Current candidate implementation choice is `dec_01M5Z7365P352KHZXKDXCFPAEG`,
+which supersedes the v6 instruction after the tolerance/load-path diagnosis. It preserves
+the original-body loading observations and whole-testbed objective. New
+live-run bytes are not included in the closed evidence archives; the retained
+`nominal_v8` geometric failure has its own verified six-part archive described
+in the force/tolerance diagnosis.

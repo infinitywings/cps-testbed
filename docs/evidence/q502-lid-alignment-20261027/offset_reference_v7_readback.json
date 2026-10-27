@@ -1,0 +1,41 @@
+{
+  "passed": true,
+  "scope": "EXTERNAL_SEALED_REFERENCE_COMPONENT_ONLY_NOT_PRODUCTION_OR_COUPLED_RESTART",
+  "checks": {
+    "explicit_reference_not_production": true,
+    "saved_sources_match": true,
+    "clock_and_full_horizon": true,
+    "one_finite_reference_body_lid": true,
+    "actual_internal_effort_pair": true,
+    "raw_hook_lid_action_reaction": true,
+    "force_reconstructed": true,
+    "continuous_raw_force_hold": true,
+    "relative_geometry_and_body_stability": true,
+    "actual_deck_support": true,
+    "physical_hook_under_skirt": true,
+    "actual_joint_intact": true,
+    "measured_proof_passed": true,
+    "required_cleanup_complete": true,
+    "encoder_velocity_reconstructed": true
+  },
+  "raw_hold_samples": 121,
+  "force_range_N": [
+    1.8521080017089844,
+    2.0213239192962646
+  ],
+  "maximum_force_reconstruction_error_N": 0.0,
+  "maximum_action_reaction_error_N": 0.0,
+  "maximum_relative_lid_motion_m": 4.160415523057903e-05,
+  "maximum_encoder_velocity_reconstruction_error_m_s": 0.0,
+  "maximum_rim_gap_m": 4.958811512989405e-05,
+  "maximum_body_shift_m": 1.4600096599955427e-07,
+  "all_force_mode_range_N": [
+    -0.0,
+    1.3019391127444546,
+    2.9552090167999268
+  ],
+  "whole_testbed_qualified": false,
+  "production_qualified": false,
+  "full_factory_proof_qualified": false,
+  "auditor_sha256": "c71c3333db7145448570db35d6e598397456c7aeecde7f550bcf66feb7150e20"
+}
