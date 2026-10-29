@@ -1,0 +1,56 @@
+[
+  {
+    "case": "idle_line_pt_v1",
+    "exit_code": 0,
+    "passed": true,
+    "outcome": "completed_cut"
+  },
+  {
+    "case": "idle_line_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "idle_loop_pt_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "idle_loop_pt_v2",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "idle_loop_pt_v3",
+    "exit_code": 0,
+    "passed": true,
+    "outcome": "completed_cut"
+  },
+  {
+    "case": "idle_loop_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "idle_transfer_v1",
+    "exit_code": 0,
+    "passed": true,
+    "outcome": "completed_cut"
+  },
+  {
+    "case": "source_stock_pt_v1",
+    "exit_code": 0,
+    "passed": true,
+    "outcome": "completed_cut"
+  },
+  {
+    "case": "source_water_pt_v1",
+    "exit_code": 0,
+    "passed": true,
+    "outcome": "completed_cut"
+  }
+]

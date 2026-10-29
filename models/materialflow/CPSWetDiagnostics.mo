@@ -176,4 +176,94 @@ package CPSWetDiagnostics "Source-matched cuts for locating whole-graph startup 
   model SourceStockBuildingsEquilibrated
     extends SourceStockBuildingsPortRe(feed(each solveEquilibriumInitial=true));
   end SourceStockBuildingsEquilibrated;
+  model SourceWaterBuildingsPTEquilibrated
+    extends SourceWaterBuildingsEquilibrated(source(redeclare model PumpModel=CPSWetBuildings.PTPump));
+  end SourceWaterBuildingsPTEquilibrated;
+  model SourceStockBuildingsPTEquilibrated
+    extends SourceStockBuildingsEquilibrated(source(redeclare model PumpModel=CPSWetBuildings.PTPump));
+  end SourceStockBuildingsPTEquilibrated;
+  model LoopIdleHardware
+    "Diagnostic cut of the exact six v15 mixer-loop stocks; unused ports are sealed"
+    replaceable model PumpModel=CPSWetBuildings.Pump;
+    CPSWetProduction.Inventory mix1(nPorts=3,initialMass=.5,crossArea=.015,height=1,
+      useExtensiveStates=false,stock(use_Re=true));
+    CPSWetProduction.Inventory mix2(nPorts=4,initialMass=.5,crossArea=.015,height=1,
+      useExtensiveStates=false,stock(use_Re=true));
+    PumpModel recirculation(nominalVolumeFlow=.00008,shutoffHead=.6);
+    CPSWetProduction.OptionalSuction suction(enabled=true,length=.15,useExtensiveStates=false,
+      initialPressure=100000+9.81*(.5/.015-Medium.density(Medium.setState_pTX(100000,298.15))*.005));
+    CPSWetProduction.HoldPipe circulation(length=.5,diameter=.012,useExtensiveStates=false,
+      initialPressure=100000+9.81*(.5/.015-Medium.density(Medium.setState_pTX(100000,298.15))*.005),
+      modelStructure=Modelica.Fluid.Types.ModelStructure.av_b);
+    CPSWetProduction.HoldPipe equalizer(length=.3,diameter=.012,useExtensiveStates=false,
+      initialPressure=100000+9.81*(.5/.015-Medium.density(Medium.setState_pTX(100000,298.15))*.005),
+      modelStructure=Modelica.Fluid.Types.ModelStructure.a_v_b);
+  equation
+    connect(mix1.ports[2],suction.inlet);connect(suction.outlet,recirculation.inlet);
+    connect(recirculation.outlet,circulation.inlet);connect(circulation.outlet,mix2.ports[2]);
+    connect(mix2.ports[3],equalizer.inlet);connect(equalizer.outlet,mix1.ports[3]);
+    recirculation.command=0;
+  end LoopIdleHardware;
+
+  model TransferIdleHardware
+    "Diagnostic cut only: original mixer-zone2 and closed transfer chain, not a second production mixer"
+    CPSWetProduction.Inventory mix2(nPorts=4,initialMass=.5,crossArea=.015,height=1,
+      useExtensiveStates=false,stock(use_Re=true));
+    CPSWetProduction.Inventory reactor(nPorts=2,initialMass=1,crossArea=.03,height=1,
+      useExtensiveStates=false,stock(use_Re=true));
+    CPSWetProduction.Inventory buffer(nPorts=2,initialMass=1,crossArea=.03,height=.8,
+      useExtensiveStates=false,stock(use_Re=true));
+    CPSWetProduction.Inventory receiver(nPorts=1,initialMass=1,crossArea=.05,height=1,
+      useExtensiveStates=false,stock(use_Re=true));
+    CPSWetProduction.MeteredPipe toReactor(useExtensiveStates=false,solveEquilibriumInitial=true);
+    CPSWetProduction.MeteredPipe toBuffer(useExtensiveStates=false,solveEquilibriumInitial=true);
+    CPSWetProduction.MeteredPipe toReceiver(useExtensiveStates=false,solveEquilibriumInitial=true,
+      initialOutletPressure=100000+9.81*(1/.05-Medium.density(Medium.setState_pTX(100000,298.15))*.005));
+  equation
+    connect(mix2.ports[4],toReactor.inlet);connect(toReactor.outlet,reactor.ports[1]);
+    connect(reactor.ports[2],toBuffer.inlet);connect(toBuffer.outlet,buffer.ports[1]);
+    connect(buffer.ports[2],toReceiver.inlet);connect(toReceiver.outlet,receiver.ports[1]);
+    toReactor.command=0;toBuffer.command=0;toReceiver.command=0;
+  end TransferIdleHardware;
+
+  model LoopBuildingsIdle
+    inner Modelica.Fluid.System system(p_ambient=100000,T_ambient=298.15,g=9.81,
+      m_flow_small=1e-7,massDynamics=Modelica.Fluid.Types.Dynamics.FixedInitial,
+      energyDynamics=Modelica.Fluid.Types.Dynamics.FixedInitial);
+    LoopIdleHardware line;
+    annotation(uses(Modelica(version="4.1.0")),experiment(StopTime=20,Tolerance=1e-9));
+  end LoopBuildingsIdle;
+
+  model LoopBuildingsPTIdle
+    extends LoopBuildingsIdle(line(redeclare model PumpModel=CPSWetBuildings.PTPump));
+  end LoopBuildingsPTIdle;
+
+  model TransferBuildingsIdle
+    inner Modelica.Fluid.System system(p_ambient=100000,T_ambient=298.15,g=9.81,
+      m_flow_small=1e-7,massDynamics=Modelica.Fluid.Types.Dynamics.FixedInitial,
+      energyDynamics=Modelica.Fluid.Types.Dynamics.FixedInitial);
+    TransferIdleHardware line;
+    annotation(uses(Modelica(version="4.1.0")),experiment(StopTime=20,Tolerance=1e-9));
+  end TransferBuildingsIdle;
+
+  model LineBuildingsIdle
+    "Full v15 preparation-line hardware at rest; source boundaries cannot transfer through closed valves"
+    inner Modelica.Fluid.System system(p_ambient=100000,T_ambient=298.15,g=9.81,
+      m_flow_small=1e-7,massDynamics=Modelica.Fluid.Types.Dynamics.FixedInitial,
+      energyDynamics=Modelica.Fluid.Types.Dynamics.FixedInitial);
+    CPSWetBuildings.PreparationLine line(startDelay=1000);
+    Modelica.Fluid.Sources.Boundary_pT waterBoundary(redeclare package Medium=Medium,
+      nPorts=1,T=298.15,p=100000+9.81*(150/.2-Medium.density(Medium.setState_pTX(100000,298.15))*.005),C={0});
+    Modelica.Fluid.Sources.Boundary_pT stockBoundary(redeclare package Medium=Medium,
+      nPorts=1,T=298.15,p=100000+9.81*(100/.15-Medium.density(Medium.setState_pTX(100000,298.15))*.005),C={2e-6});
+    output Real totalMass=line.mass,totalTracer=line.tracerMass,totalEnergy=line.energy;
+    output Real totalMechanical=line.mechanicalExchange,totalWork=line.work;
+  equation
+    connect(waterBoundary.ports[1],line.waterIn);connect(stockBoundary.ports[1],line.stockIn);
+    line.dischargeEnabled=1;
+    annotation(uses(Modelica(version="4.1.0")),experiment(StopTime=20,Tolerance=1e-9));
+  end LineBuildingsIdle;
+  model LineBuildingsPTIdle
+    extends LineBuildingsIdle(line(redeclare model PumpModel=CPSWetBuildings.PTPump));
+  end LineBuildingsPTIdle;
 end CPSWetDiagnostics;

@@ -3,7 +3,7 @@
 Last updated 2026-10-29. Current branch: `codex/native-factory-loop`; private GitHub
 remote: `infinitywings/cps-testbed`. The whole-factory goal remains active and
 incomplete. The current status and scope are in
-[the 29 October startup diagnosis](scenarios/WET_STARTUP_DIAGNOSIS_20261029_EN.md)
+[the 29 October coordinate diagnosis](scenarios/WET_COORDINATE_REPAIR_20261029_EN.md)
 and [the current design/media index](scenarios/CURRENT_DESIGN_AND_MEDIA_EN.md).
 Entries below the current checkpoint are historical; their branch names, next
 steps and execution instructions are superseded by the current whole-factory goal.
@@ -18,8 +18,15 @@ port transition are connected into a separately identified 900 s cold candidate;
 the whole graph remains unqualified. Its v15 attempt exhausted 1,800 wall seconds
 with the last complete row at 7.6 simulated seconds; sparse IDA failed convergence
 and the dense-Jacobian pilot exhausted 90 s. Independent endpoint outcomes remain
-null. These jobs are terminal. The next action is targeted localization of the
-idle mixer/closed-transfer dynamics and global Jacobian, before another full run.
+null. These old jobs are terminal. New source-matched partitions isolate an idle
+mixer coordinate issue: pressure/temperature mover states pass the complete 20 s
+loop and idle-line audits with 873 / 1,927 unchanged physical parameters. The transfer
+partition also passes. Water/stock PT sources pass 201-time original reference
+checks. Nine new producers are closed (five passes / four unsuccessful), separately
+from the earlier 46. A fresh v16 full 900 s PT-coordinate candidate is running; all
+four selected mover states and the unchanged 320-state count are verified, but no
+complete whole-cold result is yet admitted. Numerical/global coupling remains
+under investigation, and all original failures stay preserved.
 The original A/B prepared-inlet packaging/robot/GOOD-export
 cycle has independent native and recording qualification at 502.8 simulated
 seconds, with an English video/report published. The fixed 600 s normal/blocked

@@ -32,6 +32,16 @@ def main():
             if name=='InventoryRest':nodes=['inventory'];pumps=[]
             elif name=='TransferRest':nodes=['source','reactor','buffer','receiver','toReactor','toBuffer','toReceiver'];pumps=[]
             elif name.startswith('Mix'):nodes=['mix1','mix2','recirculation','circulation','equalizer'];pumps=['recirculation']
+            elif name in ['LineBuildingsIdle','LineBuildingsPTIdle']:
+                nodes=['line.'+n for n in ['mix1','mix2','recirculation','circulation','equalizer','suction',
+                    'waterFeed','stockFeed','toReactor','toBuffer','toReceiver','reactor','buffer','receiver']]
+                pumps=['line.recirculation']
+            elif name in ['LoopBuildingsIdle','LoopBuildingsPTIdle']:
+                nodes=['line.'+n for n in ['mix1','mix2','recirculation','circulation','equalizer','suction']]
+                pumps=['line.recirculation']
+            elif name=='TransferBuildingsIdle':
+                nodes=['line.'+n for n in ['mix2','reactor','buffer','receiver','toReactor','toBuffer','toReceiver']]
+                pumps=[]
             else:nodes=['source.raw','source.pump','source.header','source.bypass','feed[1]','feed[2]','receiver[1]','receiver[2]'];pumps=['source.pump']
             if name.endswith(('Suction','PortMomentum','Topology','ReturnMomentum','NativeStates','SuctionStates','OpenBypass','FreeDischarge','PortRe','Equilibrated')):nodes.append('suction' if name.startswith('Mix') else 'source.suction')
             data=a.build/m['artifact'];digest=sha(data);checks['artifact_matches']=digest==m['artifact_sha256']
@@ -53,6 +63,17 @@ def main():
                             checks['actual_command_schedule'] &= abs(t-when)<1e-8 or abs(v[key]-(value if t>=when else 0))<1e-12
                     elif name.startswith('Mix'):checks['actual_command_schedule'] &= v['recirculation.command']==0
                     elif name=='TransferRest':checks['actual_command_schedule'] &= all(v[n+'.command']==0 for n in ['toReactor','toBuffer','toReceiver'])
+                    elif name in ['LineBuildingsIdle','LineBuildingsPTIdle']:
+                        checks['actual_command_schedule'] &= v['line.phase']==0 and all(v['line.'+n+'.command']==0
+                            for n in ['recirculation','waterFeed','stockFeed','toReactor','toBuffer','toReceiver'])
+                        checks.setdefault('zero_boundary_transfer',True)
+                        checks['zero_boundary_transfer'] &= all(abs(v[n+'.ports[1].m_flow'])<1e-12 for n in ['waterBoundary','stockBoundary'])
+                    elif name in ['LoopBuildingsIdle','LoopBuildingsPTIdle','TransferBuildingsIdle']:
+                        commands=['recirculation'] if name.startswith('Loop') else ['toReactor','toBuffer','toReceiver']
+                        checks['actual_command_schedule'] &= all(v['line.'+n+'.command']==0 for n in commands)
+                        sealed=['mix1.ports[1]','mix2.ports[1]','mix2.ports[4]'] if name.startswith('Loop') else ['mix2.ports[1]','mix2.ports[2]','mix2.ports[3]']
+                        checks.setdefault('zero_boundary_transfer',True)
+                        checks['zero_boundary_transfer'] &= all(abs(v['line.'+n+'.m_flow'])<1e-12 for n in sealed)
                     last=v
             checks['full_declared_horizon']=first is not None and abs(first[0]['time'])<1e-9 and abs(last['time']-plan['simulation_horizon_s'])<1e-7
             limits=[plan[k] for k in ['mass_residual_limit_kg','tracer_residual_limit_kg','energy_residual_limit_J']]

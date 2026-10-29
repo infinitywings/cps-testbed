@@ -5,11 +5,11 @@ reports and actual native footage. The whole-factory goal remains active; all
 G0–G7 gates are incomplete. Historical layouts and failed episodes remain in
 their original files and commits.
 
-Latest wet-process work: [29 October startup diagnosis and source-cut results](WET_STARTUP_DIAGNOSIS_20261029_EN.md).
-Both 20 s source cuts and the older four-case finite-feed matrix pass their scoped
-independent checks. A separately identified Buildings-based connected 900 s cold
-graph is under commissioning. The original failures remain preserved; these
-results do not change the scope of the native video below.
+Latest wet-process work: [29 October coordinate diagnosis and controlled repair](WET_COORDINATE_REPAIR_20261029_EN.md).
+Idle mixer/line and active source cuts pass their scoped audits and parameter or
+reference checks. A fresh PT-coordinate connected 900 s cold attempt is running,
+still unqualified. The original failures remain preserved; these results do not
+change the scope of the native video below.
 
 ## Material chain
 

@@ -1,0 +1,140 @@
+{
+  "scope": "Nine closed20s diagnostic producers, five scopedpasses/fourunsuccessful; excludes live connected900s trajectory and cannot qualifyfactory",
+  "payloads": [
+    {
+      "path": "archive_reference.json",
+      "bytes": 441,
+      "sha256": "a85d90f8c6d0528b3fefb3ee279e81cda3fc2000b7e8b4cee7a408ebc59da9eb"
+    },
+    {
+      "path": "cuts/idle_line_pt_v1.json",
+      "bytes": 940,
+      "sha256": "a8c8baa6b965b5f3d9c6c57978f724bf2617d2938d1fba7a0ee4dd05397c3bf8"
+    },
+    {
+      "path": "cuts/idle_line_v1.json",
+      "bytes": 404,
+      "sha256": "7a862b8043e31d71efdd3c6f95337b26b8e99fa12a55caa96d90ba7b04c94748"
+    },
+    {
+      "path": "cuts/idle_loop_pt_v1.json",
+      "bytes": 465,
+      "sha256": "a4a5a1400dc2bec696d4f3651bf94b562b0b00b66a802b653a376fbcc4cf782c"
+    },
+    {
+      "path": "cuts/idle_loop_pt_v2.json",
+      "bytes": 465,
+      "sha256": "a4a5a1400dc2bec696d4f3651bf94b562b0b00b66a802b653a376fbcc4cf782c"
+    },
+    {
+      "path": "cuts/idle_loop_pt_v3.json",
+      "bytes": 923,
+      "sha256": "1035d9652f2e8ec215a8a453c54bb7a9e601bf07f184ce8ffb7f79e09f8013a9"
+    },
+    {
+      "path": "cuts/idle_loop_v1.json",
+      "bytes": 404,
+      "sha256": "7a862b8043e31d71efdd3c6f95337b26b8e99fa12a55caa96d90ba7b04c94748"
+    },
+    {
+      "path": "cuts/idle_transfer_v1.json",
+      "bytes": 887,
+      "sha256": "bceb331326baa0b2cd309cee2b6e4efb1d9b2e5db190e5c16424ce65e4f1d1db"
+    },
+    {
+      "path": "cuts/source_stock_pt_v1.json",
+      "bytes": 982,
+      "sha256": "d1086ecd20efbca4f8885ed79c39f602b01d48214c45540e406eaed137479b4e"
+    },
+    {
+      "path": "cuts/source_water_pt_v1.json",
+      "bytes": 964,
+      "sha256": "cfd93ff886f0f951a63e2174b2807ab347aba1a9bb304151cae1e36a976f94a5"
+    },
+    {
+      "path": "executed_cut_reader.py",
+      "bytes": 7323,
+      "sha256": "51378f0ce7c2e2166daba72b3afc7358dabeed3166cc21b4990fb6b9eb173af2"
+    },
+    {
+      "path": "executed_parameter_state_reader.py",
+      "bytes": 5410,
+      "sha256": "420bb236bafbc17284c859e0295684377e08c0d458ab8f8824698d3c0d20acb9"
+    },
+    {
+      "path": "executed_source_reference_reader.py",
+      "bytes": 4202,
+      "sha256": "2197fe42cc1b84425541ca258b6878cd6aef18a1d0e7b1e46a36da7f6c0e20a4"
+    },
+    {
+      "path": "invalid_idle_parameter_attempt_v1.json",
+      "bytes": 358,
+      "sha256": "f2f85091ecc15b77eaf434711f0779dd2ff231dc4513de8eeddf459f3a4fb58f"
+    },
+    {
+      "path": "invalid_reference_parameter_attempt_v1.json",
+      "bytes": 358,
+      "sha256": "f2f85091ecc15b77eaf434711f0779dd2ff231dc4513de8eeddf459f3a4fb58f"
+    },
+    {
+      "path": "inventory.json",
+      "bytes": 1139,
+      "sha256": "5670d6e0321fca7eba59da49cfa270fab3a998b2f5ad0fa9288e420dcefb8c13"
+    },
+    {
+      "path": "original_line_parameter_audit.json",
+      "bytes": 1033,
+      "sha256": "6c9fb0da69ee6ca295a7d0592bf0e8386a4d95611b46a4471362a6417af88191"
+    },
+    {
+      "path": "original_loop_parameter_audit.json",
+      "bytes": 976,
+      "sha256": "45f183cc1c9da2a3f4d8aa9c1f48fefc6275304fde785f2d7e8eb796b07cac2c"
+    },
+    {
+      "path": "original_parameter_reader_failure.json",
+      "bytes": 247,
+      "sha256": "ad336cf37d48b2dc9b518d7b619da932e34199030800761232c1bcdcebec299a"
+    },
+    {
+      "path": "pt_line_all_parameter_values.json",
+      "bytes": 398180,
+      "sha256": "69c8f2ad4577bcf315fb397be8ea69f2db102dfdf1483127517623d5e56d7001"
+    },
+    {
+      "path": "pt_line_native_parameter_readback.json",
+      "bytes": 42531,
+      "sha256": "38e3af9f05a6602e23f620fc60b87e24bf987aac72d2565fafb1d939c94c06f9"
+    },
+    {
+      "path": "pt_line_parameter_state_audit.json",
+      "bytes": 1574,
+      "sha256": "46bfd2a942cb0420cdce96571dfe47995f1d9276c4d291bc0c8cdfa4e4cc07a8"
+    },
+    {
+      "path": "pt_loop_parameter_audit.json",
+      "bytes": 976,
+      "sha256": "d93449eb7c3f41cb756dcabfea2ce2096b9f189e2c59f5a3a1bd6953c12df282"
+    },
+    {
+      "path": "reference_native_parameter_readback.json",
+      "bytes": 40103,
+      "sha256": "1329aab002860260927a73e10c9c7d6a6956143d91bf20fd006465c88bcd245c"
+    },
+    {
+      "path": "stock_reference_audit.json",
+      "bytes": 1847,
+      "sha256": "d77cd88a584afde2eaee9b516811bba24f3a90cb2f7950a0287d4b9e62215cdc"
+    },
+    {
+      "path": "transfer_parameter_audit.json",
+      "bytes": 976,
+      "sha256": "4b3dece24e3682cb80cde3a4e5f262952b0ad54f1067665f14bc6d0b959aa58f"
+    },
+    {
+      "path": "water_reference_audit.json",
+      "bytes": 1824,
+      "sha256": "678085e43b47d1bebe3a2478af3d10efcfaebbe8ad6db3a7a1f52ebe503f3d60"
+    }
+  ]
+}

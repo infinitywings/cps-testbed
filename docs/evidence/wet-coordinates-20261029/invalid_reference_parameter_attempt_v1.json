@@ -1,0 +1,6 @@
+{
+  "requested_initialization_only": true,
+  "observed_valid_zero_duration_readback": false,
+  "reason": "Native runtime ignored override-model-parameter stopTime; alarmterminated with0/406values. Original files unchanged. Do not use as parameter or physical success.",
+  "correction": "v2 uses native verified-stopTime=0 and verifies printedtime0."
+}

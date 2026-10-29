@@ -7,14 +7,14 @@ detector training or comparing Random, GA and Qwen on that chain.
 
 ## Current status — 29 October 2026
 
-Both corrected water/stock source cuts now complete 20 s and pass independent
-mass/tracer/energy/actual-command audits. The complete diagnostic inventory keeps
-five passing cuts and 41 unsuccessful or incomplete producers. The separately
-identified Buildings 14 connected dual-line cold graph is being commissioned
-against the original 900 s admission. The v15 full attempt reached a 7.6 s complete
-prefix before its 1,800 s wall budget; retained sparse/dense IDA controls did not
-qualify it. All these runs are terminal, with full-horizon endpoints unknown. See the
-[startup diagnosis and full evidence references](docs/scenarios/WET_STARTUP_DIAGNOSIS_20261029_EN.md).
+The mover-coordinate repair now passes the 20 s idle mixer and complete idle line;
+active finite water/stock sources also pass conservation and match their original
+reference trajectories at 201 common times. Physical parameters and state counts
+are checked independently. A fresh connected 900 s PT-coordinate candidate is
+running, but remains unqualified. See the
+[coordinate diagnosis and current evidence](docs/scenarios/WET_COORDINATE_REPAIR_20261029_EN.md).
+The earlier [startup failures](docs/scenarios/WET_STARTUP_DIAGNOSIS_20261029_EN.md)
+remain preserved, including v15's 1,800 s timeout and failed numerical controls.
 The older finite prepared-feed normal/blocked × 0.1/0.05 s matrix passes all four
 600 s runs and corrected native-reference checks. These scoped results do not
 extend the physical scope of the video below.
@@ -95,6 +95,7 @@ replacement product or resetting its pose cannot satisfy a handoff.
 |---|---|
 | [Current design diagrams and English video](docs/scenarios/CURRENT_DESIGN_AND_MEDIA_EN.md) | Current material-chain/runtime diagrams, actual narrated recording and evidence boundaries |
 | [Current wet startup diagnosis](docs/scenarios/WET_STARTUP_DIAGNOSIS_20261029_EN.md) | Passing water/stock cuts, full failure inventory, pinned recognized component and connected cold admission |
+| [Mover-coordinate repair](docs/scenarios/WET_COORDINATE_REPAIR_20261029_EN.md) | Exact idle partitions, parameter/state identity, active-source references and renewed connected admission |
 | [Qualified A/B commissioning cycle](docs/scenarios/NATIVE_AB_CYCLE_QUALIFICATION_EN.md) | Both original assemblies reach supported export; actual English recording and independent audits |
 | [Whole-testbed goal](docs/GOAL_TESTBED_CLOSED_LOOP_V1_EN.md) | Current scope and completion gates; takes precedence over historical progress notes |
 | [Earlier loading-only report](docs/scenarios/ORIGINAL_BODY_ROBOT_LOADING_EN.md) | Historical loading increment, measurements, limitations and retained failures |

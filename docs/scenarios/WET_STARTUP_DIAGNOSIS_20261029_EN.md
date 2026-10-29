@@ -1,5 +1,9 @@
 # Wet-process startup diagnosis — 29 October 2026
 
+Latest follow-up: [controlled coordinate repair and renewed connected commissioning](WET_COORDINATE_REPAIR_20261029_EN.md).
+Its current next steps supersede the idle-localization instructions below;
+original results and failures remain unchanged evidence.
+
 The water and aqueous-stock startup cuts now complete 20 simulated seconds and
 pass independent primary mass, passive-tracer and declared-energy audits. The
 connected 900-second cold graph remains unqualified. **The whole factory is

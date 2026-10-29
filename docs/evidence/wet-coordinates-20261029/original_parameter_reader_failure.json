@@ -1,0 +1,7 @@
+{
+  "outcome": "reader_failed",
+  "error": "TypeError: float(None) for calculated parameter absent from XML start",
+  "parameter_identity_qualified": false,
+  "original_executed_reader": "executed_reader.py",
+  "physical_endpoints": null
+}

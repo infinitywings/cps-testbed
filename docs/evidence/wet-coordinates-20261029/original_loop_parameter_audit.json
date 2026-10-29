@@ -1,0 +1,24 @@
+{
+  "passed": true,
+  "scope": "compiled line parameter identity only; not dynamic or whole-factory admission",
+  "checks": {
+    "frozen_reference_xml": true,
+    "reference_computed_readback_identity": true,
+    "candidate_computed_readback_identity": true,
+    "all_reference_parameters_present": true,
+    "no_unexpected_difference": true,
+    "only_declared_schedule_change": true,
+    "input_bytes_unchanged": true
+  },
+  "reference_xml_sha256": "ad7c5ec1bf7292ad185a42ed8ad74e0b99c1de561e6194033777ac6d8a4c9d66",
+  "candidate_xml_sha256": "2e53fcbcf7383f6db138302861435a58f11ba7c230a58cee513d04bcab9b3435",
+  "reference_count": 873,
+  "candidate_count": 873,
+  "common_count": 873,
+  "missing_reference_parameters": [],
+  "added_candidate_parameters": [],
+  "unexpected_differences": [],
+  "allowed_schedule_change": {},
+  "reader_sha256": "c9bed6fbc57b854782b376eab5db824b8812f15cd2b6c1fb377092b11f2db056",
+  "whole_testbed_qualified": false
+}

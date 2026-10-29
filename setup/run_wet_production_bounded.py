@@ -22,10 +22,11 @@ def main():
     p.add_argument('--wall-seconds', type=float, default=600)
     p.add_argument('--conservative-pump', action='store_true')
     p.add_argument('--buildings-pump', action='store_true')
+    p.add_argument('--pt-buildings-pump', action='store_true')
     p.add_argument('--dae-mode',action='store_true')
-    p.add_argument('--diagnostic',choices=['InventoryRest','SourceWater','SourceStock','MixRest','TransferRest','MixSuction','SourceWaterSuction','SourceStockSuction','MixPortMomentum','SourceWaterPortMomentum','SourceStockPortMomentum','SourceWaterTopology','SourceStockTopology','SourceWaterReturnMomentum','SourceStockReturnMomentum','SourceWaterNativeStates','SourceStockNativeStates','SourceWaterLibraryStates','SourceStockLibraryStates','SourceWaterSuctionStates','SourceStockSuctionStates','SourceWaterBuildings','SourceStockBuildings','SourceWaterBuildingsSuction','SourceStockBuildingsSuction','SourceWaterBuildingsOpenBypass','SourceWaterBuildingsFreeDischarge','SourceWaterBuildingsPortRe','SourceStockBuildingsPortRe','SourceWaterBuildingsEquilibrated','SourceStockBuildingsEquilibrated'])
+    p.add_argument('--diagnostic',choices=['InventoryRest','SourceWater','SourceStock','MixRest','TransferRest','MixSuction','SourceWaterSuction','SourceStockSuction','MixPortMomentum','SourceWaterPortMomentum','SourceStockPortMomentum','SourceWaterTopology','SourceStockTopology','SourceWaterReturnMomentum','SourceStockReturnMomentum','SourceWaterNativeStates','SourceStockNativeStates','SourceWaterLibraryStates','SourceStockLibraryStates','SourceWaterSuctionStates','SourceStockSuctionStates','SourceWaterBuildings','SourceStockBuildings','SourceWaterBuildingsSuction','SourceStockBuildingsSuction','SourceWaterBuildingsOpenBypass','SourceWaterBuildingsFreeDischarge','SourceWaterBuildingsPortRe','SourceStockBuildingsPortRe','SourceWaterBuildingsEquilibrated','SourceStockBuildingsEquilibrated','LineBuildingsIdle','LoopBuildingsIdle','TransferBuildingsIdle','LoopBuildingsPTIdle','LineBuildingsPTIdle','SourceWaterBuildingsPTEquilibrated','SourceStockBuildingsPTEquilibrated'])
     a = p.parse_args()
-    if sum([a.conservative_pump,a.buildings_pump,bool(a.diagnostic)])>1:
+    if sum([a.conservative_pump,a.buildings_pump,a.pt_buildings_pump,bool(a.diagnostic)])>1:
         p.error('Select one explicit candidate or diagnostic, never ambiguous physics')
     out = a.output.resolve()
     if not out.is_relative_to(ROOT/'outputs') or out.exists() or not 30<=a.wall_seconds<=1800:
@@ -35,15 +36,16 @@ def main():
     model = 'CPSWetProduction.ConservativeColdReference' if a.conservative_pump else 'CPSWetProduction.ColdReference'
     if a.diagnostic:model='CPSWetDiagnostics.'+a.diagnostic
     if a.buildings_pump:model='CPSWetBuildings.ColdReference'
+    if a.pt_buildings_pump:model='CPSWetBuildings.PTColdReference'
     horizon=20 if a.diagnostic else 900
     cmd = [sys.executable,str(ROOT/'setup/build_processnet.py'),'--output',str(out),
            '--model',model,'--simulate','--seconds',str(horizon),'--tolerance','1e-9']
     if a.dae_mode:cmd += ['--compiler-options=--daeMode','--solver','ida','--simulation-flags=-daeMode -nls=kinsol -lv=LOG_STATS']
     sources = ['models/materialflow/CPSWetMaterial.mo','models/materialflow/vendor/CPSTraceVessels.mo',
                'models/materialflow/vendor/CPSTraceMachines.mo','models/materialflow/CPSWetProduction.mo']
-    if a.conservative_pump or a.buildings_pump or a.diagnostic:sources.insert(-1,'models/materialflow/CPSWetPump.mo')
+    if a.conservative_pump or a.buildings_pump or a.pt_buildings_pump or a.diagnostic:sources.insert(-1,'models/materialflow/CPSWetPump.mo')
     if a.diagnostic:sources.append('models/materialflow/CPSWetDiagnostics.mo')
-    if a.buildings_pump or (a.diagnostic and 'Buildings' in a.diagnostic):
+    if a.buildings_pump or a.pt_buildings_pump or (a.diagnostic and 'Buildings' in a.diagnostic):
         metadata=json.loads((ROOT/'outputs/modelica_dependencies/buildings_14_0_0/install_verified.json').read_text())
         package=Path(metadata['package_path'])
         if hashlib.sha256(package.read_bytes()).hexdigest()!=metadata['package_sha256']:raise ValueError('Installed Buildings package changed')

@@ -13,12 +13,12 @@ def sha(path):
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--kind',choices=['cuts','buildings','cold'],required=True)
+    p=argparse.ArgumentParser();p.add_argument('--kind',choices=['cuts','line','buildings','cold'],required=True)
     p.add_argument('--case');p.add_argument('--include',type=Path,action='append',default=[])
     p.add_argument('--output',type=Path,required=True);a=p.parse_args();out=a.output.resolve()
     if not out.is_relative_to(ROOT/'outputs') or out.exists():raise ValueError('Fresh scoped output required')
-    if a.kind=='cuts':
-        base=ROOT/'outputs/wet_startup_cuts_20261028'
+    if a.kind in ['cuts','line']:
+        base=ROOT/('outputs/wet_startup_cuts_20261028' if a.kind=='cuts' else 'outputs/wet_line_diagnosis_20261029')
         receipts=list(base.glob('*_bounded_receipt.json'))
         if not receipts or any(json.loads(r.read_text())['status'] not in ['terminal','wall_budget_exhausted'] for r in receipts):
             raise ValueError('Only terminal owned cuts may be archived')
@@ -32,6 +32,11 @@ def main():
             'setup/prepare_buildings_library.py','setup/archive_wet_startup_checkpoint.py',
             'configs/modelica/buildings_14_0_0.json','docs/scenarios/WET_STARTUP_DIAGNOSIS_20261029_EN.md'])
         scope='46 terminal startup diagnostics, all original failures and five scoped passing cuts; excludes live whole-graph v15 and does not qualify the factory'
+        if a.kind=='line':
+            paths.extend(ROOT/name for name in ['setup/compare_wet_line_parameters.py','setup/compare_wet_source_coordinates.py',
+                'setup/read_wet_initial_parameters.py','setup/read_wet_pump_states.py',
+                'tests/test_wet_source_reference_guards.py','docs/scenarios/WET_COORDINATE_REPAIR_20261029_EN.md'])
+            scope='Terminal idle-line partitions, numerical-coordinate controls, exact parameter readbacks and all original failures; excludes live full900s v16 and does not qualify the whole factory'
     elif a.kind=='buildings':
         base=ROOT/'outputs/modelica_buildings_20261028';paths=list(base.rglob('*'))
         paths.extend([ROOT/'configs/modelica/buildings_14_0_0.json',ROOT/'setup/prepare_buildings_library.py',

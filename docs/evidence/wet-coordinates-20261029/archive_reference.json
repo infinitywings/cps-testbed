@@ -1,0 +1,8 @@
+{
+  "source_id": "src_01M6365WSYM6BXF1EMY90Z00V4",
+  "archive_bytes": 16483776,
+  "archive_sha256": "e543dac45c9dfbd2254871a4ac60dd2cb2d8d3dfa466200fcf622b3873840418",
+  "members": 930,
+  "managed_reassembly_and_members_verified": true,
+  "scope": "Terminal idle-line partitions, numerical-coordinate controls, exact parameter readbacks and all original failures; excludes live full900s v16 and does not qualify the whole factory"
+}

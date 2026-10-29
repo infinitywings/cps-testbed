@@ -1,0 +1,61 @@
+{
+  "passed": true,
+  "scope": "common-grid equivalence only for the active20s source experiment",
+  "whole_testbed_qualified": false,
+  "checks": {
+    "full_frozen_observation_grid": true,
+    "same_source_medium_schedule": true,
+    "actual_commands_match": true,
+    "mass_kg_finite_values": true,
+    "mass_kg_within_limit": true,
+    "tracer_kg_finite_values": true,
+    "tracer_kg_within_limit": true,
+    "energy_J_finite_values": true,
+    "energy_J_within_limit": true,
+    "pressure_Pa_finite_values": true,
+    "pressure_Pa_within_limit": true,
+    "flow_kg_s_finite_values": true,
+    "flow_kg_s_within_limit": true,
+    "source_bytes_unchanged": true
+  },
+  "common_times": 201,
+  "maximum_absolute_differences": {
+    "mass_kg": 4.866492986366211e-09,
+    "tracer_kg": 1.0150274163150572e-14,
+    "energy_J": 0.0005095229498692788,
+    "pressure_Pa": 0.8904185790015617,
+    "flow_kg_s": 1.0219121085452976e-07
+  },
+  "maximum_locations": {
+    "mass_kg": {
+      "field": "source.raw.mass",
+      "time_s": 3.7
+    },
+    "tracer_kg": {
+      "field": "receiver[1].tracerMass",
+      "time_s": 3.7
+    },
+    "energy_J": {
+      "field": "feed[1].transferredEnthalpy",
+      "time_s": 3.7
+    },
+    "pressure_Pa": {
+      "field": "source.pressure",
+      "time_s": 0.8
+    },
+    "flow_kg_s": {
+      "field": "feed[1].massFlow",
+      "time_s": 15.6
+    }
+  },
+  "limits": {
+    "mass_kg": 1e-05,
+    "tracer_kg": 1e-10,
+    "energy_J": 5,
+    "pressure_Pa": 5,
+    "flow_kg_s": 0.0001
+  },
+  "reference_csv_sha256": "eb426fc758e620a75cf0b72e556285538b8d37c25501468059a114c890088eff",
+  "candidate_csv_sha256": "9b1fe66e0eeadc7a394d3a244c653df5c3d539904a565832b4ae9be9b80287a8",
+  "reader_sha256": "2197fe42cc1b84425541ca258b6878cd6aef18a1d0e7b1e46a36da7f6c0e20a4"
+}

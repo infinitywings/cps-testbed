@@ -21,6 +21,7 @@ def sha(path):
 def main():
     p=argparse.ArgumentParser();p.add_argument('--base',type=Path,required=True)
     p.add_argument('--case',help='Only this explicitly named terminal build; otherwise all receipts in base')
+    p.add_argument('--inventory-version',type=int,default=1)
     a=p.parse_args()
     base=a.base.resolve()
     if not base.is_relative_to(ROOT/'outputs') or not base.is_dir():raise ValueError('Existing project output scope required')
@@ -64,7 +65,8 @@ def main():
         if destination.exists() and json.loads(destination.read_text())!=record:raise ValueError('Preserve conflicting prior runtime manifest')
         destination.write_text(encoded);frozen.append({'name':name,'receipt_sha256':record['receipt_sha256'],'files':len(record['files'])})
         print(json.dumps(frozen[-1]),flush=True)
-    inventory=base/(a.case+'_terminal_runtime_inventory.json' if a.case else 'terminal_runtime_inventory_v1.json')
+    if not 1<=a.inventory_version<=999:raise ValueError('Bounded explicit inventory version required')
+    inventory=base/(a.case+'_terminal_runtime_inventory.json' if a.case else f'terminal_runtime_inventory_v{a.inventory_version}.json')
     data={'scope':'terminal native runtime snapshots only; no whole-factory qualification','cuts':frozen}
     if inventory.exists() and json.loads(inventory.read_text())!=data:raise ValueError('Preserve prior inventory')
     inventory.write_text(json.dumps(data,indent=2)+'\n')
