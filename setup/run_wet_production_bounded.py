@@ -21,18 +21,37 @@ def main():
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--wall-seconds', type=float, default=600)
     p.add_argument('--conservative-pump', action='store_true')
+    p.add_argument('--buildings-pump', action='store_true')
+    p.add_argument('--dae-mode',action='store_true')
+    p.add_argument('--diagnostic',choices=['InventoryRest','SourceWater','SourceStock','MixRest','TransferRest','MixSuction','SourceWaterSuction','SourceStockSuction','MixPortMomentum','SourceWaterPortMomentum','SourceStockPortMomentum','SourceWaterTopology','SourceStockTopology','SourceWaterReturnMomentum','SourceStockReturnMomentum','SourceWaterNativeStates','SourceStockNativeStates','SourceWaterLibraryStates','SourceStockLibraryStates','SourceWaterSuctionStates','SourceStockSuctionStates','SourceWaterBuildings','SourceStockBuildings','SourceWaterBuildingsSuction','SourceStockBuildingsSuction','SourceWaterBuildingsOpenBypass','SourceWaterBuildingsFreeDischarge','SourceWaterBuildingsPortRe','SourceStockBuildingsPortRe','SourceWaterBuildingsEquilibrated','SourceStockBuildingsEquilibrated'])
     a = p.parse_args()
+    if sum([a.conservative_pump,a.buildings_pump,bool(a.diagnostic)])>1:
+        p.error('Select one explicit candidate or diagnostic, never ambiguous physics')
     out = a.output.resolve()
     if not out.is_relative_to(ROOT/'outputs') or out.exists() or not 30<=a.wall_seconds<=1800:
         raise ValueError('Fresh project output and bounded 30..1800 second budget required')
     receipt = out.with_name(out.name+'_bounded_receipt.json')
     if receipt.exists():raise ValueError('Preserve prior ownership receipt')
     model = 'CPSWetProduction.ConservativeColdReference' if a.conservative_pump else 'CPSWetProduction.ColdReference'
+    if a.diagnostic:model='CPSWetDiagnostics.'+a.diagnostic
+    if a.buildings_pump:model='CPSWetBuildings.ColdReference'
+    horizon=20 if a.diagnostic else 900
     cmd = [sys.executable,str(ROOT/'setup/build_processnet.py'),'--output',str(out),
-           '--model',model,'--simulate','--seconds','900','--tolerance','1e-9']
+           '--model',model,'--simulate','--seconds',str(horizon),'--tolerance','1e-9']
+    if a.dae_mode:cmd += ['--compiler-options=--daeMode','--solver','ida','--simulation-flags=-daeMode -nls=kinsol -lv=LOG_STATS']
     sources = ['models/materialflow/CPSWetMaterial.mo','models/materialflow/vendor/CPSTraceVessels.mo',
                'models/materialflow/vendor/CPSTraceMachines.mo','models/materialflow/CPSWetProduction.mo']
-    if a.conservative_pump:sources.insert(-1,'models/materialflow/CPSWetPump.mo')
+    if a.conservative_pump or a.buildings_pump or a.diagnostic:sources.insert(-1,'models/materialflow/CPSWetPump.mo')
+    if a.diagnostic:sources.append('models/materialflow/CPSWetDiagnostics.mo')
+    if a.buildings_pump or (a.diagnostic and 'Buildings' in a.diagnostic):
+        metadata=json.loads((ROOT/'outputs/modelica_dependencies/buildings_14_0_0/install_verified.json').read_text())
+        package=Path(metadata['package_path'])
+        if hashlib.sha256(package.read_bytes()).hexdigest()!=metadata['package_sha256']:raise ValueError('Installed Buildings package changed')
+        for entry in metadata['verified_source_files']:
+            if hashlib.sha256((package.parent/entry['path']).read_bytes()).hexdigest()!=entry['sha256']:raise ValueError('Installed Buildings source changed')
+        cmd += ['--extra-library',str(package)]
+        if a.diagnostic:sources.insert(-1,'models/materialflow/CPSWetBuildings.mo')
+        else:sources.append('models/materialflow/CPSWetBuildings.mo')
     hashes = {}
     for name in sources:
         data = (ROOT/name).read_bytes();hashes[name] = hashlib.sha256(data).hexdigest()
@@ -49,6 +68,8 @@ def main():
         if group!=pid or os.getsid(pid)!=pid:
             proc.terminate();raise RuntimeError('Owned process group could not be isolated')
         record = {'command':cmd,'pid':pid,'process_group':group,'wall_limit_s':a.wall_seconds,
+                  'numerical_mode':'fully_implicit_dae' if a.dae_mode else 'default_reduced_ode',
+                  'scope':'diagnostic_cut_only' if a.diagnostic else 'full_cold_commissioning_candidate',
                   'source_sha256':hashes,'status':'running','whole_testbed_qualified':False,
                   'executed_wrapper_sha256':hashlib.sha256(wrapper_bytes).hexdigest()}
         receipt.write_text(json.dumps(record,indent=2)+'\n')

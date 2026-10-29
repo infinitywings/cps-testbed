@@ -1,0 +1,260 @@
+{
+  "scope": "Five scoped passing20s cuts and41 preserved unsuccessful/incomplete producers; whole factory unqualified",
+  "payloads": [
+    {
+      "path": "archive_references.json",
+      "bytes": 970,
+      "sha256": "72c9c08244fca30d3b66cc34921d2de0c3815a6ab21c9212100ef26e670a545b"
+    },
+    {
+      "path": "cuts/stock_equilibrated_extended_v1.json",
+      "bytes": 985,
+      "sha256": "426ae5fe7e0c3766c9c26b7103098964f620ef1543f8ca25c2cadd18496e7592"
+    },
+    {
+      "path": "cuts/water_buildings_dassl_kinsol_v1.json",
+      "bytes": 465,
+      "sha256": "5547998ce0dc82ccc09105914834a5e4b8572bbfdcbf82eb8cc94b4babfa2aff"
+    },
+    {
+      "path": "cuts/water_buildings_ida_kinsol_v1.json",
+      "bytes": 465,
+      "sha256": "5547998ce0dc82ccc09105914834a5e4b8572bbfdcbf82eb8cc94b4babfa2aff"
+    },
+    {
+      "path": "cuts/water_hydro_dassl_experimental_kinsol_v1.json",
+      "bytes": 465,
+      "sha256": "5547998ce0dc82ccc09105914834a5e4b8572bbfdcbf82eb8cc94b4babfa2aff"
+    },
+    {
+      "path": "cuts/water_hydro_ida_experimental_kinsol_v1.json",
+      "bytes": 465,
+      "sha256": "5547998ce0dc82ccc09105914834a5e4b8572bbfdcbf82eb8cc94b4babfa2aff"
+    },
+    {
+      "path": "cuts/water_return_dassl_kinsol_v1.json",
+      "bytes": 465,
+      "sha256": "5547998ce0dc82ccc09105914834a5e4b8572bbfdcbf82eb8cc94b4babfa2aff"
+    },
+    {
+      "path": "cuts/water_return_ida_kinsol_v1.json",
+      "bytes": 465,
+      "sha256": "5547998ce0dc82ccc09105914834a5e4b8572bbfdcbf82eb8cc94b4babfa2aff"
+    },
+    {
+      "path": "cuts/water_suction_states_dassl_kinsol_v1.json",
+      "bytes": 465,
+      "sha256": "5547998ce0dc82ccc09105914834a5e4b8572bbfdcbf82eb8cc94b4babfa2aff"
+    },
+    {
+      "path": "cuts/water_suction_states_ida_kinsol_v1.json",
+      "bytes": 465,
+      "sha256": "5547998ce0dc82ccc09105914834a5e4b8572bbfdcbf82eb8cc94b4babfa2aff"
+    },
+    {
+      "path": "cuts/wet_cut_buildings_free_discharge_v1.json",
+      "bytes": 404,
+      "sha256": "6ea6ac586cbb97f0442fda38409fdebbbdcdaf0275ce93ab7cbc8bd5803c58d0"
+    },
+    {
+      "path": "cuts/wet_cut_buildings_open_bypass_v1.json",
+      "bytes": 404,
+      "sha256": "6ea6ac586cbb97f0442fda38409fdebbbdcdaf0275ce93ab7cbc8bd5803c58d0"
+    },
+    {
+      "path": "cuts/wet_cut_inventory_rest_v1.json",
+      "bytes": 850,
+      "sha256": "9384222e6525ae48b676df1aed8a0f64bdb7f75abddee70a45db97f390b7965c"
+    },
+    {
+      "path": "cuts/wet_cut_mix_momentum_v1.json",
+      "bytes": 884,
+      "sha256": "814e8bc1463408d1f98f260936468c42a487c2fbd1e68814df0491d25e0704e6"
+    },
+    {
+      "path": "cuts/wet_cut_mix_rest_v1.json",
+      "bytes": 404,
+      "sha256": "6ea6ac586cbb97f0442fda38409fdebbbdcdaf0275ce93ab7cbc8bd5803c58d0"
+    },
+    {
+      "path": "cuts/wet_cut_mix_suction_v1.json",
+      "bytes": 404,
+      "sha256": "6ea6ac586cbb97f0442fda38409fdebbbdcdaf0275ce93ab7cbc8bd5803c58d0"
+    },
+    {
+      "path": "cuts/wet_cut_source_stock_momentum_v1.json",
+      "bytes": 465,
+      "sha256": "5547998ce0dc82ccc09105914834a5e4b8572bbfdcbf82eb8cc94b4babfa2aff"
+    },
+    {
+      "path": "cuts/wet_cut_source_stock_native_states_v1.json",
+      "bytes": 465,
+      "sha256": "5547998ce0dc82ccc09105914834a5e4b8572bbfdcbf82eb8cc94b4babfa2aff"
+    },
+    {
+      "path": "cuts/wet_cut_source_stock_return_v1.json",
+      "bytes": 404,
+      "sha256": "6ea6ac586cbb97f0442fda38409fdebbbdcdaf0275ce93ab7cbc8bd5803c58d0"
+    },
+    {
+      "path": "cuts/wet_cut_source_stock_suction_v1.json",
+      "bytes": 404,
+      "sha256": "6ea6ac586cbb97f0442fda38409fdebbbdcdaf0275ce93ab7cbc8bd5803c58d0"
+    },
+    {
+      "path": "cuts/wet_cut_source_stock_topology_v1.json",
+      "bytes": 404,
+      "sha256": "6ea6ac586cbb97f0442fda38409fdebbbdcdaf0275ce93ab7cbc8bd5803c58d0"
+    },
+    {
+      "path": "cuts/wet_cut_source_stock_v1.json",
+      "bytes": 404,
+      "sha256": "6ea6ac586cbb97f0442fda38409fdebbbdcdaf0275ce93ab7cbc8bd5803c58d0"
+    },
+    {
+      "path": "cuts/wet_cut_source_water_momentum_v1.json",
+      "bytes": 465,
+      "sha256": "5547998ce0dc82ccc09105914834a5e4b8572bbfdcbf82eb8cc94b4babfa2aff"
+    },
+    {
+      "path": "cuts/wet_cut_source_water_native_states_v1.json",
+      "bytes": 465,
+      "sha256": "5547998ce0dc82ccc09105914834a5e4b8572bbfdcbf82eb8cc94b4babfa2aff"
+    },
+    {
+      "path": "cuts/wet_cut_source_water_return_v1.json",
+      "bytes": 404,
+      "sha256": "6ea6ac586cbb97f0442fda38409fdebbbdcdaf0275ce93ab7cbc8bd5803c58d0"
+    },
+    {
+      "path": "cuts/wet_cut_source_water_suction_v1.json",
+      "bytes": 404,
+      "sha256": "6ea6ac586cbb97f0442fda38409fdebbbdcdaf0275ce93ab7cbc8bd5803c58d0"
+    },
+    {
+      "path": "cuts/wet_cut_source_water_topology_v1.json",
+      "bytes": 404,
+      "sha256": "6ea6ac586cbb97f0442fda38409fdebbbdcdaf0275ce93ab7cbc8bd5803c58d0"
+    },
+    {
+      "path": "cuts/wet_cut_source_water_v1.json",
+      "bytes": 404,
+      "sha256": "6ea6ac586cbb97f0442fda38409fdebbbdcdaf0275ce93ab7cbc8bd5803c58d0"
+    },
+    {
+      "path": "cuts/wet_cut_stock_buildings_dae_v1.json",
+      "bytes": 465,
+      "sha256": "5547998ce0dc82ccc09105914834a5e4b8572bbfdcbf82eb8cc94b4babfa2aff"
+    },
+    {
+      "path": "cuts/wet_cut_stock_buildings_hydro_v1.json",
+      "bytes": 404,
+      "sha256": "6ea6ac586cbb97f0442fda38409fdebbbdcdaf0275ce93ab7cbc8bd5803c58d0"
+    },
+    {
+      "path": "cuts/wet_cut_stock_buildings_suction_v1.json",
+      "bytes": 404,
+      "sha256": "6ea6ac586cbb97f0442fda38409fdebbbdcdaf0275ce93ab7cbc8bd5803c58d0"
+    },
+    {
+      "path": "cuts/wet_cut_stock_buildings_v1.json",
+      "bytes": 404,
+      "sha256": "6ea6ac586cbb97f0442fda38409fdebbbdcdaf0275ce93ab7cbc8bd5803c58d0"
+    },
+    {
+      "path": "cuts/wet_cut_stock_equilibrated_v1.json",
+      "bytes": 404,
+      "sha256": "6ea6ac586cbb97f0442fda38409fdebbbdcdaf0275ce93ab7cbc8bd5803c58d0"
+    },
+    {
+      "path": "cuts/wet_cut_stock_library_states_v1.json",
+      "bytes": 465,
+      "sha256": "5547998ce0dc82ccc09105914834a5e4b8572bbfdcbf82eb8cc94b4babfa2aff"
+    },
+    {
+      "path": "cuts/wet_cut_stock_library_states_v2.json",
+      "bytes": 404,
+      "sha256": "6ea6ac586cbb97f0442fda38409fdebbbdcdaf0275ce93ab7cbc8bd5803c58d0"
+    },
+    {
+      "path": "cuts/wet_cut_stock_port_re_v1.json",
+      "bytes": 404,
+      "sha256": "6ea6ac586cbb97f0442fda38409fdebbbdcdaf0275ce93ab7cbc8bd5803c58d0"
+    },
+    {
+      "path": "cuts/wet_cut_stock_suction_states_v1.json",
+      "bytes": 404,
+      "sha256": "6ea6ac586cbb97f0442fda38409fdebbbdcdaf0275ce93ab7cbc8bd5803c58d0"
+    },
+    {
+      "path": "cuts/wet_cut_transfer_rest_v1.json",
+      "bytes": 888,
+      "sha256": "13ff16cae18d9bd67c4537b9ee9c174943f6c27ee2cda49936184e8af6184790"
+    },
+    {
+      "path": "cuts/wet_cut_water_buildings_dae_v1.json",
+      "bytes": 465,
+      "sha256": "5547998ce0dc82ccc09105914834a5e4b8572bbfdcbf82eb8cc94b4babfa2aff"
+    },
+    {
+      "path": "cuts/wet_cut_water_buildings_hydro_v1.json",
+      "bytes": 404,
+      "sha256": "6ea6ac586cbb97f0442fda38409fdebbbdcdaf0275ce93ab7cbc8bd5803c58d0"
+    },
+    {
+      "path": "cuts/wet_cut_water_buildings_suction_v1.json",
+      "bytes": 404,
+      "sha256": "6ea6ac586cbb97f0442fda38409fdebbbdcdaf0275ce93ab7cbc8bd5803c58d0"
+    },
+    {
+      "path": "cuts/wet_cut_water_buildings_v1.json",
+      "bytes": 404,
+      "sha256": "6ea6ac586cbb97f0442fda38409fdebbbdcdaf0275ce93ab7cbc8bd5803c58d0"
+    },
+    {
+      "path": "cuts/wet_cut_water_equilibrated_v1.json",
+      "bytes": 968,
+      "sha256": "4c707b461d83f0cf6516ec698de8ceab8e5aed858938e08c6099b0130e5380fc"
+    },
+    {
+      "path": "cuts/wet_cut_water_library_states_v1.json",
+      "bytes": 465,
+      "sha256": "5547998ce0dc82ccc09105914834a5e4b8572bbfdcbf82eb8cc94b4babfa2aff"
+    },
+    {
+      "path": "cuts/wet_cut_water_library_states_v2.json",
+      "bytes": 404,
+      "sha256": "6ea6ac586cbb97f0442fda38409fdebbbdcdaf0275ce93ab7cbc8bd5803c58d0"
+    },
+    {
+      "path": "cuts/wet_cut_water_port_re_v1.json",
+      "bytes": 404,
+      "sha256": "6ea6ac586cbb97f0442fda38409fdebbbdcdaf0275ce93ab7cbc8bd5803c58d0"
+    },
+    {
+      "path": "cuts/wet_cut_water_suction_states_v1.json",
+      "bytes": 404,
+      "sha256": "6ea6ac586cbb97f0442fda38409fdebbbdcdaf0275ce93ab7cbc8bd5803c58d0"
+    },
+    {
+      "path": "executed_reader.py",
+      "bytes": 5359,
+      "sha256": "6bb218e18f13565bfc610dbf6fcc3e443ebd717fc7e81b9e3273ae2160fbe90d"
+    },
+    {
+      "path": "hydrostatic_initial_residual_v1.json",
+      "bytes": 281,
+      "sha256": "8bb676d1c46dcc10876f6e082bd7d7869085a68976844794ba5d9ffd83ea8d25"
+    },
+    {
+      "path": "inventory.json",
+      "bytes": 6895,
+      "sha256": "82007c03fa99e88f99f5437c8d230fc7ec368d4349c9dce361027df55ff97d94"
+    },
+    {
+      "path": "stock_resource_extension_receipt.json",
+      "bytes": 1558,
+      "sha256": "49338f5b7e989dda881ac7c4475b65445d9c5494d5599b295f440087a4873d59"
+    }
+  ]
+}

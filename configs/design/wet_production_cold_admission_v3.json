@@ -1,0 +1,46 @@
+{
+  "id": "wet-production-cold-admission-v3-buildings",
+  "model": "CPSWetBuildings.ColdReference",
+  "status": "preregistered_implementation_candidate",
+  "end_s": 900,
+  "solver_tolerance": 1e-09,
+  "mass_residual_tolerance_kg": 1e-05,
+  "tracer_residual_tolerance_kg": 1e-10,
+  "energy_residual_tolerance_J": 5,
+  "minimum_receiver_gain_kg_per_lane": 5,
+  "minimum_receiver_tracer_gain_kg_per_lane": 1e-06,
+  "maximum_mix_fraction_spread_at_transfer": 3.5e-08,
+  "minimum_inventory_kg": 1e-06,
+  "maximum_temperature_K": 338.15,
+  "scope": "Cold raw-to-receiver material commissioning. Finite W101/S102, actual pump/filter/header and metered branches, two-zone mixers with driven circulation and passive bidirectional return, reactor/buffer/finite receiver. No product accepted or exported. This is an implementation step toward the entire frozen goal, not a replacement for it.",
+  "world_base_elevations_m": {
+    "raw": 1.6,
+    "mixer": 1.2,
+    "reactor": 0.8,
+    "buffer": 0.4,
+    "temporary_finite_cold_test_receiver": 0
+  },
+  "initial_material_rule": "Raw stock alone has passive_T. All downstream heels, lines and mixing pumps start as declared water, not finished product. Pump/header/bypass stocks inherit their connected raw supply medium. No stock or counter reset.",
+  "pump_basis": "Pinned Buildings14 SpeedControlled_y; identical nominal pressure support points/0.65 efficiency, finite0.5L and CPS actuator, actual fluid energy source separately from electrical energy. Different spline/low-speed model and inlet-side volume; no legacy equivalence. Cold source cuts pass only20s.",
+  "zero_trace_metadata": "CPSWetProduction.Inventory and Pump override only MSL mC_scaled min metadata to zero. Trace equations, initial zero mass and conservation unchanged. Original CPSWetMaterial source/admissions retained.",
+  "out_of_scope_still_required": [
+    "Thermal treatment and shared hot/cold admission",
+    "CIP/drains/waste and stock recovery",
+    "Trace-aware dosing and new native equivalence",
+    "Real open PLC and ROS2 with independent protection/clock",
+    "Repeated campaigns, capacity, fault recovery and attacks"
+  ],
+  "numerical_candidate_notes": "Use native MSL state preferences, viscosity-based raw/mixer/reactor/buffer/receiver port transition, finite0.15m/12mm suction pipes, pressure storage adjacent ideal pump/transfer checks, equalizer a_v_b and circulation av_b. Solve two-node av_vb metered-pipe pre-time0 rest equilibrium and explicit trace fractions. Dynamic equations and fixed900s/1e-9/MTE/capacity/transfer limits retained. New coupled mixer/start-stop behavior unqualified.",
+  "supersedes_as_current_candidate_only": [
+    "wet-production-cold-admission-v1",
+    "wet-production-cold-admission-v2"
+  ],
+  "additional_primary_nodes": [
+    "water.suction",
+    "stock.suction",
+    "A.suction",
+    "B.suction"
+  ],
+  "wall_budget_s": 1800,
+  "candidate_basis": "Water and stock source cuts completed20s with independent MTE/commands. Rest mixer topology result is not dynamic recirculation admission. This900s candidate tests the actual connected source/dual mix/transfer graph; no relaxed result, preloaded product or bypass of procedures."
+}

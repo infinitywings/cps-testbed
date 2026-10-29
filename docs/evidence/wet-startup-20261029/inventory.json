@@ -1,0 +1,278 @@
+[
+  {
+    "case": "stock_equilibrated_extended_v1",
+    "exit_code": 0,
+    "passed": true,
+    "outcome": "completed_cut"
+  },
+  {
+    "case": "water_buildings_dassl_kinsol_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "water_buildings_ida_kinsol_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "water_hydro_dassl_experimental_kinsol_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "water_hydro_ida_experimental_kinsol_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "water_return_dassl_kinsol_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "water_return_ida_kinsol_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "water_suction_states_dassl_kinsol_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "water_suction_states_ida_kinsol_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_buildings_free_discharge_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_buildings_open_bypass_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_inventory_rest_v1",
+    "exit_code": 0,
+    "passed": true,
+    "outcome": "completed_cut"
+  },
+  {
+    "case": "wet_cut_mix_momentum_v1",
+    "exit_code": 0,
+    "passed": true,
+    "outcome": "completed_cut"
+  },
+  {
+    "case": "wet_cut_mix_rest_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_mix_suction_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_source_stock_momentum_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_source_stock_native_states_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_source_stock_return_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_source_stock_suction_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_source_stock_topology_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_source_stock_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_source_water_momentum_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_source_water_native_states_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_source_water_return_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_source_water_suction_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_source_water_topology_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_source_water_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_stock_buildings_dae_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_stock_buildings_hydro_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_stock_buildings_suction_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_stock_buildings_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_stock_equilibrated_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_stock_library_states_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_stock_library_states_v2",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_stock_port_re_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_stock_suction_states_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_transfer_rest_v1",
+    "exit_code": 0,
+    "passed": true,
+    "outcome": "completed_cut"
+  },
+  {
+    "case": "wet_cut_water_buildings_dae_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_water_buildings_hydro_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_water_buildings_suction_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_water_buildings_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_water_equilibrated_v1",
+    "exit_code": 0,
+    "passed": true,
+    "outcome": "completed_cut"
+  },
+  {
+    "case": "wet_cut_water_library_states_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_water_library_states_v2",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_water_port_re_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "wet_cut_water_suction_states_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  }
+]

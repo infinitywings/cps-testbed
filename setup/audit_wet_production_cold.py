@@ -72,6 +72,10 @@ def main():
     mechanics = [f'{s}.{n}.mechanicalExchange' for s in supplies for n in ['raw','header','bypass']]
     mechanics += [f'{s}.{n}.mechanicalExchange' for s in lanes for n in lane_nodes if n!='recirculation']
     pumps = ['water.pump','stock.pump','A.recirculation','B.recirculation']
+    # Explicit, preregistered topology extension. Never silently drop new stocks.
+    suction_nodes = plan.get('additional_primary_nodes',[])
+    nodes += suction_nodes
+    mechanics += [n+'.mechanicalExchange' for n in suction_nodes]
     tanks = {**{f'{s}.raw':1.2 for s in supplies}, **{f'{s}.{n}':height for s in lanes
               for n,height in [('mix1',1),('mix2',1),('reactor',1),('buffer',.8),('receiver',1)]}}
     checks.update(finite_primary_values=True, finite_positive_stocks=True, physical_tracer_bounds=True,

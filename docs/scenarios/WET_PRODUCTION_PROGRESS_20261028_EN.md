@@ -1,5 +1,9 @@
 # Wet-production implementation checkpoint — 28 October 2026
 
+Current follow-up: [29 October startup diagnosis](WET_STARTUP_DIAGNOSIS_20261029_EN.md).
+Its source-cut results and current next steps supersede the startup investigation
+instructions below. The original results and failures here remain evidence.
+
 The whole-factory goal and all G0–G7 gates remain open. This checkpoint advances
 the physical wet material graph; it does not qualify thermal product, sustained
 production, native robot equivalence, cleaning or attack outcomes.

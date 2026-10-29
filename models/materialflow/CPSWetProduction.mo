@@ -15,6 +15,7 @@ package CPSWetProduction "Connected finite raw supply and dual preparation/trans
       m_flow_small=1e-7,massDynamics=Modelica.Fluid.Types.Dynamics.FixedInitial,
       energyDynamics=Modelica.Fluid.Types.Dynamics.FixedInitial);
     parameter Integer nPorts(min=1)=2;
+    parameter Boolean useExtensiveStates=true;
     parameter Real initialMass=5,initialTemperature=298.15,initialFraction=0;
     parameter Real crossArea=.03,height=1.2;
     parameter Real rho0=Medium.density(Medium.setState_pTX(100000,initialTemperature));
@@ -23,10 +24,11 @@ package CPSWetProduction "Connected finite raw supply and dual preparation/trans
     TraceTank stock(redeclare package Medium=Medium,
       nPorts=nPorts,crossArea=crossArea,height=height,
       level_start=initialMass/(rho0*crossArea),T_start=initialTemperature,C_start={initialFraction},
-      use_HeatTransfer=true,m(stateSelect=StateSelect.always,start=initialMass,nominal=20),
-      U(stateSelect=StateSelect.always,nominal=1e6,
+      use_HeatTransfer=true,m(stateSelect=if useExtensiveStates then StateSelect.always else StateSelect.default,start=initialMass,nominal=20),
+      U(stateSelect=if useExtensiveStates then StateSelect.always else StateSelect.default,nominal=1e6,
         start=initialMass*Medium.specificInternalEnergy(Medium.setState_pTX(100000,initialTemperature))),
-      level(stateSelect=StateSelect.never),medium(T(stateSelect=StateSelect.never)),
+      level(stateSelect=if useExtensiveStates then StateSelect.never else StateSelect.prefer),
+      medium(T(stateSelect=if useExtensiveStates then StateSelect.never else StateSelect.prefer)),
       portsData=fill(CPSTraceVessels.BaseClasses.VesselPortsData(diameter=.008,height=.005),nPorts));
     output Real mass=stock.m,tracerMass=stock.mC[1],energy=stock.U;
     output Real fraction=stock.C[1],temperature=stock.medium.T,level=stock.level;
@@ -47,22 +49,66 @@ package CPSWetProduction "Connected finite raw supply and dual preparation/trans
     parameter Real initialFraction=0;
     parameter Real initialTemperature(unit="K")=298.15;
     parameter Real initialPressure(unit="Pa")=100300;
+    parameter Real initialOutletPressure(unit="Pa")=initialPressure-
+      Medium.density(Medium.setState_pTX(initialPressure,initialTemperature))*9.81*rise;
+    parameter Boolean useExtensiveStates=true;
+    parameter Boolean solveEquilibriumInitial=false;
+    parameter Modelica.Fluid.Types.ModelStructure modelStructure=Modelica.Fluid.Types.ModelStructure.av_vb;
     Modelica.Fluid.Interfaces.FluidPort_a inlet(redeclare package Medium=Medium);
     Modelica.Fluid.Interfaces.FluidPort_b outlet(redeclare package Medium=Medium);
     Modelica.Fluid.Pipes.DynamicPipe pipe(redeclare package Medium=Medium,
       length=length,diameter=diameter,height_ab=rise,nNodes=2,
-      modelStructure=Modelica.Fluid.Types.ModelStructure.av_vb,
-      ms(each stateSelect=StateSelect.always,each nominal=.05),
-      Us(each stateSelect=StateSelect.always,each nominal=5000),
-      momentumDynamics=Modelica.Fluid.Types.Dynamics.FixedInitial,m_flow_start=0,
+      modelStructure=modelStructure,
+      ms(each stateSelect=if useExtensiveStates then StateSelect.always else StateSelect.default,each nominal=.05),
+      Us(each stateSelect=if useExtensiveStates then StateSelect.always else StateSelect.default,each nominal=5000),
+      massDynamics=if solveEquilibriumInitial then Modelica.Fluid.Types.Dynamics.DynamicFreeInitial else Modelica.Fluid.Types.Dynamics.FixedInitial,
+      momentumDynamics=if solveEquilibriumInitial then Modelica.Fluid.Types.Dynamics.SteadyStateInitial else Modelica.Fluid.Types.Dynamics.FixedInitial,m_flow_start=0,
       T_start=initialTemperature,C_start={initialFraction},
-      p_a_start=initialPressure,p_b_start=initialPressure-997*9.81*rise);
-    output Real mass=sum(pipe.ms),tracerMass=sum(pipe.mCs[:,1]),energy=sum(pipe.Us);
-    output Real mechanicalExchange(start=0,fixed=true,nominal=100);
+      p_a_start=initialPressure,p_b_start=initialOutletPressure);
+    Modelica.Blocks.Interfaces.RealOutput mass=sum(pipe.ms);
+    Modelica.Blocks.Interfaces.RealOutput tracerMass=sum(pipe.mCs[:,1]);
+    Modelica.Blocks.Interfaces.RealOutput energy=sum(pipe.Us);
+    Modelica.Blocks.Interfaces.RealOutput mechanicalExchange(start=0,fixed=true,nominal=100);
   equation
     connect(inlet,pipe.port_a);connect(pipe.port_b,outlet);
     der(mechanicalExchange)=sum(pipe.Wb_flows);
+  initial equation
+    if solveEquilibriumInitial then
+      assert(modelStructure==Modelica.Fluid.Types.ModelStructure.av_vb,"Equilibrium initializer requires av_vb storage at both ends");
+      pipe.mediums[2].p=initialOutletPressure;
+      pipe.flowModel.m_flows=zeros(size(pipe.flowModel.m_flows,1));
+      for i in 1:2 loop
+        pipe.Cs[i,1]=initialFraction;
+      end for;
+    end if;
   end HoldPipe;
+
+  model OptionalSuction
+    "A fixed configuration: actual retained pipe or an ideal connection, never a runtime stock reset"
+    parameter Boolean enabled=false;
+    parameter Real length=.15,initialFraction=0,initialPressure=100300;
+    parameter Boolean useExtensiveStates=true;
+    Modelica.Fluid.Interfaces.FluidPort_a inlet(redeclare package Medium=Medium);
+    Modelica.Fluid.Interfaces.FluidPort_b outlet(redeclare package Medium=Medium);
+    HoldPipe stored(length=length,diameter=.012,initialFraction=initialFraction,
+      initialPressure=initialPressure,modelStructure=Modelica.Fluid.Types.ModelStructure.a_v_b,
+      useExtensiveStates=useExtensiveStates) if enabled;
+    output Real mass=observed[1],tracerMass=observed[2],energy=observed[3],mechanicalExchange=observed[4];
+  protected
+    Modelica.Blocks.Interfaces.RealOutput observed[4];
+    Modelica.Blocks.Sources.Constant absent[4](each k=0) if not enabled;
+  equation
+    if enabled then
+      connect(inlet,stored.inlet);connect(stored.outlet,outlet);
+    else
+      connect(inlet,outlet);
+    end if;
+    connect(stored.mass,observed[1]);connect(stored.tracerMass,observed[2]);
+    connect(stored.energy,observed[3]);connect(stored.mechanicalExchange,observed[4]);
+    for i in 1:4 loop
+      connect(absent[i].y,observed[i]);
+    end for;
+  end OptionalSuction;
 
   model MeteredPipe
     parameter Real nominalFlow(unit="kg/s")=.06;
@@ -70,6 +116,10 @@ package CPSWetProduction "Connected finite raw supply and dual preparation/trans
     parameter Real rise(unit="m")=-.4;
     parameter Real diameter(unit="m")=.008;
     parameter Real initialFraction=0;
+    parameter Real initialTemperature(unit="K")=298.15;
+    parameter Boolean useExtensiveStates=true;
+    parameter Boolean solveEquilibriumInitial=false;
+    parameter Modelica.Fluid.Types.ModelStructure modelStructure=Modelica.Fluid.Types.ModelStructure.av_vb;
     parameter Real initialOutletPressure(unit="Pa")=100000+9.81*(1/.03-Medium.density(Medium.setState_pTX(100000,298.15))*.005);
     Modelica.Fluid.Interfaces.FluidPort_a inlet(redeclare package Medium=Medium);
     Modelica.Fluid.Interfaces.FluidPort_b outlet(redeclare package Medium=Medium);
@@ -78,7 +128,10 @@ package CPSWetProduction "Connected finite raw supply and dual preparation/trans
       m_flow_nominal=nominalFlow,dp_nominal=nominalDrop,
       checkValve=true,allowFlowReversal=false);
     HoldPipe retained(rise=rise,diameter=diameter,initialFraction=initialFraction,
-      initialPressure=initialOutletPressure+997*9.81*rise);
+      initialTemperature=initialTemperature,
+      initialPressure=initialOutletPressure+Medium.density(Medium.setState_pTX(initialOutletPressure,initialTemperature))*9.81*rise,
+      initialOutletPressure=initialOutletPressure,modelStructure=modelStructure,useExtensiveStates=useExtensiveStates,
+      solveEquilibriumInitial=solveEquilibriumInitial);
     Modelica.Fluid.Valves.ValveIncompressible check(redeclare package Medium=Medium,
       m_flow_nominal=nominalFlow,dp_nominal=200,checkValve=true,allowFlowReversal=false);
     CPSProcess.Actuator drive(tau=.2,rate=5);
@@ -142,26 +195,35 @@ package CPSWetProduction "Connected finite raw supply and dual preparation/trans
     parameter Real initialMass=150;
     parameter Real initialFraction=0;
     parameter Real area=.2;
+    parameter Boolean useSuction=false;
+    parameter Boolean usePortMomentum=false;
+    parameter Boolean useExtensiveStates=true;
+    parameter Real suctionLength(unit="m")=.15;
     parameter Real initialPressure(unit="Pa")=100000+9.81*(initialMass/area-Medium.density(Medium.setState_pTX(100000,298.15))*.005);
     Inventory raw(nPorts=2,initialMass=initialMass,initialFraction=initialFraction,
-      crossArea=area,height=1.2);
+      crossArea=area,height=1.2,useExtensiveStates=useExtensiveStates);
     PumpModel pump(initialFraction=initialFraction,initialPressure=initialPressure);
-    HoldPipe header(length=1,diameter=.015,initialFraction=initialFraction,initialPressure=initialPressure);
+    OptionalSuction suction(enabled=useSuction,length=suctionLength,initialFraction=initialFraction,
+      initialPressure=initialPressure,useExtensiveStates=useExtensiveStates);
+    HoldPipe header(length=1,diameter=.015,initialFraction=initialFraction,initialPressure=initialPressure,
+      modelStructure=if usePortMomentum then Modelica.Fluid.Types.ModelStructure.a_v_b else Modelica.Fluid.Types.ModelStructure.av_vb,useExtensiveStates=useExtensiveStates);
     Modelica.Fluid.Valves.ValveIncompressible filter(redeclare package Medium=Medium,
       m_flow_nominal=.2,dp_nominal=2000,checkValve=false,allowFlowReversal=false);
     MeteredPipe bypass(nominalFlow=.02,nominalDrop=20000,rise=0,
-      diameter=.006,initialFraction=initialFraction,initialOutletPressure=initialPressure);
+      diameter=.006,initialFraction=initialFraction,initialOutletPressure=initialPressure,
+      modelStructure=if usePortMomentum then Modelica.Fluid.Types.ModelStructure.av_b else Modelica.Fluid.Types.ModelStructure.av_vb,useExtensiveStates=useExtensiveStates);
     Modelica.Fluid.Interfaces.FluidPort_b branches[2](redeclare each package Medium=Medium);
     Modelica.Blocks.Interfaces.RealInput pumpCommand;
     Modelica.Blocks.Interfaces.RealInput filterFactor;
-    output Real mass=raw.mass+pump.mass+header.mass+bypass.mass;
-    output Real tracerMass=raw.tracerMass+pump.tracerMass+header.tracerMass+bypass.tracerMass;
-    output Real energy=raw.energy+pump.energy+header.energy+bypass.energy;
+    output Real mass=raw.mass+pump.mass+header.mass+bypass.mass+suction.mass;
+    output Real tracerMass=raw.tracerMass+pump.tracerMass+header.tracerMass+bypass.tracerMass+suction.tracerMass;
+    output Real energy=raw.energy+pump.energy+header.energy+bypass.energy+suction.energy;
     output Real work=pump.work;
-    output Real mechanicalExchange=raw.mechanicalExchange+header.mechanicalExchange+bypass.mechanicalExchange;
+    output Real mechanicalExchange=raw.mechanicalExchange+header.mechanicalExchange+bypass.mechanicalExchange+suction.mechanicalExchange;
     output Real pressure=header.outlet.p;
   equation
-    connect(raw.ports[1],pump.inlet);connect(pump.outlet,filter.port_a);
+    connect(raw.ports[1],suction.inlet);connect(suction.outlet,pump.inlet);
+    connect(pump.outlet,filter.port_a);
     connect(filter.port_b,header.inlet);connect(header.outlet,bypass.inlet);
     connect(bypass.outlet,raw.ports[2]);bypass.command=1;
     connect(header.outlet,branches[1]);connect(header.outlet,branches[2]);
@@ -173,6 +235,9 @@ package CPSWetProduction "Connected finite raw supply and dual preparation/trans
     parameter Real batchTarget(unit="kg")=20;
     parameter Real stockShare=.3;
     parameter Real startDelay(unit="s")=2;
+    parameter Boolean useSuction=false;
+    parameter Boolean usePortMomentum=false;
+    parameter Real suctionLength(unit="m")=.15;
     replaceable model PumpModel = Pump;
     Modelica.Fluid.Interfaces.FluidPort_a waterIn(redeclare package Medium=Medium);
     Modelica.Fluid.Interfaces.FluidPort_a stockIn(redeclare package Medium=Medium);
@@ -180,13 +245,19 @@ package CPSWetProduction "Connected finite raw supply and dual preparation/trans
     Inventory mix1(nPorts=3,initialMass=.5,crossArea=.015,height=1);
     Inventory mix2(nPorts=4,initialMass=.5,crossArea=.015,height=1);
     PumpModel recirculation(nominalVolumeFlow=.00008,shutoffHead=.6);
-    HoldPipe circulation(length=.5,diameter=.012,initialPressure=100000+9.81*(.5/.015-Medium.density(Medium.setState_pTX(100000,298.15))*.005));
-    HoldPipe equalizer(length=.3,diameter=.012,initialPressure=100000+9.81*(.5/.015-Medium.density(Medium.setState_pTX(100000,298.15))*.005));
-    MeteredPipe waterFeed(nominalFlow=.08);
-    MeteredPipe stockFeed(nominalFlow=.08);
-    MeteredPipe toReactor;
-    MeteredPipe toBuffer;
-    MeteredPipe toReceiver(initialOutletPressure=100000+9.81*(1/.05-Medium.density(Medium.setState_pTX(100000,298.15))*.005));
+    OptionalSuction suction(enabled=useSuction,length=suctionLength,
+      initialPressure=100000+9.81*(.5/.015-Medium.density(Medium.setState_pTX(100000,298.15))*.005),
+      useExtensiveStates=true);
+    HoldPipe circulation(length=.5,diameter=.012,initialPressure=100000+9.81*(.5/.015-Medium.density(Medium.setState_pTX(100000,298.15))*.005),
+      modelStructure=if usePortMomentum then Modelica.Fluid.Types.ModelStructure.a_v_b else Modelica.Fluid.Types.ModelStructure.av_vb);
+    HoldPipe equalizer(length=.3,diameter=.012,initialPressure=100000+9.81*(.5/.015-Medium.density(Medium.setState_pTX(100000,298.15))*.005),
+      modelStructure=if usePortMomentum then Modelica.Fluid.Types.ModelStructure.a_v_b else Modelica.Fluid.Types.ModelStructure.av_vb);
+    MeteredPipe waterFeed(nominalFlow=.08,modelStructure=if usePortMomentum then Modelica.Fluid.Types.ModelStructure.av_b else Modelica.Fluid.Types.ModelStructure.av_vb);
+    MeteredPipe stockFeed(nominalFlow=.08,modelStructure=if usePortMomentum then Modelica.Fluid.Types.ModelStructure.av_b else Modelica.Fluid.Types.ModelStructure.av_vb);
+    MeteredPipe toReactor(modelStructure=if usePortMomentum then Modelica.Fluid.Types.ModelStructure.av_b else Modelica.Fluid.Types.ModelStructure.av_vb);
+    MeteredPipe toBuffer(modelStructure=if usePortMomentum then Modelica.Fluid.Types.ModelStructure.av_b else Modelica.Fluid.Types.ModelStructure.av_vb);
+    MeteredPipe toReceiver(initialOutletPressure=100000+9.81*(1/.05-Medium.density(Medium.setState_pTX(100000,298.15))*.005),
+      modelStructure=if usePortMomentum then Modelica.Fluid.Types.ModelStructure.av_b else Modelica.Fluid.Types.ModelStructure.av_vb);
     Inventory reactor(nPorts=2,initialMass=1,crossArea=.03,height=1);
     Inventory buffer(nPorts=2,initialMass=1,crossArea=.03,height=.8);
     Inventory receiver(nPorts=1,initialMass=1,crossArea=.05,height=1);
@@ -198,16 +269,17 @@ package CPSWetProduction "Connected finite raw supply and dual preparation/trans
     output Real measuredFraction2(start=0,fixed=true,nominal=1e-6);
     output Integer phase(start=0,fixed=true) "0 wait,1 water,2 stock,3 mix,4 transfer,5 held heel";
     discrete Real mixedAt(start=0,fixed=true);
-    output Real mixingMass=mix1.mass+mix2.mass+recirculation.mass+circulation.mass+equalizer.mass;
+    output Real mixingMass=mix1.mass+mix2.mass+recirculation.mass+circulation.mass+equalizer.mass+suction.mass;
     output Real mass=mixingMass+waterFeed.mass+stockFeed.mass+toReactor.mass+toBuffer.mass+toReceiver.mass+reactor.mass+buffer.mass+receiver.mass;
-    output Real tracerMass=mix1.tracerMass+mix2.tracerMass+recirculation.tracerMass+circulation.tracerMass+equalizer.tracerMass+waterFeed.tracerMass+stockFeed.tracerMass+toReactor.tracerMass+toBuffer.tracerMass+toReceiver.tracerMass+reactor.tracerMass+buffer.tracerMass+receiver.tracerMass;
-    output Real energy=mix1.energy+mix2.energy+recirculation.energy+circulation.energy+equalizer.energy+waterFeed.energy+stockFeed.energy+toReactor.energy+toBuffer.energy+toReceiver.energy+reactor.energy+buffer.energy+receiver.energy;
+    output Real tracerMass=mix1.tracerMass+mix2.tracerMass+recirculation.tracerMass+circulation.tracerMass+equalizer.tracerMass+waterFeed.tracerMass+stockFeed.tracerMass+toReactor.tracerMass+toBuffer.tracerMass+toReceiver.tracerMass+reactor.tracerMass+buffer.tracerMass+receiver.tracerMass+suction.tracerMass;
+    output Real energy=mix1.energy+mix2.energy+recirculation.energy+circulation.energy+equalizer.energy+waterFeed.energy+stockFeed.energy+toReactor.energy+toBuffer.energy+toReceiver.energy+reactor.energy+buffer.energy+receiver.energy+suction.energy;
     output Real work=recirculation.work;
-    output Real mechanicalExchange=mix1.mechanicalExchange+mix2.mechanicalExchange+circulation.mechanicalExchange+equalizer.mechanicalExchange+waterFeed.mechanicalExchange+stockFeed.mechanicalExchange+toReactor.mechanicalExchange+toBuffer.mechanicalExchange+toReceiver.mechanicalExchange+reactor.mechanicalExchange+buffer.mechanicalExchange+receiver.mechanicalExchange;
+    output Real mechanicalExchange=mix1.mechanicalExchange+mix2.mechanicalExchange+circulation.mechanicalExchange+equalizer.mechanicalExchange+waterFeed.mechanicalExchange+stockFeed.mechanicalExchange+toReactor.mechanicalExchange+toBuffer.mechanicalExchange+toReceiver.mechanicalExchange+reactor.mechanicalExchange+buffer.mechanicalExchange+receiver.mechanicalExchange+suction.mechanicalExchange;
   equation
     connect(waterIn,waterFeed.inlet);connect(waterFeed.outlet,mix1.ports[1]);
     connect(stockIn,stockFeed.inlet);connect(stockFeed.outlet,mix2.ports[1]);
-    connect(mix1.ports[2],recirculation.inlet);connect(recirculation.outlet,circulation.inlet);
+    connect(mix1.ports[2],suction.inlet);connect(suction.outlet,recirculation.inlet);
+    connect(recirculation.outlet,circulation.inlet);
     connect(circulation.outlet,mix2.ports[2]);
     connect(mix2.ports[3],equalizer.inlet);connect(equalizer.outlet,mix1.ports[3]);
     connect(mix2.ports[4],toReactor.inlet);connect(toReactor.outlet,reactor.ports[1]);
@@ -259,4 +331,11 @@ package CPSWetProduction "Connected finite raw supply and dual preparation/trans
       A(redeclare model PumpModel=CPSWetPump.Pump),
       B(redeclare model PumpModel=CPSWetPump.Pump));
   end ConservativeColdReference;
+
+  model SuctionColdReference
+    extends ConservativeColdReference(water(useSuction=true),stock(useSuction=true),A(useSuction=true),B(useSuction=true));
+  end SuctionColdReference;
+  model MomentumColdReference
+    extends SuctionColdReference(water(usePortMomentum=true),stock(usePortMomentum=true),A(usePortMomentum=true),B(usePortMomentum=true));
+  end MomentumColdReference;
 end CPSWetProduction;

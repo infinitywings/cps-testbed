@@ -1,0 +1,9 @@
+{
+  "p_a_Pa": 96365.86682329148,
+  "p_b_Pa": 100278.0948232915,
+  "rho_downstream": 997.0475606449103,
+  "actual_initial_hydrostatic_residual_Pa": 0.18662797061051606,
+  "initial_flow_derivatives": {
+    "der(feed[1].retained.pipe.flowModel.m_flows[1])": 1.83190093259733e-05
+  }
+}

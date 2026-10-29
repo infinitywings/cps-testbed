@@ -1,15 +1,15 @@
-# Design and native video checkpoint — 28 October 2026
+# Design and native video checkpoint — 29 October 2026
 
 This is the current entry point for the English design diagrams, engineering
 reports and actual native footage. The whole-factory goal remains active; all
 G0–G7 gates are incomplete. Historical layouts and failed episodes remain in
 their original files and commits.
 
-Latest wet-process work: [28 October implementation and independent-audit
-checkpoint](WET_PRODUCTION_PROGRESS_20261028_EN.md). The four finite-feed numerical
-cases now pass their complete matrix and native-reference checks. A new connected
-raw-to-dual-line wet graph is under commissioning; its current status does not
-change the scope of the native video below.
+Latest wet-process work: [29 October startup diagnosis and source-cut results](WET_STARTUP_DIAGNOSIS_20261029_EN.md).
+Both 20 s source cuts and the older four-case finite-feed matrix pass their scoped
+independent checks. A separately identified Buildings-based connected 900 s cold
+graph is under commissioning. The original failures remain preserved; these
+results do not change the scope of the native video below.
 
 ## Material chain
 
@@ -68,7 +68,8 @@ That stop is not a validated industrial emergency-stop/recovery procedure.
 | Encoder-sensor candidate | Fresh 47-phase empty-arm admission and independent idle readback pass at 273.1 s; no payload/export credit |
 | Fresh loaded cycle | `nominal_cycle_v2` passes frozen full-cycle and recording audits at 502.8 s; both original GOOD exports, not sustained or whole-factory qualification |
 | Enthalpy ports | Separate property/reference and finite-inlet conservation checks pass; not the wet FMU used in these native episodes |
-| Finite accepted-feed hydraulics | New source-tank/valve/pipe pressure feedback implemented; original initialization failure and later timeouts retained, fresh matrix still unqualified |
+| Finite accepted-feed hydraulics | V6 normal/blocked × 0.1/0.05 s, all four complete 600 s runs and corrected native-reference checks pass; original failures retained |
+| Raw-source startup | Water/stock each complete 20 s with independent mass/tracer/energy/command checks; connected 900 s cold graph remains under commissioning |
 | Full factory / recovery / PLC–ROS2 | Incomplete; no new detector/search comparison qualified |
 
 The new empty admission retains the same physical settings, velocity limit and

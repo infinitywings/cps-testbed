@@ -1,0 +1,13 @@
+{
+  "passed": false,
+  "whole_testbed_qualified": false,
+  "scope": "source_matched_startup_diagnostic_cut_only",
+  "outcome": "inconclusive_incomplete_producer",
+  "checks": {
+    "ownership_terminal": true,
+    "sources_match": true
+  },
+  "max_residuals_kg_kg_J": null,
+  "final_simulation_s": null,
+  "reader_sha256": "6bb218e18f13565bfc610dbf6fcc3e443ebd717fc7e81b9e3273ae2160fbe90d"
+}

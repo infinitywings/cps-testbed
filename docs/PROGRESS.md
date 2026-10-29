@@ -1,16 +1,21 @@
 # Progress log
 
-Last updated 2026-10-28. Current branch: `codex/native-factory-loop`; private GitHub
+Last updated 2026-10-29. Current branch: `codex/native-factory-loop`; private GitHub
 remote: `infinitywings/cps-testbed`. The whole-factory goal remains active and
 incomplete. The current status and scope are in
-[the 28 October wet-process checkpoint](scenarios/WET_PRODUCTION_PROGRESS_20261028_EN.md)
+[the 29 October startup diagnosis](scenarios/WET_STARTUP_DIAGNOSIS_20261029_EN.md)
 and [the current design/media index](scenarios/CURRENT_DESIGN_AND_MEDIA_EN.md).
 Entries below the current checkpoint are historical; their branch names, next
 steps and execution instructions are superseded by the current whole-factory goal.
 
 ## Where things stand
 
-**Current, 28 October:** the original A/B prepared-inlet packaging/robot/GOOD-export
+**Current, 29 October:** water and stock source cuts complete 20 s with independent
+mass/tracer/energy/commands audits. The complete 46-execution diagnostic inventory
+preserves five passing cuts and 41 unsuccessful or incomplete producers. A new
+Buildings 14 mover, correct discretized rest initialization and physical vessel
+port transition are connected into a separately identified 900 s cold candidate;
+the whole graph remains under qualification. The original A/B prepared-inlet packaging/robot/GOOD-export
 cycle has independent native and recording qualification at 502.8 simulated
 seconds, with an English video/report published. The fixed 600 s normal/blocked
 finite-feed matrix now passes all four runs and independent physical/reference

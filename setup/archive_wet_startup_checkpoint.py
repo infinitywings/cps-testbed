@@ -1,0 +1,60 @@
+"""Archive explicit terminal diagnostic or pinned-library evidence with byte hashes."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import zipfile
+
+ROOT=Path(__file__).resolve().parents[1]
+
+
+def sha(path):
+    with path.open('rb') as stream:return hashlib.file_digest(stream,'sha256').hexdigest()
+
+
+def main():
+    p=argparse.ArgumentParser();p.add_argument('--kind',choices=['cuts','buildings'],required=True)
+    p.add_argument('--output',type=Path,required=True);a=p.parse_args();out=a.output.resolve()
+    if not out.is_relative_to(ROOT/'outputs') or out.exists():raise ValueError('Fresh scoped output required')
+    if a.kind=='cuts':
+        base=ROOT/'outputs/wet_startup_cuts_20261028'
+        receipts=list(base.glob('*_bounded_receipt.json'))
+        if not receipts or any(json.loads(r.read_text())['status'] not in ['terminal','wall_budget_exhausted'] for r in receipts):
+            raise ValueError('Only terminal owned cuts may be archived')
+        paths=list(base.rglob('*'))
+        paths.extend((ROOT/'models/materialflow').glob('CPSWet*.mo'))
+        paths.extend((ROOT/'models/materialflow/vendor').rglob('*'))
+        paths.extend((ROOT/'configs/design').glob('wet*.json'))
+        paths.extend(ROOT/name for name in ['setup/build_processnet.py','setup/run_wet_production_bounded.py',
+            'setup/run_wet_solver_control.py','setup/audit_wet_startup_cut.py','setup/audit_wet_startup_inventory.py',
+            'setup/preserve_wet_startup_runtime.py','setup/audit_wet_production_cold.py',
+            'setup/prepare_buildings_library.py','setup/archive_wet_startup_checkpoint.py',
+            'configs/modelica/buildings_14_0_0.json','docs/scenarios/WET_STARTUP_DIAGNOSIS_20261029_EN.md'])
+        scope='46 terminal startup diagnostics, all original failures and five scoped passing cuts; excludes live whole-graph v15 and does not qualify the factory'
+    else:
+        base=ROOT/'outputs/modelica_buildings_20261028';paths=list(base.rglob('*'))
+        paths.extend([ROOT/'configs/modelica/buildings_14_0_0.json',ROOT/'setup/prepare_buildings_library.py',
+            ROOT/'outputs/modelica_dependencies/buildings_14_0_0/install_verified.json',
+            ROOT/'docs/scenarios/WET_STARTUP_DIAGNOSIS_20261029_EN.md'])
+        scope='Pinned official Buildings14.0.0 archive/source digests and full Wetter2013 paper, all8page readings/renders; recognized component basis, not whole-factory proof'
+    paths=sorted(set(f.resolve() for f in paths if f.is_file() and f.suffix!='.pyc'))
+    if any(not f.is_relative_to(ROOT) or f.is_symlink() or f.name.startswith('.env') for f in paths):raise ValueError('Unsafe evidence member')
+    out.mkdir(parents=True,exist_ok=False);archive=out/(a.kind+'_checkpoint.zip');members=[]
+    with zipfile.ZipFile(archive,'x') as z:
+        for path in paths:
+            digest=sha(path);name=path.relative_to(ROOT).as_posix()
+            z.write(path,name,compress_type=zipfile.ZIP_STORED if path.suffix in ['.gz','.zip','.png'] else zipfile.ZIP_DEFLATED)
+            if sha(path)!=digest:raise ValueError('Evidence changed: '+name)
+            members.append({'path':name,'sha256':digest,'bytes':path.stat().st_size})
+    with zipfile.ZipFile(archive) as z:
+        if z.testzip() is not None:raise ValueError('ZIP CRC failure')
+        for item in members:
+            with z.open(item['path']) as incoming:
+                if hashlib.file_digest(incoming,'sha256').hexdigest()!=item['sha256']:raise ValueError('ZIP member changed')
+    manifest={'archive':archive.name,'bytes':archive.stat().st_size,'sha256':sha(archive),
+        'members':members,'members_verified':True,'scope':scope}
+    (out/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+    print(json.dumps({k:v for k,v in manifest.items() if k!='members'}),flush=True)
+
+
+if __name__=='__main__':main()

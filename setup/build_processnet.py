@@ -8,6 +8,9 @@ ROOT=Path(__file__).resolve().parents[1]
 def main():
     p=argparse.ArgumentParser();p.add_argument('--output',type=Path,required=True);p.add_argument('--model',default='CPSProcess.CircuitNetwork');p.add_argument('--simulate',action='store_true');p.add_argument('--seconds',type=float,default=160);p.add_argument('--tolerance',type=float,default=1e-8);p.add_argument('--compiler-options',default='');p.add_argument('--library-path',type=Path,default=Path('/opt/cps-modelica/libraries'));p.add_argument('--fmu-type',choices=['cs','me'],default='cs')
     p.add_argument('--extra-source',type=Path,action='append',default=[],help='Additional versioned Modelica models; copied and hash-bound in the build')
+    p.add_argument('--extra-library',type=Path,action='append',default=[],help='Installed library package.mo; loaded in place and hash-bound')
+    p.add_argument('--solver',choices=['dassl','ida'],default='dassl')
+    p.add_argument('--simulation-flags',default='')
     a=p.parse_args()
     out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
     source=ROOT/'models/processnet/CPSProcess.mo';snapshot=out/'CPSProcess.mo';shutil.copyfile(source,snapshot)
@@ -22,10 +25,18 @@ def main():
     prefix=[f'setModelicaPath({json.dumps(str(a.library_path))});',f'loadFile({json.dumps(str(a.library_path/"Complex.mo"))});']
     prefix += [f'loadFile({json.dumps(str(packages[name]))});' for name in ('ModelicaServices','Modelica')]
     prefix += ['getSourceFile(Modelica);','getSourceFile(ModelicaServices);',f'loadFile({json.dumps(str(snapshot))});','getErrorString();']
+    libraries=[]
+    for path in a.extra_library:
+        path=path.resolve()
+        if path.name!='package.mo' or not path.is_file():raise ValueError('Installed package.mo required')
+        name=path.parent.name.split(' ')[0]
+        if not name.isidentifier():raise ValueError('Library folder must start with its Modelica package name')
+        prefix += [f'loadFile({json.dumps(str(path))});',f'getSourceFile({name});','getErrorString();']
+        libraries.append({'name':name,'package_path':str(path),'package_sha256':hashlib.sha256(path.read_bytes()).hexdigest()})
     for name in extra_sources:prefix += [f'loadFile({json.dumps(str(out/name))});','getErrorString();']
     if a.compiler_options:prefix.append(f'setCommandLineOptions({json.dumps(a.compiler_options)});')
     if a.simulate:
-        operation=f'simulate({a.model},stopTime={a.seconds},numberOfIntervals={round(a.seconds*10)},tolerance={a.tolerance},outputFormat="csv");'
+        operation=f'simulate({a.model},stopTime={a.seconds},numberOfIntervals={round(a.seconds*10)},tolerance={a.tolerance},method={json.dumps(a.solver)},simflags={json.dumps(a.simulation_flags)},outputFormat="csv");'
         expected=work/(a.model+'_res.csv')
     else:
         if a.fmu_type=='cs':prefix.append('setCommandLineOptions("--fmiFlags=s:cvode");')
@@ -39,7 +50,9 @@ def main():
     if a.simulate:passed=passed and 'The simulation finished successfully.' in (out/'compiler.log').read_text()
     manifest={'model':a.model,'source_sha256':hashlib.sha256(snapshot.read_bytes()).hexdigest(),'compiler':subprocess.check_output(['omc','--version'],text=True).strip(),
               'MSL':'4.1.0','library_path':str(a.library_path),'verified_package_files':{n:str(p) for n,p in packages.items()},'compiler_options':a.compiler_options,'export_mode':'simulation' if a.simulate else 'FMI2-'+a.fmu_type,'passed':passed,'wall_s':time.monotonic()-started,
-              'extra_source_sha256':extra_sources}
+              'extra_source_sha256':extra_sources,'extra_libraries':libraries,
+              'requested_solver':a.solver,'simulation_flags':a.simulation_flags}
+    if libraries:passed=passed and all(item['package_path'] in log for item in libraries);manifest['passed']=passed
     if passed:
         target=out/expected.name;shutil.copyfile(expected,target);manifest.update(artifact=target.name,artifact_sha256=hashlib.sha256(target.read_bytes()).hexdigest())
     (out/'manifest.json').write_text(json.dumps(manifest,indent=2));print(json.dumps(manifest,indent=2))

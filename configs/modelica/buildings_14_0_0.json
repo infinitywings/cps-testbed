@@ -1,0 +1,13 @@
+{
+  "library": "Buildings",
+  "version": "14.0.0",
+  "MSL": "4.1.0",
+  "archive_url": "https://github.com/lbl-srg/modelica-buildings/releases/download/v14.0.0/Buildings-v14.0.0.zip",
+  "archive_bytes": 179792338,
+  "archive_sha256": "e088afbb9582df183d978bd94615e209c714123130b84c20dd7d3593a6da31ad",
+  "archive_root": "Buildings 14.0.0",
+  "runtime_distribution": "CPS-OpenModelica-1.27.1",
+  "runtime_python": "/opt/cps-modelica/venv/bin/python",
+  "runtime_install_parent": "/opt/cps-modelica/buildings-v14-pinned",
+  "install_manifest": "outputs/modelica_dependencies/buildings_14_0_0/install_verified.json"
+}
