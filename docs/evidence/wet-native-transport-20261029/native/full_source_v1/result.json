@@ -1,0 +1,9 @@
+{
+  "step_read_probe_completed": false,
+  "physical_endpoints": null,
+  "error": "RuntimeError('Native source left the fixed observation grid')",
+  "traceback": "Traceback (most recent call last):\n  File \"/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/setup/probe_native_opcua.py\", line 131, in main\n    result.update(asyncio.run(asyncio.wait_for(conversation(out,process,a.full_source),a.wall_seconds)))\n                  ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/cps-modelica/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/asyncio/runners.py\", line 195, in run\n    return runner.run(main)\n           ~~~~~~~~~~^^^^^^\n  File \"/opt/cps-modelica/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/asyncio/runners.py\", line 118, in run\n    return self._loop.run_until_complete(task)\n           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^\n  File \"/opt/cps-modelica/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/asyncio/base_events.py\", line 725, in run_until_complete\n    return future.result()\n           ~~~~~~~~~~~~~^^\n  File \"/opt/cps-modelica/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/asyncio/tasks.py\", line 507, in wait_for\n    return await fut\n           ^^^^^^^^^\n  File \"/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/setup/probe_native_opcua.py\", line 76, in conversation\n    if full_source and abs(row['time']-sequence*.1)>1e-8:raise RuntimeError('Native source left the fixed observation grid')\n                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nRuntimeError: Native source left the fixed observation grid\n",
+  "whole_testbed_qualified": false,
+  "process_exit_code": -15,
+  "wall_s": 20.309760518
+}

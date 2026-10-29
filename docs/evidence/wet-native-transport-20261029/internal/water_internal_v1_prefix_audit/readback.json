@@ -1,0 +1,35 @@
+{
+  "prefix_checks_passed": false,
+  "checks": {
+    "terminal_incomplete_source": true,
+    "completed_native_reference": true,
+    "same_model": true,
+    "source_matches": true,
+    "full_prefix_observation_grid": true,
+    "prefix_reference_within_original_limits": false,
+    "prefix_commands_match": false,
+    "prefix_primary_conservation": true,
+    "positive_prefix_stocks": true,
+    "unchanged_inputs": true
+  },
+  "scope": "Incomplete source prefix only; no full20s physical admission, speed or attack-effect claim",
+  "full_physical_admission_passed": false,
+  "full_physical_endpoints": null,
+  "whole_testbed_qualified": false,
+  "prefix_end_s": 10.09999999999998,
+  "common_prefix_times": 102,
+  "maximum_prefix_reference_differences": {
+    "mass_kg": 2.4392427078190337e-08,
+    "tracer_kg": 3.5953234225406555e-15,
+    "energy_J": 0.002556746876507532,
+    "pressure_Pa": 17.03333895857213,
+    "flow_kg_s": 6.363317262836343e-07
+  },
+  "maximum_prefix_primary_residuals": [
+    1.787725523172412e-11,
+    3.664285972929083e-15,
+    8.076359170432201e-05
+  ],
+  "candidate_csv_sha256": "6ff5a17651a9fc2d8cd29e957098ce5078d3077596df1295d0d6e77e37d75607",
+  "reference_csv_sha256": "e1fc45313a04f05f5cad30c9b8abd9e7e8b5ad567a688393b4b6e9a5ac92c714"
+}

@@ -10,6 +10,15 @@ steps and execution instructions are superseded by the current whole-factory goa
 
 ## Where things stand
 
+**Latest native source checkpoint:** [native DASSL/OPC UA admission](scenarios/WET_NATIVE_TRANSPORT_20261029_EN.md)
+completes20s/201observations, passes primaryMTE and all original reference bounds,
+including0.372Pa maximum pressure difference and exact switching commands.
+Live/native same-run snapshots agree. Source-specific programmed event phases
+are explicit; no plant-input write or whole-factory admission is claimed.
+FMI internal-step repair and Radau/Jacobian failures remain preserved. Next build
+typed process-input/consumed-epoch acknowledgement, generalize the clock contract,
+then stock/line/whole-graph integration.55final Linux contracts pass.
+
 **Latest transient checkpoint:** [successful-step error and FMI equivalence diagnosis](scenarios/WET_TRANSIENT_ERROR_DIAGNOSIS_20261029_EN.md)
 finds pressure states contribute99.8659% of estimated squared error in the short
 opening window. Runtime nominal scales differ from XML; optional XML weights

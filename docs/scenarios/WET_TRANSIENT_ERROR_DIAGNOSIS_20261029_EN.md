@@ -143,7 +143,13 @@ preceding mission/context: `src_01M63K4ZBDAS22NZZ11DFQCNJ7`.
 Operational no-promotion decision: `dec_01M63K3TYJR3887GYZYE6X3PTR`.
 The copied SDK's [FMPy license](../../third_party/licenses/FMPy.txt) is retained.
 
-Next implement and test notification at accepted internal steps, with root
+The [subsequent native-transport checkpoint](WET_NATIVE_TRANSPORT_20261029_EN.md)
+implements the accepted-step notification repair and preserves its still-failed
+numerical control, diagnoses an out-of-domain Radau Jacobian probe, and admits
+the unchanged native DASSL source through a scoped step/read interface. Its next
+integration gates supersede the prospective callback-repair instruction below.
+
+The planned next step was notification at accepted internal steps, with root
 localization before notification, explicit input/communication stop times,
 termination/state-change handling and a bounded total work count. Preserve the
 original master and failures as separate profiles. Then repeat the unchanged

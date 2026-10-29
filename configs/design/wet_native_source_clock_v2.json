@@ -1,0 +1,16 @@
+{
+  "id": "wet-native-source-clock-v2",
+  "scope": "Native source calibration with a declared program-event phase contract; not arbitrary-model or whole-factory clock qualification",
+  "solver": "Exact existing native DASSL1e-10 source executable and physical parameters",
+  "event_schedule_s": [1,2,10],
+  "event_schedule_origin": "Public frozen source calibration program: pump start1s, feedA2s, feedB10s",
+  "policy": "Advance monotonically to each0.1s observation; at each declared program event request one same-time event acknowledgement. Drive by time/schedule only, never by expected plant values. Retain every raw pre/post frame. Actual timestamps are not rewritten.",
+  "clock_tolerance_s": 1e-8,
+  "unexpected_future_time": "Fail/censor; no rollback or interpolation repair",
+  "epoch_retry": "Return cached acknowledged epoch without another native step",
+  "writes": "Owned simulation-control nodes only; no plant input/physical state/parameter writes",
+  "horizon_s": 20,
+  "wall_limit_s": 180,
+  "admission": "Full201live snapshots, primary mass/tracer/energy plus original native reference including pressure5Pa and exact commands. Also compare live snapshots with simultaneous nativeCSV. Source-only acceptance cannot qualify full900/thermal/CIP/robot/PLC/ROS2/fault scope.",
+  "limitations": "Unknown internal events exactly at a new observation boundary need a generalized clock/event contract before applying this profile to the complete factory. No private outcome oracle is used to advance or repair control."
+}

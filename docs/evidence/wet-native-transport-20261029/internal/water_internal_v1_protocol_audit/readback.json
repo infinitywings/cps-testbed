@@ -1,0 +1,47 @@
+{
+  "protocol_checks_passed": true,
+  "checks": {
+    "nonempty": true,
+    "integration_mode": true,
+    "reconstructed_counts": true,
+    "bounded_total_work": true,
+    "wire_counts_and_clock": true,
+    "request_times": true,
+    "final_wire_matches": true,
+    "final_request_bounded": true,
+    "unchanged_log": true
+  },
+  "completed_public_requests": 101,
+  "completed_prefix_s": 10.09999999999998,
+  "final_protocol": {
+    "mode": "accepted_internal_steps",
+    "native_calls_total": 288408,
+    "native_accepted_steps_total": 288408,
+    "completed_notifications_total": 288408,
+    "solver_resets": 3,
+    "work_limit_per_communication_request": 25000,
+    "work_scope": "Every CV_ONE_STEP call, including root returns, across event restarts",
+    "last_request": {
+      "start_s": 10.09999999999998,
+      "target_s": 10.19999999999998,
+      "completed": false,
+      "end_s": 10.177219665135887,
+      "native_calls": 25000,
+      "accepted_steps": 25000,
+      "notifications": 25000,
+      "events": 0,
+      "work_limit": 25000
+    }
+  },
+  "final_wire": {
+    "notifications": 288408,
+    "last_time_s": 10.177219665135887,
+    "monotonic_time": true
+  },
+  "full_physical_producer_completed": false,
+  "full_physical_admission_passed": false,
+  "scope": "Observed successful protocol returns and bounded final request only; not physical/reference admission",
+  "whole_testbed_qualified": false,
+  "log_sha256": "488e9187407a173fe62e41e757c795e17ed401a6afed5f6d5af9735c8b16c64a",
+  "reader_sha256": "db05a820e05f026186d4802e47404a2bb057a08e8ffcbe75398e3a5c2550e840"
+}

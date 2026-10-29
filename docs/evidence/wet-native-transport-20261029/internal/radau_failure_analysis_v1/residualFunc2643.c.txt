@@ -1,0 +1,53 @@
+void residualFunc2643(RESIDUAL_USERDATA* userData, const double* xloc, double* res, const int* iflag)
+{
+  DATA *data = userData->data;
+  threadData_t *threadData = userData->threadData;
+  const int equationIndexes[2] = {1,2643};
+  int i,j;
+  modelica_real tmp0;
+  modelica_real tmp1;
+  modelica_boolean tmp2;
+  modelica_real tmp3;
+  /* iteration variables */
+  for (i=0; i<2; i++) {
+    if (isinf(xloc[i]) || isnan(xloc[i])) {
+      errorStreamPrint(OMC_LOG_NLS, 0, "residualFunc2643: Iteration variable `%s` is inf or nan.",
+        modelInfoGetEquation(&data->modelData->modelDataXml, 2643).vars[i]);
+      for (j=0; j<2; j++) {
+        res[j] = NAN;
+      }
+      throwStreamPrintWithEquationIndexes(threadData, omc_dummyFileInfo, equationIndexes, "residualFunc2643 failed at time=%.15g.\nFor more information please use -lv LOG_NLS.", data->localData[0]->timeValue);
+      return;
+    }
+  }
+  (data->localData[0]->realVars[data->simulationInfo->realVarsIndex[618]] /* receiver[1].stock.s[1] variable */) = xloc[0];
+  (data->localData[0]->realVars[data->simulationInfo->realVarsIndex[414]] /* feed[1].outlet.p variable */) = xloc[1];
+  /* backup outputs */
+  /* pre body */
+  /* local constraints */
+  ProcessNet_eqFunction_2637(data, threadData);
+  /* local constraints */
+  ProcessNet_eqFunction_2638(data, threadData);
+  /* local constraints */
+  ProcessNet_eqFunction_2639(data, threadData);
+  /* local constraints */
+  ProcessNet_eqFunction_2640(data, threadData);
+  /* body */
+  res[0] = ((data->localData[0]->booleanVars[data->simulationInfo->booleanVarsIndex[2]] /* receiver[1].stock.regularFlow[1] DISCRETE */)?(data->localData[0]->realVars[data->simulationInfo->realVarsIndex[618]] /* receiver[1].stock.s[1] variable */) - ((data->localData[0]->realVars[data->simulationInfo->realVarsIndex[26]] /* receiver[1].stock.level STATE(1) */) - (data->simulationInfo->realParameter[data->simulationInfo->realParamsIndex[286]] /* receiver[1].stock.portsData[1].height PARAM */)):((data->localData[0]->booleanVars[data->simulationInfo->booleanVarsIndex[0]] /* receiver[1].stock.inFlow[1] DISCRETE */)?(data->localData[0]->realVars[data->simulationInfo->realVarsIndex[618]] /* receiver[1].stock.s[1] variable */) - (data->localData[0]->realVars[data->simulationInfo->realVarsIndex[410]] /* feed[1].massFlow variable */):(data->localData[0]->realVars[data->simulationInfo->realVarsIndex[618]] /* receiver[1].stock.s[1] variable */) - ((9.869232667160129e-6) * (((data->localData[0]->realVars[data->simulationInfo->realVarsIndex[414]] /* feed[1].outlet.p variable */) - (data->localData[0]->realVars[data->simulationInfo->realVarsIndex[622]] /* receiver[1].stock.vessel_ps_static[1] variable */)) * ((data->simulationInfo->realParameter[data->simulationInfo->realParamsIndex[286]] /* receiver[1].stock.portsData[1].height PARAM */) - (data->localData[0]->realVars[data->simulationInfo->realVarsIndex[26]] /* receiver[1].stock.level STATE(1) */))))));
+  threadData->lastEquationSolved = 2642;
+  tmp2 = (modelica_boolean)(data->localData[0]->booleanVars[data->simulationInfo->booleanVarsIndex[2]] /* receiver[1].stock.regularFlow[1] DISCRETE */);
+  if(tmp2)
+  {
+    tmp0 = DIVISION_SIM((data->localData[0]->realVars[data->simulationInfo->realVarsIndex[606]] /* receiver[1].stock.portAreas[1] variable */),(data->simulationInfo->realParameter[data->simulationInfo->realParamsIndex[308]] /* receiver[1].stock.vesselArea PARAM */),"receiver[1].stock.vesselArea",equationIndexes);
+    tmp1 = DIVISION_SIM((data->localData[0]->realVars[data->simulationInfo->realVarsIndex[606]] /* receiver[1].stock.portAreas[1] variable */),(data->simulationInfo->realParameter[data->simulationInfo->realParamsIndex[308]] /* receiver[1].stock.vesselArea PARAM */),"receiver[1].stock.vesselArea",equationIndexes);
+    tmp3 = (data->localData[0]->realVars[data->simulationInfo->realVarsIndex[414]] /* feed[1].outlet.p variable */) - ((data->localData[0]->realVars[data->simulationInfo->realVarsIndex[622]] /* receiver[1].stock.vessel_ps_static[1] variable */) + (0.5) * ((real_int_pow(threadData, (data->localData[0]->realVars[data->simulationInfo->realVarsIndex[606]] /* receiver[1].stock.portAreas[1] variable */), -2)) * (omc_Modelica_Fluid_Utilities_regSquare2(threadData, (data->localData[0]->realVars[data->simulationInfo->realVarsIndex[410]] /* feed[1].massFlow variable */), (data->localData[0]->realVars[data->simulationInfo->realVarsIndex[590]] /* receiver[1].stock.m_flow_turbulent[1] variable */), (DIVISION_SIM((data->simulationInfo->realParameter[data->simulationInfo->realParamsIndex[288]] /* receiver[1].stock.portsData[1].zeta_in PARAM */) - 1.0 + (tmp0 * tmp0),(data->localData[0]->realVars[data->simulationInfo->realVarsIndex[608]] /* receiver[1].stock.portInDensities[1] variable */),"receiver[1].stock.portInDensities[1]",equationIndexes)) * ((data->localData[0]->realVars[data->simulationInfo->realVarsIndex[616]] /* receiver[1].stock.ports_penetration[1] variable */)), DIVISION_SIM((data->simulationInfo->realParameter[data->simulationInfo->realParamsIndex[290]] /* receiver[1].stock.portsData[1].zeta_out PARAM */) + 1.0 - ((tmp1 * tmp1)),((data->localData[0]->realVars[data->simulationInfo->realVarsIndex[600]] /* receiver[1].stock.medium.d DUMMY_STATE */)) * ((data->localData[0]->realVars[data->simulationInfo->realVarsIndex[616]] /* receiver[1].stock.ports_penetration[1] variable */)),"receiver[1].stock.medium.d * receiver[1].stock.ports_penetration[1]",equationIndexes), 0 /* false */, 1.0))));
+  }
+  else
+  {
+    tmp3 = ((data->localData[0]->booleanVars[data->simulationInfo->booleanVarsIndex[0]] /* receiver[1].stock.inFlow[1] DISCRETE */)?(data->localData[0]->realVars[data->simulationInfo->realVarsIndex[414]] /* feed[1].outlet.p variable */) - (data->localData[0]->realVars[data->simulationInfo->realVarsIndex[622]] /* receiver[1].stock.vessel_ps_static[1] variable */):(data->localData[0]->realVars[data->simulationInfo->realVarsIndex[410]] /* feed[1].massFlow variable */));
+  }
+  res[1] = tmp3;
+  threadData->lastEquationSolved = 2641;
+  /* restore known outputs */
+  threadData->lastEquationSolved = 2643;
+}

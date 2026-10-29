@@ -1,0 +1,18 @@
+{
+  "id": "wet-radau-bounded-jacobian-v1",
+  "scope": "Targeted finite-difference probe repair; no physical-state projection or full-factory admission",
+  "evidence": "Reproduced Radau failure at0.0078045100976953: adaptive numerical Jacobian perturbed receiver1.level from0.0334320436m to742340491306.6635m, causing mixedNLS2643. Exact RHS-trial ring and frozen residual code retained. This does not establish the original CVODE work-limit root cause.",
+  "fmu_sha256": "5639ff5a2244bde2a8ed17a16cfe81f247fea55807fb2f5ee007158d2b078dc9",
+  "method": "Same SciPy1.17.1 Radau IIA5 and accepted-step FMI master",
+  "jacobian": "User callback: fixed forward/one-sided local finite differences, step2^-26 times max(abs(state),declared nominal), representable in-domain increments, restore original RHS point after each successful column",
+  "geometry": "XML level variables omit finite upper bounds. Explicit three-source-vessel mapping reads fixed stock.height parameters and applies those heights to Jacobian probe bounds only. It does not change physical volumes or accepted/integrated states.",
+  "nominal_source": "xml",
+  "relative_tolerance": 1e-9,
+  "maximum_internal_step_s": 0.02,
+  "output_interval_s": 0.1,
+  "horizon_s": 20,
+  "maximum_internal_calls_per_output": 25000,
+  "wall_limit_s": 180,
+  "qualification": "All original full20s MTE/201-time pressure5Pa/flow/exact command requirements; later Jacobian-step and integration-tolerance consistency before stock/line/full900s. Unit/short-probe passes cannot qualify factory.",
+  "unchanged": "Exact physical FMU and all equations/stocks/inertia/checks/actuation/initialization/schedule, relative tolerance/XML scales/outer budgets. Original adaptive-Jacobian failures and CVODE modes retained. No error-state FMU reuse."
+}

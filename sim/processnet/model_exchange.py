@@ -14,7 +14,20 @@ from .state_domains import evaluation_domains, first_violation
 
 class ModelExchange(CoSimulation):
     def __init__(self, path, inputs=None, parameters=None, tolerance=1e-8,
-                 debug=False, max_step=.1, nominal_source='runtime'):
+                 debug=False, max_step=.1, nominal_source='runtime',
+                 integration_mode='legacy',internal_step_limit=10000,
+                 radau_jacobian='adaptive',jacobian_relative_step=2**-26,jacobian_geometry=None):
+        if integration_mode not in ('legacy','internal','radau'):
+            raise ValueError('Explicit legacy, internal CVODE or Radau integration mode required')
+        if type(internal_step_limit) is not int or not 1<=internal_step_limit<=1000000:
+            raise ValueError('Finite integer internal work limit required')
+        self.integration_mode=integration_mode;self.internal_step_limit=internal_step_limit
+        if radau_jacobian not in ('adaptive','bounded','reset'):raise ValueError('Explicit Radau Jacobian policy required')
+        if integration_mode!='radau' and radau_jacobian!='adaptive':raise ValueError('Radau Jacobian policy requires Radau integration')
+        if not math.isfinite(jacobian_relative_step) or jacobian_relative_step<=0:raise ValueError('Positive finite Jacobian step required')
+        self.radau_jacobian=radau_jacobian;self.jacobian_relative_step=jacobian_relative_step
+        self.jacobian_geometry=dict(jacobian_geometry or {});self.jacobian_geometry_limits=[]
+        self.internal_driver=None;self.internal_master=None
         from fmpy import read_model_description, extract
         from fmpy.fmi2 import FMU2Model
         self.path = Path(path).resolve()
@@ -26,6 +39,9 @@ class ModelExchange(CoSimulation):
             raise ValueError('Positive solver tolerance and maximum step required')
         self.variables = {v.name: v for v in self.description.modelVariables}
         self.evaluation_domains = evaluation_domains(self.path)
+        if integration_mode=='radau' and radau_jacobian in ('bounded','reset'):
+            from .state_domains import state_domains
+            self.declared_state_domains=state_domains(self.path)
         self.directory = tempfile.TemporaryDirectory(prefix='cps-fmu-me-')
         extract(str(self.path), unzipdir=self.directory.name)
         self.fmu = FMU2Model(guid=self.description.guid,
@@ -68,7 +84,6 @@ class ModelExchange(CoSimulation):
         raise RuntimeError('FMI event iteration did not converge')
 
     def _initialize(self, inputs, parameters):
-        from fmpy.sundials import CVodeSolver, NV_DATA_S
         self.rejected_trial_count = 0
         self.first_rejected_trials = []
         self.time = 0.
@@ -80,6 +95,16 @@ class ModelExchange(CoSimulation):
         self.fmu.exitInitializationMode()
         self._iterate()
         self._initialized = True
+        if self.integration_mode=='radau':
+            if self.radau_jacobian in ('bounded','reset'):self._jacobian_geometry_domains()
+            from .radau_driver import RadauInternalDriver
+            from .internal_steps import InternalStepMaster
+            self.internal_driver=RadauInternalDriver(self)
+            self.solver=self.internal_driver
+            self.internal_master=InternalStepMaster(self,self.internal_driver,self.internal_step_limit)
+            return
+
+        from fmpy.sundials import CVodeSolver, NV_DATA_S
 
         class HeldInput:
             def apply(self, _): pass
@@ -118,6 +143,33 @@ class ModelExchange(CoSimulation):
             set_time=self.fmu.setTime, input=HeldInput(), startTime=0.,
             maxStep=self.max_step, relativeTolerance=self.tolerance,
             maxNumSteps=10000)
+        if self.integration_mode=='internal':
+            from .internal_steps import CVodeInternalDriver,InternalStepMaster
+            self.internal_driver=CVodeInternalDriver(self.solver)
+            self.internal_master=InternalStepMaster(self,self.internal_driver,self.internal_step_limit)
+
+    def _restart_solver(self):
+        if self.integration_mode in ('internal','radau'):self.internal_driver.reset(self.time)
+        else:self.solver.reset(self.time)
+
+    def _jacobian_geometry_domains(self):
+        from .state_domains import StateDomain
+        from .state_nominals import declared_state_nominals
+        states={s['name']:s for s in declared_state_nominals(self.path)}
+        domains={d.index:d for d in self.declared_state_domains}
+        for name,parameter in self.jacobian_geometry.items():
+            state=states[name];variable=self.variables[parameter]
+            if (state['unit']!='m' or variable.type!='Real' or getattr(variable,'unit',None)!='m' or
+                    variable.causality not in ('parameter','calculatedParameter')):
+                raise ValueError('Explicit fixed level/height geometry metadata required')
+            height=self.fmu.getReal([variable.valueReference])[0]
+            old=domains.get(state['index']);lower=max(0.,old.minimum) if old else 0.
+            upper=min(height,old.maximum) if old else height
+            if not math.isfinite(upper) or upper<=lower:raise ValueError('Invalid declared vessel height')
+            domains[state['index']]=StateDomain(state['index'],name,lower,upper)
+            self.jacobian_geometry_limits.append({'state':name,'height_parameter':parameter,'height_m':height,
+                'probe_minimum_m':lower,'probe_maximum_m':upper})
+        self.declared_state_domains=tuple(domains[i] for i in sorted(domains))
 
     def _nominal_callback(self):
         if self.nominal_source=='runtime':return self.fmu.getNominalsOfContinuousStates
@@ -147,13 +199,14 @@ class ModelExchange(CoSimulation):
         super().set(values, causalities)
         if self._initialized:
             self._iterate()
-            self.solver.reset(self.time)
+            self._restart_solver()
             self.events += 1
 
     def step(self, dt, inputs=None):
         if not math.isfinite(dt) or dt <= 0: raise ValueError('Invalid interval')
         try:
             if inputs: self.set(inputs)
+            if self.integration_mode in ('internal','radau'):return self.internal_master.advance(dt)
             target = self.time + dt
             if abs(target-self.next_event_time) <= 1e-12:
                 target = self.next_event_time
@@ -185,6 +238,7 @@ class ModelExchange(CoSimulation):
             raise
 
     def reset(self, inputs=None, parameters=None):
+        self.internal_master=None;self.internal_driver=None
         self.solver = None
         self._initialized = False
         self.fmu.reset()
@@ -195,5 +249,6 @@ class ModelExchange(CoSimulation):
                          {**self.initial_parameters, **(parameters or {})})
 
     def close(self):
+        self.internal_master=None;self.internal_driver=None
         self.solver = None
         super().close()

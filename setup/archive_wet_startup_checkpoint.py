@@ -13,14 +13,15 @@ def sha(path):
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--kind',choices=['cuts','line','buildings','cold','jacobian','transient'],required=True)
+    p=argparse.ArgumentParser();p.add_argument('--kind',choices=['cuts','line','buildings','cold','jacobian','transient','native'],required=True)
     p.add_argument('--case');p.add_argument('--include',type=Path,action='append',default=[])
     p.add_argument('--output',type=Path,required=True);a=p.parse_args();out=a.output.resolve()
     if not out.is_relative_to(ROOT/'outputs') or out.exists():raise ValueError('Fresh scoped output required')
-    if a.kind in ['cuts','line','jacobian','transient']:
+    if a.kind in ['cuts','line','jacobian','transient','native']:
         base=ROOT/({'cuts':'outputs/wet_startup_cuts_20261028','line':'outputs/wet_line_diagnosis_20261029',
                     'jacobian':'outputs/wet_jacobian_diagnosis_20261029',
-                    'transient':'outputs/wet_transient_diagnosis_20261029'}[a.kind])
+                    'transient':'outputs/wet_transient_diagnosis_20261029',
+                    'native':'outputs/wet_native_opcua_20261029'}[a.kind])
         receipts=list(base.glob('*_bounded_receipt.json'))
         if not receipts or any(json.loads(r.read_text())['status'] not in ['terminal','wall_budget_exhausted'] for r in receipts):
             raise ValueError('Only terminal owned cuts may be archived')
@@ -68,6 +69,25 @@ def main():
                 'outputs/wet_line_diagnosis_20261029/source_water_pt_v1/manifest.json',
                 'outputs/wet_transient_checkpoint_20261029/mission_before_checkpoint_v1.json'])
             scope='Terminal source-transient diagnostics, unsuccessful FMI source controls and tighter native reference control. Short diagnostic completion is not a full physical/FMI/factory admission; all failures/nulls retained.'
+        if a.kind=='native':
+            other=ROOT/'outputs/wet_internal_steps_20261029'
+            if any(json.loads(p.read_text())['status'] not in ('terminal','wall_budget_exhausted') for p in other.glob('*_bounded_receipt.json')):
+                raise ValueError('Supporting internal-step producer still live')
+            paths.extend(other.rglob('*'))
+            paths.extend(ROOT/name for name in ['setup/check_wet_source_me.py','setup/check_wet_numeric_contracts.py',
+                'setup/probe_native_opcua.py','setup/prepare_native_opcua_client.py','setup/audit_native_opcua_source.py',
+                'setup/audit_internal_step_protocol.py','setup/analyze_radau_trial_failure.py','setup/audit_wet_source_prefix.py',
+                'setup/publish_wet_native_evidence.py','sim/processnet/model_exchange.py','sim/processnet/internal_steps.py',
+                'sim/processnet/radau_driver.py','sim/processnet/bounded_jacobian.py','sim/processnet/native_clock.py',
+                'sim/processnet/state_domains.py','sim/processnet/state_nominals.py','sim/processnet/fmi.py',
+                'sim/materialflow/wet_source_owner.py','tests/test_fmi_internal_steps.py','tests/test_fmi_radau_driver.py',
+                'tests/test_bounded_jacobian.py','tests/test_native_step_clock.py','configs/modelica/native_opcua_client.lock',
+                'docs/scenarios/WET_NATIVE_TRANSPORT_20261029_EN.md',
+                'outputs/wet_native_checkpoint_20261029/mission_before_checkpoint_v1.json',
+                'outputs/wet_jacobian_diagnosis_20261029/water_me_export_v1/ProcessNet.fmu',
+                'outputs/wet_line_diagnosis_20261029/source_water_pt_v1/CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_res.csv',
+                'outputs/wet_line_diagnosis_20261029/source_water_pt_v1/manifest.json'])
+            scope='Five unsuccessful internal-CVODE/Radau controls, all trial/failure/censoring records, native five-step probe and two full-source attempts. Only the declared-program native20s source transport is admitted; no factory/actuation/PLC-ROS2 qualification.'
     elif a.kind=='buildings':
         base=ROOT/'outputs/modelica_buildings_20261028';paths=list(base.rglob('*'))
         paths.extend([ROOT/'configs/modelica/buildings_14_0_0.json',ROOT/'setup/prepare_buildings_library.py',

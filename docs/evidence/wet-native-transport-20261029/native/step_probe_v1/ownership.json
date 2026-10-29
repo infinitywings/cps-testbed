@@ -1,0 +1,16 @@
+{
+  "status": "terminal",
+  "scope": "Native source transport probe only",
+  "whole_testbed_qualified": false,
+  "pid": 12,
+  "process_group": 12,
+  "command": [
+    "/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_opcua_20261029/step_probe_v1/runtime/CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated",
+    "-embeddedServer=opc-ua",
+    "-embeddedServerPort=4841",
+    "-lv=LOG_STATS",
+    "-r=/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_opcua_20261029/step_probe_v1/native_res.csv"
+  ],
+  "exit_code": 0,
+  "wall_s": 12.820819489000002
+}

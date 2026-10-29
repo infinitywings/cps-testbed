@@ -1,0 +1,23 @@
+{
+  "scope": "Captured unaccepted Jacobian trial, not a physical excursion or general CVODE root-cause proof",
+  "whole_testbed_qualified": false,
+  "failed_time_s": 0.0078045100976953,
+  "failed_rhs_index": 23349,
+  "last_accepted_time_s": 0.00780447589997467,
+  "same_time_successful_trials": 90,
+  "base_estimator": "Componentwise most frequent value over the same-time successful Jacobian evaluations",
+  "changed_coordinates": [
+    {
+      "index": 26,
+      "state": "receiver[1].stock.level",
+      "base_mode": 0.0334320436003057,
+      "failed_trial_value": 742340491306.6635,
+      "increment": 742340491306.63,
+      "declared_min": "0.0",
+      "declared_max": null,
+      "unit": "m"
+    }
+  ],
+  "trial_source_sha256": "df4af52c209fa8072a569a29161af9be7d359cc78c5752d0203b0a7e8a56170e",
+  "fmu_sha256": "5639ff5a2244bde2a8ed17a16cfe81f247fea55807fb2f5ee007158d2b078dc9"
+}

@@ -1,0 +1,21 @@
+{
+  "id": "wet-internal-step-control-v1",
+  "scope": "Protocol repair candidate on the same full20s source; not whole-factory qualification",
+  "model": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated",
+  "fmu_sha256": "5639ff5a2244bde2a8ed17a16cfe81f247fea55807fb2f5ee007158d2b078dc9",
+  "integration_mode": "internal",
+  "nominal_source": "xml",
+  "maximum_bdf_order": 2,
+  "relative_tolerance": 1e-9,
+  "maximum_internal_step_s": 0.02,
+  "output_interval_s": 0.1,
+  "horizon_s": 20,
+  "work_limit": 25000,
+  "work_scope": "Total CV_ONE_STEP calls per public communication request, including root returns across event restarts; no per-one-step budget loophole",
+  "wall_limit_s": 180,
+  "changes": "CV_ONE_STEP, native stop-time barriers, actual accepted time/state before completedIntegratorStep, root localization before notification, explicit step-event/termination handling, refreshed tolerances on event reset. Legacy mode remains default and all prior failures retained.",
+  "measurement": "Independent wrapper counts actual FMI completed-step API invocations; per-request logs bind native calls, accepted-step counters, notifications, times and work limits",
+  "unchanged": "Exact FMU/equations/physical parameters/stocks/inertia/checks/actuation/initialization/schedule; numerical scales/order/tolerance/maxstep/output interval and original MTE/201-time reference limits as the previous XML25k control",
+  "interpretation": "The new total work cap is stricter across event returns than the previous per-CV_NORMAL-call cap. Stop-time and notification changes are required as a protocol profile; no single-factor speed attribution. Full physical/reference validation required.",
+  "admission": "All201times, original M/T/E/P/flow and exact command criteria. Preserve failures/nulls. No new full900s run, detector/search matrix or whole-factory media from protocol unit tests."
+}

@@ -1,0 +1,20 @@
+{
+  "id": "wet-radau-source-control-v1",
+  "scope": "Alternative standard stiff integrator on the unchanged source FMU, not changed physical fidelity or whole-factory qualification",
+  "fmu_sha256": "5639ff5a2244bde2a8ed17a16cfe81f247fea55807fb2f5ee007158d2b078dc9",
+  "method": "Installed SciPy1.17.1 Radau IIA order5, embedded error control and cubic collocation dense output",
+  "motivation": "Confirmed CVODE per-internal-step notification repair still hits25k work cap around10.177s and17.03Pa reference failure. High-order implicit RK is a targeted alternative to the low-order BDF2 cost/stability tradeoff, not a further flag or budget grid.",
+  "integration_mode": "radau",
+  "nominal_source": "xml",
+  "relative_tolerance": 1e-9,
+  "maximum_internal_step_s": 0.02,
+  "output_interval_s": 0.1,
+  "horizon_s": 20,
+  "maximum_internal_calls_per_output": 25000,
+  "wall_limit_s": 180,
+  "protocol": "Same accepted-step master, explicit communication/time-event step bound, endpoint event-indicator sign monitoring and dense-output root localization before completion callback; reset only after actual FMI events",
+  "domain": "Same property-domain declarations; inadmissible Newton trials return nonfinite derivative proxies for Radau to reject, without evaluating or clipping an illegal FMU state. Accepted states must be admissible.",
+  "numerical_work": "Record RHS/indicator/Jacobian/LU counts and actual notification wire; equal step-call caps across methods do not imply equal computational cost or a fair speed comparison",
+  "gates": "Analytic stiff ODE and switched-derivative references plus protocol guards first, then full20s independent MTE/201-time original source reference including pressure5Pa and exact commands. Preserve failed/censored runs. No full900s or detector/search/media admission from unit/protocol tests.",
+  "unchanged": "FMU bytes/equations/parameters/stocks/inertia/checks/actuation/initialization/schedule, relative tolerance/XML scales and physical/reference limits. Legacy and internal-CVODE modes remain selectable."
+}

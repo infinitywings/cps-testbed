@@ -1,0 +1,27 @@
+{
+  "passed": false,
+  "model": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated",
+  "source_sha256": "f1fabee387715e600de92665256181f6e57e23c1dbc6a4d3001b02117665e8c5",
+  "extra_source_sha256": {
+    "CPSWetMaterial.mo": "306062a543a99f13e41916844a95651d4b893a6a75c41d696e94d12fda110917",
+    "CPSTraceVessels.mo": "65084261d297e59c9bd0c8a30c55a9ac065abd2745e11e4efc8da7ff2a928996",
+    "CPSTraceMachines.mo": "27b0f212a8ee4b77289ca9b9a2f450cf2b7b1ee4937f317cb832f37633d8f25b",
+    "CPSWetPump.mo": "76158e680cabe36d449da014ccd8a582a4a9470f8aca8667b8ec9d4828033aeb",
+    "CPSWetProduction.mo": "80d4a0105398aae86653c9f35edb7eab4a37d185aec51b5a1875ad4445c4e4ea",
+    "CPSWetBuildings.mo": "126e9d8f537b63b7e94d80041586bbcb3a0403ab6a14052bbc6220f4d0db312d",
+    "CPSWetDiagnostics.mo": "518fa948052256b42005ca72baaf734ac5da489b7d1c00e7d41c57efe8f465e7"
+  },
+  "export_mode": "FMI2-me-CVODE-source-control",
+  "artifact": "source_res.csv",
+  "artifact_sha256": "befc040924fc490ae74a2f6c9993b916f8967a46823dbef82f5996696f425d66",
+  "fmu_sha256": "5639ff5a2244bde2a8ed17a16cfe81f247fea55807fb2f5ee007158d2b078dc9",
+  "solver_tolerance": 1e-09,
+  "maximum_internal_step_s": 0.02,
+  "maximum_cvode_steps_per_output": null,
+  "maximum_internal_calls_per_output": 25000,
+  "whole_testbed_qualified": false,
+  "maximum_bdf_order": null,
+  "stability_limit_detection": false,
+  "nominal_source": "xml",
+  "integration_mode": "radau"
+}

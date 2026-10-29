@@ -1,0 +1,17 @@
+{
+  "id": "wet-radau-reset-jacobian-v1",
+  "predecessor": "Fixed positive nominal-scaled Jacobian avoids unbounded probes but exhausts180wall seconds after only one0.1s output. Retain as censored, not repaired.",
+  "scope": "Minimal adaptive-factor-history correction; no physical state repair",
+  "policy": "Use installed SciPy1.17.1 num_jac with factor=None for each Jacobian, retaining its original derivative-sign, tolerance-based scale and local retry rule; discard the returned factor vector rather than accumulate growth across Jacobians",
+  "motivation": "Original adaptive state history grew a zero/weak-column level probe to7.4234e11m. The first bounded candidate also changed sign/scale and added repeated restores. This profile keeps the original local rule and removes only cross-Jacobian growth, with hard property/explicit geometric probe guards.",
+  "bounds": "Property domains and known source-vessel geometry checked before probing; zero accumulator lower bounds remain soft as in existing property guards, to tolerate signed integration roundoff. Accepted/integrated states are never clipped.",
+  "fmu_sha256": "5639ff5a2244bde2a8ed17a16cfe81f247fea55807fb2f5ee007158d2b078dc9",
+  "relative_tolerance": 1e-9,
+  "maximum_internal_step_s": 0.02,
+  "output_interval_s": 0.1,
+  "horizon_s": 20,
+  "maximum_internal_calls_per_output": 25000,
+  "wall_limit_s": 180,
+  "unchanged": "Physical FMU/equations/parameters/stocks/inertia/checks/actuation/initialization/schedule, accepted-step master, Radau method/XML scales/outer budgets and original MTE/201-time reference criteria",
+  "admission": "Require actual full20s independent MTE/pressure5Pa/flow/exact-command agreement and protocol audit, then numerical consistency. Preserve all original failures/censoring. No full900/search/media from a local-probe or unit pass."
+}

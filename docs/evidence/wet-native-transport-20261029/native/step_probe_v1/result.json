@@ -1,0 +1,18 @@
+{
+  "step_read_probe_completed": true,
+  "physical_endpoints": null,
+  "rows": 6,
+  "observed_times": [
+    0.0,
+    0.1,
+    0.2,
+    0.3,
+    0.4,
+    0.5
+  ],
+  "fixed_point_one_second_contract": true,
+  "scope": "Five step/read requests only; no full20s source, actuation, PLC/ROS2 or factory admission",
+  "whole_testbed_qualified": false,
+  "process_exit_code": 0,
+  "wall_s": 12.820819489000002
+}

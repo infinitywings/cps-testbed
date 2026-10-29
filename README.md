@@ -7,6 +7,12 @@ detector training or comparing Random, GA and Qwen on that chain.
 
 ## Current status — 29 October 2026
 
+The [native source transport checkpoint](docs/scenarios/WET_NATIVE_TRANSPORT_20261029_EN.md)
+now passes the full20s conservation and201-time reference checks using unchanged
+native DASSL physics and synchronous OPC UA. Maximum pressure difference is
+0.372Pa, with exact switching commands. This admits only the fixed-source clock/
+read profile; plant-input acknowledgements and the whole factory remain open.
+
 The [latest transient diagnosis](docs/scenarios/WET_TRANSIENT_ERROR_DIAGNOSIS_20261029_EN.md)
 localizes pressure error and an FMI state-scale discrepancy. A tighter native
 20 s reference passes (0.372 Pa maximum difference), but FMI still fails after

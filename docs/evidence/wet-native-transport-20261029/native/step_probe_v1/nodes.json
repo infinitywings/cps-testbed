@@ -1,0 +1,26 @@
+{
+  "fields": {
+    "time": "i=10004",
+    "source.raw.mass": "ns=1;i=150000623",
+    "source.pump.mass": "ns=1;i=150000501",
+    "source.header.mass": "ns=1;i=100000742",
+    "source.bypass.mass": "ns=1;i=100000644",
+    "source.suction.mass": "ns=1;i=100000917",
+    "feed[1].mass": "ns=1;i=100000408",
+    "feed[2].mass": "ns=1;i=100000409",
+    "receiver[1].mass": "ns=1;i=150000220",
+    "receiver[2].mass": "ns=1;i=150000221",
+    "source.pressure": "ns=1;i=150000480",
+    "source.pump.pressure": "ns=1;i=150000618",
+    "source.pumpCommand": "ns=1;i=100000872",
+    "feed[1].command": "ns=1;i=100000398",
+    "feed[2].command": "ns=1;i=100000399"
+  },
+  "controls": {
+    "step": "i=10000",
+    "run": "i=10001",
+    "realTimeScalingFactor": "i=10002",
+    "enableStopTime": "i=10003",
+    "terminate": "i=10005"
+  }
+}
