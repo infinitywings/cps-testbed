@@ -1,0 +1,33 @@
+{
+  "scope": "short retained diagnostic only; original900s/accuracy unchanged",
+  "command": [
+    "/opt/cps-modelica/build/line_reference_v2/CPSNativeLine.FeedLineReference",
+    "-noemit",
+    "-r=/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_line_20261029/line_numeric_profile_v1/unused_result.csv",
+    "-lv=LOG_STATS,LOG_SOLVER,LOG_NLS",
+    "-alarm=1"
+  ],
+  "status": "terminal",
+  "original_sha256": {
+    "/opt/cps-modelica/build/line_reference_v2/CPSNativeLine.FeedLineReference": "6e53779e56d4bb83892fe93a9268355e1cfc34029bf047ec023499b1996fdb70",
+    "/opt/cps-modelica/build/line_reference_v2/CPSNativeLine.FeedLineReference_init.xml": "7d12f021cfa841f40ea356d1408a72e04cf4834f579c6588d30800c89ef3893d",
+    "/opt/cps-modelica/build/line_reference_v2/CPSNativeLine.FeedLineReference_res.csv": "c4f66aa3e8d3677ff929160ca39be2f3a9613cc6c786be5bd383640362c7d563"
+  },
+  "whole_testbed_qualified": false,
+  "physical_endpoints": null,
+  "original_source_sha256": {
+    "models/materialflow/CPSWetMaterial.mo": "306062a543a99f13e41916844a95651d4b893a6a75c41d696e94d12fda110917",
+    "models/materialflow/vendor/CPSTraceVessels.mo": "65084261d297e59c9bd0c8a30c55a9ac065abd2745e11e4efc8da7ff2a928996",
+    "models/materialflow/vendor/CPSTraceMachines.mo": "27b0f212a8ee4b77289ca9b9a2f450cf2b7b1ee4937f317cb832f37633d8f25b",
+    "models/materialflow/CPSWetPump.mo": "76158e680cabe36d449da014ccd8a582a4a9470f8aca8667b8ec9d4828033aeb",
+    "models/materialflow/CPSWetProduction.mo": "67c60a017cc232cc82d5ab1911da9655c8d274a3f65d62f6a8e5398b05d64aaf",
+    "models/materialflow/CPSWetBuildings.mo": "2a8e8d6efc9fc9475b80ea68b294a308b3301cc73eca788d20b2487ba45386e4",
+    "models/materialflow/CPSNativeIO.mo": "959c766e310c69487dc7c27d1799e8a4f0a8ddb7e3f2303e04e446cf1f0a50a0",
+    "models/materialflow/CPSWetDiagnostics.mo": "518fa948052256b42005ca72baaf734ac5da489b7d1c00e7d41c57efe8f465e7",
+    "models/materialflow/CPSNativeLine.mo": "d907c65be5703c4eecd272f5716c21d2c53a35d83b570a9ad8b5b461d23f1c75"
+  },
+  "exit_code": -14,
+  "wall_s": 1.2757838019999999,
+  "originals_unchanged": true,
+  "nls_log_sha256": "c92d75a2895a56c496ac64af07faf1d6e6d8fb0e52f4361525a3c42156a8da7a"
+}

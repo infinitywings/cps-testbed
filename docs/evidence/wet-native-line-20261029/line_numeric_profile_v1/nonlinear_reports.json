@@ -1,0 +1,2525 @@
+{
+  "interpretation": "Reported counters may be cumulative and are never summed across calls. First/last/maximum and counter decreases retained. Not CPU attribution; logging changes wall overhead. Missing final blocks are incomplete, not zero cost.",
+  "logged_nonlinear_calls": 546,
+  "maximum_logged_simulation_s": 9.99975e-10,
+  "systems": [
+    {
+      "equation_index": 6523,
+      "section": "regular",
+      "defines": [
+        "plant.water.filter.port_a.p",
+        "plant.water.pump.dischargeCheck.port_a.p"
+      ],
+      "logged_calls": 20,
+      "times_s": [
+        0.0,
+        9.99975e-10
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 38,
+          "maximum": 38,
+          "decreases": 0,
+          "reports": 20
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 6,
+          "maximum": 6,
+          "decreases": 0,
+          "reports": 20
+        },
+        "iterations": {
+          "first": 0,
+          "last": 6,
+          "maximum": 6,
+          "decreases": 0,
+          "reports": 20
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 20
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 6809,
+      "section": "regular",
+      "defines": [
+        "plant.stock.filter.port_a.p",
+        "plant.stock.pump.dischargeCheck.port_a.p"
+      ],
+      "logged_calls": 20,
+      "times_s": [
+        0.0,
+        9.99975e-10
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 38,
+          "maximum": 38,
+          "decreases": 0,
+          "reports": 20
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 6,
+          "maximum": 6,
+          "decreases": 0,
+          "reports": 20
+        },
+        "iterations": {
+          "first": 0,
+          "last": 6,
+          "maximum": 6,
+          "decreases": 0,
+          "reports": 20
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 20
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 7664,
+      "section": "regular",
+      "defines": [
+        "plant.line[1].reactor.stock.s[1]",
+        "plant.line[1].toReactor.outlet.p"
+      ],
+      "logged_calls": 19,
+      "times_s": [
+        0.0,
+        9.99975e-10
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 37,
+          "maximum": 37,
+          "decreases": 0,
+          "reports": 19
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 6,
+          "maximum": 6,
+          "decreases": 0,
+          "reports": 19
+        },
+        "iterations": {
+          "first": 0,
+          "last": 6,
+          "maximum": 6,
+          "decreases": 0,
+          "reports": 19
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 19
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 7786,
+      "section": "regular",
+      "defines": [
+        "plant.line[1].buffer.stock.s[1]",
+        "plant.line[1].toBuffer.outlet.p"
+      ],
+      "logged_calls": 19,
+      "times_s": [
+        0.0,
+        9.99975e-10
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 37,
+          "maximum": 37,
+          "decreases": 0,
+          "reports": 19
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 6,
+          "maximum": 6,
+          "decreases": 0,
+          "reports": 19
+        },
+        "iterations": {
+          "first": 0,
+          "last": 6,
+          "maximum": 6,
+          "decreases": 0,
+          "reports": 19
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 19
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 7902,
+      "section": "regular",
+      "defines": [
+        "plant.line[1].receiver.stock.s[1]",
+        "plant.line[1].toReceiver.outlet.p"
+      ],
+      "logged_calls": 19,
+      "times_s": [
+        0.0,
+        9.99975e-10
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 37,
+          "maximum": 37,
+          "decreases": 0,
+          "reports": 19
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 6,
+          "maximum": 6,
+          "decreases": 0,
+          "reports": 19
+        },
+        "iterations": {
+          "first": 0,
+          "last": 6,
+          "maximum": 6,
+          "decreases": 0,
+          "reports": 19
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 19
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 489,
+      "section": "initial",
+      "defines": [
+        "plant.line[1].buffer.stock.s[2]",
+        "plant.line[1].toReceiver.retained.pipe.mediums[1].p",
+        "plant.line[1].toReceiver.inlet.p"
+      ],
+      "logged_calls": 3,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 14,
+          "last": 34,
+          "maximum": 34,
+          "decreases": 0,
+          "reports": 3
+        },
+        "jacobian_evaluations": {
+          "first": 3,
+          "last": 7,
+          "maximum": 7,
+          "decreases": 0,
+          "reports": 3
+        },
+        "iterations": {
+          "first": 3,
+          "last": 7,
+          "maximum": 7,
+          "decreases": 0,
+          "reports": 3
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 3
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 632,
+      "section": "initial",
+      "defines": [
+        "plant.line[1].reactor.stock.s[2]",
+        "plant.line[1].toBuffer.retained.pipe.mediums[1].p",
+        "plant.line[1].toBuffer.inlet.p"
+      ],
+      "logged_calls": 3,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 14,
+          "last": 34,
+          "maximum": 34,
+          "decreases": 0,
+          "reports": 3
+        },
+        "jacobian_evaluations": {
+          "first": 3,
+          "last": 7,
+          "maximum": 7,
+          "decreases": 0,
+          "reports": 3
+        },
+        "iterations": {
+          "first": 3,
+          "last": 7,
+          "maximum": 7,
+          "decreases": 0,
+          "reports": 3
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 3
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 1227,
+      "section": "initial",
+      "defines": [
+        "plant.line[1].mix2.stock.s[4]",
+        "plant.line[1].toReactor.retained.pipe.mediums[1].p",
+        "plant.line[1].toReactor.inlet.p"
+      ],
+      "logged_calls": 3,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 14,
+          "last": 34,
+          "maximum": 34,
+          "decreases": 0,
+          "reports": 3
+        },
+        "jacobian_evaluations": {
+          "first": 3,
+          "last": 7,
+          "maximum": 7,
+          "decreases": 0,
+          "reports": 3
+        },
+        "iterations": {
+          "first": 3,
+          "last": 7,
+          "maximum": 7,
+          "decreases": 0,
+          "reports": 3
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 3
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 7134,
+      "section": "regular",
+      "defines": [
+        "plant.line[1].mix2.stock.s[1]",
+        "plant.line[1].stockFeed.outlet.p"
+      ],
+      "logged_calls": 19,
+      "times_s": [
+        0.0,
+        9.99975e-10
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 31,
+          "maximum": 31,
+          "decreases": 0,
+          "reports": 19
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 4,
+          "maximum": 4,
+          "decreases": 0,
+          "reports": 19
+        },
+        "iterations": {
+          "first": 0,
+          "last": 4,
+          "maximum": 4,
+          "decreases": 0,
+          "reports": 19
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 19
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 7387,
+      "section": "regular",
+      "defines": [
+        "plant.line[1].waterFeed.retained.pipe.flowModel.dps_fg[1]"
+      ],
+      "logged_calls": 19,
+      "times_s": [
+        0.0,
+        9.99975e-10
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 31,
+          "maximum": 31,
+          "decreases": 0,
+          "reports": 19
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 6,
+          "maximum": 6,
+          "decreases": 0,
+          "reports": 19
+        },
+        "iterations": {
+          "first": 0,
+          "last": 6,
+          "maximum": 6,
+          "decreases": 0,
+          "reports": 19
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 19
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 7464,
+      "section": "regular",
+      "defines": [
+        "plant.line[1].stockFeed.retained.pipe.flowModel.dps_fg[1]"
+      ],
+      "logged_calls": 19,
+      "times_s": [
+        0.0,
+        9.99975e-10
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 31,
+          "maximum": 31,
+          "decreases": 0,
+          "reports": 19
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 6,
+          "maximum": 6,
+          "decreases": 0,
+          "reports": 19
+        },
+        "iterations": {
+          "first": 0,
+          "last": 6,
+          "maximum": 6,
+          "decreases": 0,
+          "reports": 19
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 19
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 7541,
+      "section": "regular",
+      "defines": [
+        "plant.line[1].toReactor.retained.pipe.flowModel.dps_fg[1]"
+      ],
+      "logged_calls": 19,
+      "times_s": [
+        0.0,
+        9.99975e-10
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 31,
+          "maximum": 31,
+          "decreases": 0,
+          "reports": 19
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 6,
+          "maximum": 6,
+          "decreases": 0,
+          "reports": 19
+        },
+        "iterations": {
+          "first": 0,
+          "last": 6,
+          "maximum": 6,
+          "decreases": 0,
+          "reports": 19
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 19
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 7713,
+      "section": "regular",
+      "defines": [
+        "plant.line[1].reactor.stock.s[2]",
+        "plant.line[1].toBuffer.inlet.p"
+      ],
+      "logged_calls": 19,
+      "times_s": [
+        0.0,
+        9.99975e-10
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 31,
+          "maximum": 31,
+          "decreases": 0,
+          "reports": 19
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 4,
+          "maximum": 4,
+          "decreases": 0,
+          "reports": 19
+        },
+        "iterations": {
+          "first": 0,
+          "last": 4,
+          "maximum": 4,
+          "decreases": 0,
+          "reports": 19
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 19
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 7835,
+      "section": "regular",
+      "defines": [
+        "plant.line[1].buffer.stock.s[2]",
+        "plant.line[1].toReceiver.inlet.p"
+      ],
+      "logged_calls": 19,
+      "times_s": [
+        0.0,
+        9.99975e-10
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 31,
+          "maximum": 31,
+          "decreases": 0,
+          "reports": 19
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 4,
+          "maximum": 4,
+          "decreases": 0,
+          "reports": 19
+        },
+        "iterations": {
+          "first": 0,
+          "last": 4,
+          "maximum": 4,
+          "decreases": 0,
+          "reports": 19
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 19
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 7616,
+      "section": "regular",
+      "defines": [
+        "plant.line[1].toBuffer.retained.pipe.flowModel.dps_fg[1]"
+      ],
+      "logged_calls": 19,
+      "times_s": [
+        0.0,
+        9.99975e-10
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 29,
+          "maximum": 29,
+          "decreases": 0,
+          "reports": 19
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 5,
+          "maximum": 5,
+          "decreases": 0,
+          "reports": 19
+        },
+        "iterations": {
+          "first": 0,
+          "last": 5,
+          "maximum": 5,
+          "decreases": 0,
+          "reports": 19
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 19
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 7631,
+      "section": "regular",
+      "defines": [
+        "plant.line[1].toReceiver.retained.pipe.flowModel.dps_fg[1]"
+      ],
+      "logged_calls": 19,
+      "times_s": [
+        0.0,
+        9.99975e-10
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 29,
+          "maximum": 29,
+          "decreases": 0,
+          "reports": 19
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 5,
+          "maximum": 5,
+          "decreases": 0,
+          "reports": 19
+        },
+        "iterations": {
+          "first": 0,
+          "last": 5,
+          "maximum": 5,
+          "decreases": 0,
+          "reports": 19
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 19
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 7030,
+      "section": "regular",
+      "defines": [
+        "plant.line[1].mix1.stock.s[1]",
+        "plant.line[1].waterFeed.outlet.p"
+      ],
+      "logged_calls": 20,
+      "times_s": [
+        0.0,
+        9.99975e-10
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 26,
+          "maximum": 26,
+          "decreases": 0,
+          "reports": 20
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 2,
+          "maximum": 2,
+          "decreases": 0,
+          "reports": 20
+        },
+        "iterations": {
+          "first": 0,
+          "last": 2,
+          "maximum": 2,
+          "decreases": 0,
+          "reports": 20
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 20
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 7164,
+      "section": "regular",
+      "defines": [
+        "plant.line[1].mix2.stock.s[2]",
+        "plant.line[1].circulation.pipe.statesFM[3].p"
+      ],
+      "logged_calls": 19,
+      "times_s": [
+        0.0,
+        9.99975e-10
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 25,
+          "maximum": 25,
+          "decreases": 0,
+          "reports": 19
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 2,
+          "maximum": 2,
+          "decreases": 0,
+          "reports": 19
+        },
+        "iterations": {
+          "first": 0,
+          "last": 2,
+          "maximum": 2,
+          "decreases": 0,
+          "reports": 19
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 19
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 7174,
+      "section": "regular",
+      "defines": [
+        "plant.line[1].mix2.stock.s[3]",
+        "plant.line[1].equalizer.pipe.statesFM[1].p"
+      ],
+      "logged_calls": 19,
+      "times_s": [
+        0.0,
+        9.99975e-10
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 25,
+          "maximum": 25,
+          "decreases": 0,
+          "reports": 19
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 2,
+          "maximum": 2,
+          "decreases": 0,
+          "reports": 19
+        },
+        "iterations": {
+          "first": 0,
+          "last": 2,
+          "maximum": 2,
+          "decreases": 0,
+          "reports": 19
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 19
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 7192,
+      "section": "regular",
+      "defines": [
+        "plant.line[1].recirculation.dischargeCheck.port_a.p"
+      ],
+      "logged_calls": 19,
+      "times_s": [
+        0.0,
+        9.99975e-10
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 25,
+          "maximum": 25,
+          "decreases": 0,
+          "reports": 19
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 19
+        },
+        "iterations": {
+          "first": 0,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 19
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 19
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 7560,
+      "section": "regular",
+      "defines": [
+        "plant.line[1].mix2.stock.s[4]",
+        "plant.line[1].toReactor.inlet.p"
+      ],
+      "logged_calls": 19,
+      "times_s": [
+        0.0,
+        9.99975e-10
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 25,
+          "maximum": 25,
+          "decreases": 0,
+          "reports": 19
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 2,
+          "maximum": 2,
+          "decreases": 0,
+          "reports": 19
+        },
+        "iterations": {
+          "first": 0,
+          "last": 2,
+          "maximum": 2,
+          "decreases": 0,
+          "reports": 19
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 19
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 1532,
+      "section": "initial",
+      "defines": [
+        "plant.stock.header.pipe.m_flows[3]",
+        "plant.line[1].stockFeed.retained.pipe.mediums[1].p"
+      ],
+      "logged_calls": 3,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 10,
+          "last": 24,
+          "maximum": 24,
+          "decreases": 0,
+          "reports": 3
+        },
+        "jacobian_evaluations": {
+          "first": 3,
+          "last": 7,
+          "maximum": 7,
+          "decreases": 0,
+          "reports": 3
+        },
+        "iterations": {
+          "first": 3,
+          "last": 7,
+          "maximum": 7,
+          "decreases": 0,
+          "reports": 3
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 3
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 2027,
+      "section": "initial",
+      "defines": [
+        "plant.water.header.pipe.m_flows[3]",
+        "plant.line[1].waterFeed.retained.pipe.mediums[1].p"
+      ],
+      "logged_calls": 3,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 10,
+          "last": 24,
+          "maximum": 24,
+          "decreases": 0,
+          "reports": 3
+        },
+        "jacobian_evaluations": {
+          "first": 3,
+          "last": 7,
+          "maximum": 7,
+          "decreases": 0,
+          "reports": 3
+        },
+        "iterations": {
+          "first": 3,
+          "last": 7,
+          "maximum": 7,
+          "decreases": 0,
+          "reports": 3
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 3
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 6460,
+      "section": "regular",
+      "defines": [
+        "plant.water.raw.stock.s[2]",
+        "plant.water.raw.ports[2].p"
+      ],
+      "logged_calls": 20,
+      "times_s": [
+        0.0,
+        9.99975e-10
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 23,
+          "maximum": 23,
+          "decreases": 0,
+          "reports": 20
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 1,
+          "maximum": 1,
+          "decreases": 0,
+          "reports": 20
+        },
+        "iterations": {
+          "first": 0,
+          "last": 1,
+          "maximum": 1,
+          "decreases": 0,
+          "reports": 20
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 20
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 6746,
+      "section": "regular",
+      "defines": [
+        "plant.stock.raw.stock.s[2]",
+        "plant.stock.raw.ports[2].p"
+      ],
+      "logged_calls": 20,
+      "times_s": [
+        0.0,
+        9.99975e-10
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 23,
+          "maximum": 23,
+          "decreases": 0,
+          "reports": 20
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 1,
+          "maximum": 1,
+          "decreases": 0,
+          "reports": 20
+        },
+        "iterations": {
+          "first": 0,
+          "last": 1,
+          "maximum": 1,
+          "decreases": 0,
+          "reports": 20
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 20
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 3279,
+      "section": "initial-lambda0",
+      "defines": [
+        "plant.line[1].buffer.stock.s[2]",
+        "plant.line[1].toReceiver.inlet.p",
+        "plant.line[1].toReceiver.valve.m_flow",
+        "plant.line[1].toReceiver.retained.pipe.mediums[1].p"
+      ],
+      "logged_calls": 1,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 22,
+          "last": 22,
+          "maximum": 22,
+          "decreases": 0,
+          "reports": 1
+        },
+        "jacobian_evaluations": {
+          "first": 4,
+          "last": 4,
+          "maximum": 4,
+          "decreases": 0,
+          "reports": 1
+        },
+        "iterations": {
+          "first": 4,
+          "last": 4,
+          "maximum": 4,
+          "decreases": 0,
+          "reports": 1
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 1
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 3420,
+      "section": "initial-lambda0",
+      "defines": [
+        "plant.line[1].reactor.stock.s[2]",
+        "plant.line[1].toBuffer.inlet.p",
+        "plant.line[1].toBuffer.valve.m_flow",
+        "plant.line[1].toBuffer.retained.pipe.mediums[1].p"
+      ],
+      "logged_calls": 1,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 22,
+          "last": 22,
+          "maximum": 22,
+          "decreases": 0,
+          "reports": 1
+        },
+        "jacobian_evaluations": {
+          "first": 4,
+          "last": 4,
+          "maximum": 4,
+          "decreases": 0,
+          "reports": 1
+        },
+        "iterations": {
+          "first": 4,
+          "last": 4,
+          "maximum": 4,
+          "decreases": 0,
+          "reports": 1
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 1
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 4021,
+      "section": "initial-lambda0",
+      "defines": [
+        "plant.line[1].mix2.stock.s[4]",
+        "plant.line[1].toReactor.inlet.p",
+        "plant.line[1].toReactor.valve.m_flow",
+        "plant.line[1].toReactor.retained.pipe.mediums[1].p"
+      ],
+      "logged_calls": 1,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 22,
+          "last": 22,
+          "maximum": 22,
+          "decreases": 0,
+          "reports": 1
+        },
+        "jacobian_evaluations": {
+          "first": 4,
+          "last": 4,
+          "maximum": 4,
+          "decreases": 0,
+          "reports": 1
+        },
+        "iterations": {
+          "first": 4,
+          "last": 4,
+          "maximum": 4,
+          "decreases": 0,
+          "reports": 1
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 1
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 3351,
+      "section": "initial-lambda0",
+      "defines": [
+        "plant.line[1].buffer.stock.s[1]",
+        "plant.line[1].toBuffer.outlet.p"
+      ],
+      "logged_calls": 1,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 20,
+          "last": 20,
+          "maximum": 20,
+          "decreases": 0,
+          "reports": 1
+        },
+        "jacobian_evaluations": {
+          "first": 6,
+          "last": 6,
+          "maximum": 6,
+          "decreases": 0,
+          "reports": 1
+        },
+        "iterations": {
+          "first": 6,
+          "last": 6,
+          "maximum": 6,
+          "decreases": 0,
+          "reports": 1
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 1
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 3939,
+      "section": "initial-lambda0",
+      "defines": [
+        "plant.line[1].mix2.stock.s[1]",
+        "plant.line[1].stockFeed.massFlow"
+      ],
+      "logged_calls": 1,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 20,
+          "last": 20,
+          "maximum": 20,
+          "decreases": 0,
+          "reports": 1
+        },
+        "jacobian_evaluations": {
+          "first": 6,
+          "last": 6,
+          "maximum": 6,
+          "decreases": 0,
+          "reports": 1
+        },
+        "iterations": {
+          "first": 6,
+          "last": 6,
+          "maximum": 6,
+          "decreases": 0,
+          "reports": 1
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 1
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 4149,
+      "section": "initial-lambda0",
+      "defines": [
+        "plant.line[1].mix1.stock.s[1]",
+        "plant.line[1].waterFeed.massFlow"
+      ],
+      "logged_calls": 1,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 20,
+          "last": 20,
+          "maximum": 20,
+          "decreases": 0,
+          "reports": 1
+        },
+        "jacobian_evaluations": {
+          "first": 6,
+          "last": 6,
+          "maximum": 6,
+          "decreases": 0,
+          "reports": 1
+        },
+        "iterations": {
+          "first": 6,
+          "last": 6,
+          "maximum": 6,
+          "decreases": 0,
+          "reports": 1
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 1
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 6447,
+      "section": "regular",
+      "defines": [
+        "plant.water.raw.stock.s[1]",
+        "plant.water.raw.ports[1].p"
+      ],
+      "logged_calls": 20,
+      "times_s": [
+        0.0,
+        9.99975e-10
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 20,
+          "maximum": 20,
+          "decreases": 0,
+          "reports": 20
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 20
+        },
+        "iterations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 20
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 20
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 6733,
+      "section": "regular",
+      "defines": [
+        "plant.stock.raw.stock.s[1]",
+        "plant.stock.raw.ports[1].p"
+      ],
+      "logged_calls": 20,
+      "times_s": [
+        0.0,
+        9.99975e-10
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 20,
+          "maximum": 20,
+          "decreases": 0,
+          "reports": 20
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 20
+        },
+        "iterations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 20
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 20
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 7081,
+      "section": "regular",
+      "defines": [
+        "plant.line[1].mix1.stock.s[2]",
+        "plant.line[1].suction.inlet.p"
+      ],
+      "logged_calls": 20,
+      "times_s": [
+        0.0,
+        9.99975e-10
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 20,
+          "maximum": 20,
+          "decreases": 0,
+          "reports": 20
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 20
+        },
+        "iterations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 20
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 20
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 7091,
+      "section": "regular",
+      "defines": [
+        "plant.line[1].mix1.stock.s[3]",
+        "plant.line[1].equalizer.pipe.statesFM[4].p"
+      ],
+      "logged_calls": 20,
+      "times_s": [
+        0.0,
+        9.99975e-10
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 19,
+          "maximum": 19,
+          "decreases": 0,
+          "reports": 19
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 19
+        },
+        "iterations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 19
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 19
+      },
+      "blocks_without_solution_status": 1
+    },
+    {
+      "equation_index": 3212,
+      "section": "initial-lambda0",
+      "defines": [
+        "plant.line[1].receiver.stock.s[1]",
+        "plant.line[1].toReceiver.outlet.p"
+      ],
+      "logged_calls": 1,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 17,
+          "last": 17,
+          "maximum": 17,
+          "decreases": 0,
+          "reports": 1
+        },
+        "jacobian_evaluations": {
+          "first": 5,
+          "last": 5,
+          "maximum": 5,
+          "decreases": 0,
+          "reports": 1
+        },
+        "iterations": {
+          "first": 5,
+          "last": 5,
+          "maximum": 5,
+          "decreases": 0,
+          "reports": 1
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 1
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 3492,
+      "section": "initial-lambda0",
+      "defines": [
+        "plant.line[1].reactor.stock.s[1]",
+        "plant.line[1].toReactor.massFlow"
+      ],
+      "logged_calls": 1,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 17,
+          "last": 17,
+          "maximum": 17,
+          "decreases": 0,
+          "reports": 1
+        },
+        "jacobian_evaluations": {
+          "first": 5,
+          "last": 5,
+          "maximum": 5,
+          "decreases": 0,
+          "reports": 1
+        },
+        "iterations": {
+          "first": 5,
+          "last": 5,
+          "maximum": 5,
+          "decreases": 0,
+          "reports": 1
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 1
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 4688,
+      "section": "initial-lambda0",
+      "defines": [
+        "plant.stock.raw.stock.s[2]",
+        "plant.stock.bypass.massFlow"
+      ],
+      "logged_calls": 1,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 14,
+          "last": 14,
+          "maximum": 14,
+          "decreases": 0,
+          "reports": 1
+        },
+        "jacobian_evaluations": {
+          "first": 4,
+          "last": 4,
+          "maximum": 4,
+          "decreases": 0,
+          "reports": 1
+        },
+        "iterations": {
+          "first": 4,
+          "last": 4,
+          "maximum": 4,
+          "decreases": 0,
+          "reports": 1
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 1
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 5190,
+      "section": "initial-lambda0",
+      "defines": [
+        "plant.water.raw.stock.s[2]",
+        "plant.water.bypass.massFlow"
+      ],
+      "logged_calls": 1,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 14,
+          "last": 14,
+          "maximum": 14,
+          "decreases": 0,
+          "reports": 1
+        },
+        "jacobian_evaluations": {
+          "first": 4,
+          "last": 4,
+          "maximum": 4,
+          "decreases": 0,
+          "reports": 1
+        },
+        "iterations": {
+          "first": 4,
+          "last": 4,
+          "maximum": 4,
+          "decreases": 0,
+          "reports": 1
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 1
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 3964,
+      "section": "initial-lambda0",
+      "defines": [
+        "plant.line[1].mix2.stock.s[2]",
+        "plant.line[1].circulation.pipe.statesFM[3].p"
+      ],
+      "logged_calls": 1,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 11,
+          "last": 11,
+          "maximum": 11,
+          "decreases": 0,
+          "reports": 1
+        },
+        "jacobian_evaluations": {
+          "first": 3,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 1
+        },
+        "iterations": {
+          "first": 3,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 1
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 1
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 3989,
+      "section": "initial-lambda0",
+      "defines": [
+        "plant.line[1].mix2.stock.s[3]",
+        "plant.line[1].equalizer.pipe.statesFM[1].p"
+      ],
+      "logged_calls": 1,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 11,
+          "last": 11,
+          "maximum": 11,
+          "decreases": 0,
+          "reports": 1
+        },
+        "jacobian_evaluations": {
+          "first": 3,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 1
+        },
+        "iterations": {
+          "first": 3,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 1
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 1
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 4195,
+      "section": "initial-lambda0",
+      "defines": [
+        "plant.line[1].mix1.stock.s[2]",
+        "plant.line[1].suction.inlet.p"
+      ],
+      "logged_calls": 1,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 11,
+          "last": 11,
+          "maximum": 11,
+          "decreases": 0,
+          "reports": 1
+        },
+        "jacobian_evaluations": {
+          "first": 3,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 1
+        },
+        "iterations": {
+          "first": 3,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 1
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 1
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 4220,
+      "section": "initial-lambda0",
+      "defines": [
+        "plant.line[1].mix1.stock.s[3]",
+        "plant.line[1].equalizer.pipe.statesFM[4].p"
+      ],
+      "logged_calls": 1,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 11,
+          "last": 11,
+          "maximum": 11,
+          "decreases": 0,
+          "reports": 1
+        },
+        "jacobian_evaluations": {
+          "first": 3,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 1
+        },
+        "iterations": {
+          "first": 3,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 1
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 1
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 4661,
+      "section": "initial-lambda0",
+      "defines": [
+        "plant.stock.raw.stock.s[1]",
+        "plant.stock.raw.ports[1].p"
+      ],
+      "logged_calls": 1,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 11,
+          "last": 11,
+          "maximum": 11,
+          "decreases": 0,
+          "reports": 1
+        },
+        "jacobian_evaluations": {
+          "first": 3,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 1
+        },
+        "iterations": {
+          "first": 3,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 1
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 1
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 5163,
+      "section": "initial-lambda0",
+      "defines": [
+        "plant.water.raw.stock.s[1]",
+        "plant.water.raw.ports[1].p"
+      ],
+      "logged_calls": 1,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 11,
+          "last": 11,
+          "maximum": 11,
+          "decreases": 0,
+          "reports": 1
+        },
+        "jacobian_evaluations": {
+          "first": 3,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 1
+        },
+        "iterations": {
+          "first": 3,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 1
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 1
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 4311,
+      "section": "initial-lambda0",
+      "defines": [
+        "plant.line[1].stockFeed.retained.pipe.mediums[1].p"
+      ],
+      "logged_calls": 1,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 7,
+          "last": 7,
+          "maximum": 7,
+          "decreases": 0,
+          "reports": 1
+        },
+        "jacobian_evaluations": {
+          "first": 3,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 1
+        },
+        "iterations": {
+          "first": 3,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 1
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 1
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 4807,
+      "section": "initial-lambda0",
+      "defines": [
+        "plant.line[1].waterFeed.retained.pipe.mediums[1].p"
+      ],
+      "logged_calls": 1,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 7,
+          "last": 7,
+          "maximum": 7,
+          "decreases": 0,
+          "reports": 1
+        },
+        "jacobian_evaluations": {
+          "first": 3,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 1
+        },
+        "iterations": {
+          "first": 3,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 1
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 1
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 420,
+      "section": "initial",
+      "defines": [
+        "plant.line[1].receiver.stock.s[1]",
+        "plant.line[1].toReceiver.outlet.p"
+      ],
+      "logged_calls": 3,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 3
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        },
+        "iterations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 3
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 561,
+      "section": "initial",
+      "defines": [
+        "plant.line[1].buffer.stock.s[1]",
+        "plant.line[1].toBuffer.outlet.p"
+      ],
+      "logged_calls": 3,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 3
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        },
+        "iterations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 3
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 704,
+      "section": "initial",
+      "defines": [
+        "plant.line[1].reactor.stock.s[1]",
+        "plant.line[1].toReactor.outlet.p"
+      ],
+      "logged_calls": 3,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 3
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        },
+        "iterations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 3
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 996,
+      "section": "initial",
+      "defines": [
+        "plant.line[1].recirculation.dischargeCheck.port_a.p"
+      ],
+      "logged_calls": 3,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 3
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        },
+        "iterations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 3
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 1138,
+      "section": "initial",
+      "defines": [
+        "plant.line[1].mix2.stock.s[1]",
+        "plant.line[1].stockFeed.outlet.p"
+      ],
+      "logged_calls": 3,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 3
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        },
+        "iterations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 3
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 1163,
+      "section": "initial",
+      "defines": [
+        "plant.line[1].mix2.stock.s[2]",
+        "plant.line[1].circulation.pipe.statesFM[3].p"
+      ],
+      "logged_calls": 3,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 3
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        },
+        "iterations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 3
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 1190,
+      "section": "initial",
+      "defines": [
+        "plant.line[1].mix2.stock.s[3]",
+        "plant.line[1].equalizer.pipe.statesFM[1].p"
+      ],
+      "logged_calls": 3,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 3
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        },
+        "iterations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 3
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 1354,
+      "section": "initial",
+      "defines": [
+        "plant.line[1].mix1.stock.s[1]",
+        "plant.line[1].waterFeed.outlet.p"
+      ],
+      "logged_calls": 3,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 3
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        },
+        "iterations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 3
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 1400,
+      "section": "initial",
+      "defines": [
+        "plant.line[1].mix1.stock.s[2]",
+        "plant.line[1].suction.inlet.p"
+      ],
+      "logged_calls": 3,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 3
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        },
+        "iterations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 3
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 1427,
+      "section": "initial",
+      "defines": [
+        "plant.line[1].mix1.stock.s[3]",
+        "plant.line[1].equalizer.pipe.statesFM[4].p"
+      ],
+      "logged_calls": 3,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 3
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        },
+        "iterations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 3
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 1759,
+      "section": "initial",
+      "defines": [
+        "plant.stock.filter.port_a.p"
+      ],
+      "logged_calls": 3,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 3
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        },
+        "iterations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 3
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 1867,
+      "section": "initial",
+      "defines": [
+        "plant.stock.raw.stock.s[1]",
+        "plant.stock.raw.ports[1].p"
+      ],
+      "logged_calls": 3,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 3
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        },
+        "iterations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 3
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 1896,
+      "section": "initial",
+      "defines": [
+        "plant.stock.raw.stock.s[2]",
+        "plant.stock.raw.ports[2].p"
+      ],
+      "logged_calls": 3,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 3
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        },
+        "iterations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 3
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 2257,
+      "section": "initial",
+      "defines": [
+        "plant.water.filter.port_a.p"
+      ],
+      "logged_calls": 3,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 3
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        },
+        "iterations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 3
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 2368,
+      "section": "initial",
+      "defines": [
+        "plant.water.raw.stock.s[1]",
+        "plant.water.raw.ports[1].p"
+      ],
+      "logged_calls": 3,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 3
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        },
+        "iterations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 3
+      },
+      "blocks_without_solution_status": 0
+    },
+    {
+      "equation_index": 2397,
+      "section": "initial",
+      "defines": [
+        "plant.water.raw.stock.s[2]",
+        "plant.water.raw.ports[2].p"
+      ],
+      "logged_calls": 3,
+      "times_s": [
+        0.0,
+        0.0
+      ],
+      "reported_counters": {
+        "function_evaluations": {
+          "first": 1,
+          "last": 3,
+          "maximum": 3,
+          "decreases": 0,
+          "reports": 3
+        },
+        "jacobian_evaluations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        },
+        "iterations": {
+          "first": 0,
+          "last": 0,
+          "maximum": 0,
+          "decreases": 0,
+          "reports": 3
+        }
+      },
+      "solution_status_counts": {
+        "SOLVED": 3
+      },
+      "blocks_without_solution_status": 0
+    }
+  ]
+}

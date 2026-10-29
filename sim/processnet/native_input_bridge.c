@@ -28,6 +28,18 @@ typedef struct {
 } Bridge;
 
 static Bridge *active = NULL;
+static FILE *rhs_probe = NULL;
+static unsigned rhs_probe_calls = 0;
+
+static void record_rhs(DATA *data) {
+  if (!rhs_probe) return;
+  fprintf(rhs_probe,"%.17g,%d,%d",data->localData[0]->timeValue,
+      data->simulationInfo->discreteCall,data->simulationInfo->initial);
+  for (long i=0;i<data->modelData->nInputVars;i++) fprintf(rhs_probe,",%.17g",data->simulationInfo->inputVars[i]);
+  for (long i=0;i<2*data->modelData->nStates;i++) fprintf(rhs_probe,",%.17g",data->localData[0]->realVars[i]);
+  fputc('\n',rhs_probe);
+  if (++rhs_probe_calls>=1000) {fclose(rhs_probe);rhs_probe=NULL;}
+}
 
 static void fail(const char *message) {
   fprintf(stderr, "CPS_INPUT_BRIDGE_FATAL %s\n", message);
@@ -44,7 +56,9 @@ static void capture(DATA *data, threadData_t *thread) {
 
 static int ode(DATA *data, threadData_t *thread) {
   capture(data, thread);
-  return active->original->functionODE(data, thread);
+  int result=active->original->functionODE(data, thread);
+  record_rhs(data);
+  return result;
 }
 
 static int dae(DATA *data, threadData_t *thread) {
@@ -75,6 +89,24 @@ void *omc_embedded_server_init(DATA *data, double t, double step, const char *ar
   data->callback = &b->callbacks;
   b->server = b->init(data, t, step, argv0, sync, port);
   if (!b->server) fail("upstream server initialization failed");
+  /* The stock server starts its service thread before registering variables.
+   * An open TCP port is therefore not a complete namespace readiness signal.
+   */
+  fprintf(stderr, "CPS_INPUT_BRIDGE_NAMESPACE_READY time=%.17g\n", t);
+  fflush(stderr);
+  const char *probe_path=getenv("CPS_NATIVE_ODE_PROBE");
+  if (probe_path && probe_path[0]) {
+    rhs_probe_calls=0;
+    rhs_probe=fopen(probe_path,"wx");
+    if (!rhs_probe) fail("fresh RHS diagnostic file required");
+    fprintf(rhs_probe,"time,discrete,initial");
+    for (long i=0;i<data->modelData->nInputVars;i++) fprintf(rhs_probe,",input%ld",i);
+    for (long i=0;i<data->modelData->nStates;i++) fprintf(rhs_probe,",x%ld",i);
+    for (long i=0;i<data->modelData->nStates;i++) fprintf(rhs_probe,",dx%ld",i);
+    fputc('\n',rhs_probe);
+    fprintf(stderr,"CPS_INPUT_BRIDGE_RHS_DIAGNOSTIC states=%ld inputs=%ld limit=1000\n",
+        data->modelData->nStates,data->modelData->nInputVars);
+  }
   return b;
 }
 
@@ -108,6 +140,7 @@ void omc_embedded_server_deinit(void *handle) {
   b->deinit(b->server);
   b->data->callback = b->original;
   active = NULL;
+  if (rhs_probe) {fclose(rhs_probe);rhs_probe=NULL;}
   dlclose(b->library);
   free(b);
 }

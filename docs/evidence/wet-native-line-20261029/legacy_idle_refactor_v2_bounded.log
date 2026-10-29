@@ -1,0 +1,37 @@
+{
+  "model": "CPSWetDiagnostics.LineBuildingsPTIdle",
+  "source_sha256": "f1fabee387715e600de92665256181f6e57e23c1dbc6a4d3001b02117665e8c5",
+  "compiler": "OpenModelica 1.27.1",
+  "MSL": "4.1.0",
+  "library_path": "/opt/cps-modelica/libraries",
+  "verified_package_files": {
+    "Modelica": "/opt/cps-modelica/libraries/Modelica 4.1.0/package.mo",
+    "ModelicaServices": "/opt/cps-modelica/libraries/ModelicaServices 4.1.0/package.mo"
+  },
+  "compiler_options": "",
+  "export_mode": "simulation",
+  "passed": true,
+  "wall_s": 24.271491091,
+  "extra_source_sha256": {
+    "CPSWetMaterial.mo": "306062a543a99f13e41916844a95651d4b893a6a75c41d696e94d12fda110917",
+    "CPSTraceVessels.mo": "65084261d297e59c9bd0c8a30c55a9ac065abd2745e11e4efc8da7ff2a928996",
+    "CPSTraceMachines.mo": "27b0f212a8ee4b77289ca9b9a2f450cf2b7b1ee4937f317cb832f37633d8f25b",
+    "CPSWetPump.mo": "76158e680cabe36d449da014ccd8a582a4a9470f8aca8667b8ec9d4828033aeb",
+    "CPSWetProduction.mo": "67c60a017cc232cc82d5ab1911da9655c8d274a3f65d62f6a8e5398b05d64aaf",
+    "CPSWetBuildings.mo": "2a8e8d6efc9fc9475b80ea68b294a308b3301cc73eca788d20b2487ba45386e4",
+    "CPSNativeIO.mo": "959c766e310c69487dc7c27d1799e8a4f0a8ddb7e3f2303e04e446cf1f0a50a0",
+    "CPSWetDiagnostics.mo": "518fa948052256b42005ca72baaf734ac5da489b7d1c00e7d41c57efe8f465e7",
+    "CPSNativeLine.mo": "d907c65be5703c4eecd272f5716c21d2c53a35d83b570a9ad8b5b461d23f1c75"
+  },
+  "extra_libraries": [
+    {
+      "name": "Buildings",
+      "package_path": "/opt/cps-modelica/buildings-v14-pinned/Buildings 14.0.0/package.mo",
+      "package_sha256": "48bf711a5e8a36a4c5c071946097b522cda446c9371ad8724e3845e084892dc3"
+    }
+  ],
+  "requested_solver": "dassl",
+  "simulation_flags": "",
+  "artifact": "CPSWetDiagnostics.LineBuildingsPTIdle_res.csv",
+  "artifact_sha256": "5136b7f2e82451341235c4ae17c79d69c8d3b5fdcd0b11805765d83b750e1f5c"
+}

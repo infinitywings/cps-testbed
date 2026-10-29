@@ -1,5 +1,9 @@
 # Native process inputs and actual model consumption — 29 October 2026
 
+This is the preceding source-only checkpoint. The later
+[line-control report](WET_NATIVE_LINE_CONTROL_20261029_EN.md) refines its next
+steps; these original source results retain their stated scope.
+
 The unchanged native wet-process source now accepts typed pump/valve commands
 through a reusable owner. Both finite water and stock/tracer profiles complete
 20 s and pass independent conservation and original-reference checks at all

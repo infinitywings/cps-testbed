@@ -1,4 +1,6 @@
 import unittest
+from unittest.mock import patch
+import signal
 from pathlib import Path
 from sim.processnet.native_io import NativeIOOwner,ROOT
 from setup.probe_native_input_contract import source_spec
@@ -40,6 +42,21 @@ class NativeReceiptTests(unittest.IsolatedAsyncioTestCase):
         owner=self.owner();owner.transactions['tx']['status']='uncertain'
         self.assertEqual((await owner.commit('tx'))['status'],'uncertain')
         self.assertEqual(owner.writes,0)
+
+    async def test_cleanup_never_requests_another_step_after_an_uncertain_step(self):
+        class Process:
+            returncode=None
+            def poll(self):return self.returncode
+            def wait(self,timeout):self.returncode=-15;return -15
+        class Client:
+            async def disconnect(self):pass
+        class Node:
+            async def write_value(self,value):raise AssertionError('Cleanup must not issue another physical step')
+        owner=self.owner();owner.process=Process();owner.group=99999999;owner.client=Client()
+        owner.controls={'terminate':Node(),'step':Node()};owner.transactions={};owner.unresolved_step_request=True
+        with patch('sim.processnet.native_io.os.killpg') as kill:
+            await owner.close(graceful=True)
+        kill.assert_called_once_with(99999999,signal.SIGTERM)
 
 
 if __name__=='__main__':unittest.main()

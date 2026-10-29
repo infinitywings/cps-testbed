@@ -37,10 +37,26 @@ class NativeIORegistry:
             wanted='Boolean' if name==commit else 'Real'
             if v.get('causality')!='input' or v.find(wanted) is None or 'inputIndex' not in v.attrib:
                 raise ValueError('Only declared typed top-level inputs may be written: '+name)
+            if v.get('alias','noAlias')!='noAlias':raise ValueError('Writable process inputs must be canonical: '+name)
         for name in receipt.values():
             v=self.variables[name]
             if v.get('causality')=='input' or 'inputIndex' in v.attrib or v.find('Real') is None:
                 raise ValueError('Receipt must be a real model variable, not an input echo: '+name)
+
+    def read_binding(self,name):
+        if name=='time':return {'canonical':'time','negated':False,'type':'Real'}
+        current=name;seen=set();negated=False;kind=None
+        while True:
+            if current in seen:raise ValueError('Cyclic native read alias: '+name)
+            seen.add(current);v=self.variables[current]
+            typ='Real' if v.find('Real') is not None else ('Boolean' if v.find('Boolean') is not None else None)
+            if typ is None or kind not in (None,typ):raise ValueError('Unsupported or inconsistent native read type: '+name)
+            kind=typ;alias=v.get('alias','noAlias')
+            if alias=='noAlias':
+                if v.get('variability') in ('constant','parameter'):raise ValueError('Native server does not publish parameter reads: '+name)
+                return {'canonical':current,'negated':negated,'type':kind}
+            if alias not in ('alias','negatedAlias'):raise ValueError('Unsupported native alias: '+name)
+            negated^=alias=='negatedAlias';current=v.attrib['aliasVariable']
 
     def validate(self,values,permissions):
         if not isinstance(values,dict) or set(values)!=set(self.payload):raise ValueError('Complete declared payload required')
@@ -55,16 +71,21 @@ class NativeIORegistry:
 
 
 class NativeIOOwner:
-    def __init__(self,build,output,spec,*,port=4841,request_timeout=25,input_bridge=None):
+    def __init__(self,build,output,spec,*,port=4841,request_timeout=25,input_bridge=None,compute_runtime=None,loader_diagnostics=False,passive_rhs_probe=False):
         self.build=Path(build).resolve();self.output=Path(output).resolve();self.spec=deepcopy(spec)
         self.port=port;self.request_timeout=request_timeout;self.process=None;self.client=None;self.closed=False
         self.input_bridge=Path(input_bridge).resolve() if input_bridge else None
+        self.compute_runtime=Path(compute_runtime).resolve() if compute_runtime else None
+        self.loader_diagnostics=loader_diagnostics
+        self.passive_rhs_probe=passive_rhs_probe
+        self.wall_started=time.monotonic()
         if not self.output.is_relative_to(ROOT/'outputs'):raise ValueError('Native owner output must stay in project outputs')
         self.transactions={};self.commit_bit=False;self.writes=0;self.native_requests=0;self.epoch=0
+        self.unresolved_step_request=False
         self.payload_permissions=frozenset(spec['payload']);self.snapshot={}
 
     def record(self,event,**values):
-        self.audit.write(json.dumps({'event':event,**values},allow_nan=False)+'\n')
+        self.audit.write(json.dumps({'event':event,'owner_wall_s':time.monotonic()-self.wall_started,**values},allow_nan=False)+'\n')
 
     async def open(self):
         from asyncua import Client
@@ -87,6 +108,7 @@ class NativeIOOwner:
         self.raw=(self.output/'native_frames.jsonl').open('x',buffering=1)
         self.log=(self.output/'native.log').open('x')
         server='opc-ua'
+        ready_marker=None
         if self.input_bridge:
             bridge=json.loads((self.input_bridge/'manifest.json').read_text())
             artifact=self.input_bridge/bridge['artifact']
@@ -98,9 +120,23 @@ class NativeIOOwner:
             target=runtime/artifact.name;shutil.copy2(artifact,target)
             if sha(target)!=bridge['artifact_sha256']:raise ValueError('Native input adapter copy differs')
             server=str(target)
+            ready_marker=bridge.get('namespace_ready_marker')
             self.record('input_bridge_selected',manifest=bridge)
         command=[str(exe),'-embeddedServer='+server,f'-embeddedServerPort={self.port}','-lv=LOG_STATS','-r='+str(self.output/'native_res.csv')]
-        self.process=subprocess.Popen(command,cwd=runtime,stdout=self.log,stderr=subprocess.STDOUT,start_new_session=True)
+        env=None;compute_record=None
+        if self.compute_runtime:
+            from .compute_runtime import environment
+            env,compute_record=environment(self.compute_runtime)
+            if self.loader_diagnostics:
+                env['LD_DEBUG']='bindings';env['LD_DEBUG_OUTPUT']=str(self.output/'loader_bindings')
+                compute_record['loader_diagnostics']={'LD_DEBUG':env['LD_DEBUG'],'LD_DEBUG_OUTPUT':env['LD_DEBUG_OUTPUT']}
+            self.record('compute_runtime_selected',**compute_record)
+        if self.passive_rhs_probe:
+            if not self.input_bridge or not bridge.get('passive_rhs_probe_supported'):raise ValueError('Passive RHS probe requires its explicit diagnostic bridge')
+            env=dict(os.environ) if env is None else env
+            env['CPS_NATIVE_ODE_PROBE']=str(self.output/'rhs_calls.csv')
+            self.record('passive_rhs_probe_enabled',maximum_actual_callbacks=1000,no_extra_callback_evaluations=True)
+        self.process=subprocess.Popen(command,cwd=runtime,stdout=self.log,stderr=subprocess.STDOUT,start_new_session=True,env=env)
         self.group=os.getpgid(self.process.pid)
         if self.group!=self.process.pid or os.getsid(self.process.pid)!=self.process.pid:
             self.process.terminate();self.process.wait(timeout=5);raise RuntimeError('Native process group not isolated')
@@ -113,20 +149,45 @@ class NativeIOOwner:
             try:await self.client.connect();connected=True;break
             except (OSError,ConnectionError,asyncio.TimeoutError):await asyncio.sleep(.1)
         if not connected or not owns_listener(self.process.pid,self.port):raise RuntimeError('Owned native endpoint not ready')
+        if compute_record:
+            from .compute_runtime import loaded_libraries
+            self.record('native_loaded_compute_libraries',paths=loaded_libraries(self.process.pid,compute_record))
+        if ready_marker:
+            deadline=time.monotonic()+25
+            while ready_marker not in (self.output/'native.log').read_text(errors='replace'):
+                if self.process.poll() is not None:raise RuntimeError('Native exited before namespace initialization')
+                if time.monotonic()>deadline:raise TimeoutError('Native namespace readiness marker missing')
+                await asyncio.sleep(.02)
+            self.record('native_namespace_ready',marker=ready_marker)
         objects=self.client.nodes.objects
         self.controls={name:await objects.get_child(['1:OpenModelica.'+name]) for name in ['step','run','terminate','realTimeScalingFactor','enableStopTime']}
         names=list(dict.fromkeys(['time',*self.spec['read_channels'],*[v['node'] for v in self.spec['payload'].values()],self.spec['epoch'],self.spec['commit'],*self.spec['receipt'].values()]))
-        self.nodes={name:await objects.get_child(['1:'+name]) for name in names}
+        self.nodes={}
+        self.read_bindings={name:self.registry.read_binding(name) for name in names}
+        for name in names:
+            canonical=self.read_bindings[name]['canonical']
+            try:self.nodes[name]=await objects.get_child(['1:'+canonical])
+            except Exception as exc:
+                self.record('node_resolution_failed',name=name,error=repr(exc))
+                try:
+                    descriptions=await objects.get_children_descriptions()
+                    self.record('published_namespace_at_failure',nodes=[{'name':d.BrowseName.Name,
+                        'namespace':d.BrowseName.NamespaceIndex,'node_id':d.NodeId.to_string()} for d in descriptions])
+                except Exception as browse_error:self.record('namespace_diagnostic_failed',error=repr(browse_error))
+                raise RuntimeError('Native published node unavailable: '+name) from exc
         await self.controls['run'].write_value(False);await self.controls['realTimeScalingFactor'].write_value(0.)
         await self.controls['enableStopTime'].write_value(True)
         self.snapshot=await self._read();self.clock=NativeStepClock(self.snapshot,scheduled_events=())
         self.commit_bit=bool(self.snapshot[self.spec['commit']]);self.epoch=int(self.snapshot[self.spec['receipt']['epoch']])
         self.record('initialized',snapshot=self.snapshot,node_ids={name:node.nodeid.to_string() for name,node in self.nodes.items()})
+        self.record('canonical_read_bindings',bindings=self.read_bindings)
         return self
 
     async def _read(self):
         values=await self.client.read_values(list(self.nodes.values()))
         row=dict(zip(self.nodes,values))
+        for name,binding in self.read_bindings.items():
+            if binding['negated']:row[name]=(not row[name]) if binding['type']=='Boolean' else -row[name]
         if not all(isinstance(v,(int,float,bool)) and math.isfinite(v) for v in row.values()):raise ValueError('Nonfinite or untyped native snapshot')
         return row
 
@@ -192,6 +253,8 @@ class NativeIOOwner:
         return await self.commit(transaction_id)
 
     async def _step(self,target,phase):
+        started=time.monotonic();self.record('native_step_requested',target_s=target,phase=phase,from_time_s=self.snapshot['time'])
+        self.unresolved_step_request=True
         await self.controls['step'].write_value(True);deadline=time.monotonic()+self.request_timeout
         while await self.controls['step'].read_value():
             if self.process.poll() is not None:raise RuntimeError('Native process exited while stepping')
@@ -199,6 +262,8 @@ class NativeIOOwner:
             await asyncio.sleep(.002)
         row=await self._read();self.native_requests+=1
         self.raw.write(json.dumps({'sequence':self.native_requests,'target_s':target,'phase':phase,**row},allow_nan=False)+'\n')
+        self.record('native_step_published',sequence=self.native_requests,target_s=target,time_s=row['time'],wall_duration_s=time.monotonic()-started)
+        self.unresolved_step_request=False
         self.snapshot=row;self._observe();return row
 
     async def advance_to(self,target):
@@ -212,7 +277,7 @@ class NativeIOOwner:
         if self.closed:return
         self.closed=True
         if self.process is not None and self.process.poll() is None:
-            if graceful and self.client is not None and hasattr(self,'controls') and all(t['status']=='consumed' for t in self.transactions.values()):
+            if graceful and not self.unresolved_step_request and self.client is not None and hasattr(self,'controls') and all(t['status']=='consumed' for t in self.transactions.values()):
                 try:
                     await self.controls['terminate'].write_value(True);await self.controls['step'].write_value(True)
                     await asyncio.to_thread(self.process.wait,timeout=8)
@@ -224,6 +289,9 @@ class NativeIOOwner:
         if self.client is not None:
             try:await asyncio.wait_for(self.client.disconnect(),4)
             except BaseException:pass
+        if self.process is not None and hasattr(self,'audit'):
+            self.record('process_closed',exit_code=self.process.returncode,final_observed_time_s=self.snapshot.get('time'),
+                unresolved_step_request=self.unresolved_step_request,graceful_requested=graceful)
         for name in ['audit','raw','log']:
             stream=getattr(self,name,None)
             if stream:stream.close()

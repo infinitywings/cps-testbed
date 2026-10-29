@@ -1,0 +1,7 @@
+{
+  "source_csv_sha256": "651578d0841546d6ba7d5ef2be09723d4d510b0ec6edc9fa55253063150035f8",
+  "observed_rows": 26,
+  "end_s": 2.5,
+  "source_unchanged": true,
+  "scope": "Accepted published native startup prefix only; not a viewport recording or whole-factory qualification"
+}

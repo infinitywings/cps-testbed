@@ -1,0 +1,20 @@
+{
+  "id": "wet-native-line-contract-v1",
+  "source_commit": "3220001afb89d536d63bc13d3ac9386953c6a728",
+  "scope": "Actual finite water and stock source pumps/headers connected to unchanged physical preparation/transfer line hardware; cold integration only",
+  "not_qualified_by_this_gate": ["thermal heat-hold-cool release", "full recipe or sustained campaign", "CIP/recovery", "packaging/robot", "external PLC/ROS2", "attack comparison"],
+  "refactor_rule": "Extract hardware, connections and public instrument dynamics; original PreparationLine cold controller retained as subclass. Compare compiled physical parameters/states and zero-command trajectory against original retained line. Recipe-only batchTarget/stockShare/startDelay and phase/mixedAt are not physical hardware.",
+  "topology": "Two finite original SharedSupply circuits feed actual line inlet pipes. One-line pilot leaves second header branch blanked; the same wrapper supports two lines without source replacement.",
+  "program": [
+    {"time_s": 1, "pump_water": 0.8, "pump_stock": 0.8},
+    {"time_s": 2, "water_inlet": 1},
+    {"time_s": 10, "stock_inlet": 1}
+  ],
+  "other_line_commands": "Recirculation and downstream transfer closed for initial feed/clock integration; each requires subsequent active transfer and recipe qualification",
+  "protection": "Separate local physical level/temperature switches constrain effective actuator commands; thresholds below physical vessel heights. Disabling protection is a separately identified testbed configuration, never an attacker command.",
+  "pilot": {"horizon_s": 20, "interval_s": 0.1, "relative_tolerance": 1e-10, "wall_limit_s": 180},
+  "conservation_limits": {"mass_kg": 1e-5, "tracer_kg": 1e-10, "energy_J": 5},
+  "reference_limits": {"mass_kg": 1e-5, "tracer_kg": 1e-10, "energy_J": 5, "pressure_Pa": 5, "flow_kg_s": 1e-4},
+  "evidence": "Actual consumed epochs/time, all raw pre/post frames with original timestamps, independent component sums including pipes/pump, actual finite source withdrawal and mixer tracer gain, generated runtime hashes; failed/censored full outcomes remain null",
+  "whole_testbed_qualified": false
+}

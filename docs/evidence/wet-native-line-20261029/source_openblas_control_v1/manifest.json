@@ -1,0 +1,263 @@
+{
+  "passed": true,
+  "model": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated",
+  "artifact": "native_res.csv",
+  "artifact_sha256": "ac5e73b8e7fce139230b591aa8e0916a054fce511fba167349bc3675ab74f219",
+  "export_mode": "native-exact-binary-compute-control",
+  "original_build": "/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_transient_diagnosis_20261029/native_water_tight_v1",
+  "runtime_members": [
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated",
+      "sha256": "3742f9f868e0fda6781731eec854c9c5a6f1b0978c8a0be347a939ea23d85232",
+      "bytes": 2625784
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacA.bin",
+      "sha256": "a8e020e6b1292e94be939e66a87ab4eac5a84f2ff49fd3dffd6f2b507bdf047c",
+      "bytes": 2748
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac1.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac10.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac11.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac12.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac14.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac15.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac17.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac19.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac20.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac22.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac24.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac26.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac28.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac29.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac3.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac30.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac31.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac32.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac33.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac34.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac35.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac36.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac38.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac40.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac41.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac44.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac46.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac47.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac48.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac49.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac5.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac50.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac51.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac53.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac55.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac56.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac58.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac59.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac6.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac61.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac62.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac8.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_JacLSJac9.bin",
+      "sha256": "c363a7bc246a6180ed9330821f26c31b9a43d94a8462e5d95d8d6face2253822",
+      "bytes": 16
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_external_functions.json",
+      "sha256": "ace810d7e2cbb4f8c40ce09dc8e191ae466adb4e1a7d49c59f2215b411d38b05",
+      "bytes": 4
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_info.json",
+      "sha256": "174a18b12a794bd3995a1eabc70454d953726c3b85b23edc67a3f499f8ebad5f",
+      "bytes": 2582337
+    },
+    {
+      "path": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_init.xml",
+      "sha256": "c034da6a9142b9f367871a8321d6b93b300e495712e37864acfadbee47913e2a",
+      "bytes": 2223777
+    }
+  ],
+  "compute_runtime": {
+    "profile": "/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/native_compute_dependencies_20261029/openblas_0_3_20/runtime.json",
+    "profile_sha256": "fa071be9ca6963e3ec73a0454625a436a35da11769737e09adb8c94ffe24ff05",
+    "library_directory": "/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/native_compute_dependencies_20261029/openblas_0_3_20/extracted/usr/lib/x86_64-linux-gnu/openblas-pthread",
+    "library_sha256": "1dedc9fee9ca46eb73e1abc9d989093acbb5bf1bb474fe673af7f0591fa4b2d9",
+    "configuration": "OpenBLAS 0.3.20 NO_LAPACKE DYNAMIC_ARCH NO_AFFINITY Zen MAX_THREADS=64",
+    "environment": {
+      "OPENBLAS_NUM_THREADS": "1",
+      "LD_LIBRARY_PATH": "/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/native_compute_dependencies_20261029/openblas_0_3_20/extracted/usr/lib/x86_64-linux-gnu/openblas-pthread"
+    }
+  },
+  "whole_testbed_qualified": false,
+  "physical_endpoints": null
+}

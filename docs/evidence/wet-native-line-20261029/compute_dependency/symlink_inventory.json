@@ -1,0 +1,9 @@
+{
+  "links": [
+    {
+      "path": "usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblas.so.0",
+      "target": "libopenblasp-r0.3.20.so"
+    }
+  ],
+  "restore_basis": "Verified original Debian package, no post-install scripts or alternatives"
+}

@@ -1,0 +1,68 @@
+"""Fixed finite source-to-line pilot, with actual receipts and bounded cleanup."""
+import argparse
+import asyncio
+import csv
+import hashlib
+import json
+from pathlib import Path
+import time
+import traceback
+
+from sim.materialflow.line_channels import source_line_spec
+from sim.processnet.native_io import NativeIOOwner
+
+ROOT=Path(__file__).resolve().parents[1]
+
+
+async def run(build,bridge,out,timeout):
+    spec,hardware=source_line_spec();owner=NativeIOOwner(build,out/'owner',spec,input_bridge=bridge,request_timeout=timeout)
+    result={'producer_completed':False,'physical_endpoints':None,'whole_testbed_qualified':False}
+    opened=False
+    try:
+        await owner.open();opened=True
+        with (out/'line_res.csv').open('x',newline='',buffering=1) as stream:
+            writer=csv.DictWriter(stream,fieldnames=spec['read_channels']);writer.writeheader()
+            writer.writerow({k:owner.snapshot[k] for k in spec['read_channels']})
+            payload={name:0. for name in spec['payload']}
+            for tick in range(1,201):
+                row=await owner.advance_to(tick*.1);writer.writerow({k:row[k] for k in spec['read_channels']})
+                if tick==10:payload.update(water_pump=.8,stock_pump=.8)
+                if tick==20:payload['line1_water_inlet']=1.
+                if tick==100:payload['line1_stock_inlet']=1.
+                if tick in (10,20,100):await owner.stage('source-line-'+str(tick),dict(payload))
+                (out/'progress.json').write_text(json.dumps({'tick':tick,'sim_s':row['time']})+'\n')
+        result.update(producer_completed=True,physical_endpoints={'time_s':owner.snapshot['time']},
+            transactions=owner.transactions,native_requests=owner.native_requests)
+    finally:await owner.close(graceful=opened)
+    result['native_process_exit_code']=owner.process.returncode
+    return result
+
+
+def main():
+    p=argparse.ArgumentParser();p.add_argument('--build',type=Path,required=True);p.add_argument('--input-bridge',type=Path,required=True)
+    p.add_argument('--output',type=Path,required=True);p.add_argument('--wall-seconds',type=int,default=180);a=p.parse_args();out=a.output.resolve()
+    receipt=out.with_name(out.name+'_bounded_receipt.json')
+    if not out.is_relative_to(ROOT/'outputs') or out.exists() or receipt.exists() or not 30<=a.wall_seconds<=300:raise ValueError('Fresh bounded output required')
+    out.mkdir(parents=True,exist_ok=False);sources={}
+    for name in ['setup/run_native_line_pilot.py','sim/materialflow/line_channels.py','sim/processnet/native_io.py',
+        'sim/processnet/native_clock.py','sim/processnet/native_runtime.py']:
+        data=(ROOT/name).read_bytes();sources[name]=hashlib.sha256(data).hexdigest();target=out/'source'/name
+        target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(data)
+    spec,hardware=source_line_spec()
+    plan={'build':str(a.build.resolve()),'input_bridge':str(a.input_bridge.resolve()),'spec':spec,'hardware':hardware,
+        'wall_limit_s':a.wall_seconds,'request_timeout_s':120,'source_sha256':sources,'horizon_s':20.,
+        'scope':'Actual finite raw-source/line feed and clock pilot only; not a completed recipe or factory',
+        'whole_testbed_qualified':False}
+    (out/'plan.json').write_text(json.dumps(plan,indent=2)+'\n');started=time.monotonic()
+    record={'status':'running','whole_testbed_qualified':False};receipt.write_text(json.dumps(record,indent=2)+'\n')
+    try:result=asyncio.run(asyncio.wait_for(run(a.build,a.input_bridge,out,120),a.wall_seconds))
+    except BaseException as exc:
+        result={'producer_completed':False,'error':repr(exc),'traceback':traceback.format_exc(),
+            'physical_endpoints':None,'whole_testbed_qualified':False};traceback.print_exc()
+    record.update(status='wall_budget_exhausted' if result.get('error','').startswith('TimeoutError') else 'terminal',wall_s=time.monotonic()-started)
+    receipt.write_text(json.dumps(record,indent=2)+'\n');result['wall_s']=record['wall_s']
+    (out/'result.json').write_text(json.dumps(result,indent=2,allow_nan=False)+'\n');print(json.dumps(result,indent=2))
+    raise SystemExit(0 if result['producer_completed'] and result['native_process_exit_code']==0 else 1)
+
+
+if __name__=='__main__':main()

@@ -40,6 +40,9 @@ def main():
         'artifact':artifact.name,'artifact_sha256':digest(artifact) if artifact.exists() else None,
         'compiler':subprocess.run(['gcc','--version'],capture_output=True,text=True,check=True).stdout.splitlines()[0],
         'abi_dependencies':dependencies,
+        'namespace_ready_marker':'CPS_INPUT_BRIDGE_NAMESPACE_READY',
+        'passive_rhs_probe_supported':True,
+        'passive_rhs_probe_scope':'First1000 existing callbacks, including native solver trial points; never a physical trajectory',
         'scope':'Single native model/server; input-event application only; safe solver boot required',
         'whole_testbed_qualified':False}
     (out/'manifest.json').write_text(json.dumps(record,indent=2)+'\n');print(json.dumps(record,indent=2))

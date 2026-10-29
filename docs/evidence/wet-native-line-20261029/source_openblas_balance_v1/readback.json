@@ -1,0 +1,19 @@
+{
+  "primary_source_checks_passed": true,
+  "checks": {
+    "producer_complete": true,
+    "hash_identity": true,
+    "horizon20s": true,
+    "finite_positive_stocks": true,
+    "primary_balance": true,
+    "bytes_unchanged": true
+  },
+  "maximum_M_T_E_residuals": [
+    4.175149115326349e-11,
+    0.0,
+    0.00042087535597090664
+  ],
+  "csv_sha256": "ac5e73b8e7fce139230b591aa8e0916a054fce511fba167349bc3675ab74f219",
+  "scope": "Source20s primary balances only; no coupled line or factory admission",
+  "whole_testbed_qualified": false
+}

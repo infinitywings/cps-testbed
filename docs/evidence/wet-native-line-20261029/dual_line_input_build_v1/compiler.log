@@ -1,0 +1,46 @@
+true
+true
+true
+true
+"/opt/cps-modelica/libraries/Modelica 4.1.0/package.mo"
+"/opt/cps-modelica/libraries/ModelicaServices 4.1.0/package.mo"
+true
+"Warning: This version of ModelicaServices does not appear to be patched for use with OpenModelica, consider using a version distributed by OpenModelica instead to avoid compatibility issues.
+Notification: Automatically loaded package Modelica 4.1.0 due to uses annotation from ModelicaServices.
+"
+true
+"/opt/cps-modelica/buildings-v14-pinned/Buildings 14.0.0/package.mo"
+""
+true
+""
+true
+""
+true
+""
+true
+""
+true
+""
+true
+""
+true
+""
+true
+""
+true
+""
+{"/opt/cps-modelica/build/dual_line_input_build_v1/CPSNativeLine.DualFeedLineInput", "CPSNativeLine.DualFeedLineInput_init.xml"}
+"[/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_line_20261029/dual_line_input_build_v1/CPSNativeLine.mo:14:7-24:13:writable] Warning: In relation latch.requestedEpoch == pre(latch.consumedEpoch) + 1.0, == on Real operands is deprecated in non-function contexts.
+[/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_line_20261029/dual_line_input_build_v1/CPSNativeLine.mo:14:7-24:13:writable] Warning: In relation latch.requestedEpoch == pre(latch.consumedEpoch), == on Real operands is deprecated in non-function contexts.
+[/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_line_20261029/dual_line_input_build_v1/CPSNativeLine.mo:14:7-24:13:writable] Warning: In relation latch.requested[i] == pre(latch.applied[i]), == on Real operands is deprecated in non-function contexts.
+Warning: The model contains alias variables with redundant start and/or conflicting nominal values. It is recommended to resolve the conflicts, because otherwise the system could be hard to solve. To print the conflicting alias sets and the chosen candidates please use -d=aliasConflicts.
+Warning: The initial conditions are not fully specified. For more information set -d=initialization. In OMEdit Tools->Options->Simulation->Show additional information from the initialization process, in OMNotebook call setCommandLineOptions(\"-d=initialization\").
+[/opt/cps-modelica/libraries/Modelica 4.1.0/Media/package.mo:4003:7-4003:60:writable] Warning: Variable $DER.line[2].recirculation.mover.vol.dynBal.medium.p has attribute stateSelect=StateSelect.always, but can't be selected as a state.
+[/opt/cps-modelica/libraries/Modelica 4.1.0/Media/package.mo:4003:7-4003:60:writable] Warning: Variable $DER.line[1].recirculation.mover.vol.dynBal.medium.p has attribute stateSelect=StateSelect.always, but can't be selected as a state.
+[/opt/cps-modelica/libraries/Modelica 4.1.0/Media/package.mo:4003:7-4003:60:writable] Warning: Variable $DER.stock.pump.mover.vol.dynBal.medium.p has attribute stateSelect=StateSelect.always, but can't be selected as a state.
+[/opt/cps-modelica/libraries/Modelica 4.1.0/Media/package.mo:4003:7-4003:60:writable] Warning: Variable $DER.water.pump.mover.vol.dynBal.medium.p has attribute stateSelect=StateSelect.always, but can't be selected as a state.
+[/opt/cps-modelica/libraries/Modelica 4.1.0/Media/package.mo:4003:7-4003:60:writable] Warning: Variable $DER.line[2].recirculation.mover.vol.dynBal.medium.p has attribute stateSelect=StateSelect.always, but can't be selected as a state.
+[/opt/cps-modelica/libraries/Modelica 4.1.0/Media/package.mo:4003:7-4003:60:writable] Warning: Variable $DER.line[1].recirculation.mover.vol.dynBal.medium.p has attribute stateSelect=StateSelect.always, but can't be selected as a state.
+[/opt/cps-modelica/libraries/Modelica 4.1.0/Media/package.mo:4003:7-4003:60:writable] Warning: Variable $DER.stock.pump.mover.vol.dynBal.medium.p has attribute stateSelect=StateSelect.always, but can't be selected as a state.
+[/opt/cps-modelica/libraries/Modelica 4.1.0/Media/package.mo:4003:7-4003:60:writable] Warning: Variable $DER.water.pump.mover.vol.dynBal.medium.p has attribute stateSelect=StateSelect.always, but can't be selected as a state.
+"

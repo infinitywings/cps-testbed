@@ -1,0 +1,22 @@
+{
+  "legacy_idle_equivalence_passed": true,
+  "common_times": 201,
+  "maxima": {
+    "mass_kg": 1.4445661500328555e-08,
+    "tracer_kg": 9.384761789931722e-36,
+    "energy_J": 0.001514306030003354,
+    "pressure_Pa": 0.00247292649873998,
+    "flow_kg_s": 1.975356110095041e-11
+  },
+  "limits": {
+    "mass_kg": 1e-05,
+    "tracer_kg": 1e-10,
+    "energy_J": 5,
+    "pressure_Pa": 5,
+    "flow_kg_s": 0.0001
+  },
+  "candidate_sha256": "5136b7f2e82451341235c4ae17c79d69c8d3b5fdcd0b11805765d83b750e1f5c",
+  "reference_sha256": "5e900b15a36392525e8e1df87f741b3690699347c5bb40a363d4959768de98b7",
+  "scope": "Refactored legacy idle line20s only, not active source/line or factory",
+  "whole_testbed_qualified": false
+}

@@ -1,0 +1,14 @@
+{
+  "scope": "Auxiliary failures; none certifies a physical outcome",
+  "events": [
+    {"name": "windows_xml_tests_v1", "status": "environment_failure", "detail": "Nine tests attempted; sandbox default temporary-directory ACL prevented XML creation/read/cleanup (18 errors). Full tool output remains in the conversation; no test success claimed."},
+    {"name": "xml_tests_windows_v2", "status": "environment_failure", "detail": "Saved log reports two import errors because a directly executed output script did not put the repository on sys.path. Supported Linux suite subsequently passed."},
+    {"name": "identity_precheck_v1", "status": "invalid_reader_path", "detail": "An auxiliary command incorrectly referenced setup_unavailable.xml. It evaluated no identity. The correct Linux XML comparison later verified all1927parameters/120states."},
+    {"name": "inline_linux_metadata_read", "status": "command_quoting_failure", "detail": "Nested shell quoting failed before the intended reader executed. Existing read_wet_runtime_progress and read_wet_pump_states were then used successfully."},
+    {"name": "alias_probe_first_dispatch", "status": "not_executed", "detail": "Automatic approval review temporarily failed because its selected model was at capacity; it did not reject the action as unsafe. Fresh-path existence was checked false and the same authorized diagnostic later executed successfully after approval recovered."},
+    {"name": "alias_read_audit_v1", "status": "insufficient_independent_data", "detail": "Read-only zero-step diagnostic has no emitted native CSV data row. Published alias/canonical values agree, but CSV verification cannot pass. Original failed audit is retained."},
+    {"name": "preopen_line_prefix_audit_v1", "status": "censored_csv_tail", "detail": "Final public0.5s row lacks a complete independent native CSV row after immediate owned stop. No repaired or fabricated row is inserted."},
+    {"name": "line_openblas_prefix_audit_v1", "status": "censored_csv_tail", "detail": "Final public2.2s row lacks a complete independent native CSV row after immediate owned stop. No repaired or fabricated row is inserted."}
+  ],
+  "whole_testbed_qualified": false
+}

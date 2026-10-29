@@ -1,0 +1,110 @@
+{
+  "scope": "terminal native runtime snapshots only; no whole-factory qualification",
+  "cuts": [
+    {
+      "name": "dual_line_input_build_v1",
+      "receipt_sha256": "53a69667bf5cfbdbdeca87ffeb5d336d500dc53b96ad39ba3a7f58ed039e2149",
+      "files": 238
+    },
+    {
+      "name": "legacy_idle_refactor_v1",
+      "receipt_sha256": "2f6bfb585cef62fb153d16592d915a6991b64b608916dbe68a10e4d68b94e312",
+      "files": 112
+    },
+    {
+      "name": "legacy_idle_refactor_v2",
+      "receipt_sha256": "45580494c8e9ed95f4834f3e56a41bd13681c8c9701f643b190f2455460691dc",
+      "files": 112
+    },
+    {
+      "name": "line_input_build_v1",
+      "receipt_sha256": "deea88819d2ddc7464fcee5fa805959a09554c1ab1caad93e738b281d43f8fe7",
+      "files": 165
+    },
+    {
+      "name": "line_input_build_v2",
+      "receipt_sha256": "af0cb7df24ed5bc1fe085a756ffa82a6fe3bdbbf4b54237e9236c9c42ba5f4e9",
+      "files": 165
+    },
+    {
+      "name": "line_input_openblas_v1",
+      "receipt_sha256": "304f38e87a02879ea4e4e2f316a9f28dd1b0bc411cc241dd7899a8afdf4d44a9",
+      "files": 0
+    },
+    {
+      "name": "line_input_pilot_v1",
+      "receipt_sha256": "f14b7e4f012d73a80b3ad938f14d3f53061447a26afe504cbaae0ade018ac3c3",
+      "files": 0
+    },
+    {
+      "name": "line_input_pilot_v2",
+      "receipt_sha256": "6bf4278bbeba9bd14a9fdb9e7325cfd0183ec92d385006501191cbe0b1f1f2b1",
+      "files": 0
+    },
+    {
+      "name": "line_input_pilot_v3",
+      "receipt_sha256": "ecf8afbeebd6f8c4809055298af84edf5942d74e3579cd1270108775280985b8",
+      "files": 0
+    },
+    {
+      "name": "line_input_pilot_v4",
+      "receipt_sha256": "021c2a6c11a8744e0426c9966b95f83c4f96dcb50bd381d8217bc779f626aaf3",
+      "files": 0
+    },
+    {
+      "name": "line_input_pilot_v5",
+      "receipt_sha256": "613f1f1b3639ac63c3db6298875b02c6b8d5d7c0ba98478b1e8b85297e71d2aa",
+      "files": 0
+    },
+    {
+      "name": "line_openblas_reference_v1",
+      "receipt_sha256": "7e05dd59697374d375774b2f8338fa750419f940520309b4a0ac00233b34702c",
+      "files": 0
+    },
+    {
+      "name": "line_reference_v2",
+      "receipt_sha256": "7fd7e887bb2ded489a683f4ec2af8b10f371357836dee2a277ca7abc3309fa8c",
+      "files": 168
+    },
+    {
+      "name": "preopen_line_input_build_v1",
+      "receipt_sha256": "c8bce460e73eda2ce3a798b5b14e0bf09a26e0ad7a0291e0684ec17252e2cfd3",
+      "files": 165
+    },
+    {
+      "name": "preopen_line_pilot_v1",
+      "receipt_sha256": "c8b31effeff1fbfcc278f56f55d598d7bcb2857991198fe8ae2e1b24e83a3191",
+      "files": 0
+    },
+    {
+      "name": "preopen_line_reference_v1",
+      "receipt_sha256": "4e35d482bf530c1563ba74a9b3758d98304599e3eb02bb65a07b0eaf0cfa7d7d",
+      "files": 166
+    },
+    {
+      "name": "preopen_source_reference_v1",
+      "receipt_sha256": "d39c3a06f273d89f2e5a62674b4d8b09af6fa1c3a20c53810515fa5e36c6ed89",
+      "files": 86
+    },
+    {
+      "name": "source_input_final_regression_v1",
+      "receipt_sha256": "914cbc2ce31eea26ea5d1c035feb8c47114db81cd6b79c8b9aaa3f49195829fe",
+      "files": 0
+    },
+    {
+      "name": "source_input_final_regression_v2",
+      "receipt_sha256": "5f901321ed19dc593863fbafdbafe80819294cdf300042fd6b52e5c7e2cd7d95",
+      "files": 0
+    },
+    {
+      "name": "source_input_regression_v4",
+      "receipt_sha256": "2601a50889253f013fb0f5ce5a17c91e41ae5db81aaec9438064751b0a689e54",
+      "files": 0
+    },
+    {
+      "name": "source_openblas_control_v1",
+      "receipt_sha256": "f9be82d0374b99654cecdf5e160105c977e7576d57e4cd500d2ad4b8e77760ac",
+      "files": 0
+    }
+  ]
+}

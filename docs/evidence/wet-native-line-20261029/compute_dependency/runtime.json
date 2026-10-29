@@ -1,0 +1,52 @@
+{
+  "prepared": true,
+  "library_directory": "/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/native_compute_dependencies_20261029/openblas_0_3_20/extracted/usr/lib/x86_64-linux-gnu/openblas-pthread",
+  "root": "/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/native_compute_dependencies_20261029/openblas_0_3_20/extracted",
+  "library_sha256": "1dedc9fee9ca46eb73e1abc9d989093acbb5bf1bb474fe673af7f0591fa4b2d9",
+  "members": [
+    {
+      "path": "usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3",
+      "sha256": "babdd0d2612d7bd2f0099ac8c82714702fb5bb47b1e2e6fdba819c97c79fc0fd",
+      "bytes": 395776
+    },
+    {
+      "path": "usr/lib/x86_64-linux-gnu/openblas-pthread/liblapack.so.3",
+      "sha256": "426b4bf536065cc63ef879444dad76dbc9f85e36e5cde906269acd6f177c5151",
+      "bytes": 7092680
+    },
+    {
+      "path": "usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblasp-r0.3.20.so",
+      "sha256": "1dedc9fee9ca46eb73e1abc9d989093acbb5bf1bb474fe673af7f0591fa4b2d9",
+      "bytes": 38017672
+    },
+    {
+      "path": "usr/share/doc/libopenblas0-pthread/changelog.Debian.gz",
+      "sha256": "e0e4ccea8e9fd99d4f39253b9cf1606978fe27bc874209b685b78fdd80dbab00",
+      "bytes": 966
+    },
+    {
+      "path": "usr/share/doc/libopenblas0-pthread/copyright",
+      "sha256": "88744f400a3831fccec1f9a4259a706a17d8df09f4886a8fc45afb1be4e28a08",
+      "bytes": 20613
+    },
+    {
+      "path": "usr/share/lintian/overrides/libopenblas0-pthread",
+      "sha256": "8296e2118d5f63132d4bc1ee4ef60150d912f4232542c292aa7c13803aab74a4",
+      "bytes": 143
+    }
+  ],
+  "configuration": "OpenBLAS 0.3.20 NO_LAPACKE DYNAMIC_ARCH NO_AFFINITY Zen MAX_THREADS=64",
+  "threads": 1,
+  "lp64_solve": [
+    2.0,
+    3.0
+  ],
+  "system_originals_sha256": {
+    "/usr/lib/x86_64-linux-gnu/blas/libblas.so.3.10.0": "bd8a282c845e100cbb28dd31f9cf19757d508bf7a07a7f62bbe8c04cafb81646",
+    "/usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.10.0": "86b2c20720e2aafb6b84d20d252cd39c5b22a6f7452f8bb920a06d8c8439124c"
+  },
+  "system_libraries_unchanged": true,
+  "global_environment_changed": false,
+  "package_sha256": "12f1a06f966803bc4c03b5ef5e587da182944a6727178d8e7ce62d58586127b4",
+  "scope": "Private one-thread LP64 compute runtime candidate only; physical equivalence unqualified"
+}

@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 ROOT=Path(__file__).resolve().parents[1]
-TESTS=['tests.test_native_input_registry','tests.test_native_input_receipts','tests.test_native_step_clock','tests.test_bounded_jacobian','tests.test_fmi_radau_driver','tests.test_fmi_internal_steps','tests.test_fmi_state_nominals','tests.test_cvode_error_summary',
+TESTS=['tests.test_native_read_bindings','tests.test_native_input_registry','tests.test_native_input_receipts','tests.test_native_step_clock','tests.test_bounded_jacobian','tests.test_fmi_radau_driver','tests.test_fmi_internal_steps','tests.test_fmi_state_nominals','tests.test_cvode_error_summary',
     'tests.test_processnet_state_domains','tests.test_processnet_fmi_contract',
     'tests.test_materialflow_finite_feed','tests.test_wet_source_reference_guards',
     'tests.test_wet_production_failure_audit','tests.test_wet_export_failure_guards']

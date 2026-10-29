@@ -120,6 +120,26 @@ package CPSWetBuildings "Pinned Buildings 14 mover candidate; no equivalence to 
         buffer(useExtensiveStates=false,stock(use_Re=true)),
         receiver(useExtensiveStates=false,stock(use_Re=true))));
   end ColdReference;
+
+  partial model PTPreparationLineHardware
+    "Same physical PT line configuration without the embedded cold recipe"
+    extends CPSWetProduction.PreparationLineHardware(
+      redeclare model PumpModel=PTPump,useSuction=true,
+      mix1(useExtensiveStates=false,stock(use_Re=true)),
+      mix2(useExtensiveStates=false,stock(use_Re=true)),
+      suction(useExtensiveStates=false),
+      circulation(useExtensiveStates=false,modelStructure=Modelica.Fluid.Types.ModelStructure.av_b),
+      equalizer(useExtensiveStates=false,modelStructure=Modelica.Fluid.Types.ModelStructure.a_v_b),
+      waterFeed(useExtensiveStates=false,solveEquilibriumInitial=true),
+      stockFeed(useExtensiveStates=false,solveEquilibriumInitial=true),
+      toReactor(useExtensiveStates=false,solveEquilibriumInitial=true),
+      toBuffer(useExtensiveStates=false,solveEquilibriumInitial=true),
+      toReceiver(useExtensiveStates=false,solveEquilibriumInitial=true),
+      reactor(useExtensiveStates=false,stock(use_Re=true)),
+      buffer(useExtensiveStates=false,stock(use_Re=true)),
+      receiver(useExtensiveStates=false,stock(use_Re=true)));
+  end PTPreparationLineHardware;
+
   model PTColdReference
     "Original connected cold graph with only the four mover coordinate profiles changed"
     extends ColdReference(

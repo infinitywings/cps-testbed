@@ -1,0 +1,27 @@
+{
+  "readback_checks_passed": false,
+  "readback_checks": {
+    "finite": true,
+    "public_native_same_phase": false,
+    "no_timestamp_relabel": true
+  },
+  "observed_rows": 1,
+  "observed_end_s": 0.0,
+  "primary_prefix_balances_passed": true,
+  "maximum_prefix_M_T_E_residuals": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "source_line_input_gate_passed": false,
+  "full_physical_endpoints": null,
+  "reference_maxima": null,
+  "scope": "Read-binding and cold source/line prefix only unless complete201time/reference gates pass; not recipe/thermal/convergence/factory admission",
+  "whole_testbed_qualified": false,
+  "input_sha256": {
+    "outputs\\wet_native_line_20261029\\alias_read_probe_v1\\result.json": "814eeda44fe3ca567c626d591f5584e4d1ea2c53b8a737b01c0b1bf9e48b4a14",
+    "outputs\\wet_native_line_20261029\\alias_read_probe_v1\\owner\\native_res.csv": "90de24ce9b1b8a2bd4ce5f2a7a0177f75f26d4f1a33b0018ea283eb2f2b9df62",
+    "outputs\\wet_native_line_20261029\\alias_read_probe_v1\\owner\\io_events.jsonl": "37ba2059af4cca98e01b9c2f99f92165a492ed0da36bb7b00edc442e29779b07"
+  },
+  "inputs_unchanged": true
+}

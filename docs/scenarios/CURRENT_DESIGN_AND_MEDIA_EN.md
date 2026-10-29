@@ -5,7 +5,13 @@ reports and actual native footage. The whole-factory goal remains active; all
 G0–G7 gates are incomplete. Historical layouts and failed episodes remain in
 their original files and commits.
 
-Latest: [29 October native process inputs and consumption](WET_NATIVE_INPUTS_20261029_EN.md).
+Latest: [29 October native line control and numerical diagnosis](WET_NATIVE_LINE_CONTROL_20261029_EN.md).
+Hardware/controller separation preserves the complete legacy idle behavior;
+one/two-line input wrappers compile. The actual connected prefix reaches2.5s
+and real water charging, while complete line/whole-factory qualification remains
+open. The report includes an English chart of accepted native data; it adds no
+whole-factory or attack-effect video.69Linux regressions pass.
+Earlier: [29 October native process inputs and consumption](WET_NATIVE_INPUTS_20261029_EN.md).
 Water and stock/tracer complete20s with actual model receipts, independent
 conservation and201-time reference checks. All1371physical parameters and72states
 per profile are unchanged;64Linux regressions pass. Line/full-graph control,

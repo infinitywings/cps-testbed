@@ -1,0 +1,15 @@
+{
+  "build": "/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_io_20261029/water_input_build_v1",
+  "input_bridge": "/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_line_20261029/input_bridge_build_v4",
+  "wall_limit_s": 90,
+  "source_sha256": {
+    "setup/probe_native_input_contract.py": "a1fdbe60dd85e321ffe9bb828d77c4070116b1f8e90d3931135766da2e366ba7",
+    "sim/processnet/native_io.py": "55d7c1e71cee0e4a42a58e75bb7e5e8e5d83e7d83e260b94294b349ec34f445d",
+    "sim/processnet/native_clock.py": "b40fd6c1bf69668cef57154e7b409eb8f7b7ca45aec0e0020d62e43411e40f6b",
+    "sim/processnet/native_runtime.py": "16f16f39421532fe4f1ce8047ac7512bc4c56275876ddb347b61e35826dde1a7",
+    "sim/materialflow/source_channels.py": "863e5412b883e90a89f5919e1e028387e93bca97d6c2bacb2fd9cda2b23a5479",
+    "sim/processnet/native_input_bridge.c": "95b2cda19c2272fd104a264e0a0d7d13eea33bae58224203f22cc58a2c3f24a2"
+  },
+  "scope": "Input contract probe only; not a full physical source run",
+  "whole_testbed_qualified": false
+}

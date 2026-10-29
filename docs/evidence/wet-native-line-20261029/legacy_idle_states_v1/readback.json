@@ -1,0 +1,16 @@
+{
+  "scope": "compiled-state metadata only; no physical/dynamic/whole-factory qualification",
+  "case": "legacy_idle_refactor_v1",
+  "xml_sha256": "08cada1961d57c44d135e73d2eb157c0bf8a6ea4f6de25fd332de4b8855d1f9b",
+  "selected_state_count": 120,
+  "actual_pump_states": {
+    "line.recirculation": [
+      "line.recirculation.mover.vol.dynBal.mC[1]",
+      "line.recirculation.mover.vol.dynBal.medium.T",
+      "line.recirculation.mover.vol.dynBal.medium.p"
+    ]
+  },
+  "all_requested_pt_states_selected": true,
+  "xml_unchanged": true,
+  "whole_testbed_qualified": false
+}

@@ -1,0 +1,48 @@
+{
+  "scope": "Actual native ODE exact-bit state/time/context/input repeats; diagnostic only, no accuracy or full-plant admission",
+  "calls": 1000,
+  "states": 200,
+  "unique_keys": 992,
+  "repeat_calls": 8,
+  "unequal_repeat_derivatives": 6,
+  "peak_repeat_difference": {
+    "absolute_derivative_difference": 0.0012000073256785981,
+    "state_index": 11,
+    "first_call": 872,
+    "repeat_call": 876,
+    "time_s": 0.06599924049736004,
+    "first_derivative": 63532.8759537995,
+    "repeat_derivative": 63532.87475379217,
+    "same_state_value": 100278.08659290255,
+    "context": {
+      "time": 0.06599924049736004,
+      "discrete": 0.0,
+      "initial": 0.0,
+      "input0": 0.0,
+      "input1": 0.0,
+      "input2": 0.0,
+      "input3": 0.0,
+      "input4": 0.0,
+      "input5": 0.0,
+      "input6": 0.0,
+      "input7": 0.0,
+      "input8": 0.0,
+      "input9": 0.0
+    }
+  },
+  "initialization_or_simulation_modes": [
+    [
+      "0",
+      "0"
+    ]
+  ],
+  "time_range_s": [
+    9.999752926339354e-10,
+    0.06963549234122308
+  ],
+  "raw_sha256": "eac7ffdd4e6d9095958b1ce69c594a621c07ce308fe913a72ec795c787c31d06",
+  "ignored_incomplete_tail_bytes": 0,
+  "raw_bytes_unchanged": true,
+  "interpretation": "Differences identify observed callback context/history dependence; absence of differences in this finite capture cannot prove universal determinism. No state perturbations or extra evaluations.",
+  "whole_testbed_qualified": false
+}

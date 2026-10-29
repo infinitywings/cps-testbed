@@ -1,0 +1,31 @@
+true
+true
+true
+true
+"/opt/cps-modelica/libraries/Modelica 4.1.0/package.mo"
+"/opt/cps-modelica/libraries/ModelicaServices 4.1.0/package.mo"
+true
+"Warning: This version of ModelicaServices does not appear to be patched for use with OpenModelica, consider using a version distributed by OpenModelica instead to avoid compatibility issues.
+Notification: Automatically loaded package Modelica 4.1.0 due to uses annotation from ModelicaServices.
+"
+true
+"/opt/cps-modelica/buildings-v14-pinned/Buildings 14.0.0/package.mo"
+""
+true
+""
+true
+""
+true
+""
+true
+""
+true
+""
+true
+""
+true
+""
+true
+""
+true
+""

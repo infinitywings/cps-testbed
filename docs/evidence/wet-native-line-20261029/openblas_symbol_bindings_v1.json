@@ -1,0 +1,6 @@
+{
+  "evidence": "Actual dynamic linker symbol bindings",
+  "lines": [
+    "14:\tbinding file /usr/bin/../lib/x86_64-linux-gnu/omc/libSimulationRuntimeC.so [0] to /mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/native_compute_dependencies_20261029/openblas_0_3_20/extracted/usr/lib/x86_64-linux-gnu/openblas-pthread/liblapack.so.3 [0]: normal symbol `dgesv_'"
+  ]
+}

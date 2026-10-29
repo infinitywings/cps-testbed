@@ -1,0 +1,10 @@
+{
+  "requested_boundary_reached": true,
+  "initial_time_s": 0.0,
+  "observed_time_s": 0.1,
+  "native_requests": 1,
+  "whole_testbed_qualified": false,
+  "physical_endpoints": null,
+  "scope": "Passive first1000 actual ODE calls only; no extra function calls or state/parameter/input writes",
+  "wall_s": 11.423995633
+}

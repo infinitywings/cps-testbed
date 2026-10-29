@@ -1,0 +1,13 @@
+{
+  "id": "wet-native-line-contract-v3-preopen-recycle-initialization",
+  "status": "candidate_not_qualified",
+  "hypothesis": "Always-commanded-open supply recycle valves start at initialPosition0 and ramp immediately, creating a needless startup change in an otherwise idle filled hydraulic network. Normally-open initialPosition1 may remove this specific initialization transient without reducing physical dynamics.",
+  "one_factor": "Only water/stock supply bypass.drive.initialPosition 0->1. Keep the actuators, retained fluid, geometry, EOS, pump curves, all physical states, time programme and source/line controls.",
+  "conditions": "Line20s/.1s/rtol1e-9/180wall each input and matching reference. Water source20s/.1s/rtol1e-10/180wall compare to original frozen source reference.",
+  "support": "Actual completion plus original MTE and201-time reference limits. Speed alone is not support, and source equivalence cannot admit the whole line or plant.",
+  "refute_or_inconclusive": "Further timeout/failure or limit violation retains unqualified candidate; implementation failure is inconclusive, never a physical zero-effect or successful attack result.",
+  "physical_basis": "A recycle branch permanently commanded open can physically be open before energizing its pump; this is an initial configuration candidate, not a runtime valve/state reset.",
+  "conservation_limits": {"mass_kg": 1e-5, "tracer_kg": 1e-10, "energy_J": 5},
+  "reference_limits": {"mass_kg": 1e-5, "tracer_kg": 1e-10, "energy_J": 5, "pressure_Pa": 5, "flow_kg_s": 1e-4},
+  "whole_testbed_qualified": false
+}

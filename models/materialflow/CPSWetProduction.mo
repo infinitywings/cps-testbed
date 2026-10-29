@@ -230,11 +230,8 @@ package CPSWetProduction "Connected finite raw supply and dual preparation/trans
     pump.command=pumpCommand;filter.opening=1/sqrt(noEvent(max(1,filterFactor)));
   end SharedSupply;
 
-  model PreparationLine
-    "Cold material commissioning of preparation, reactor and buffer; not thermal release"
-    parameter Real batchTarget(unit="kg")=20;
-    parameter Real stockShare=.3;
-    parameter Real startDelay(unit="s")=2;
+  partial model PreparationLineHardware
+    "Physical preparation/transfer network and public instruments, without a controller"
     parameter Boolean useSuction=false;
     parameter Boolean usePortMomentum=false;
     parameter Real suctionLength(unit="m")=.15;
@@ -267,8 +264,6 @@ package CPSWetProduction "Connected finite raw supply and dual preparation/trans
     output Real measuredBufferMass(start=1,fixed=true);
     output Real measuredFraction1(start=0,fixed=true,nominal=1e-6);
     output Real measuredFraction2(start=0,fixed=true,nominal=1e-6);
-    output Integer phase(start=0,fixed=true) "0 wait,1 water,2 stock,3 mix,4 transfer,5 held heel";
-    discrete Real mixedAt(start=0,fixed=true);
     output Real mixingMass=mix1.mass+mix2.mass+recirculation.mass+circulation.mass+equalizer.mass+suction.mass;
     output Real mass=mixingMass+waterFeed.mass+stockFeed.mass+toReactor.mass+toBuffer.mass+toReceiver.mass+reactor.mass+buffer.mass+receiver.mass;
     output Real tracerMass=mix1.tracerMass+mix2.tracerMass+recirculation.tracerMass+circulation.tracerMass+equalizer.tracerMass+waterFeed.tracerMass+stockFeed.tracerMass+toReactor.tracerMass+toBuffer.tracerMass+toReceiver.tracerMass+reactor.tracerMass+buffer.tracerMass+receiver.tracerMass+suction.tracerMass;
@@ -290,6 +285,17 @@ package CPSWetProduction "Connected finite raw supply and dual preparation/trans
     der(measuredBufferMass)=(buffer.mass-measuredBufferMass)/.2;
     der(measuredFraction1)=(mix1.fraction-measuredFraction1)/.5;
     der(measuredFraction2)=(mix2.fraction-measuredFraction2)/.5;
+  end PreparationLineHardware;
+
+  model PreparationLine
+    "Original cold commissioning controller retained over unchanged reusable hardware"
+    extends PreparationLineHardware;
+    parameter Real batchTarget(unit="kg")=20;
+    parameter Real stockShare=.3;
+    parameter Real startDelay(unit="s")=2;
+    output Integer phase(start=0,fixed=true) "0 wait,1 water,2 stock,3 mix,4 transfer,5 held heel";
+    discrete Real mixedAt(start=0,fixed=true);
+  equation
     waterFeed.command=if phase==1 then 1 else 0;
     stockFeed.command=if phase==2 then 1 else 0;
     recirculation.command=if phase>=1 and phase<=3 and measuredMixMass>4 then 1 else 0;

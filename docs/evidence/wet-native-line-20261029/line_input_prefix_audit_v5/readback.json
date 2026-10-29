@@ -1,0 +1,39 @@
+{
+  "readback_checks_passed": true,
+  "readback_checks": {
+    "finite": true,
+    "public_native_same_phase": true,
+    "no_timestamp_relabel": true
+  },
+  "observed_rows": 26,
+  "public_native_mismatches": [],
+  "native_csv_complete_rows": 28,
+  "native_csv_incomplete_tail_bytes": 51207,
+  "observed_end_s": 2.5,
+  "primary_prefix_balances_passed": true,
+  "maximum_prefix_M_T_E_residuals": [
+    3.0183855415089056e-11,
+    5.068645156369733e-18,
+    0.00029831185945627947
+  ],
+  "source_line_input_gate_passed": false,
+  "actual_three_input_receipts_passed": false,
+  "measurable_water_stock_movement_passed": false,
+  "feed_gains": {
+    "waterFeed_transferredMass": 0.034565340640159356,
+    "waterFeed_transferredTracer": 0.0,
+    "stockFeed_transferredMass": 5.611113585502375e-14,
+    "stockFeed_transferredTracer": 5.511250327642835e-77
+  },
+  "full_physical_endpoints": null,
+  "reference_maxima": null,
+  "scope": "Read-binding and cold source/line prefix only unless complete201time/reference gates pass; not recipe/thermal/convergence/factory admission",
+  "whole_testbed_qualified": false,
+  "input_sha256": {
+    "outputs\\wet_native_line_20261029\\line_input_pilot_v5\\result.json": "878971b226006954fd8af99ea63f23974d95e607e5dd01f08c9825b96a6f7560",
+    "outputs\\wet_native_line_20261029\\line_input_pilot_v5\\owner\\native_res.csv": "78e366dab49526db14395110375374000d97da7e18f79d1dd080008f91f66b6a",
+    "outputs\\wet_native_line_20261029\\line_input_pilot_v5\\owner\\io_events.jsonl": "20926da9c892f66aa91c9f281e0f264a4af1a54ea96654e63639e1bd1a5d04e2",
+    "outputs\\wet_native_line_20261029\\line_input_pilot_v5\\line_res.csv": "651578d0841546d6ba7d5ef2be09723d4d510b0ec6edc9fa55253063150035f8"
+  },
+  "inputs_unchanged": true
+}

@@ -1,0 +1,74 @@
+LOG_SUCCESS       | info    | The initialization finished successfully with 3 homotopy steps.
+[10/29/2026 16:17:43.116] info/network	TCP network layer listening on opc.tcp://Chenglong-Desktop:4841
+[10/29/2026 16:17:43.229] info/network	Connection 5 | New connection over TCP from 127.0.0.1:42722
+[10/29/2026 16:17:43.230] info/channel	Connection 5 | SecureChannel 1 | OpenSecureChannel: Opened SecureChannel
+[10/29/2026 16:17:43.233] info/session	Connection 5 | SecureChannel 1 | Session 152ca78d-6003-027c-f3bf-bb7beefeefbe | ActivateSession: Session activated
+CPS_INPUT_BRIDGE_NAMESPACE_READY time=0
+CPS_INPUT_BRIDGE_RHS_DIAGNOSTIC states=200 inputs=10 limit=1000
+LOG_STDOUT        | info    | The embedded server is initialized.
+LOG_ASSERT        | info    | [/opt/cps-modelica/libraries/Modelica 4.1.0/Fluid/Interfaces.mo:581:7-582:55:writable]
+|                 | |       | The following assertion has been violated at time 0.100000
+|                 | |       | ((line[1].mix1.stock.mC_scaled[1] >= 0.0)) --> "Variable violating min constraint: 0.0 <= line[1].mix1.stock.mC_scaled[1], has value: -5.49181e-111"
+LOG_ASSERT        | info    | [/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_line_20261029/line_input_build_v2/CPSWetProduction.mo:33:5-33:67:writable]
+|                 | |       | The following assertion has been violated at time 0.100000
+|                 | |       | ((line[1].mix1.tracerMass >= 0.0)) --> "Variable violating min constraint: 0.0 <= line[1].mix1.tracerMass, has value: -5.49181e-117"
+LOG_ASSERT        | info    | [/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_line_20261029/line_input_build_v2/CPSWetProduction.mo:34:5-34:81:writable]
+|                 | |       | The following assertion has been violated at time 0.100000
+|                 | |       | ((line[1].mix1.fraction >= 0.0)) --> "Variable violating min constraint: 0.0 <= line[1].mix1.fraction, has value: -1.09836e-116"
+LOG_ASSERT        | info    | [/opt/cps-modelica/buildings-v14-pinned/Buildings 14.0.0/Fluid/Interfaces/ConservationEquation.mo:114:3-115:46:writable]
+|                 | |       | The following assertion has been violated at time 0.100000
+|                 | |       | ((line[1].recirculation.mover.vol.dynBal.mC[1] >= 0.0)) --> "Variable violating min constraint: 0.0 <= line[1].recirculation.mover.vol.dynBal.mC[1], has value: -5.24702e-144"
+LOG_ASSERT        | info    | [/opt/cps-modelica/buildings-v14-pinned/Buildings 14.0.0/Fluid/Interfaces/ConservationEquation.mo:118:3-119:38:writable]
+|                 | |       | The following assertion has been violated at time 0.100000
+|                 | |       | ((line[1].recirculation.mover.vol.dynBal.C[1] >= 0.0)) --> "Variable violating min constraint: 0.0 <= line[1].recirculation.mover.vol.dynBal.C[1], has value: -1.05251e-143"
+LOG_ASSERT        | info    | [/opt/cps-modelica/buildings-v14-pinned/Buildings 14.0.0/Fluid/Movers/BaseClasses/PowerInterface.mo:46:3-47:27:writable]
+|                 | |       | The following assertion has been violated at time 0.100000
+|                 | |       | ((line[1].recirculation.mover.heaDis.etaHyd >= 0.0)) --> "Variable violating min constraint: 0.0 <= line[1].recirculation.mover.heaDis.etaHyd, has value: -6.43099e-14"
+LOG_ASSERT        | info    | [/opt/cps-modelica/buildings-v14-pinned/Buildings 14.0.0/Fluid/Movers/BaseClasses/FlowMachineInterface.mo:311:3-315:28:writable]
+|                 | |       | The following assertion has been violated at time 0.100000
+|                 | |       | ((line[1].recirculation.mover.eff.yMot >= 0.0)) --> "Variable violating min constraint: 0.0 <= line[1].recirculation.mover.eff.yMot, has value: -2.28297e-18"
+LOG_ASSERT        | info    | [/opt/cps-modelica/libraries/Modelica 4.1.0/Fluid/Interfaces.mo:846:3-846:50:writable]
+|                 | |       | The following assertion has been violated at time 0.100000
+|                 | |       | ((line[1].suction.stored.pipe.mCs[1,1] >= 0.0)) --> "Variable violating min constraint: 0.0 <= line[1].suction.stored.pipe.mCs[1,1], has value: -3.98919e-127"
+LOG_ASSERT        | info    | [/opt/cps-modelica/libraries/Modelica 4.1.0/Fluid/Interfaces.mo:846:3-846:50:writable]
+|                 | |       | The following assertion has been violated at time 0.100000
+|                 | |       | ((line[1].suction.stored.pipe.mCs[2,1] >= 0.0)) --> "Variable violating min constraint: 0.0 <= line[1].suction.stored.pipe.mCs[2,1], has value: -1.54083e-135"
+LOG_ASSERT        | info    | [/opt/cps-modelica/libraries/Modelica 4.1.0/Fluid/Interfaces.mo:849:3-849:64:writable]
+|                 | |       | The following assertion has been violated at time 0.100000
+|                 | |       | ((line[1].suction.stored.pipe.mCs_scaled[1,1] >= 0.0)) --> "Variable violating min constraint: 0.0 <= line[1].suction.stored.pipe.mCs_scaled[1,1], has value: -3.98919e-121"
+LOG_ASSERT        | info    | [/opt/cps-modelica/libraries/Modelica 4.1.0/Fluid/Interfaces.mo:849:3-849:64:writable]
+|                 | |       | The following assertion has been violated at time 0.100000
+|                 | |       | ((line[1].suction.stored.pipe.mCs_scaled[2,1] >= 0.0)) --> "Variable violating min constraint: 0.0 <= line[1].suction.stored.pipe.mCs_scaled[2,1], has value: -1.54083e-129"
+LOG_ASSERT        | info    | [/opt/cps-modelica/libraries/Modelica 4.1.0/Fluid/Interfaces.mo:850:3-850:74:writable]
+|                 | |       | The following assertion has been violated at time 0.100000
+|                 | |       | ((line[1].suction.stored.pipe.Cs[1,1] >= 0.0)) --> "Variable violating min constraint: 0.0 <= line[1].suction.stored.pipe.Cs[1,1], has value: -4.71688e-125"
+LOG_ASSERT        | info    | [/opt/cps-modelica/libraries/Modelica 4.1.0/Fluid/Interfaces.mo:850:3-850:74:writable]
+|                 | |       | The following assertion has been violated at time 0.100000
+|                 | |       | ((line[1].suction.stored.pipe.Cs[2,1] >= 0.0)) --> "Variable violating min constraint: 0.0 <= line[1].suction.stored.pipe.Cs[2,1], has value: -1.82191e-133"
+LOG_ASSERT        | info    | [/opt/cps-modelica/libraries/Modelica 4.1.0/Fluid/Interfaces.mo:846:3-846:50:writable]
+|                 | |       | The following assertion has been violated at time 0.100000
+|                 | |       | ((line[1].circulation.pipe.mCs[1,1] >= 0.0)) --> "Variable violating min constraint: 0.0 <= line[1].circulation.pipe.mCs[1,1], has value: -8.81994e-109"
+LOG_ASSERT        | info    | [/opt/cps-modelica/libraries/Modelica 4.1.0/Fluid/Interfaces.mo:846:3-846:50:writable]
+|                 | |       | The following assertion has been violated at time 0.100000
+|                 | |       | ((line[1].circulation.pipe.mCs[2,1] >= 0.0)) --> "Variable violating min constraint: 0.0 <= line[1].circulation.pipe.mCs[2,1], has value: -3.70444e-99"
+LOG_ASSERT        | info    | [/opt/cps-modelica/libraries/Modelica 4.1.0/Fluid/Interfaces.mo:849:3-849:64:writable]
+|                 | |       | The following assertion has been violated at time 0.100000
+|                 | |       | ((line[1].circulation.pipe.mCs_scaled[1,1] >= 0.0)) --> "Variable violating min constraint: 0.0 <= line[1].circulation.pipe.mCs_scaled[1,1], has value: -8.81994e-103"
+LOG_ASSERT        | info    | [/opt/cps-modelica/libraries/Modelica 4.1.0/Fluid/Interfaces.mo:849:3-849:64:writable]
+|                 | |       | The following assertion has been violated at time 0.100000
+|                 | |       | ((line[1].circulation.pipe.mCs_scaled[2,1] >= 0.0)) --> "Variable violating min constraint: 0.0 <= line[1].circulation.pipe.mCs_scaled[2,1], has value: -3.70444e-93"
+LOG_ASSERT        | info    | [/opt/cps-modelica/libraries/Modelica 4.1.0/Fluid/Interfaces.mo:850:3-850:74:writable]
+|                 | |       | The following assertion has been violated at time 0.100000
+|                 | |       | ((line[1].circulation.pipe.Cs[1,1] >= 0.0)) --> "Variable violating min constraint: 0.0 <= line[1].circulation.pipe.Cs[1,1], has value: -3.12865e-107"
+LOG_ASSERT        | info    | [/opt/cps-modelica/libraries/Modelica 4.1.0/Fluid/Interfaces.mo:850:3-850:74:writable]
+|                 | |       | The following assertion has been violated at time 0.100000
+|                 | |       | ((line[1].circulation.pipe.Cs[2,1] >= 0.0)) --> "Variable violating min constraint: 0.0 <= line[1].circulation.pipe.Cs[2,1], has value: -1.31406e-97"
+LOG_ASSERT        | info    | [/opt/cps-modelica/libraries/Modelica 4.1.0/Fluid/Interfaces.mo:846:3-846:50:writable]
+|                 | |       | The following assertion has been violated at time 0.100000
+|                 | |       | ((line[1].equalizer.pipe.mCs[2,1] >= 0.0)) --> "Variable violating min constraint: 0.0 <= line[1].equalizer.pipe.mCs[2,1], has value: -3.84629e-105"
+LOG_ASSERT        | info    | [/opt/cps-modelica/libraries/Modelica 4.1.0/Fluid/Interfaces.mo:849:3-849:64:writable]
+|                 | |       | The following assertion has been violated at time 0.100000
+|                 | |       | ((line[1].equalizer.pipe.mCs_scaled[2,1] >= 0.0)) --> "Variable violating min constraint: 0.0 <= line[1].equalizer.pipe.mCs_scaled[2,1], has value: -3.84629e-99"
+LOG_ASSERT        | info    | [/opt/cps-modelica/libraries/Modelica 4.1.0/Fluid/Interfaces.mo:850:3-850:74:writable]
+|                 | |       | The following assertion has been violated at time 0.100000
+|                 | |       | ((line[1].equalizer.pipe.Cs[2,1] >= 0.0)) --> "Variable violating min constraint: 0.0 <= line[1].equalizer.pipe.Cs[2,1], has value: -2.27396e-103"

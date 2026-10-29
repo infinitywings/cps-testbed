@@ -1,0 +1,6 @@
+{
+  "receipt_sha256": "6bf4278bbeba9bd14a9fdb9e7325cfd0183ec92d385006501191cbe0b1f1f2b1",
+  "linux_runtime": "/opt/cps-modelica/build/line_input_pilot_v2",
+  "files": [],
+  "linux_runtime_present": false
+}

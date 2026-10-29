@@ -1,0 +1,31 @@
+LOG_SUCCESS       | info    | The initialization finished successfully with 3 homotopy steps.
+LOG_ASSERT        | info    | [/opt/cps-modelica/buildings-v14-pinned/Buildings 14.0.0/Fluid/Movers/BaseClasses/PowerInterface.mo:46:3-47:27:writable]
+|                 | |       | The following assertion has been violated at time 0.200000
+|                 | |       | ((source.pump.mover.heaDis.etaHyd >= 0.0)) --> "Variable violating min constraint: 0.0 <= source.pump.mover.heaDis.etaHyd, has value: -1.30795e-19"
+LOG_ASSERT        | info    | [/opt/cps-modelica/buildings-v14-pinned/Buildings 14.0.0/Fluid/Movers/BaseClasses/FlowMachineInterface.mo:311:3-315:28:writable]
+|                 | |       | The following assertion has been violated at time 0.200000
+|                 | |       | ((source.pump.mover.eff.yMot >= 0.0)) --> "Variable violating min constraint: 0.0 <= source.pump.mover.eff.yMot, has value: -6.19088e-25"
+LOG_STATS         | info    | ### STATISTICS ###
+|                 | |       | | timer
+|                 | |       | | |    0.0970386s          reading init.xml
+|                 | |       | | |    0.0216251s          reading info.xml
+|                 | |       | | |   0.00623584s [  0.0%] pre-initialization
+|                 | |       | | |   0.00629277s [  0.0%] initialization
+|                 | |       | | |     0.369984s [  0.5%] steps
+|                 | |       | | |      6.23291s [  9.2%] solver (excl. callbacks)
+|                 | |       | | |     0.243937s [  0.4%] creating output-file
+|                 | |       | | |      15.9989s [ 23.7%] event-handling
+|                 | |       | | |    0.0337451s [  0.0%] overhead
+|                 | |       | | |      44.7484s [ 66.2%] simulation
+|                 | |       | | |      67.6404s [100.0%] total
+|                 | |       | | events
+|                 | |       | | |     3 state events
+|                 | |       | | |     0 time events
+|                 | |       | | solver: dassl
+|                 | |       | | | 913541 steps taken
+|                 | |       | | | 1136240 calls of functionODE
+|                 | |       | | | 73885 evaluations of jacobian
+|                 | |       | | | 10040 error test failures
+|                 | |       | | | 17987 convergence test failures
+|                 | |       | | | 21.9295s time of jacobian evaluation
+LOG_SUCCESS       | info    | The simulation finished successfully.

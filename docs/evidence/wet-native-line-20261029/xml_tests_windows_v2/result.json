@@ -1,0 +1,7 @@
+{
+  "passed": false,
+  "tests_run": 2,
+  "errors": 2,
+  "failures": 0,
+  "scope": "XML registry/read binding tests only; no native physical execution"
+}

@@ -1,0 +1,29 @@
+{
+  "passed": true,
+  "whole_testbed_qualified": false,
+  "scope": "source_matched_startup_diagnostic_cut_only",
+  "outcome": "completed_cut",
+  "checks": {
+    "ownership_terminal": true,
+    "sources_match": true,
+    "producer_completed": true,
+    "declared_model": true,
+    "artifact_matches": true,
+    "finite_positive_stocks": true,
+    "physical_trace_bounds": true,
+    "actual_command_schedule": true,
+    "zero_boundary_transfer": true,
+    "full_declared_horizon": true,
+    "primary_mass_trace_energy_conservation": true,
+    "source_unchanged": true
+  },
+  "max_residuals_kg_kg_J": [
+    4.884981308350689e-14,
+    9.384951248310904e-36,
+    5.646896464579925e-09
+  ],
+  "final_simulation_s": 20.0,
+  "reader_sha256": "4d119025f883fd93561554783e132a40fc89e3d87583022148e4ec6349fd2e19",
+  "rows": 202,
+  "native_artifact_sha256": "5136b7f2e82451341235c4ae17c79d69c8d3b5fdcd0b11805765d83b750e1f5c"
+}

@@ -1,0 +1,10 @@
+{
+  "url": "https://archive.ubuntu.com/ubuntu/pool/universe/o/openblas/libopenblas0-pthread_0.3.20+ds-1_amd64.deb",
+  "file": "libopenblas0-pthread_0.3.20+ds-1_amd64.deb",
+  "bytes": 6803228,
+  "sha256": "12f1a06f966803bc4c03b5ef5e587da182944a6727178d8e7ce62d58586127b4",
+  "expected_hash_origin": "Installed Ubuntu22.04 Jammy apt-cache show libopenblas0-pthread0.3.20+ds-1",
+  "verified": true,
+  "activated": false,
+  "system_configuration_changed": false
+}

@@ -1,0 +1,6 @@
+{
+  "receipt_sha256": "914cbc2ce31eea26ea5d1c035feb8c47114db81cd6b79c8b9aaa3f49195829fe",
+  "linux_runtime": "/opt/cps-modelica/build/source_input_final_regression_v1",
+  "files": [],
+  "linux_runtime_present": false
+}

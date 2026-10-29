@@ -10,6 +10,20 @@ steps and execution instructions are superseded by the current whole-factory goa
 
 ## Where things stand
 
+**Latest native line-control checkpoint:** [source-to-line integration and diagnosis](scenarios/WET_NATIVE_LINE_CONTROL_20261029_EN.md).
+Original hardware/controller separation passes all 1,927 parameter / 120 state
+identity checks and the complete 20 s idle/native-reference comparison. New one/
+two-line wrappers compile with 200 / 320 states and 10 / 16 inputs. The actual
+coupled baseline reaches only 2.5 s, with 0.034565 kg water entering the mixer;
+independent native/readback and prefix M/T/E pass, but no complete 20 s line
+gate passes. The namespace-startup race is fixed. Original-tolerance, normally
+open bypass and private OpenBLAS trials remain unqualified for plant completion.
+Passive 1,000-call RHS capture finds repeat variability at identical recorded
+keys; this includes trial points and is not physical damage or a unique root
+cause. Next capture actual native Jacobians before a targeted numerical change.
+69 relevant Linux regressions pass. Full G0–G7, thermal/CIP/phase/PLC/ROS2/native
+packaging continuity, sustained campaigns/faults/media remain open.
+
 **Latest native input checkpoint:** [typed inputs and actual consumption](scenarios/WET_NATIVE_INPUTS_20261029_EN.md)
 passes complete 20 s water and stock/tracer runs with actual consumed epochs at
 1/2/10 s and first public receipts at 1.1/2.1/10.1 s. The separate version-bound

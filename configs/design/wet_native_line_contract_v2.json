@@ -1,0 +1,17 @@
+{
+  "id": "wet-native-line-contract-v2",
+  "predecessor": "wet-native-line-contract-v1; tight1e-10 failures remain unqualified and retained",
+  "motivation": "Exact1927legacy parameters/120states match. Original1e-9 idle control completes20s; tight1e-10 stops at0.7s after180wall. New source-line1e-10 pilot reaches0.4s then wall budget. Choose one matched original-tolerance input/reference control, without changing any physical/reference limit.",
+  "profiles": ["CPSNativeLine.FeedLineInput", "CPSNativeLine.FeedLineReference"],
+  "relative_tolerance": 1e-9,
+  "horizon_s": 20,
+  "interval_s": 0.1,
+  "wall_limit_s_per_profile": 180,
+  "physics": "Exactly the same original finite source pumps, pipes, holds, line geometry, medium, initial contents and physical states as v1; no model reduction, refill, clipping or relaxation of balances",
+  "interface": "Separate bridge v4 signals complete namespace registration before client reads; actual model epoch/consumedAt is distinct from transport readiness. XML canonical read bindings preserve aliases, signs and types.",
+  "conservation_limits": {"mass_kg": 1e-5, "tracer_kg": 1e-10, "energy_J": 5},
+  "reference_limits": {"mass_kg": 1e-5, "tracer_kg": 1e-10, "energy_J": 5, "pressure_Pa": 5, "flow_kg_s": 1e-4},
+  "interpretation": "A matched same-tolerance reference checks control/transport consistency, not numerical convergence. Tight/finer independent convergence and whole-recipe/thermal/campaign qualification remain required; incomplete or failed runs have null full outcomes.",
+  "no_grid": "One declared baseline pair, not an arbitrary solver flag/budget sweep or blind full900s retry",
+  "whole_testbed_qualified": false
+}

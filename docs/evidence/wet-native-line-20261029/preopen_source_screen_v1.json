@@ -1,0 +1,13 @@
+{
+  "scope": "Preliminary201-time differences only; not admission",
+  "common_times": 201,
+  "maxima": {
+    "mass_kg": 7.80602249506046e-09,
+    "tracer_kg": 0.0,
+    "energy_J": 0.0010579098016023636,
+    "pressure_Pa": 0.1233498927031178,
+    "flow_kg_s": 2.762282676662363e-06
+  },
+  "candidate_sha": "4253e8454cba75e294b01f99d9b4e548e8270e6f63ec2ecf91d01d375cf2cfac",
+  "reference_sha": "f44f567fcd189812e5270453b3fca244207b8ed91101ba429295310b6d849aa0"
+}

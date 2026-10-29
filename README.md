@@ -7,6 +7,13 @@ detector training or comparing Random, GA and Qwen on that chain.
 
 ## Current status — 29 October 2026
 
+The [native line-control checkpoint](docs/scenarios/WET_NATIVE_LINE_CONTROL_20261029_EN.md)
+separates preparation hardware from its controller and verifies the original
+20 s idle behavior. Single/dual native control wrappers compile; the actual
+source-to-line run reaches a verified 2.5 s water-charge prefix, while complete
+line qualification remains open. A startup namespace race is fixed, 69 Linux
+contracts pass, and passive numerical diagnostics guide the next work.
+
 The [native input/consumption checkpoint](docs/scenarios/WET_NATIVE_INPUTS_20261029_EN.md)
 now passes complete 20 s water and stock/tracer source control. Actual model
 receipts, same-owner replay, conservation and all 201 original-reference times

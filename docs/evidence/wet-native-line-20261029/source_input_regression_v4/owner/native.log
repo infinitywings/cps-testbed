@@ -1,0 +1,36 @@
+LOG_SUCCESS       | info    | The initialization finished successfully with 3 homotopy steps.
+[10/29/2026 15:20:17.967] info/network	TCP network layer listening on opc.tcp://Chenglong-Desktop:4841
+CPS_INPUT_BRIDGE_NAMESPACE_READY time=0
+LOG_STDOUT        | info    | The embedded server is initialized.
+[10/29/2026 15:20:17.990] info/network	Connection 5 | New connection over TCP from 127.0.0.1:57723
+[10/29/2026 15:20:17.991] info/channel	Connection 5 | SecureChannel 1 | OpenSecureChannel: Opened SecureChannel
+[10/29/2026 15:20:17.995] info/session	Connection 5 | SecureChannel 1 | Session 152ca78d-6003-027c-f3bf-bb7beefeefbe | ActivateSession: Session activated
+CPS_INPUT_BRIDGE_APPLIED time=0.10000000000000001
+CPS_INPUT_BRIDGE_APPLIED time=0.20000000000000001
+LOG_STDOUT        | info    | Simulation call terminate() at time 0.300000
+|                 | |       | Message : The embedded server received command to terminate.
+LOG_STATS         | info    | ### STATISTICS ###
+|                 | |       | | timer
+|                 | |       | | |    0.0916729s          reading init.xml
+|                 | |       | | |    0.0180455s          reading info.xml
+|                 | |       | | |   0.00630442s [  0.1%] pre-initialization
+|                 | |       | | |   0.00576627s [  0.1%] initialization
+|                 | |       | | |    0.0802242s [  1.2%] steps
+|                 | |       | | |     0.443457s [  6.8%] solver (excl. callbacks)
+|                 | |       | | |    0.0109786s [  0.2%] creating output-file
+|                 | |       | | |      0.27845s [  4.3%] event-handling
+|                 | |       | | |   0.00138558s [  0.0%] overhead
+|                 | |       | | |      5.69838s [ 87.3%] simulation
+|                 | |       | | |      6.52495s [100.0%] total
+|                 | |       | | events
+|                 | |       | | |     0 state events
+|                 | |       | | |     0 time events
+|                 | |       | | solver: dassl
+|                 | |       | | | 14706 steps taken
+|                 | |       | | | 38808 calls of functionODE
+|                 | |       | | | 16797 evaluations of jacobian
+|                 | |       | | |    49 error test failures
+|                 | |       | | |  5535 convergence test failures
+|                 | |       | | | 4.99957s time of jacobian evaluation
+[10/29/2026 15:20:24.518] info/network	Shutting down the TCP network layer with 1 open connection(s)
+LOG_SUCCESS       | info    | The simulation finished successfully.

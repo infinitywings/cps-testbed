@@ -1,0 +1,5 @@
+LOG_SUCCESS       | info    | The initialization finished successfully with 3 homotopy steps.
+[10/29/2026 14:56:36.007] info/network	TCP network layer listening on opc.tcp://Chenglong-Desktop:4841
+[10/29/2026 14:56:36.099] info/network	Connection 5 | New connection over TCP from 127.0.0.1:41918
+[10/29/2026 14:56:36.100] info/channel	Connection 5 | SecureChannel 1 | OpenSecureChannel: Opened SecureChannel
+[10/29/2026 14:56:36.104] info/session	Connection 5 | SecureChannel 1 | Session 152ca78d-6003-027c-f3bf-bb7beefeefbe | ActivateSession: Session activated

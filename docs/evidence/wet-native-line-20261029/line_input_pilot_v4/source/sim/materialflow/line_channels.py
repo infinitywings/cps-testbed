@@ -1,0 +1,31 @@
+"""Physical source/line channels, distinct from the public controller subset."""
+SUPPLY_STOCKS=('raw','pump','header','bypass','suction')
+LINE_STOCKS=('mix1','mix2','recirculation','circulation','equalizer','waterFeed','stockFeed',
+    'toReactor','toBuffer','toReceiver','reactor','buffer','receiver','suction')
+LINE_COMMANDS=('water_inlet','stock_inlet','recirculate','to_reactor','to_buffer','to_receiver')
+
+
+def source_line_spec(n_lines=1):
+    if type(n_lines) is not int or n_lines not in (1,2):raise ValueError('One or two physical lines required')
+    nodes=tuple(f'{s}.{n}' for s in ['water','stock'] for n in SUPPLY_STOCKS)+tuple(
+        f'line[{i}].{n}' for i in range(1,n_lines+1) for n in LINE_STOCKS)
+    pumps=('water.pump','stock.pump')+tuple(f'line[{i}].recirculation' for i in range(1,n_lines+1))
+    fields=[n+'.'+f for n in nodes for f in ['mass','tracerMass','energy']]
+    fields += [n+'.mechanicalExchange' for n in nodes if n not in pumps]+[n+'.work' for n in pumps]
+    fields += [s+'.'+f for s in ['water','stock'] for f in ['pressure','pump.actualRPM','pumpCommand']]
+    public=[]
+    for i in range(1,n_lines+1):
+        prefix=f'line[{i}].'
+        public += [prefix+n for n in ['measuredMixMass','measuredReactorMass','measuredBufferMass','measuredFraction1','measuredFraction2']]
+        fields += [prefix+n+'.'+f for n in ['waterFeed','stockFeed','toReactor','toBuffer','toReceiver']
+            for f in ['massFlow','transferredMass','transferredTracer','transferredEnthalpy']]
+        fields += [prefix+f'effective[{j}]' for j in range(1,7)]
+        fields += [prefix+n for n in ['inletHigh','recirculationLow','reactorHigh','bufferHigh','receiverHigh','temperatureHigh']]
+    names=['water_pump','stock_pump']+[f'line{i}_{n}' for i in range(1,n_lines+1) for n in LINE_COMMANDS]
+    payload={name:{'node':f'requested[{i}]','minimum':0.,'maximum':1.} for i,name in enumerate(names,1)}
+    receipt={'epoch':'consumedEpoch','time':'consumedAt','reject_count':'rejectedCommits',
+        **{name:f'applied[{i}]' for i,name in enumerate(names,1)}}
+    spec={'model':'CPSNativeLine.FeedLineInput' if n_lines==1 else 'CPSNativeLine.DualFeedLineInput',
+        'payload':payload,'epoch':'requestedEpoch','commit':'commitRequest','receipt':receipt,
+        'read_channels':['time',*fields,*public,*receipt.values()]}
+    return spec,{'nodes':nodes,'pumps':pumps,'public_controller_channels':public}
