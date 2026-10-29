@@ -11,7 +11,9 @@ Both corrected water/stock source cuts now complete 20 s and pass independent
 mass/tracer/energy/actual-command audits. The complete diagnostic inventory keeps
 five passing cuts and 41 unsuccessful or incomplete producers. The separately
 identified Buildings 14 connected dual-line cold graph is being commissioned
-against the original 900 s admission. It is not yet qualified. See the
+against the original 900 s admission. The v15 full attempt reached a 7.6 s complete
+prefix before its 1,800 s wall budget; retained sparse/dense IDA controls did not
+qualify it. All these runs are terminal, with full-horizon endpoints unknown. See the
 [startup diagnosis and full evidence references](docs/scenarios/WET_STARTUP_DIAGNOSIS_20261029_EN.md).
 The older finite prepared-feed normal/blocked × 0.1/0.05 s matrix passes all four
 600 s runs and corrected native-reference checks. These scoped results do not

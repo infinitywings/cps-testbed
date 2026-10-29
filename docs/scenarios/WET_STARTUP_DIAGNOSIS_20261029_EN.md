@@ -2,7 +2,7 @@
 
 The water and aqueous-stock startup cuts now complete 20 simulated seconds and
 pass independent primary mass, passive-tracer and declared-energy audits. The
-connected 900-second cold graph is under commissioning. **The whole factory is
+connected 900-second cold graph remains unqualified. **The whole factory is
 not qualified**, and detector/search experiments remain deferred.
 
 This checkpoint extends the [28 October report](WET_PRODUCTION_PROGRESS_20261028_EN.md).
@@ -151,6 +151,56 @@ The whole-graph result must be read from its terminal receipt and independent
 audit; an advancing CSV or successful compile is only progress evidence.
 
 ## Evidence and next work
+
+### Full-cold follow-up: original timeout and retained solver controls
+
+`v15_buildings_equilibrated` exhausted its owned 1,800.0096 s wall budget and
+terminated with exit −15. Its last complete native CSV row is at 7.6 simulated
+seconds. The independent full-horizon audit is **inconclusive**: receiver gains
+and global 900 s residuals are null. The 7.6 s prefix has small conservative
+residuals, but cannot establish the missing production or recovery outcome.
+
+The original executable, initialization XML, generated C and sparse-Jacobian
+binary metadata, raw CSV and compiler log are retained. A five-second,
+output-disabled replay used the exact executable and original 900 s / 1e−9
+setup. All original executable/XML/CSV hashes remained unchanged. It logged
+3,133 nonlinear calls; the captured regular-system reports say SOLVED, and do
+not establish a single failed nonlinear equation or prove the full cause.
+Logging changes runtime overhead, and its furthest logged trial time is not an
+accepted trajectory endpoint. Nonlinear evaluation counters are cumulative in
+these logs; the new reader retains first/last/maximum and decreases instead of
+incorrectly adding counters from repeated reports.
+
+The first exact-binary IDA/KINSOL control initialized successfully, then failed
+at 0.0016578623 s with IDA −4: 23 steps, 37 ODE calls, 28 Jacobian evaluations,
+ten convergence failures and zero error-test failures. There were zero time or
+state events, so that particular failure is not an event storm. Some scalar
+nonlinear systems lack a sparse pattern and fall back to Hybrid; this warning
+alone does not prove a global Jacobian defect. Its independent audit also keeps
+physical endpoints null. A separately retained dense/internal-numerical-Jacobian
+control tests that numerical hypothesis without changing the physical model,
+initialization, commands, horizon or tolerance. No physical acceptance criteria
+were relaxed, and none of these controls qualifies the whole factory.
+The dense control also exhausted its 90.0254 s pilot budget. Its audit remains
+inconclusive with null endpoints; changing Jacobian strategy alone has not
+qualified the graph. No simulation job from these attempts remains live.
+
+Failure audits now handle unsuccessful retained executables without a compiler
+log and explicitly retain null physical endpoints. Three negative tests pass.
+The original 46-cut archive remains immutable; these later full-cold diagnostics
+are distinct evidence.
+
+The [portable v15 evidence index](../evidence/wet-cold-v15-20261029/manifest.json)
+retains the original audit, corrected control audits, both exact executed reader
+versions, process receipts, partial observation and nonlinear-counter reports.
+The original dense-control audit v1 incorrectly labelled its completed timeout
+owner as nonterminal; v2 corrects that metadata while retaining the same null
+physical outcome. Both versions are preserved in the full archive. Full closed
+archive: 16,810,604 bytes, 325 members, SHA-256
+`b00dde4f143f01fd5dd08f6392d04ca754f756dbb405d92e3f4227c7daf1d7f4`;
+managed reassembly manifest `src_01M631YJAVB3ZPVKQY02MRN2E9`. All stored bytes
+and member hashes were checked. Runtime profiling flags are documented in the
+[OpenModelica runtime guide](https://openmodelica.org/doc/OpenModelicaUsersGuide/latest/simulationflags.html).
 
 The complete terminal-cut inventory, frozen per-cut readers, exact source copies,
 executable/setup controls, generated equations and losslessly compressed raw CSVs

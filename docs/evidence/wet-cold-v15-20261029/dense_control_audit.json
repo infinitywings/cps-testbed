@@ -1,0 +1,18 @@
+{
+  "passed": false,
+  "checks": {
+    "producer_complete": false,
+    "correct_model": true,
+    "ownership_terminal": true,
+    "frozen_sources": true
+  },
+  "outcome": "inconclusive_incomplete_producer",
+  "whole_testbed_qualified": false,
+  "thermal_product_qualified": false,
+  "scope": "Cold raw-to-receiver material commissioning. Finite W101/S102, actual pump/filter/header and metered branches, two-zone mixers with driven circulation and passive bidirectional return, reactor/buffer/finite receiver. No product accepted or exported. This is an implementation step toward the entire frozen goal, not a replacement for it.",
+  "receiver_gains": null,
+  "max_residuals_kg_kg_J": null,
+  "reason": "Producer did not complete; partial CSV and missing compiler log cannot establish physical endpoints.",
+  "producer_manifest_sha256": "81340ccd1fa9ad6d719bf6029ef1f1e5b5dbb8df81d0941fd8589c7d73464c65",
+  "reader_source_sha256": "2902417973bfe0709e23054f0c35a5a813a9744277b5757325e40c60b087a521"
+}

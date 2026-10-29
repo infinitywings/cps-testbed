@@ -1,0 +1,30 @@
+{
+  "scope": "short retained diagnostic only; original900s/accuracy unchanged",
+  "command": [
+    "/opt/cps-modelica/build/v15_buildings_equilibrated/CPSWetBuildings.ColdReference",
+    "-noemit",
+    "-r=/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_production_20261028/v15_retained_profile_v1/unused_result.csv",
+    "-lv=LOG_STATS,LOG_SOLVER,LOG_NLS",
+    "-alarm=5"
+  ],
+  "status": "terminal",
+  "original_sha256": {
+    "/opt/cps-modelica/build/v15_buildings_equilibrated/CPSWetBuildings.ColdReference": "8b02a1d09de2280eff2b8fbc83bbf4904ab8bbd98644bce7793394baa7f6ddf5",
+    "/opt/cps-modelica/build/v15_buildings_equilibrated/CPSWetBuildings.ColdReference_init.xml": "ad7c5ec1bf7292ad185a42ed8ad74e0b99c1de561e6194033777ac6d8a4c9d66",
+    "/opt/cps-modelica/build/v15_buildings_equilibrated/CPSWetBuildings.ColdReference_res.csv": "013866c53b9e49c61d2110cde251a9ebda44260a5bb0d47e0989a10e6d531734"
+  },
+  "whole_testbed_qualified": false,
+  "physical_endpoints": null,
+  "original_source_sha256": {
+    "models/materialflow/CPSWetMaterial.mo": "306062a543a99f13e41916844a95651d4b893a6a75c41d696e94d12fda110917",
+    "models/materialflow/vendor/CPSTraceVessels.mo": "65084261d297e59c9bd0c8a30c55a9ac065abd2745e11e4efc8da7ff2a928996",
+    "models/materialflow/vendor/CPSTraceMachines.mo": "27b0f212a8ee4b77289ca9b9a2f450cf2b7b1ee4937f317cb832f37633d8f25b",
+    "models/materialflow/CPSWetPump.mo": "76158e680cabe36d449da014ccd8a582a4a9470f8aca8667b8ec9d4828033aeb",
+    "models/materialflow/CPSWetProduction.mo": "80d4a0105398aae86653c9f35edb7eab4a37d185aec51b5a1875ad4445c4e4ea",
+    "models/materialflow/CPSWetBuildings.mo": "4cddda464998689ef8c26417aabab333ca571dcd1f0d3be44d484a2e217e21a7"
+  },
+  "exit_code": -14,
+  "wall_s": 5.334194698999909,
+  "originals_unchanged": true,
+  "nls_log_sha256": "52506440e02df2d3e4527fc270a6f3d8d5a8e3a6b117902d65bbc60e47ab9d7b"
+}

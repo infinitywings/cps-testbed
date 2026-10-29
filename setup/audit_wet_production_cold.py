@@ -10,6 +10,7 @@ import json
 import math
 from pathlib import Path
 import re
+import xml.etree.ElementTree as ET
 
 
 def sha(path):
@@ -48,18 +49,42 @@ def main():
     manifest_bytes = (a.build/'manifest.json').read_bytes()
     (a.output/'producer_manifest.json').write_bytes(manifest_bytes)
     m = json.loads(manifest_bytes)
-    log = (a.build/'compiler.log').read_text()
-    observed_tolerance = re.search(r'tolerance = ([0-9.eE+-]+)', log)
+    receipt=a.build.with_name(a.build.name+'_bounded_receipt.json')
+    ownership=json.loads(receipt.read_text()) if receipt.is_file() else None
+    if ownership is not None:(a.output/'ownership_receipt.json').write_bytes(receipt.read_bytes())
     checks = {'producer_complete': m['passed'], 'correct_model': m['model'] == plan['model'],
-              'actual_solver_tolerance': observed_tolerance is not None
-              and float(observed_tolerance[1])==plan['solver_tolerance'],
-              'frozen_sources': all(sha(a.build/name) == digest for name, digest in m['extra_source_sha256'].items())
-              and sha(a.build/'CPSProcess.mo') == m['source_sha256']}
+              'ownership_terminal':ownership is not None and ownership.get('status') in ['terminal','wall_budget_exhausted'],
+              'frozen_sources': bool(m['extra_source_sha256']) and all((a.build/name).is_file()
+                  and sha(a.build/name) == digest for name, digest in m['extra_source_sha256'].items())
+              and (a.build/'CPSProcess.mo').is_file() and sha(a.build/'CPSProcess.mo') == m['source_sha256']}
     if not m['passed']:
-        result = {'passed': False, 'checks': checks, 'outcome': 'inconclusive_implementation_failure',
-                  'whole_testbed_qualified': False, 'producer_manifest_sha256': sha(a.build/'manifest.json')}
+        result = {'passed': False, 'checks': checks, 'outcome': 'inconclusive_incomplete_producer'
+                    if ownership is not None and ownership.get('status')=='wall_budget_exhausted'
+                    else 'inconclusive_implementation_failure',
+                  'whole_testbed_qualified': False,'thermal_product_qualified':False,'scope':plan['scope'],
+                  'receiver_gains':None,'max_residuals_kg_kg_J':None,
+                  'reason':'Producer did not complete; partial CSV and missing compiler log cannot establish physical endpoints.',
+                  'producer_manifest_sha256': sha(a.build/'manifest.json'),
+                  'reader_source_sha256':hashlib.sha256(reader).hexdigest()}
         (a.output/'readback.json').write_text(json.dumps(result, indent=2)+'\n')
         print(json.dumps(result));raise SystemExit(1)
+    checks['owned_successful_exit']=ownership is not None and ownership.get('status')=='terminal' and ownership.get('exit_code')==0
+    log_path=a.build/'compiler.log'
+    log=log_path.read_text() if log_path.is_file() else ''
+    log_tolerance=re.search(r'tolerance = ([0-9.eE+-]+)',log)
+    setup=a.build/(m['model']+'_init.xml')
+    if not setup.is_file():setup=a.build/'retained_runtime'/setup.name
+    experiment=ET.parse(setup).getroot().find('DefaultExperiment') if setup.is_file() else None
+    xml_tolerance=float(experiment.attrib['tolerance']) if experiment is not None else None
+    tolerances=([float(log_tolerance[1])] if log_tolerance else [])+([xml_tolerance] if xml_tolerance is not None else [])
+    checks['actual_solver_tolerance']=bool(tolerances) and all(t==plan['solver_tolerance'] for t in tolerances)
+    if m.get('export_mode')=='retained_exact_executable_solver_control':
+        checks['retained_binary_setup_identity']=(ownership is not None and
+            ownership.get('base_binary_and_setup_unchanged') is True and
+            (a.build/m['model']).is_file() and setup.is_file() and
+            sha(a.build/m['model'])==ownership.get('base_executable_sha256') and
+            sha(setup)==ownership.get('base_setup_sha256'))
+        checks['retained_horizon']=experiment is not None and float(experiment.attrib['stopTime'])==plan['end_s']
     data = a.build/m['artifact']
     before = sha(data)
     checks['artifact_matches_producer'] = before == m['artifact_sha256']

@@ -8,6 +8,7 @@ import gzip
 import hashlib
 import json
 from pathlib import Path
+import re
 import shutil
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -18,10 +19,13 @@ def sha(path):
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--base',type=Path,required=True);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--base',type=Path,required=True)
+    p.add_argument('--case',help='Only this explicitly named terminal build; otherwise all receipts in base')
+    a=p.parse_args()
     base=a.base.resolve()
     if not base.is_relative_to(ROOT/'outputs') or not base.is_dir():raise ValueError('Existing project output scope required')
-    receipts=sorted(base.glob('*_bounded_receipt.json'))
+    if a.case and not re.fullmatch(r'[A-Za-z0-9_]+',a.case):raise ValueError('Simple case name required')
+    receipts=[base/(a.case+'_bounded_receipt.json')] if a.case else sorted(base.glob('*_bounded_receipt.json'))
     if not receipts:raise ValueError('No terminal owned cuts')
     frozen=[]
     for receipt in receipts:
@@ -37,7 +41,9 @@ def main():
             for source in sorted(runtime.iterdir()):
                 if not source.is_file() or source.is_symlink():continue
                 if source.suffix not in ['.c','.h','.xml','.json','.log','.csv'] and not source.name.startswith('CPSWet'):continue
-                if source.suffix in ['.o','.a','.makefile','.libs','.bin']:continue
+                # Generated sparse-Jacobian .bin metadata can be required by the
+                # exact executable at initialization; preserve it too.
+                if source.suffix in ['.o','.a']:continue
                 target=build/'retained_runtime'/source.name
                 target.parent.mkdir(parents=True,exist_ok=True)
                 digest=sha(source);compressed=source.suffix=='.csv'
@@ -58,8 +64,8 @@ def main():
         if destination.exists() and json.loads(destination.read_text())!=record:raise ValueError('Preserve conflicting prior runtime manifest')
         destination.write_text(encoded);frozen.append({'name':name,'receipt_sha256':record['receipt_sha256'],'files':len(record['files'])})
         print(json.dumps(frozen[-1]),flush=True)
-    inventory=base/'terminal_runtime_inventory_v1.json'
-    data={'scope':'terminal startup diagnostic cuts only; no whole-factory qualification','cuts':frozen}
+    inventory=base/(a.case+'_terminal_runtime_inventory.json' if a.case else 'terminal_runtime_inventory_v1.json')
+    data={'scope':'terminal native runtime snapshots only; no whole-factory qualification','cuts':frozen}
     if inventory.exists() and json.loads(inventory.read_text())!=data:raise ValueError('Preserve prior inventory')
     inventory.write_text(json.dumps(data,indent=2)+'\n')
 

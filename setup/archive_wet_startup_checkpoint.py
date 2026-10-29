@@ -13,7 +13,8 @@ def sha(path):
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--kind',choices=['cuts','buildings'],required=True)
+    p=argparse.ArgumentParser();p.add_argument('--kind',choices=['cuts','buildings','cold'],required=True)
+    p.add_argument('--case');p.add_argument('--include',type=Path,action='append',default=[])
     p.add_argument('--output',type=Path,required=True);a=p.parse_args();out=a.output.resolve()
     if not out.is_relative_to(ROOT/'outputs') or out.exists():raise ValueError('Fresh scoped output required')
     if a.kind=='cuts':
@@ -31,12 +32,32 @@ def main():
             'setup/prepare_buildings_library.py','setup/archive_wet_startup_checkpoint.py',
             'configs/modelica/buildings_14_0_0.json','docs/scenarios/WET_STARTUP_DIAGNOSIS_20261029_EN.md'])
         scope='46 terminal startup diagnostics, all original failures and five scoped passing cuts; excludes live whole-graph v15 and does not qualify the factory'
-    else:
+    elif a.kind=='buildings':
         base=ROOT/'outputs/modelica_buildings_20261028';paths=list(base.rglob('*'))
         paths.extend([ROOT/'configs/modelica/buildings_14_0_0.json',ROOT/'setup/prepare_buildings_library.py',
             ROOT/'outputs/modelica_dependencies/buildings_14_0_0/install_verified.json',
             ROOT/'docs/scenarios/WET_STARTUP_DIAGNOSIS_20261029_EN.md'])
         scope='Pinned official Buildings14.0.0 archive/source digests and full Wetter2013 paper, all8page readings/renders; recognized component basis, not whole-factory proof'
+    else:
+        if not a.case or Path(a.case).name!=a.case or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_' for c in a.case):
+            raise ValueError('Explicit simple closed cold case required')
+        parent=ROOT/'outputs/wet_production_20261028';base=parent/a.case
+        receipt=parent/(a.case+'_bounded_receipt.json');owner=json.loads(receipt.read_text())
+        if owner['status'] not in ['terminal','wall_budget_exhausted']:raise ValueError('Cold producer still live')
+        if not (base/'terminal_runtime_preservation.json').is_file():raise ValueError('Preserve exact closed native runtime first')
+        paths=list(base.rglob('*'))+[receipt]
+        paths.extend(parent.glob(a.case+'_executed_*.py'));paths.extend(parent.glob(a.case+'_bounded.log'))
+        for folder in a.include:
+            folder=folder.resolve()
+            if not folder.is_relative_to(ROOT/'outputs') or not folder.is_dir():raise ValueError('Explicit scoped supporting output required')
+            for claim in [folder/'receipt.json',folder.with_name(folder.name+'_bounded_receipt.json')]:
+                if claim.is_file() and json.loads(claim.read_text()).get('status')=='running':raise ValueError('Supporting producer still live')
+                if claim.is_file():paths.append(claim)
+            paths.extend(folder.rglob('*'))
+        paths.extend(ROOT/name for name in ['setup/audit_wet_production_cold.py','setup/profile_wet_retained_runtime.py',
+            'setup/inspect_wet_cold_prefix.py','setup/run_wet_solver_control.py','setup/preserve_wet_startup_runtime.py',
+            'tests/test_wet_production_failure_audit.py','configs/design/wet_production_cold_admission_v3.json'])
+        scope='Closed900s cold candidate '+a.case+' and explicitly included audits/profiles/partial observations; all original outcomes preserved, no whole-factory qualification'
     paths=sorted(set(f.resolve() for f in paths if f.is_file() and f.suffix!='.pyc'))
     if any(not f.is_relative_to(ROOT) or f.is_symlink() or f.name.startswith('.env') for f in paths):raise ValueError('Unsafe evidence member')
     out.mkdir(parents=True,exist_ok=False);archive=out/(a.kind+'_checkpoint.zip');members=[]

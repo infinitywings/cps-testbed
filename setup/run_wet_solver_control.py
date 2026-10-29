@@ -22,7 +22,7 @@ def sha(path):
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('source_build',type=Path)
-    p.add_argument('--profile',choices=['retained_default','dassl_kinsol','ida_kinsol','dassl_experimental_kinsol','ida_experimental_kinsol'],required=True)
+    p.add_argument('--profile',choices=['retained_default','dassl_kinsol','ida_kinsol','ida_internal_dense_kinsol','dassl_experimental_kinsol','ida_experimental_kinsol'],required=True)
     p.add_argument('--output',type=Path,required=True);p.add_argument('--wall-seconds',type=float,default=90)
     a=p.parse_args();base=a.source_build.resolve();out=a.output.resolve()
     if not base.is_relative_to(ROOT/'outputs') or not out.is_relative_to(ROOT/'outputs') or out.exists() or not 30<=a.wall_seconds<=1800:
@@ -41,6 +41,8 @@ def main():
     (out/'base_ownership.json').write_text(json.dumps(owner,indent=2)+'\n')
     (out/'executed_runner.py').write_bytes(Path(__file__).read_bytes())
     flags=['-lv=LOG_STATS'] if a.profile=='retained_default' else ['-s='+a.profile.split('_')[0],'-nls='+('experimental-kinsol' if 'experimental' in a.profile else 'kinsol'),'-lv=LOG_STATS']
+    if a.profile=='ida_internal_dense_kinsol':
+        flags=['-s=ida','-nls=kinsol','-idaLS=dense','-jacobian=internalNumerical','-lv=LOG_STATS']
     artifact=out/'native_res.csv';cmd=[str(exe),*flags,'-r='+str(artifact)]
     record={'command':cmd,'profile':a.profile,'source_sha256':owner['source_sha256'],
             'base_executable_sha256':sha(exe),'base_setup_sha256':sha(setup),

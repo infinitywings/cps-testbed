@@ -15,7 +15,12 @@ mass/tracer/energy/commands audits. The complete 46-execution diagnostic invento
 preserves five passing cuts and 41 unsuccessful or incomplete producers. A new
 Buildings 14 mover, correct discretized rest initialization and physical vessel
 port transition are connected into a separately identified 900 s cold candidate;
-the whole graph remains under qualification. The original A/B prepared-inlet packaging/robot/GOOD-export
+the whole graph remains unqualified. Its v15 attempt exhausted 1,800 wall seconds
+with the last complete row at 7.6 simulated seconds; sparse IDA failed convergence
+and the dense-Jacobian pilot exhausted 90 s. Independent endpoint outcomes remain
+null. These jobs are terminal. The next action is targeted localization of the
+idle mixer/closed-transfer dynamics and global Jacobian, before another full run.
+The original A/B prepared-inlet packaging/robot/GOOD-export
 cycle has independent native and recording qualification at 502.8 simulated
 seconds, with an English video/report published. The fixed 600 s normal/blocked
 finite-feed matrix now passes all four runs and independent physical/reference
