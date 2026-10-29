@@ -13,7 +13,7 @@ FIELDS+=tuple(f'feed[{i}].{f}' for i in [1,2] for f in ['command','massFlow','tr
 
 
 class WetSourceOwner:
-    def __init__(self,path,expected,model_name,dt=.1,tolerance=1e-9,max_step=.02,max_internal_steps=20000,max_order=5,stability_detection=False):
+    def __init__(self,path,expected,model_name,dt=.1,tolerance=1e-9,max_step=.02,max_internal_steps=20000,max_order=5,stability_detection=False,nominal_source='runtime'):
         if hashlib.sha256(Path(path).read_bytes()).hexdigest()!=expected:raise ValueError('Source FMU hash differs')
         if dt!=.1 or tolerance!=1e-9 or max_step!=.02:raise ValueError('Initial source-control numerical contract is frozen')
         self.max_internal_steps=validate_step_budget(max_internal_steps);self.dt=dt
@@ -22,7 +22,7 @@ class WetSourceOwner:
         if type(stability_detection) is not bool or (stability_detection and max_order!=5):
             raise ValueError('Stability detection is a separate baseline-order control')
         self.stability_detection=stability_detection
-        self.model=ModelExchange(path,inputs={},parameters={},tolerance=tolerance,max_step=max_step)
+        self.model=ModelExchange(path,inputs={},parameters={},tolerance=tolerance,max_step=max_step,nominal_source=nominal_source)
         try:
             if self.model.description.modelName!=model_name:raise ValueError('Exported model differs')
             missing=set(FIELDS)-self.model.variables.keys()
@@ -56,6 +56,8 @@ class WetSourceOwner:
             'maximum_cvode_steps_per_output':self.max_internal_steps,'budget_setter_return_code':self.budget_setter_code,
             'maximum_bdf_order':self.max_order,'order_setter_return_code':self.order_setter_code,
             'stability_limit_detection':self.stability_detection,'stability_setter_return_code':self.stability_setter_code,
+            'nominal_source':self.model.nominal_source,
+            'observed_absolute_tolerance_vector':self.model.solver.npabstol.tolist(),
             'solver':'existing ModelExchange.CheckedSolver / fmpy.sundials.CVodeSolver',
             'state_trial_rejections':self.model.rejected_trial_count,'events':self.model.events,
             'scope':'FMI source diagnostic only; no whole-factory qualification'}

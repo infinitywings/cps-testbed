@@ -1,0 +1,609 @@
+{
+  "scope": "Five terminal producers; short successful diagnostic and tighter native reference only",
+  "whole_testbed_qualified": false,
+  "new_fmi_source_admissions": 0,
+  "native_reference_source_admissions": 1,
+  "members": [
+    {
+      "path": "error_window_v1/ownership.json",
+      "bytes": 880,
+      "sha256": "c1e847a23012e33317b0e84505a601761e4e742e791c6c4804df4848342657fd"
+    },
+    {
+      "path": "error_window_v1/manifest.json",
+      "bytes": 1341,
+      "sha256": "c1cf032b50c36d5c7457d54677270ce3318977defbd1e1194e15e96e975d06c6"
+    },
+    {
+      "path": "error_window_v1/result.json",
+      "bytes": 18046,
+      "sha256": "a0db7b48d6603f3dc104f9ed2e5929d6f1fed72073da27f97756115d96d489e6"
+    },
+    {
+      "path": "error_window_v1/initial_metadata.json",
+      "bytes": 660,
+      "sha256": "ad89e02a538a21090371d2616a5085bf8bd5fa5817eff62464902a0e253e7507"
+    },
+    {
+      "path": "error_window_v1/plan.json",
+      "bytes": 1778,
+      "sha256": "ad06ad8dceb452f7f144d2aff52c485d2a4593651cb205fcd8765a881ba3f400"
+    },
+    {
+      "path": "error_window_v1/successful_solver_returns.jsonl",
+      "bytes": 86861,
+      "sha256": "c1422f0d2b23b4a19c7ecfdcacb1ac72a3b7ab40d89ed12e6493dd245faf429c"
+    },
+    {
+      "path": "error_window_v1/transient_prefix.csv",
+      "bytes": 6499,
+      "sha256": "0444ea9001fba1e72d04f62f34654bc99db28ae8dcf4ea9e4ac1c312514ad886"
+    },
+    {
+      "path": "error_window_v1/executed_sources/setup/check_wet_source_me.py",
+      "bytes": 8887,
+      "sha256": "9ef03070e4bdea296f03de24d02a77de9f3b97d6db835d0cc45ba8cf9cf35f6b"
+    },
+    {
+      "path": "error_window_v1/executed_sources/sim/materialflow/finite_feed.py",
+      "bytes": 4079,
+      "sha256": "901f5956f965e1db328f873f2ca42cbeed11bc74e2567ad84a8280040824d232"
+    },
+    {
+      "path": "error_window_v1/executed_sources/sim/materialflow/finite_feed_step_budget.py",
+      "bytes": 2030,
+      "sha256": "ed7a0f8ec01eb8ab3f785b496b90fdbe3b5b87f261bd6623f14824ab00067160"
+    },
+    {
+      "path": "error_window_v1/executed_sources/sim/materialflow/wet_source_owner.py",
+      "bytes": 4396,
+      "sha256": "d91ccfa991f846f7b5955758fd891ff6aaed26c8fb08648605ae4b55e3fc7831"
+    },
+    {
+      "path": "error_window_v1/executed_sources/sim/materialflow/wet_transient_probe.py",
+      "bytes": 1691,
+      "sha256": "70dad1230f19ed6d335b0ea66ca1fc0c93a7ddace5d5fcb331840d517f144797"
+    },
+    {
+      "path": "error_window_v1/executed_sources/sim/materialflow/wet_worker.py",
+      "bytes": 4412,
+      "sha256": "b8fe45e90daca419b97c22352ebe38837619b9478d64c76a11200a9cfc78e38a"
+    },
+    {
+      "path": "error_window_v1/executed_sources/sim/processnet/cvode_diagnostics.py",
+      "bytes": 5514,
+      "sha256": "4c4b613faf1c01c19970894cfc8f334215e25c6dfb2e9a425830df59b48c30f1"
+    },
+    {
+      "path": "error_window_v1/executed_sources/sim/processnet/fmi.py",
+      "bytes": 4652,
+      "sha256": "eac413abcdd8edc2cb3a7e87cecf277fd2fb72eb7bb0b4279eb90e9a994ea865"
+    },
+    {
+      "path": "error_window_v1/executed_sources/sim/processnet/model_exchange.py",
+      "bytes": 8262,
+      "sha256": "e3232dce2311b9e239d18bec7994f00c9d38bf613d702750f02f28ded2f78bdd"
+    },
+    {
+      "path": "error_window_v1/executed_sources/sim/processnet/rhs_probe.py",
+      "bytes": 4076,
+      "sha256": "489e8044588b3500049c77e0a2d4482804d4cf9f42e21fff28261bfac9ae6743"
+    },
+    {
+      "path": "error_window_v1/executed_sources/sim/processnet/state_domains.py",
+      "bytes": 2656,
+      "sha256": "4e9e402696bb03d8700b0a57042e2193d8b66fa03c359a190ef79d3cdcbc5b44"
+    },
+    {
+      "path": "error_window_v1/independent_admission/readback.json",
+      "bytes": 467,
+      "sha256": "2656e200fd9fd7a75d91ed4116c1e6f012f7386946dd6c4b38204e719a392e3f"
+    },
+    {
+      "path": "error_window_v1/independent_admission/executed_reader.py",
+      "bytes": 7644,
+      "sha256": "4d119025f883fd93561554783e132a40fc89e3d87583022148e4ec6349fd2e19"
+    },
+    {
+      "path": "error_window_v1/independent_admission/plan.json",
+      "bytes": 14823,
+      "sha256": "16c157b4db54496741e89d1523c651dc821f5acb0d8c55d6d39c66fe3d27c2a9"
+    },
+    {
+      "path": "error_window_v2/ownership.json",
+      "bytes": 874,
+      "sha256": "d2efa63992deb08e12a2d825ed4d4201279a7719f4eb29478a289d1b11140ae8"
+    },
+    {
+      "path": "error_window_v2/manifest.json",
+      "bytes": 1341,
+      "sha256": "f34cb5cf8b66b44598285c1e952a6c96ca36674288355b7903edaaa396b33948"
+    },
+    {
+      "path": "error_window_v2/result.json",
+      "bytes": 16604,
+      "sha256": "7256e9c2f9cdc504410613e7cf90a1650e93b6d91e0a94714e38bd00b9caa8f6"
+    },
+    {
+      "path": "error_window_v2/initial_metadata.json",
+      "bytes": 660,
+      "sha256": "ad89e02a538a21090371d2616a5085bf8bd5fa5817eff62464902a0e253e7507"
+    },
+    {
+      "path": "error_window_v2/plan.json",
+      "bytes": 1907,
+      "sha256": "f53705e76940c39369de6b51c55e87f62375c82fd6dd222ea9ab91c51e3f9242"
+    },
+    {
+      "path": "error_window_v2/successful_solver_returns.jsonl",
+      "bytes": 1270449,
+      "sha256": "ae92eac09c0ba9fb1c6e2192a6714c42b93f9889cbbf487ed01774ac1b61df98"
+    },
+    {
+      "path": "error_window_v2/transient_prefix.csv",
+      "bytes": 71976,
+      "sha256": "94b9bd30aa8406267c345928cad7c557f2b7fa2563885c3445ed3b0ee9444d3b"
+    },
+    {
+      "path": "error_window_v2/executed_sources/setup/check_wet_source_me.py",
+      "bytes": 9049,
+      "sha256": "7ebd6eabc39834d2a5d261e8767eacb099247d2cee202ac9a56dc548d0ecc2d6"
+    },
+    {
+      "path": "error_window_v2/executed_sources/sim/materialflow/finite_feed.py",
+      "bytes": 4079,
+      "sha256": "901f5956f965e1db328f873f2ca42cbeed11bc74e2567ad84a8280040824d232"
+    },
+    {
+      "path": "error_window_v2/executed_sources/sim/materialflow/finite_feed_step_budget.py",
+      "bytes": 2030,
+      "sha256": "ed7a0f8ec01eb8ab3f785b496b90fdbe3b5b87f261bd6623f14824ab00067160"
+    },
+    {
+      "path": "error_window_v2/executed_sources/sim/materialflow/wet_source_owner.py",
+      "bytes": 4396,
+      "sha256": "d91ccfa991f846f7b5955758fd891ff6aaed26c8fb08648605ae4b55e3fc7831"
+    },
+    {
+      "path": "error_window_v2/executed_sources/sim/materialflow/wet_transient_probe.py",
+      "bytes": 2149,
+      "sha256": "07c01926de6d98dbbd40e0c07fc7e4fb73ac1867231437ad1fb3459627c76348"
+    },
+    {
+      "path": "error_window_v2/executed_sources/sim/materialflow/wet_worker.py",
+      "bytes": 4412,
+      "sha256": "b8fe45e90daca419b97c22352ebe38837619b9478d64c76a11200a9cfc78e38a"
+    },
+    {
+      "path": "error_window_v2/executed_sources/sim/processnet/cvode_diagnostics.py",
+      "bytes": 5606,
+      "sha256": "0ee648af0d4a7642f6c19a631e1df8546c3ac412e13f5f0c6d3b0c3562583210"
+    },
+    {
+      "path": "error_window_v2/executed_sources/sim/processnet/fmi.py",
+      "bytes": 4652,
+      "sha256": "eac413abcdd8edc2cb3a7e87cecf277fd2fb72eb7bb0b4279eb90e9a994ea865"
+    },
+    {
+      "path": "error_window_v2/executed_sources/sim/processnet/model_exchange.py",
+      "bytes": 8262,
+      "sha256": "e3232dce2311b9e239d18bec7994f00c9d38bf613d702750f02f28ded2f78bdd"
+    },
+    {
+      "path": "error_window_v2/executed_sources/sim/processnet/rhs_probe.py",
+      "bytes": 4076,
+      "sha256": "489e8044588b3500049c77e0a2d4482804d4cf9f42e21fff28261bfac9ae6743"
+    },
+    {
+      "path": "error_window_v2/executed_sources/sim/processnet/state_domains.py",
+      "bytes": 2656,
+      "sha256": "4e9e402696bb03d8700b0a57042e2193d8b66fa03c359a190ef79d3cdcbc5b44"
+    },
+    {
+      "path": "error_window_v2/independent_admission/readback.json",
+      "bytes": 467,
+      "sha256": "2656e200fd9fd7a75d91ed4116c1e6f012f7386946dd6c4b38204e719a392e3f"
+    },
+    {
+      "path": "error_window_v2/independent_admission/executed_reader.py",
+      "bytes": 7644,
+      "sha256": "4d119025f883fd93561554783e132a40fc89e3d87583022148e4ec6349fd2e19"
+    },
+    {
+      "path": "error_window_v2/independent_admission/plan.json",
+      "bytes": 14823,
+      "sha256": "16c157b4db54496741e89d1523c651dc821f5acb0d8c55d6d39c66fe3d27c2a9"
+    },
+    {
+      "path": "native_water_tight_v1/ownership.json",
+      "bytes": 2682,
+      "sha256": "5133e96ea4630734b859bf78445a7d340d1dc7179896ce02c9a250c4b203edab"
+    },
+    {
+      "path": "native_water_tight_v1/manifest.json",
+      "bytes": 1718,
+      "sha256": "5edefd6f4e11062407ac6ca535a5ff80fc4fccb8d73ee68c1217ca66bbdd1a53"
+    },
+    {
+      "path": "native_water_tight_v1/independent_admission/readback.json",
+      "bytes": 968,
+      "sha256": "6a1d5ec9a59cd88baa6db0a9d513ad7801f2e833e519ef6713bf0898a0d35d89"
+    },
+    {
+      "path": "native_water_tight_v1/independent_admission/executed_reader.py",
+      "bytes": 7644,
+      "sha256": "4d119025f883fd93561554783e132a40fc89e3d87583022148e4ec6349fd2e19"
+    },
+    {
+      "path": "native_water_tight_v1/independent_admission/plan.json",
+      "bytes": 14823,
+      "sha256": "16c157b4db54496741e89d1523c651dc821f5acb0d8c55d6d39c66fe3d27c2a9"
+    },
+    {
+      "path": "xml_nominals_bdf2_v1/ownership.json",
+      "bytes": 882,
+      "sha256": "9fff9b150490c0a079a41b37b586944e63b60cb03d85b1a4d7697f74126146a1"
+    },
+    {
+      "path": "xml_nominals_bdf2_v1/manifest.json",
+      "bytes": 1351,
+      "sha256": "94c3b0b03925dc26ba2ba819379d839371c9d109f2b806c7af26aa2ae5caa0e4"
+    },
+    {
+      "path": "xml_nominals_bdf2_v1/result.json",
+      "bytes": 19877,
+      "sha256": "d3bed4b71b6b51f88398128c52065e9d3b1f2a860a679b0646c0ec340d88d9ad"
+    },
+    {
+      "path": "xml_nominals_bdf2_v1/initial_metadata.json",
+      "bytes": 1995,
+      "sha256": "1dc05f3cdd71a46637cc8681db8a0b0701ffd3c30b8c7af764fbd8d8176e4375"
+    },
+    {
+      "path": "xml_nominals_bdf2_v1/plan.json",
+      "bytes": 1914,
+      "sha256": "5fb4daa5d7d9c307dc217203ea9a3de15249c38747ebe3ac21e0c2f9a2784224"
+    },
+    {
+      "path": "xml_nominals_bdf2_v1/source_res.csv",
+      "bytes": 21590,
+      "sha256": "4bf2b3cf0d2a6912a7bec5dc9dcd642bf5524782a4dfea3a6bbd4c802d2d93bf"
+    },
+    {
+      "path": "xml_nominals_bdf2_v1/executed_sources/setup/check_wet_source_me.py",
+      "bytes": 9322,
+      "sha256": "1d7e464745bc20d3b51ea3fd033f32b66cb468bc71fe736a2a0cb494adb0b613"
+    },
+    {
+      "path": "xml_nominals_bdf2_v1/executed_sources/sim/materialflow/finite_feed.py",
+      "bytes": 4079,
+      "sha256": "901f5956f965e1db328f873f2ca42cbeed11bc74e2567ad84a8280040824d232"
+    },
+    {
+      "path": "xml_nominals_bdf2_v1/executed_sources/sim/materialflow/finite_feed_step_budget.py",
+      "bytes": 2030,
+      "sha256": "ed7a0f8ec01eb8ab3f785b496b90fdbe3b5b87f261bd6623f14824ab00067160"
+    },
+    {
+      "path": "xml_nominals_bdf2_v1/executed_sources/sim/materialflow/wet_source_owner.py",
+      "bytes": 4593,
+      "sha256": "006b2b1f2e86b8ad1ecc282d35e28e7145265e1e8d724e1a1bff9b46c785c554"
+    },
+    {
+      "path": "xml_nominals_bdf2_v1/executed_sources/sim/materialflow/wet_transient_probe.py",
+      "bytes": 2149,
+      "sha256": "07c01926de6d98dbbd40e0c07fc7e4fb73ac1867231437ad1fb3459627c76348"
+    },
+    {
+      "path": "xml_nominals_bdf2_v1/executed_sources/sim/materialflow/wet_worker.py",
+      "bytes": 4412,
+      "sha256": "b8fe45e90daca419b97c22352ebe38837619b9478d64c76a11200a9cfc78e38a"
+    },
+    {
+      "path": "xml_nominals_bdf2_v1/executed_sources/sim/processnet/cvode_diagnostics.py",
+      "bytes": 5606,
+      "sha256": "0ee648af0d4a7642f6c19a631e1df8546c3ac412e13f5f0c6d3b0c3562583210"
+    },
+    {
+      "path": "xml_nominals_bdf2_v1/executed_sources/sim/processnet/fmi.py",
+      "bytes": 4652,
+      "sha256": "eac413abcdd8edc2cb3a7e87cecf277fd2fb72eb7bb0b4279eb90e9a994ea865"
+    },
+    {
+      "path": "xml_nominals_bdf2_v1/executed_sources/sim/processnet/model_exchange.py",
+      "bytes": 9273,
+      "sha256": "1bccbc460c38c9fc3a1d4e93b727248ac57ae7a37079791942112e5224de782a"
+    },
+    {
+      "path": "xml_nominals_bdf2_v1/executed_sources/sim/processnet/rhs_probe.py",
+      "bytes": 4076,
+      "sha256": "489e8044588b3500049c77e0a2d4482804d4cf9f42e21fff28261bfac9ae6743"
+    },
+    {
+      "path": "xml_nominals_bdf2_v1/executed_sources/sim/processnet/state_domains.py",
+      "bytes": 2656,
+      "sha256": "4e9e402696bb03d8700b0a57042e2193d8b66fa03c359a190ef79d3cdcbc5b44"
+    },
+    {
+      "path": "xml_nominals_bdf2_v1/executed_sources/sim/processnet/state_nominals.py",
+      "bytes": 1647,
+      "sha256": "7f3aa76262c4a1470b3adeae0344a8abf7676449af777b666de4a1d4a8c93c35"
+    },
+    {
+      "path": "xml_nominals_bdf2_v1/independent_admission/readback.json",
+      "bytes": 467,
+      "sha256": "2656e200fd9fd7a75d91ed4116c1e6f012f7386946dd6c4b38204e719a392e3f"
+    },
+    {
+      "path": "xml_nominals_bdf2_v1/independent_admission/executed_reader.py",
+      "bytes": 7644,
+      "sha256": "4d119025f883fd93561554783e132a40fc89e3d87583022148e4ec6349fd2e19"
+    },
+    {
+      "path": "xml_nominals_bdf2_v1/independent_admission/plan.json",
+      "bytes": 14823,
+      "sha256": "16c157b4db54496741e89d1523c651dc821f5acb0d8c55d6d39c66fe3d27c2a9"
+    },
+    {
+      "path": "xml_nominals_bdf2_v2/ownership.json",
+      "bytes": 877,
+      "sha256": "c4eda6f509332a89fe304bb2330ea645740f117410b751466f40c0c098af7f5d"
+    },
+    {
+      "path": "xml_nominals_bdf2_v2/manifest.json",
+      "bytes": 1351,
+      "sha256": "c2de1983f9b3bfebf834519e6b5bf97f5720eaa8512bcedab24078d766459f9c"
+    },
+    {
+      "path": "xml_nominals_bdf2_v2/result.json",
+      "bytes": 19824,
+      "sha256": "e96c79e9d8c09278d09787dc2bcb759d44bcae02aeed57426f210567b0dace27"
+    },
+    {
+      "path": "xml_nominals_bdf2_v2/initial_metadata.json",
+      "bytes": 1995,
+      "sha256": "1f3a4ac2127e0723cd7ce3e50dc494fc7a7eed990f4ae32851d6654950a4575a"
+    },
+    {
+      "path": "xml_nominals_bdf2_v2/plan.json",
+      "bytes": 1914,
+      "sha256": "c0a4cc706afef9077516f0243762a89ee390f0d0cc245db275fe24f5ef721d73"
+    },
+    {
+      "path": "xml_nominals_bdf2_v2/source_res.csv",
+      "bytes": 102147,
+      "sha256": "7d30ab58c01f10d94f7ba4fb9b8f7dc9248526c4b526712e2e3db999b4c49c34"
+    },
+    {
+      "path": "xml_nominals_bdf2_v2/executed_sources/setup/check_wet_source_me.py",
+      "bytes": 9458,
+      "sha256": "3c0cf1c9a459a649b13fd73b61eb5338fc9034448c4351de7f6394b9c6e59cf3"
+    },
+    {
+      "path": "xml_nominals_bdf2_v2/executed_sources/sim/materialflow/finite_feed.py",
+      "bytes": 4079,
+      "sha256": "901f5956f965e1db328f873f2ca42cbeed11bc74e2567ad84a8280040824d232"
+    },
+    {
+      "path": "xml_nominals_bdf2_v2/executed_sources/sim/materialflow/finite_feed_step_budget.py",
+      "bytes": 2030,
+      "sha256": "ed7a0f8ec01eb8ab3f785b496b90fdbe3b5b87f261bd6623f14824ab00067160"
+    },
+    {
+      "path": "xml_nominals_bdf2_v2/executed_sources/sim/materialflow/wet_source_owner.py",
+      "bytes": 4593,
+      "sha256": "006b2b1f2e86b8ad1ecc282d35e28e7145265e1e8d724e1a1bff9b46c785c554"
+    },
+    {
+      "path": "xml_nominals_bdf2_v2/executed_sources/sim/materialflow/wet_transient_probe.py",
+      "bytes": 2149,
+      "sha256": "07c01926de6d98dbbd40e0c07fc7e4fb73ac1867231437ad1fb3459627c76348"
+    },
+    {
+      "path": "xml_nominals_bdf2_v2/executed_sources/sim/materialflow/wet_worker.py",
+      "bytes": 4412,
+      "sha256": "b8fe45e90daca419b97c22352ebe38837619b9478d64c76a11200a9cfc78e38a"
+    },
+    {
+      "path": "xml_nominals_bdf2_v2/executed_sources/sim/processnet/cvode_diagnostics.py",
+      "bytes": 5606,
+      "sha256": "0ee648af0d4a7642f6c19a631e1df8546c3ac412e13f5f0c6d3b0c3562583210"
+    },
+    {
+      "path": "xml_nominals_bdf2_v2/executed_sources/sim/processnet/fmi.py",
+      "bytes": 4652,
+      "sha256": "eac413abcdd8edc2cb3a7e87cecf277fd2fb72eb7bb0b4279eb90e9a994ea865"
+    },
+    {
+      "path": "xml_nominals_bdf2_v2/executed_sources/sim/processnet/model_exchange.py",
+      "bytes": 9273,
+      "sha256": "1bccbc460c38c9fc3a1d4e93b727248ac57ae7a37079791942112e5224de782a"
+    },
+    {
+      "path": "xml_nominals_bdf2_v2/executed_sources/sim/processnet/rhs_probe.py",
+      "bytes": 4076,
+      "sha256": "489e8044588b3500049c77e0a2d4482804d4cf9f42e21fff28261bfac9ae6743"
+    },
+    {
+      "path": "xml_nominals_bdf2_v2/executed_sources/sim/processnet/state_domains.py",
+      "bytes": 2656,
+      "sha256": "4e9e402696bb03d8700b0a57042e2193d8b66fa03c359a190ef79d3cdcbc5b44"
+    },
+    {
+      "path": "xml_nominals_bdf2_v2/executed_sources/sim/processnet/state_nominals.py",
+      "bytes": 1647,
+      "sha256": "7f3aa76262c4a1470b3adeae0344a8abf7676449af777b666de4a1d4a8c93c35"
+    },
+    {
+      "path": "xml_nominals_bdf2_v2/independent_admission/readback.json",
+      "bytes": 467,
+      "sha256": "2656e200fd9fd7a75d91ed4116c1e6f012f7386946dd6c4b38204e719a392e3f"
+    },
+    {
+      "path": "xml_nominals_bdf2_v2/independent_admission/executed_reader.py",
+      "bytes": 7644,
+      "sha256": "4d119025f883fd93561554783e132a40fc89e3d87583022148e4ec6349fd2e19"
+    },
+    {
+      "path": "xml_nominals_bdf2_v2/independent_admission/plan.json",
+      "bytes": 14823,
+      "sha256": "16c157b4db54496741e89d1523c651dc821f5acb0d8c55d6d39c66fe3d27c2a9"
+    },
+    {
+      "path": "error_window_v2_audit_v1/executed_reader.py",
+      "bytes": 6542,
+      "sha256": "4ce20fb4c32a3c55f4de349711c89b86e59cbd6eb5951778f44478dda73453b1"
+    },
+    {
+      "path": "error_window_v2_audit_v1/frozen_nominal_function.c.txt",
+      "bytes": 591,
+      "sha256": "92aff52f92df89b7ff24f794d0de659dda3efb4a3587a688088c734b53a79830"
+    },
+    {
+      "path": "error_window_v2_audit_v1/limitation.json",
+      "bytes": 380,
+      "sha256": "dc5d7bced52a68d8eca026ac2e2c2e959afbfcf08aabbd2b9ca746812443c707"
+    },
+    {
+      "path": "error_window_v2_audit_v1/readback.json",
+      "bytes": 10773,
+      "sha256": "8ac5909905b0227c315d63c358d661fedd408e16c519d700d4a175f16aeaa804"
+    },
+    {
+      "path": "error_window_v2_audit_v2/executed_reader.py",
+      "bytes": 6699,
+      "sha256": "0eeb4e0100cd1cd646c6df7c2c90f9940a604d2d63220711d005c6ac763a650e"
+    },
+    {
+      "path": "error_window_v2_audit_v2/frozen_nominal_function.c.txt",
+      "bytes": 591,
+      "sha256": "92aff52f92df89b7ff24f794d0de659dda3efb4a3587a688088c734b53a79830"
+    },
+    {
+      "path": "error_window_v2_audit_v2/readback.json",
+      "bytes": 10870,
+      "sha256": "485954d67ef8ff092b6559656086b22e01f54d40e6a6041ccce99af5d42de5f1"
+    },
+    {
+      "path": "xml_nominals_bdf2_v2_prefix_audit_v1/executed_reader.py",
+      "bytes": 4952,
+      "sha256": "a782da24ae2e809fc71927ee8ea7b4161fdceca2c568bf534d7c6426c97f51b7"
+    },
+    {
+      "path": "xml_nominals_bdf2_v2_prefix_audit_v1/plan.json",
+      "bytes": 14823,
+      "sha256": "16c157b4db54496741e89d1523c651dc821f5acb0d8c55d6d39c66fe3d27c2a9"
+    },
+    {
+      "path": "xml_nominals_bdf2_v2_prefix_audit_v1/readback.json",
+      "bytes": 1304,
+      "sha256": "0708fc15937130555bb81bce2f852a552d80048f1b8303f69af60e5c35327e09"
+    },
+    {
+      "path": "native_water_tight_v1_reference_audit/executed_reader.py",
+      "bytes": 4202,
+      "sha256": "2197fe42cc1b84425541ca258b6878cd6aef18a1d0e7b1e46a36da7f6c0e20a4"
+    },
+    {
+      "path": "native_water_tight_v1_reference_audit/plan.json",
+      "bytes": 14823,
+      "sha256": "16c157b4db54496741e89d1523c651dc821f5acb0d8c55d6d39c66fe3d27c2a9"
+    },
+    {
+      "path": "native_water_tight_v1_reference_audit/readback.json",
+      "bytes": 1830,
+      "sha256": "1bd8d661640c1b1fd21671c444cd4cd399edc7a759627aa9fa07375862bcde09"
+    },
+    {
+      "path": "fmi_interface_inspection_v1/event_indicators.c.txt",
+      "bytes": 7306,
+      "sha256": "94bb9a0be9fc43f9addefb718c51c6580f96a4492af84455e793e308682030c0"
+    },
+    {
+      "path": "fmi_interface_inspection_v1/executed_reader.py",
+      "bytes": 2143,
+      "sha256": "f79167b85b3be3af6c698f5c20abedb7afcb63b0791c164990a770022a7a0114"
+    },
+    {
+      "path": "fmi_interface_inspection_v1/fmi2SetupExperiment.c.txt",
+      "bytes": 981,
+      "sha256": "8a5dc4aa8139bd85d9cf0a12d53150aac186fc392bb2cb70c0af86331fa193be"
+    },
+    {
+      "path": "fmi_interface_inspection_v1/internalEventUpdate.c.txt",
+      "bytes": 5394,
+      "sha256": "61345802636239fd6dc629017cc2f2c4b990a7bb0da91935e7a736480128d43e"
+    },
+    {
+      "path": "fmi_interface_inspection_v1/internalGetNominalsOfContinuousStates.c.txt",
+      "bytes": 577,
+      "sha256": "01bb9878a77e391fb5861e94373965e4f7276b000c1d072e1c0327e7414a0d2e"
+    },
+    {
+      "path": "fmi_interface_inspection_v1/modelDescription.xml",
+      "bytes": 733097,
+      "sha256": "1873670160a5ddabcdec946168e5e1067ae0bcaeb012bb1b321fed6639d64f23"
+    },
+    {
+      "path": "fmi_interface_inspection_v1/ProcessNet_init_fmu.c",
+      "bytes": 2847023,
+      "sha256": "864878c21e995696212c112300ea15715c17f5d50334c05a0d49db03e2414676"
+    },
+    {
+      "path": "fmi_interface_inspection_v1/readback.json",
+      "bytes": 1421,
+      "sha256": "72babf13887ddde3b240104b45f9d369d995a1e75c3cfd3f97acbd0e4e9a26c5"
+    },
+    {
+      "path": "verification_v1/executed_runner.py",
+      "bytes": 2038,
+      "sha256": "12dffd97c209a341a23ad33377883cc925ac1793ca6780ff45385d0e6330a8de"
+    },
+    {
+      "path": "verification_v1/result.json",
+      "bytes": 3125,
+      "sha256": "a362feceb737d334dae643ebcf9b156da28a3ef0f824a0abb75227ec55ae3604"
+    },
+    {
+      "path": "verification_v1/unittest.log",
+      "bytes": 5054,
+      "sha256": "0305fd414f8ae9e7cc8c0471b1e3b031bb0c8ea27b0dc7f6953ff4df30aca041"
+    },
+    {
+      "path": "admission_inventory.json",
+      "bytes": 686,
+      "sha256": "c10780c3dbb1d9d18d097d52fd346a4d5b6580f1f8486f6123687e4ab7ee8424"
+    },
+    {
+      "path": "fmi_master_contract_v1/executed_reader.py",
+      "bytes": 2273,
+      "sha256": "799af742592410e95755dcf3955f9a2ed8a2386cb505543e044a42adaf1f47c2"
+    },
+    {
+      "path": "fmi_master_contract_v1/fmpy_sundials.py",
+      "bytes": 6705,
+      "sha256": "c45532b411e2caac1026a46acf380b8a6c173427316d815c0934f2c08a3abe20"
+    },
+    {
+      "path": "fmi_master_contract_v1/internal_CompletedIntegratorStep.c.txt",
+      "bytes": 2191,
+      "sha256": "179785d1bc64205bfcb1ae3df86b4db12b633c8990f09c08e6e4ff0bc8063a7f"
+    },
+    {
+      "path": "fmi_master_contract_v1/portable_manifest_before.json",
+      "bytes": 22285,
+      "sha256": "4c84e0065c50a205477397dd75230885425b00f9dda285c409be0e3e5126ae79"
+    },
+    {
+      "path": "fmi_master_contract_v1/project_model_exchange.py",
+      "bytes": 9273,
+      "sha256": "1bccbc460c38c9fc3a1d4e93b727248ac57ae7a37079791942112e5224de782a"
+    },
+    {
+      "path": "fmi_master_contract_v1/readback.json",
+      "bytes": 998,
+      "sha256": "53eb96d00fab79175d4aca012be599dfbca72c01e2be5d239875a7fee84739e2"
+    }
+  ],
+  "all_source_and_published_bytes_verified": true
+}

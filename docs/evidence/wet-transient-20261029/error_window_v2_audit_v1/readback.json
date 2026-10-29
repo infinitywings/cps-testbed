@@ -1,0 +1,391 @@
+{
+  "diagnostic_audit_passed": true,
+  "checks": {
+    "owner_terminal": true,
+    "frozen_fmu": true,
+    "sources_match": true,
+    "no_physical_pass": true,
+    "diagnostic_completed": true,
+    "all_vectors_reconstructed": true,
+    "exact_original_21_row_prefix": true,
+    "complete_preregistered_window": true,
+    "inputs_unchanged": true
+  },
+  "scope": "Numerical diagnostic and short prefix only",
+  "whole_testbed_qualified": false,
+  "full_physical_endpoints": null,
+  "summaries": {
+    "all_successful_returns": {
+      "returns": 72,
+      "mean_pressure_squared_error_share": 0.9583463060619707,
+      "top_mean_squared_error_shares": [
+        [
+          "feed[1].retained.pipe.mediums[1].p",
+          0.24848807546556353
+        ],
+        [
+          "source.bypass.retained.pipe.mediums[1].p",
+          0.23013892819017776
+        ],
+        [
+          "source.header.pipe.mediums[2].p",
+          0.21597175213026865
+        ],
+        [
+          "source.header.pipe.mediums[1].p",
+          0.07145949036620636
+        ],
+        [
+          "source.suction.stored.pipe.mediums[2].p",
+          0.057168365860861776
+        ],
+        [
+          "source.bypass.transferredEnthalpy",
+          0.039973375672715895
+        ],
+        [
+          "source.pump.mover.vol.dynBal.medium.p",
+          0.03730881774843738
+        ],
+        [
+          "feed[2].retained.pipe.mediums[1].p",
+          0.027190695290601485
+        ],
+        [
+          "source.suction.stored.pipe.mediums[1].p",
+          0.025846553294847644
+        ],
+        [
+          "feed[2].retained.pipe.mediums[2].p",
+          0.025110428955267588
+        ],
+        [
+          "feed[1].retained.pipe.mediums[2].p",
+          0.01966245524872488
+        ],
+        [
+          "feed[1].transferredEnthalpy",
+          0.0005911152785182612
+        ]
+      ],
+      "maximum_weighted_rms": 0.977056693696122
+    },
+    "feed_opening_window": {
+      "returns": 50,
+      "mean_pressure_squared_error_share": 0.9986590746461769,
+      "top_mean_squared_error_shares": [
+        [
+          "feed[1].retained.pipe.mediums[1].p",
+          0.3271631562773756
+        ],
+        [
+          "source.bypass.retained.pipe.mediums[1].p",
+          0.2941457673110038
+        ],
+        [
+          "source.header.pipe.mediums[2].p",
+          0.2749790836489605
+        ],
+        [
+          "source.pump.mover.vol.dynBal.medium.p",
+          0.04058770037531752
+        ],
+        [
+          "source.header.pipe.mediums[1].p",
+          0.036501020686071445
+        ],
+        [
+          "source.suction.stored.pipe.mediums[2].p",
+          0.022788977847210384
+        ],
+        [
+          "source.suction.stored.pipe.mediums[1].p",
+          0.002493304223999098
+        ],
+        [
+          "feed[1].transferredEnthalpy",
+          0.0008512060010662965
+        ],
+        [
+          "source.header.pipe.flowModel.m_flows[1]",
+          0.00012559663104438795
+        ],
+        [
+          "source.suction.stored.pipe.flowModel.m_flows[1]",
+          0.0001091735942969173
+        ],
+        [
+          "source.suction.stored.pipe.flowModel.m_flows[2]",
+          0.00010791325701415874
+        ],
+        [
+          "source.suction.stored.pipe.flowModel.m_flows[3]",
+          0.0001034626928744855
+        ]
+      ],
+      "maximum_weighted_rms": 0.977056693696122
+    }
+  },
+  "prefix_max_mass_tracer_energy_residuals": [
+    4.433786671143025e-12,
+    9.416925857443073e-18,
+    2.0434889048871578e-05
+  ],
+  "prefix_end_s": 2.05,
+  "xml_runtime_nominal_differences": [
+    {
+      "state": "feed[1].retained.mechanicalExchange",
+      "unit": null,
+      "xml_nominal": 100.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "feed[2].retained.mechanicalExchange",
+      "unit": null,
+      "xml_nominal": 100.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "feed[1].retained.pipe.mediums[1].T",
+      "unit": "K",
+      "xml_nominal": 300.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "feed[1].retained.pipe.mediums[2].T",
+      "unit": "K",
+      "xml_nominal": 300.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "feed[2].retained.pipe.mediums[1].T",
+      "unit": "K",
+      "xml_nominal": 300.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "feed[2].retained.pipe.mediums[2].T",
+      "unit": "K",
+      "xml_nominal": 300.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "feed[1].retained.pipe.mediums[1].p",
+      "unit": "Pa",
+      "xml_nominal": 100000.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "feed[1].retained.pipe.mediums[2].p",
+      "unit": "Pa",
+      "xml_nominal": 100000.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "feed[2].retained.pipe.mediums[1].p",
+      "unit": "Pa",
+      "xml_nominal": 100000.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "feed[2].retained.pipe.mediums[2].p",
+      "unit": "Pa",
+      "xml_nominal": 100000.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "feed[1].transferredEnthalpy",
+      "unit": null,
+      "xml_nominal": 1000000.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "feed[2].transferredEnthalpy",
+      "unit": null,
+      "xml_nominal": 1000000.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "feed[1].transferredTracer",
+      "unit": null,
+      "xml_nominal": 1e-05,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "feed[2].transferredTracer",
+      "unit": null,
+      "xml_nominal": 1e-05,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "receiver[1].mechanicalExchange",
+      "unit": null,
+      "xml_nominal": 100.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "receiver[2].mechanicalExchange",
+      "unit": null,
+      "xml_nominal": 100.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "receiver[1].stock.medium.T",
+      "unit": "K",
+      "xml_nominal": 300.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "receiver[2].stock.medium.T",
+      "unit": "K",
+      "xml_nominal": 300.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "source.bypass.retained.mechanicalExchange",
+      "unit": null,
+      "xml_nominal": 100.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "source.bypass.retained.pipe.mediums[1].T",
+      "unit": "K",
+      "xml_nominal": 300.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "source.bypass.retained.pipe.mediums[2].T",
+      "unit": "K",
+      "xml_nominal": 300.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "source.bypass.retained.pipe.mediums[1].p",
+      "unit": "Pa",
+      "xml_nominal": 100000.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "source.bypass.retained.pipe.mediums[2].p",
+      "unit": "Pa",
+      "xml_nominal": 100000.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "source.bypass.transferredEnthalpy",
+      "unit": null,
+      "xml_nominal": 1000000.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "source.bypass.transferredTracer",
+      "unit": null,
+      "xml_nominal": 1e-05,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "source.header.mechanicalExchange",
+      "unit": null,
+      "xml_nominal": 100.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "source.header.pipe.mediums[1].T",
+      "unit": "K",
+      "xml_nominal": 300.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "source.header.pipe.mediums[2].T",
+      "unit": "K",
+      "xml_nominal": 300.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "source.header.pipe.mediums[1].p",
+      "unit": "Pa",
+      "xml_nominal": 100000.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "source.header.pipe.mediums[2].p",
+      "unit": "Pa",
+      "xml_nominal": 100000.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "source.pump.electricalEnergy",
+      "unit": null,
+      "xml_nominal": 1000.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "source.pump.mover.vol.dynBal.medium.T",
+      "unit": "K",
+      "xml_nominal": 300.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "source.pump.mover.vol.dynBal.medium.p",
+      "unit": "Pa",
+      "xml_nominal": 100000.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "source.pump.work",
+      "unit": null,
+      "xml_nominal": 1000.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "source.raw.mechanicalExchange",
+      "unit": null,
+      "xml_nominal": 100.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "source.raw.stock.medium.T",
+      "unit": "K",
+      "xml_nominal": 300.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "source.suction.stored.mechanicalExchange",
+      "unit": null,
+      "xml_nominal": 100.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "source.suction.stored.pipe.mediums[1].T",
+      "unit": "K",
+      "xml_nominal": 300.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "source.suction.stored.pipe.mediums[2].T",
+      "unit": "K",
+      "xml_nominal": 300.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "source.suction.stored.pipe.mediums[1].p",
+      "unit": "Pa",
+      "xml_nominal": 100000.0,
+      "observed_runtime_nominal": 1.0
+    },
+    {
+      "state": "source.suction.stored.pipe.mediums[2].p",
+      "unit": "Pa",
+      "xml_nominal": 100000.0,
+      "observed_runtime_nominal": 1.0
+    }
+  ],
+  "input_sha256": {
+    "plan.json": "f53705e76940c39369de6b51c55e87f62375c82fd6dd222ea9ab91c51e3f9242",
+    "result.json": "7256e9c2f9cdc504410613e7cf90a1650e93b6d91e0a94714e38bd00b9caa8f6",
+    "manifest.json": "f34cb5cf8b66b44598285c1e952a6c96ca36674288355b7903edaaa396b33948",
+    "successful_solver_returns.jsonl": "ae92eac09c0ba9fb1c6e2192a6714c42b93f9889cbbf487ed01774ac1b61df98",
+    "transient_prefix.csv": "94b9bd30aa8406267c345928cad7c557f2b7fa2563885c3445ed3b0ee9444d3b"
+  },
+  "reader_sha256": "4ce20fb4c32a3c55f4de349711c89b86e59cbd6eb5951778f44478dda73453b1"
+}

@@ -1,0 +1,14 @@
+fmi2Status internalGetNominalsOfContinuousStates(fmi2Component c, fmi2Real x_nominal[], size_t nx)
+{
+  int i;
+  ModelInstance *comp = (ModelInstance *)c;
+  if (invalidNumber(comp, "fmi2GetNominalsOfContinuousStates", "nx", nx, NUMBER_OF_STATES))
+    return fmi2Error;
+  if (nullPointer(comp, "fmi2GetNominalsOfContinuousStates", "x_nominal[]", x_nominal))
+    return fmi2Error;
+  x_nominal[0] = 1;
+  FILTERED_LOG(comp, fmi2OK, LOG_FMI2_CALL, "fmi2GetNominalsOfContinuousStates: x_nominal[0..%d] = 1.0", nx-1)
+  for (i = 0; i < nx; i++)
+    x_nominal[i] = 1;
+  return fmi2OK;
+}

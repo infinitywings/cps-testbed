@@ -30,8 +30,12 @@ def main():
     p.add_argument('--new-backend',action='store_true')
     p.add_argument('--force-scalarize',action='store_true')
     p.add_argument('--export-me',action='store_true')
+    p.add_argument('--diagnostic-tolerance',type=float,choices=[1e-9,1e-10],default=1e-9)
     p.add_argument('--diagnostic',choices=['InventoryRest','SourceWater','SourceStock','MixRest','TransferRest','MixSuction','SourceWaterSuction','SourceStockSuction','MixPortMomentum','SourceWaterPortMomentum','SourceStockPortMomentum','SourceWaterTopology','SourceStockTopology','SourceWaterReturnMomentum','SourceStockReturnMomentum','SourceWaterNativeStates','SourceStockNativeStates','SourceWaterLibraryStates','SourceStockLibraryStates','SourceWaterSuctionStates','SourceStockSuctionStates','SourceWaterBuildings','SourceStockBuildings','SourceWaterBuildingsSuction','SourceStockBuildingsSuction','SourceWaterBuildingsOpenBypass','SourceWaterBuildingsFreeDischarge','SourceWaterBuildingsPortRe','SourceStockBuildingsPortRe','SourceWaterBuildingsEquilibrated','SourceStockBuildingsEquilibrated','LineBuildingsIdle','LoopBuildingsIdle','TransferBuildingsIdle','LoopBuildingsPTIdle','LineBuildingsPTIdle','SourceWaterBuildingsPTEquilibrated','SourceStockBuildingsPTEquilibrated'])
     a = p.parse_args()
+    if a.diagnostic_tolerance!=1e-9 and (a.diagnostic!='SourceWaterBuildingsPTEquilibrated' or
+            a.export_me or a.symbolic_jacobian or a.dae_mode):
+        p.error('The tighter reference is scoped to the unchanged native water PT diagnostic')
     if sum([a.conservative_pump,a.buildings_pump,a.pt_buildings_pump,bool(a.diagnostic)])>1:
         p.error('Select one explicit candidate or diagnostic, never ambiguous physics')
     if a.dae_mode and a.symbolic_jacobian:
@@ -57,7 +61,7 @@ def main():
     if a.pt_buildings_pump:model='CPSWetBuildings.PTColdReference'
     horizon=20 if a.diagnostic else 900
     cmd = [sys.executable,str(ROOT/'setup/build_processnet.py'),'--output',str(out),
-           '--model',model,'--seconds',str(horizon),'--tolerance','1e-9']
+           '--model',model,'--seconds',str(horizon),'--tolerance',str(a.diagnostic_tolerance)]
     cmd += ['--fmu-type','me'] if a.export_me else ['--simulate']
     if a.dae_mode:cmd += ['--compiler-options=--daeMode','--solver','ida','--simulation-flags=-daeMode -nls=kinsol -lv=LOG_STATS']
     if a.symbolic_jacobian:
@@ -97,6 +101,7 @@ def main():
         if group!=pid or os.getsid(pid)!=pid:
             proc.terminate();raise RuntimeError('Owned process group could not be isolated')
         record = {'command':cmd,'pid':pid,'process_group':group,'wall_limit_s':a.wall_seconds,
+                  'solver_tolerance':a.diagnostic_tolerance,
                   'numerical_mode':'fully_implicit_dae' if a.dae_mode else
                     ('experimental_backend_symbolic' if a.new_backend else
                      ('reduced_ode_symbolic_jacobian' if a.symbolic_jacobian else 'default_reduced_ode')),

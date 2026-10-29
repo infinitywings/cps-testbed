@@ -1,0 +1,18 @@
+{
+  "id": "wet-transient-error-probe-v1",
+  "scope": "Short numerical localization only; not physical admission or a fair runtime comparison",
+  "model": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated",
+  "fmu_sha256": "5639ff5a2244bde2a8ed17a16cfe81f247fea55807fb2f5ee007158d2b078dc9",
+  "relative_tolerance": 1e-9,
+  "maximum_internal_step_s": 0.02,
+  "maximum_bdf_order": 2,
+  "stability_detection": false,
+  "maximum_internal_steps_per_output": 20000,
+  "wall_limit_s": 90,
+  "startup_outputs": "0..2s in0.1s intervals; identical BDF2 prefix procedure",
+  "transient_outputs": "2.001..2.050s in0.001s intervals after feedA opening",
+  "local_errors": "Query ONLY after solver.step returned without exception; include internal time vs interpolated output time and all72 state names/weights/errors/WRMS contributions",
+  "unchanged": "Exact original FMU/equations/geometry/stocks/inertia/checks/actuation/initialization/schedule; no tolerance or work-limit increase",
+  "interpretation": "Accepted-step error contributions can localize states, but do not prove the cause of a rejected step. Fine diagnostic output requests change per-physical-time work allowance and may alter numerical history; no performance/fairness claim or replacement20s pass.",
+  "admission": "Full20s MTE/commands/grid and201-time native-reference limits remain unchanged and unqualified. No full900s attempt from diagnostic completion."
+}

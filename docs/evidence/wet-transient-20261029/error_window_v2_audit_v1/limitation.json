@@ -1,0 +1,6 @@
+{
+  "status": "superseded_reader_guard",
+  "reason": "The original inputs_unchanged check compared two immediate reads of the same baseline rather than a saved pre-analysis digest. Reconstruction values are preserved, but its baseline immutability assertion is not accepted.",
+  "successor": "error_window_v2_audit_v2",
+  "original_readback_and_executed_reader_preserved": true
+}

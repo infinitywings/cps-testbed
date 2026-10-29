@@ -1,0 +1,14 @@
+{
+  "id": "wet-source-native-reference-v1-tight-control",
+  "question": "Does the original native DASSL source reference remain within5Pa when tightened from1e-9 to1e-10, before attributing the16.19Pa FMI prefix difference?",
+  "model": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated",
+  "solver": "Original native DASSL, compiler/source/state profile unchanged",
+  "relative_tolerance": 1e-10,
+  "horizon_s": 20,
+  "wall_limit_s": 180,
+  "reference": "outputs/wet_line_diagnosis_20261029/source_water_pt_v1, original1e-9 native20s",
+  "comparison": "Same original201-time M/T/E/P/flow limits:1e-5kg,1e-10kg,5J,5Pa,1e-4kg_s; exact commands",
+  "scope": "Numerical native-reference control only; not a repair of the failed FMI master or whole-factory qualification",
+  "interpretation": "A failed/incomplete run leaves reference convergence unknown. Difference above frozenlimits means reference uncertainty must be resolved before using it as groundtruth. Agreement is pairwise source consistency only, not a proof of general convergence.",
+  "unchanged": "All physical equations/parameters/initial state/actuation, geometry, stocks, inertia and checks. No additional FMI budget increase or full900s attempt."
+}

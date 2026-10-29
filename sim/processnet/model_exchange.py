@@ -14,7 +14,7 @@ from .state_domains import evaluation_domains, first_violation
 
 class ModelExchange(CoSimulation):
     def __init__(self, path, inputs=None, parameters=None, tolerance=1e-8,
-                 debug=False, max_step=.1):
+                 debug=False, max_step=.1, nominal_source='runtime'):
         from fmpy import read_model_description, extract
         from fmpy.fmi2 import FMU2Model
         self.path = Path(path).resolve()
@@ -39,6 +39,8 @@ class ModelExchange(CoSimulation):
         self.initial_parameters = dict(parameters or {})
         self.tolerance = tolerance
         self.max_step = max_step
+        if nominal_source not in ('runtime','xml'):raise ValueError('Explicit runtime or static XML nominal policy required')
+        self.nominal_source = nominal_source
         self.time = 0.
         self.events = 0
         self.fmu.instantiate(loggingOn=debug)
@@ -112,10 +114,23 @@ class ModelExchange(CoSimulation):
             nz=self.description.numberOfEventIndicators,
             get_x=self.fmu.getContinuousStates, set_x=self.fmu.setContinuousStates,
             get_dx=self.fmu.getDerivatives, get_z=self.fmu.getEventIndicators,
-            get_nominals=self.fmu.getNominalsOfContinuousStates,
+            get_nominals=self._nominal_callback(),
             set_time=self.fmu.setTime, input=HeldInput(), startTime=0.,
             maxStep=self.max_step, relativeTolerance=self.tolerance,
             maxNumSteps=10000)
+
+    def _nominal_callback(self):
+        if self.nominal_source=='runtime':return self.fmu.getNominalsOfContinuousStates
+        from .state_nominals import declared_state_nominals
+        self.declared_nominals=declared_state_nominals(self.path)
+        if len(self.declared_nominals)!=self.description.numberOfContinuousStates:
+            raise ValueError('Declared state scales do not match the FMI state dimension')
+        # Explicit opt-in for this fixed-state source experiment. This is a
+        # numerical allocation policy, not an FMU-state or installed-runtime edit.
+        def fill(values,size):
+            if size!=len(self.declared_nominals):raise ValueError('State-scale callback dimension differs')
+            for i,state in enumerate(self.declared_nominals):values[i]=state['nominal']
+        return fill
 
     def set(self, values, causalities=None):
         changed = any(self.input_values.get(n) != v for n, v in values.items())

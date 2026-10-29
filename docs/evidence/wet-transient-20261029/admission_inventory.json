@@ -1,0 +1,32 @@
+[
+  {
+    "case": "error_window_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "error_window_v2",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "native_water_tight_v1",
+    "exit_code": 0,
+    "passed": true,
+    "outcome": "completed_cut"
+  },
+  {
+    "case": "xml_nominals_bdf2_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "xml_nominals_bdf2_v2",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  }
+]

@@ -2,6 +2,7 @@
 from ctypes import POINTER, byref, c_int, c_long, c_void_p
 import xml.etree.ElementTree as ET
 import zipfile
+import math
 
 
 def snapshot(model):
@@ -51,3 +52,51 @@ def snapshot(model):
     result['states'] = states
     result['scope'] = 'Numerical diagnostics, not an accepted physical output or root-cause proof'
     return result
+
+
+def summarize_local_errors(names, weights, errors):
+    """CVODE's weighted RMS components, with explicit invalid-data rejection."""
+    if not names or len(names)!=len(weights) or len(names)!=len(errors):
+        raise ValueError('Local-error vectors must match the nonempty state order')
+    if not all(math.isfinite(w) and w>0 for w in weights) or not all(math.isfinite(e) for e in errors):
+        raise ValueError('Finite errors and finite positive error weights required')
+    products=[w*e for w,e in zip(weights,errors)];norm=math.hypot(*products)
+    if not math.isfinite(norm):raise ValueError('Weighted local errors must remain finite')
+    rows=[{'index':i,'name':name,'error_weight':w,'estimated_local_error':e,
+           'weighted_local_error':v,'squared_error_share':(v/norm)**2 if norm else 0.}
+          for i,(name,w,e,v) in enumerate(zip(names,weights,errors,products))]
+    return {'weighted_rms':norm/math.sqrt(len(names)),
+            'states':sorted(rows,key=lambda r:abs(r['weighted_local_error']),reverse=True)}
+
+
+def after_successful_return(model, returned_time):
+    """Call ONLY immediately after CVodeSolver.step returns without an exception.
+
+    Local error estimates are invalid after a negative CVode return. Caller
+    ownership of this sequencing is intentional; this function never advances
+    or reinitializes the solver.
+    """
+    from fmpy.sundials import N_VNew_Serial,N_VDestroy_Serial,NV_DATA_S,N_Vector
+    from fmpy.sundials.libraries import sundials_cvode
+    record=snapshot(model)
+    record['owner_time_before_return_s']=record.pop('communication_time_s')
+    record['returned_time_s']=returned_time
+    names=[r['name'] for r in record['states']]
+    vectors=[]
+    try:
+        for function in ['CVodeGetErrWeights','CVodeGetEstLocalErrors']:
+            vector=N_VNew_Serial(len(names),model.solver.sunctx)
+            if not vector:raise MemoryError('Diagnostic vector allocation failed')
+            vectors.append(vector)
+            fn=getattr(sundials_cvode,function);fn.argtypes=[c_void_p,N_Vector];fn.restype=c_int
+            code=fn(model.solver.cvode_mem,vector)
+            if code!=0:raise RuntimeError(f'{function} diagnostic query failed: {code}')
+        weights=[float(NV_DATA_S(vectors[0])[i]) for i in range(len(names))]
+        errors=[float(NV_DATA_S(vectors[1])[i]) for i in range(len(names))]
+        record['local_error']=summarize_local_errors(names,weights,errors)
+        record['local_error_validity']='Queried immediately after nonnegative CVode return; estimates refer to internal step, which may overshoot returned output time'
+        # Interpolated output coordinates are not the internal point of the error estimate.
+        record.pop('states')
+        return record
+    finally:
+        for vector in vectors:N_VDestroy_Serial(vector)

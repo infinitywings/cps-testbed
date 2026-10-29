@@ -10,6 +10,14 @@ steps and execution instructions are superseded by the current whole-factory goa
 
 ## Where things stand
 
+**Latest transient checkpoint:** [successful-step error and FMI equivalence diagnosis](scenarios/WET_TRANSIENT_ERROR_DIAGNOSIS_20261029_EN.md)
+finds pressure states contribute99.8659% of estimated squared error in the short
+opening window. Runtime nominal scales differ from XML; optional XML weights
+remain unqualified. The bounded25k-step control reaches10.1s then fails; its
+16.19Pa pressure and exact-boundary command reference checks also fail. A native
+1e-10 source reference completes20s and matches original201-time bounds, with
+maximum pressure difference0.372Pa. No further budget increase or full900s retry.
+
 **Current, 29 October:** water and stock source cuts complete 20 s with independent
 mass/tracer/energy/commands audits. The complete 46-execution diagnostic inventory
 preserves five passing cuts and 41 unsuccessful or incomplete producers. A new

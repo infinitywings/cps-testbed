@@ -5,7 +5,10 @@ reports and actual native footage. The whole-factory goal remains active; all
 G0–G7 gates are incomplete. Historical layouts and failed episodes remain in
 their original files and commits.
 
-Latest: [29 October Jacobian and persistent FMI diagnosis](WET_JACOBIAN_AND_FMI_DIAGNOSIS_20261029_EN.md).
+Latest: [29 October transient error and FMI equivalence diagnosis](WET_TRANSIENT_ERROR_DIAGNOSIS_20261029_EN.md).
+The native tighter reference passes; FMI source admission still fails. No new
+whole-factory physical qualification or recording is claimed.
+Earlier: [Jacobian and persistent FMI diagnosis](WET_JACOBIAN_AND_FMI_DIAGNOSIS_20261029_EN.md).
 Export succeeds; four source integrations fail. The point probe is diagnostic
 only. No new physical pass or video is claimed. The earlier
 [coordinate diagnosis](WET_COORDINATE_REPAIR_20261029_EN.md) retains its scoped results.

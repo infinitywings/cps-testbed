@@ -1,0 +1,128 @@
+fmi2Status internalEventUpdate(fmi2Component c, fmi2EventInfo* eventInfo)
+{
+  int i, done=0;
+  ModelInstance* comp = (ModelInstance *)c;
+  threadData_t *threadData = comp->threadData;
+  jmp_buf *old_jmp = threadData->mmc_jumper;
+  fmi2Real nextSampleEvent;
+  fmi2Boolean nextSampleEventDefined;
+  modelica_boolean nextTimerDefined;
+  fmi2Real nextTimerActivationTime;
+  int syncRet;
+
+  if (nullPointer(comp, "internalEventUpdate", "eventInfo", eventInfo)) {
+    return fmi2Error;
+  }
+
+  FILTERED_LOG(comp, fmi2OK, LOG_FMI2_CALL, "internalEventUpdate: Start Event Update! Next Sample Event %g", eventInfo->nextEventTime)
+
+  setThreadData(comp);
+  MemPoolState mem_pool_state = omc_util_get_pool_state();
+  /* try */
+  MMC_TRY_INTERNAL(simulationJumpBuffer)
+    threadData->mmc_jumper = threadData->simulationJumpBuffer;
+
+#if !defined(OMC_NO_STATESELECTION)
+    if (stateSelection(comp->fmuData, comp->threadData, 1, 1)) {
+      FILTERED_LOG(comp, fmi2OK, LOG_FMI2_CALL, "internalEventUpdate: Need to iterate state values changed!")
+      /* if new set is calculated reinit the solver */
+      eventInfo->valuesOfContinuousStatesChanged = fmi2True;
+    }
+#endif
+
+    /* store pre-values after events are handled, this will override pre values
+     * soon and there is no chance of event triggering for conditons change(u) (i.e) u <> pre(u)
+     *https://github.com/OpenModelica/OpenModelica/issues/13811
+     */
+    //storePreValues(comp->fmuData);
+
+    /* activate sample event */
+    for(i=0; i<comp->fmuData->modelData->nSamples; ++i) {
+      if (comp->fmuData->simulationInfo->nextSampleTimes[i] <= comp->fmuData->localData[0]->timeValue) {
+        comp->fmuData->simulationInfo->samples[i] = 1;
+        infoStreamPrint(LOG_EVENTS, 0, "[%ld] sample(%g, %g)", comp->fmuData->modelData->samplesInfo[i].index, comp->fmuData->modelData->samplesInfo[i].start, comp->fmuData->modelData->samplesInfo[i].interval);
+      }
+    }
+
+    /* fix issue https://github.com/OpenModelica/OpenModelica/issues/12350
+     * we need to update discreteSystem during event update, before evaluating functionDAE
+    */
+    updateDiscreteSystem(comp->fmuData, threadData);
+
+    comp->fmuData->callback->functionDAE(comp->fmuData, comp->threadData);
+
+    /* deactivate sample events */
+    for(i=0; i<comp->fmuData->modelData->nSamples; ++i) {
+      if (comp->fmuData->simulationInfo->samples[i]) {
+        comp->fmuData->simulationInfo->samples[i] = 0;
+        comp->fmuData->simulationInfo->nextSampleTimes[i] += comp->fmuData->modelData->samplesInfo[i].interval;
+      }
+    }
+
+    for(i=0; i<comp->fmuData->modelData->nSamples; ++i) {
+      if ((i == 0) || (comp->fmuData->simulationInfo->nextSampleTimes[i] < comp->fmuData->simulationInfo->nextSampleEvent)) {
+        comp->fmuData->simulationInfo->nextSampleEvent = comp->fmuData->simulationInfo->nextSampleTimes[i];
+      }
+    }
+
+    /* Handle clock timers */
+    syncRet = handleTimersFMI(comp->fmuData, comp->threadData, comp->fmuData->localData[0]->timeValue, &nextTimerDefined, &nextTimerActivationTime);
+
+    if (checkForDiscreteChanges(comp->fmuData, comp->threadData) || comp->fmuData->simulationInfo->needToIterate || checkRelations(comp->fmuData) || syncRet==2 ) {
+      FILTERED_LOG(comp, fmi2OK, LOG_FMI2_CALL, "internalEventUpdate: Need to iterate(discrete changes)!")
+      eventInfo->newDiscreteStatesNeeded = fmi2True;
+      eventInfo->valuesOfContinuousStatesChanged = fmi2True;
+      eventInfo->terminateSimulation = fmi2False;
+    } else {
+      eventInfo->newDiscreteStatesNeeded = fmi2False;
+      eventInfo->terminateSimulation = fmi2False;
+    }
+    FILTERED_LOG(comp, fmi2OK, LOG_FMI2_CALL, "internalEventUpdate: newDiscreteStatesNeeded %s",eventInfo->newDiscreteStatesNeeded?"true":"false");
+
+
+    /* TODO: check the event iteration for relation
+     * in fmi2 import and export. This is an workaround,
+     * since the iteration seem not starting.
+     */
+    storePreValues(comp->fmuData);
+    updateRelationsPre(comp->fmuData);
+    /* due to an event overwrite old values */
+    overwriteOldSimulationData(comp->fmuData);
+
+    nextSampleEventDefined = getNextSampleTimeFMU(comp->fmuData, &nextSampleEvent);
+
+    /* Get next event time */
+    if (nextSampleEventDefined && !nextTimerDefined) {
+      eventInfo->nextEventTimeDefined = fmi2True;
+      eventInfo->nextEventTime = nextSampleEvent;
+    }
+    else if (!nextSampleEventDefined && nextTimerDefined) {
+      eventInfo->nextEventTimeDefined = fmi2True;
+      eventInfo->nextEventTime = nextTimerActivationTime;
+    }
+    else if (nextSampleEventDefined && nextTimerDefined) {
+      eventInfo->nextEventTimeDefined = fmi2True;
+      eventInfo->nextEventTime = fmin(nextSampleEvent,nextTimerActivationTime);
+    }
+    else {
+      if (eventInfo->nextEventTime <= comp->fmuData->localData[0]->timeValue) {
+        eventInfo->nextEventTimeDefined = fmi2False;
+      }
+    }
+    FILTERED_LOG(comp, fmi2OK, LOG_FMI2_CALL, "internalEventUpdate: Checked for Sample Events! Next Sample Event %g",eventInfo->nextEventTime)
+
+    done=1;
+
+  /* catch */
+  MMC_CATCH_INTERNAL(simulationJumpBuffer)
+  threadData->mmc_jumper = old_jmp;
+  omc_util_restore_pool_state(mem_pool_state);
+  resetThreadData(comp);
+
+  if (done) {
+    return fmi2OK;
+  }
+  FILTERED_LOG(comp, fmi2Error, LOG_FMI2_CALL, "internalEventUpdate: terminated by an assertion.")
+  comp->_need_update = 1;
+  return fmi2Error;
+}

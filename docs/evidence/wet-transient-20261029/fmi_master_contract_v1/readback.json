@@ -1,0 +1,30 @@
+{
+  "fmu_sha256": "5639ff5a2244bde2a8ed17a16cfe81f247fea55807fb2f5ee007158d2b078dc9",
+  "fmpy_version": "0.3.32",
+  "observed_needsCompletedIntegratorStep": true,
+  "continuous_states": 72,
+  "members": [
+    {
+      "path": "fmpy_sundials.py",
+      "sha256": "c45532b411e2caac1026a46acf380b8a6c173427316d815c0934f2c08a3abe20",
+      "bytes": 6705
+    },
+    {
+      "path": "project_model_exchange.py",
+      "sha256": "1bccbc460c38c9fc3a1d4e93b727248ac57ae7a37079791942112e5224de782a",
+      "bytes": 9273
+    },
+    {
+      "path": "executed_reader.py",
+      "sha256": "799af742592410e95755dcf3955f9a2ed8a2386cb505543e044a42adaf1f47c2",
+      "bytes": 2273
+    },
+    {
+      "path": "internal_CompletedIntegratorStep.c.txt",
+      "sha256": "179785d1bc64205bfcb1ae3df86b4db12b633c8990f09c08e6e4ff0bc8063a7f",
+      "bytes": 2191
+    }
+  ],
+  "scope": "Static installed implementation and capability evidence; no physical run or proven failure causation",
+  "whole_testbed_qualified": false
+}

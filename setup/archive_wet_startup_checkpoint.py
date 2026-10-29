@@ -13,13 +13,14 @@ def sha(path):
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--kind',choices=['cuts','line','buildings','cold','jacobian'],required=True)
+    p=argparse.ArgumentParser();p.add_argument('--kind',choices=['cuts','line','buildings','cold','jacobian','transient'],required=True)
     p.add_argument('--case');p.add_argument('--include',type=Path,action='append',default=[])
     p.add_argument('--output',type=Path,required=True);a=p.parse_args();out=a.output.resolve()
     if not out.is_relative_to(ROOT/'outputs') or out.exists():raise ValueError('Fresh scoped output required')
-    if a.kind in ['cuts','line','jacobian']:
+    if a.kind in ['cuts','line','jacobian','transient']:
         base=ROOT/({'cuts':'outputs/wet_startup_cuts_20261028','line':'outputs/wet_line_diagnosis_20261029',
-                    'jacobian':'outputs/wet_jacobian_diagnosis_20261029'}[a.kind])
+                    'jacobian':'outputs/wet_jacobian_diagnosis_20261029',
+                    'transient':'outputs/wet_transient_diagnosis_20261029'}[a.kind])
         receipts=list(base.glob('*_bounded_receipt.json'))
         if not receipts or any(json.loads(r.read_text())['status'] not in ['terminal','wall_budget_exhausted'] for r in receipts):
             raise ValueError('Only terminal owned cuts may be archived')
@@ -49,6 +50,24 @@ def main():
                 'docs/scenarios/WET_JACOBIAN_AND_FMI_DIAGNOSIS_20261029_EN.md'])
             paths.append(ROOT/'outputs/wet_jacobian_checkpoint_20261029/mission_before_checkpoint_v1.json')
             scope='Twelve terminal compiler/export/FMI/initial-point diagnostic producers; all original failures and frozen FMU/solver readers. No completed new physical20s run or whole-factory qualification.'
+        if a.kind=='transient':
+            paths.extend(ROOT/name for name in ['setup/check_wet_source_me.py','setup/audit_wet_transient_errors.py',
+                'setup/audit_wet_source_prefix.py','sim/materialflow/wet_transient_probe.py',
+                'setup/inspect_wet_fmi_interface.py','setup/check_wet_numeric_contracts.py',
+                'setup/inspect_wet_master_contract.py',
+                'sim/materialflow/wet_source_owner.py','sim/processnet/model_exchange.py',
+                'sim/processnet/cvode_diagnostics.py','sim/processnet/state_nominals.py',
+                'sim/processnet/state_domains.py','sim/processnet/fmi.py',
+                'tests/test_cvode_error_summary.py','tests/test_fmi_state_nominals.py',
+                'tests/test_wet_export_failure_guards.py','setup/publish_wet_transient_evidence.py',
+                'docs/scenarios/WET_TRANSIENT_ERROR_DIAGNOSIS_20261029_EN.md',
+                'outputs/wet_jacobian_diagnosis_20261029/water_me_export_v1/ProcessNet.fmu',
+                'outputs/wet_jacobian_diagnosis_20261029/water_me_export_v1/manifest.json',
+                'outputs/wet_jacobian_diagnosis_20261029/water_me_bdf2_v1/source_res.csv',
+                'outputs/wet_line_diagnosis_20261029/source_water_pt_v1/CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_res.csv',
+                'outputs/wet_line_diagnosis_20261029/source_water_pt_v1/manifest.json',
+                'outputs/wet_transient_checkpoint_20261029/mission_before_checkpoint_v1.json'])
+            scope='Terminal source-transient diagnostics, unsuccessful FMI source controls and tighter native reference control. Short diagnostic completion is not a full physical/FMI/factory admission; all failures/nulls retained.'
     elif a.kind=='buildings':
         base=ROOT/'outputs/modelica_buildings_20261028';paths=list(base.rglob('*'))
         paths.extend([ROOT/'configs/modelica/buildings_14_0_0.json',ROOT/'setup/prepare_buildings_library.py',

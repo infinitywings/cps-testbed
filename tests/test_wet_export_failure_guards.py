@@ -46,5 +46,9 @@ class WetExportFailureTests(unittest.TestCase):
         self.assertEqual(self.audit('FMI2-me-initial-RHS-diagnostic-only', False)['outcome'],
                          'inconclusive_incomplete_producer')
 
+    def test_completed_short_error_diagnostic_cannot_qualify_source(self):
+        self.assertEqual(self.audit('FMI2-me-transient-error-diagnostic-only', False)['outcome'],
+                         'inconclusive_incomplete_producer')
+
 
 if __name__=='__main__': unittest.main()

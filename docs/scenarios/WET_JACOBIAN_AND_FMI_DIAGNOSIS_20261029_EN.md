@@ -113,7 +113,12 @@ The new persistent source owner, bounded worker and diagnostics are not yet a
 raw-source factory/robot/PLC/ROS2 integration. The English native video still
 depicts the earlier prepared-inlet A/B episode.
 
-Next localize state-wise error during successful returns around feed opening.
+The subsequent [transient error diagnosis](WET_TRANSIENT_ERROR_DIAGNOSIS_20261029_EN.md)
+records state-wise errors, scale discrepancies and failed FMI reference checks;
+a tighter native reference passes. Its next-action instructions supersede this
+checkpoint's prospective localization step.
+
+The planned localization was state-wise error during successful returns around feed opening.
 Distinguish physical fast response, regularization and numerical linearization
 before selecting another change. Require full 20 s source conservation and
 201-time native reference checks, then stock/line controls, before another 900 s

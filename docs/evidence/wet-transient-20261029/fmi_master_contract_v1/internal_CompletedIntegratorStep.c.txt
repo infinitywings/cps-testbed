@@ -1,0 +1,53 @@
+fmi2Status internal_CompletedIntegratorStep(fmi2Component c, fmi2Boolean noSetFMUStatePriorToCurrentPoint, fmi2Boolean* enterEventMode, fmi2Boolean* terminateSimulation)
+{
+  int done=0;
+  ModelInstance *comp = (ModelInstance *)c;
+  threadData_t *threadData = comp->threadData;
+  jmp_buf *old_jmp=threadData->mmc_jumper;
+
+  if (nullPointer(comp, "fmi2CompletedIntegratorStep", "enterEventMode", enterEventMode))
+    return fmi2Error;
+  if (nullPointer(comp, "fmi2CompletedIntegratorStep", "terminateSimulation", terminateSimulation))
+    return fmi2Error;
+  FILTERED_LOG(comp, fmi2OK, LOG_FMI2_CALL, "fmi2CompletedIntegratorStep")
+
+  setThreadData(comp);
+  MemPoolState mem_pool_state = omc_util_get_pool_state();
+
+  /* try */
+  MMC_TRY_INTERNAL(simulationJumpBuffer)
+    threadData->mmc_jumper = threadData->simulationJumpBuffer;
+    comp->fmuData->callback->functionAlgebraics(comp->fmuData, comp->threadData);
+    comp->fmuData->callback->output_function(comp->fmuData, comp->threadData);
+    comp->fmuData->callback->function_storeDelayed(comp->fmuData, comp->threadData);
+    comp->fmuData->callback->function_storeSpatialDistribution(comp->fmuData, threadData);
+    storePreValues(comp->fmuData);
+    *enterEventMode = fmi2False;
+    *terminateSimulation = fmi2False;
+    /******** check state selection ********/
+#if !defined(OMC_NO_STATESELECTION)
+    if (stateSelection(comp->fmuData, comp->threadData, 1, 0))
+    {
+      /* if new set is calculated reinit the solver */
+      *enterEventMode = fmi2True;
+      FILTERED_LOG(comp, fmi2OK, LOG_FMI2_CALL, "fmi2CompletedIntegratorStep: Need to iterate state values changed!")
+    }
+#endif
+    /* TODO: fix the extrapolation in non-linear system
+     *       then we can stop to save all variables in
+     *       in the whole ringbuffer
+     */
+    overwriteOldSimulationData(comp->fmuData);
+    done=1;
+  /* catch */
+  MMC_CATCH_INTERNAL(simulationJumpBuffer)
+  threadData->mmc_jumper = old_jmp;
+  resetThreadData(comp);
+  omc_util_restore_pool_state(mem_pool_state);
+
+  if (done) {
+    return fmi2OK;
+  }
+  FILTERED_LOG(comp, fmi2Error, LOG_FMI2_CALL, "fmi2CompletedIntegratorStep: terminated by an assertion.")
+  return fmi2Error;
+}

@@ -16,3 +16,5 @@ models/**/ProjectSettings.bin binary
 
 # Curated experiment evidence must retain the exact bytes in its SHA-256 manifest.
 docs/evidence/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+# This generated C excerpt retains the original blank-line spaces for its hash.
+docs/evidence/wet-transient-20261029/fmi_interface_inspection_v1/event_indicators.c.txt -whitespace

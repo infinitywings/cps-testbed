@@ -1,0 +1,17 @@
+{
+  "id": "wet-source-static-xml-nominals-v1",
+  "scope": "Explicit numerical profile on the same fixed-state source FMU, not a physical model change or generic FMI conformance claim",
+  "fmu_sha256": "5639ff5a2244bde2a8ed17a16cfe81f247fea55807fb2f5ee007158d2b078dc9",
+  "evidence": "error_window_v2: exact original0..2s prefix; accepted-step pressure states99.865907% of mean squared error in2..2.05s. Frozen FMU C implementation returns all runtime nominals1, whereas XML pressure states declare100000Pa.",
+  "policy": "Use positive finite XML Real/declaredType nominal values in the exact FMI ModelStructure/Derivatives state ordering at initialization and every existing solver reset. Missing XML nominal uses1. Retain runtime-nominal default and all failures.",
+  "changes": "Absolute error allocation changes to XML_nominal times relative_tolerance; do not describe this as identical error weights or a proven root-cause repair.",
+  "relative_tolerance": 1e-9,
+  "maximum_internal_step_s": 0.02,
+  "output_interval_s": 0.1,
+  "maximum_bdf_order": 2,
+  "maximum_internal_steps_per_output": 20000,
+  "wall_limit_s": 90,
+  "required_physical_horizon_s": 20,
+  "unchanged": "FMU bytes, equations, physical parameters, all finite stocks/inertia/checks/actuation/initialization/schedule; original MTE and201-time reference criteria",
+  "qualification": "First complete20s, independent MTE/commands/canonical clocks and201-time reference pass, then tighter-tolerance/convergence and stock/line controls before full900s. Stop incomplete/failed profile; no automatic physical promotion."
+}

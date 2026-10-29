@@ -1,0 +1,136 @@
+int ProcessNet_function_ZeroCrossings(DATA *data, threadData_t *threadData, double *gout)
+{
+  const int *equationIndexes = NULL;
+
+  modelica_boolean tmp0;
+  modelica_real tmp1;
+  modelica_real tmp2;
+  modelica_boolean tmp3;
+  modelica_real tmp4;
+  modelica_real tmp5;
+  modelica_boolean tmp6;
+  modelica_boolean tmp7;
+  modelica_real tmp8;
+  modelica_real tmp9;
+  modelica_boolean tmp10;
+  modelica_real tmp11;
+  modelica_real tmp12;
+  modelica_boolean tmp13;
+  modelica_boolean tmp14;
+  modelica_real tmp15;
+  modelica_real tmp16;
+  modelica_boolean tmp17;
+  modelica_real tmp18;
+  modelica_real tmp19;
+  modelica_boolean tmp20;
+  modelica_boolean tmp21;
+  modelica_real tmp22;
+  modelica_real tmp23;
+  modelica_boolean tmp24;
+  modelica_real tmp25;
+  modelica_real tmp26;
+  modelica_boolean tmp27;
+  modelica_boolean tmp28;
+  modelica_real tmp29;
+  modelica_real tmp30;
+  modelica_boolean tmp31;
+  modelica_real tmp32;
+  modelica_real tmp33;
+  modelica_boolean tmp34;
+  modelica_real tmp35;
+  modelica_real tmp36;
+  modelica_integer current_index = 0;
+  modelica_integer start_index;
+  
+#if !defined(OMC_MINIMAL_RUNTIME)
+  if (measure_time_flag) rt_tick(SIM_TIMER_ZC);
+#endif
+  data->simulationInfo->callStatistics.functionZeroCrossings++;
+
+  start_index = current_index;
+  tmp1 = 1.0;
+  tmp2 = fabs((data->simulationInfo->realParameter[data->simulationInfo->realParamsIndex[879]] /* source.raw.stock.portsData[1].height PARAM */));
+  tmp0 = GreaterEqZC((data->localData[0]->realVars[data->simulationInfo->realVarsIndex[59]] /* source.raw.stock.level STATE(1) */), (data->simulationInfo->realParameter[data->simulationInfo->realParamsIndex[879]] /* source.raw.stock.portsData[1].height PARAM */), tmp1, tmp2, data->simulationInfo->storedRelations[0]);
+  gout[start_index] = (tmp0) ? 1 : -1;
+  current_index++;
+
+  start_index = current_index;
+  tmp4 = 1.0;
+  tmp5 = 0.0;
+  tmp3 = GreaterZC((data->localData[0]->realVars[data->simulationInfo->realVarsIndex[910]] /* source.raw.stock.s[1] variable */), 0.0, tmp4, tmp5, data->simulationInfo->storedRelations[1]);
+  tmp6 = GreaterEq((data->simulationInfo->realParameter[data->simulationInfo->realParamsIndex[879]] /* source.raw.stock.portsData[1].height PARAM */),(data->simulationInfo->realParameter[data->simulationInfo->realParamsIndex[863]] /* source.raw.stock.fluidLevel_max PARAM */));
+  gout[start_index] = (((!(data->localData[0]->booleanVars[data->simulationInfo->booleanVarsIndex[6]] /* source.raw.stock.regularFlow[1] DISCRETE */)) && (tmp3 || tmp6))) ? 1 : -1;
+  current_index++;
+
+  start_index = current_index;
+  tmp8 = 1.0;
+  tmp9 = fabs((data->simulationInfo->realParameter[data->simulationInfo->realParamsIndex[880]] /* source.raw.stock.portsData[2].height PARAM */));
+  tmp7 = GreaterEqZC((data->localData[0]->realVars[data->simulationInfo->realVarsIndex[59]] /* source.raw.stock.level STATE(1) */), (data->simulationInfo->realParameter[data->simulationInfo->realParamsIndex[880]] /* source.raw.stock.portsData[2].height PARAM */), tmp8, tmp9, data->simulationInfo->storedRelations[2]);
+  gout[start_index] = (tmp7) ? 1 : -1;
+  current_index++;
+
+  start_index = current_index;
+  tmp11 = 1.0;
+  tmp12 = 0.0;
+  tmp10 = GreaterZC((data->localData[0]->realVars[data->simulationInfo->realVarsIndex[911]] /* source.raw.stock.s[2] variable */), 0.0, tmp11, tmp12, data->simulationInfo->storedRelations[3]);
+  tmp13 = GreaterEq((data->simulationInfo->realParameter[data->simulationInfo->realParamsIndex[880]] /* source.raw.stock.portsData[2].height PARAM */),(data->simulationInfo->realParameter[data->simulationInfo->realParamsIndex[863]] /* source.raw.stock.fluidLevel_max PARAM */));
+  gout[start_index] = (((!(data->localData[0]->booleanVars[data->simulationInfo->booleanVarsIndex[7]] /* source.raw.stock.regularFlow[2] DISCRETE */)) && (tmp10 || tmp13))) ? 1 : -1;
+  current_index++;
+
+  start_index = current_index;
+  tmp15 = 1.0;
+  tmp16 = fabs((data->simulationInfo->realParameter[data->simulationInfo->realParamsIndex[286]] /* receiver[1].stock.portsData[1].height PARAM */));
+  tmp14 = GreaterEqZC((data->localData[0]->realVars[data->simulationInfo->realVarsIndex[26]] /* receiver[1].stock.level STATE(1) */), (data->simulationInfo->realParameter[data->simulationInfo->realParamsIndex[286]] /* receiver[1].stock.portsData[1].height PARAM */), tmp15, tmp16, data->simulationInfo->storedRelations[4]);
+  gout[start_index] = (tmp14) ? 1 : -1;
+  current_index++;
+
+  start_index = current_index;
+  tmp18 = 1.0;
+  tmp19 = 0.0;
+  tmp17 = GreaterZC((data->localData[0]->realVars[data->simulationInfo->realVarsIndex[618]] /* receiver[1].stock.s[1] variable */), 0.0, tmp18, tmp19, data->simulationInfo->storedRelations[5]);
+  tmp20 = GreaterEq((data->simulationInfo->realParameter[data->simulationInfo->realParamsIndex[286]] /* receiver[1].stock.portsData[1].height PARAM */),(data->simulationInfo->realParameter[data->simulationInfo->realParamsIndex[256]] /* receiver[1].stock.fluidLevel_max PARAM */));
+  gout[start_index] = (((!(data->localData[0]->booleanVars[data->simulationInfo->booleanVarsIndex[2]] /* receiver[1].stock.regularFlow[1] DISCRETE */)) && (tmp17 || tmp20))) ? 1 : -1;
+  current_index++;
+
+  start_index = current_index;
+  tmp22 = 1.0;
+  tmp23 = fabs((data->simulationInfo->realParameter[data->simulationInfo->realParamsIndex[287]] /* receiver[2].stock.portsData[1].height PARAM */));
+  tmp21 = GreaterEqZC((data->localData[0]->realVars[data->simulationInfo->realVarsIndex[27]] /* receiver[2].stock.level STATE(1) */), (data->simulationInfo->realParameter[data->simulationInfo->realParamsIndex[287]] /* receiver[2].stock.portsData[1].height PARAM */), tmp22, tmp23, data->simulationInfo->storedRelations[6]);
+  gout[start_index] = (tmp21) ? 1 : -1;
+  current_index++;
+
+  start_index = current_index;
+  tmp25 = 1.0;
+  tmp26 = 0.0;
+  tmp24 = GreaterZC((data->localData[0]->realVars[data->simulationInfo->realVarsIndex[619]] /* receiver[2].stock.s[1] variable */), 0.0, tmp25, tmp26, data->simulationInfo->storedRelations[7]);
+  tmp27 = GreaterEq((data->simulationInfo->realParameter[data->simulationInfo->realParamsIndex[287]] /* receiver[2].stock.portsData[1].height PARAM */),(data->simulationInfo->realParameter[data->simulationInfo->realParamsIndex[257]] /* receiver[2].stock.fluidLevel_max PARAM */));
+  gout[start_index] = (((!(data->localData[0]->booleanVars[data->simulationInfo->booleanVarsIndex[3]] /* receiver[2].stock.regularFlow[1] DISCRETE */)) && (tmp24 || tmp27))) ? 1 : -1;
+  current_index++;
+
+  start_index = current_index;
+  tmp29 = 1.0;
+  tmp30 = 1.0;
+  tmp28 = GreaterEqZC(data->localData[0]->timeValue, 1.0, tmp29, tmp30, data->simulationInfo->storedRelations[8]);
+  gout[start_index] = (tmp28) ? 1 : -1;
+  current_index++;
+
+  start_index = current_index;
+  tmp32 = 1.0;
+  tmp33 = 2.0;
+  tmp31 = GreaterEqZC(data->localData[0]->timeValue, 2.0, tmp32, tmp33, data->simulationInfo->storedRelations[9]);
+  gout[start_index] = (tmp31) ? 1 : -1;
+  current_index++;
+
+  start_index = current_index;
+  tmp35 = 1.0;
+  tmp36 = 10.0;
+  tmp34 = GreaterEqZC(data->localData[0]->timeValue, 10.0, tmp35, tmp36, data->simulationInfo->storedRelations[10]);
+  gout[start_index] = (tmp34) ? 1 : -1;
+  current_index++;
+
+#if !defined(OMC_MINIMAL_RUNTIME)
+  if (measure_time_flag) rt_accumulate(SIM_TIMER_ZC);
+#endif
+
+  return 0;
+}

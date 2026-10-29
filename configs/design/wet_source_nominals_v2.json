@@ -1,0 +1,17 @@
+{
+  "id": "wet-source-static-xml-nominals-v2-bounded-work",
+  "predecessor": "xml_nominals_bdf2_v1 failed at2.09768141409669,20000steps after2s event,44error tests/10nonlinear convergence failures,laststep4.6127638us; complete0..2s only",
+  "scope": "Source engineering feasibility control, no matched performance or attack-search comparison",
+  "nominal_source": "xml",
+  "maximum_bdf_order": 2,
+  "relative_tolerance": 1e-9,
+  "maximum_internal_step_s": 0.02,
+  "output_interval_s": 0.1,
+  "required_horizon_s": 20,
+  "maximum_internal_steps_per_output": 25000,
+  "work_rationale": "At observed4.6128us last internalstep,0.1s requires roughly21679steps.25000 is a bounded25% work increase, without accuracy/physics changes. This estimate is not a guarantee for later transients.",
+  "wall_limit_s": 180,
+  "wall_rationale": "Allow the full20s engineering control to finish; original20k producer already terminated on per-output work rather than wall budget. No speed/fairness claim from unequal wall budgets.",
+  "unchanged": "Same frozen FMU, XML scale policy, equations/stocks/inertia/checks/initialization/actuation, all numerical tolerances and original MTE/201-time reference admission limits",
+  "stop_rule": "Preserve failed/censored output; no automatic further budget increase or full900s retry. Complete20s plus independent MTE/reference qualification still required."
+}

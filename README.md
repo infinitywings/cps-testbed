@@ -7,6 +7,12 @@ detector training or comparing Random, GA and Qwen on that chain.
 
 ## Current status — 29 October 2026
 
+The [latest transient diagnosis](docs/scenarios/WET_TRANSIENT_ERROR_DIAGNOSIS_20261029_EN.md)
+localizes pressure error and an FMI state-scale discrepancy. A tighter native
+20 s reference passes (0.372 Pa maximum difference), but FMI still fails after
+10.1 s and exceeds the 5 Pa reference bound; event-boundary commands also differ.
+The XML-scale option remains unqualified. Full-factory qualification is open.
+
 The mover-coordinate repair now passes the 20 s idle mixer and complete idle line;
 active finite water/stock sources also pass conservation and match their original
 reference trajectories at 201 common times. Physical parameters and state counts

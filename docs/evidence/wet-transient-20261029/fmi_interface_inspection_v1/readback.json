@@ -1,0 +1,42 @@
+{
+  "fmu_sha256": "5639ff5a2244bde2a8ed17a16cfe81f247fea55807fb2f5ee007158d2b078dc9",
+  "members": [
+    {
+      "path": "internalGetNominalsOfContinuousStates.c.txt",
+      "sha256": "01bb9878a77e391fb5861e94373965e4f7276b000c1d072e1c0327e7414a0d2e",
+      "bytes": 577
+    },
+    {
+      "path": "fmi2SetupExperiment.c.txt",
+      "sha256": "8a5dc4aa8139bd85d9cf0a12d53150aac186fc392bb2cb70c0af86331fa193be",
+      "bytes": 981
+    },
+    {
+      "path": "internalEventUpdate.c.txt",
+      "sha256": "61345802636239fd6dc629017cc2f2c4b990a7bb0da91935e7a736480128d43e",
+      "bytes": 5394
+    },
+    {
+      "path": "event_indicators.c.txt",
+      "sha256": "94bb9a0be9fc43f9addefb718c51c6580f96a4492af84455e793e308682030c0",
+      "bytes": 7306
+    },
+    {
+      "path": "modelDescription.xml",
+      "sha256": "1873670160a5ddabcdec946168e5e1067ae0bcaeb012bb1b321fed6639d64f23",
+      "bytes": 733097
+    },
+    {
+      "path": "ProcessNet_init_fmu.c",
+      "sha256": "864878c21e995696212c112300ea15715c17f5d50334c05a0d49db03e2414676",
+      "bytes": 2847023
+    },
+    {
+      "path": "executed_reader.py",
+      "sha256": "f79167b85b3be3af6c698f5c20abedb7afcb63b0791c164990a770022a7a0114",
+      "bytes": 2143
+    }
+  ],
+  "whole_testbed_qualified": false,
+  "scope": "Static artifact implementation evidence; not an integration qualification or unique root-cause proof"
+}
