@@ -1,0 +1,17 @@
+{
+  "passed": false,
+  "outcome": "inconclusive_incomplete_producer",
+  "whole_testbed_qualified": false,
+  "thermal_product_qualified": false,
+  "scope": "Cold raw-to-receiver material commissioning. Finite W101/S102, actual pump/filter/header and metered branches, two-zone mixers with driven circulation and passive bidirectional return, reactor/buffer/finite receiver. No product accepted or exported. This is an implementation step toward the entire frozen goal, not a replacement for it.",
+  "checks": {
+    "producer_complete": false,
+    "ownership_terminal": true,
+    "frozen_sources_match_receipt": true
+  },
+  "producer_status": "wall_budget_exhausted",
+  "receiver_gains": null,
+  "max_residuals_kg_kg_J": null,
+  "reason": "No completed native producer manifest; physical endpoints are unknown, not zero.",
+  "reader_source_sha256": "e314067c7ff1e76958429143c941ad6bbad3a3fea38e66d0db56c311a78c88cd"
+}

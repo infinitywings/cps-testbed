@@ -1,0 +1,20 @@
+{
+  "scope": "Finite prepared-feed matrix and linear-medium inverse identity only. Whole graph/thermal/native integration unqualified.",
+  "finite_feed_archive_bytes": 15321408,
+  "finite_feed_archive_sha256": "07bd577a1bfa2e9f45323981307d9a0dcbdac8691cbcb791ee7c3da16747588c",
+  "finite_feed_reassembly_source": "src_01M6228Z47SETMQB108Z1YTRJ2",
+  "full_failure_archive_manifest": "src_01M62MQB9WPB94KBF3E7VYVSDF",
+  "reader_sources": [
+    "setup/audit_finite_feed.py",
+    "setup/audit_finite_feed_case_reference.py",
+    "setup/audit_wet_pump_eos.py"
+  ],
+  "full_failure_archive_bytes": 241651415,
+  "full_failure_archive_sha256": "014a50704fa572eabb49e883656c3310cc55ddae3f18a0ff083e81f835bd6d43",
+  "full_failure_archive_required_parts": 6,
+  "full_failure_archive_members": 170,
+  "v14_supplement_manifest": "src_01M62N06HWG0DVZPP8C8C72BRP",
+  "v14_supplement_bytes": 2737846,
+  "v14_supplement_sha256": "e99a660625989e60e4a128b5c76111412a2baa597f1a976a8a65f9361b5728b9",
+  "v14_supplement_members": 57
+}

@@ -1,0 +1,6 @@
+{
+  "original_sha256": "5ff678db1858fd31004b12dfdb2ed1027a296439222323a1a709713b9374affc",
+  "adapted_sha256": "65084261d297e59c9bd0c8a30c55a9ac065abd2745e11e4efc8da7ff2a928996",
+  "changes": "Private package/imports and noEvent around continuous trace advective flux only",
+  "reverse_patch_recovers_exact_original": true
+}

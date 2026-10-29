@@ -1,0 +1,89 @@
+{
+  "passed": true,
+  "qualification_scope": "single_completed_FMI_case_and_native_reference_only",
+  "matrix_qualified": false,
+  "whole_testbed_qualified": false,
+  "case": "normal",
+  "dt": 0.1,
+  "checks": {
+    "full_individual_physical_case_passes": true,
+    "producer_snapshots_match": true,
+    "all_common_full_horizon_samples": true,
+    "source_reference_counters": true,
+    "dosing_reference_counters": true,
+    "frozen_balance_reader_unchanged": true
+  },
+  "physical_case": {
+    "case": "normal",
+    "dt": 0.1,
+    "passed": true,
+    "checks": {
+      "producer_completed": true,
+      "observed_solver_tolerance_matches_plan": true,
+      "trace_hash_matches": true,
+      "canonical_clock_and_commands": true,
+      "finite_positive_stocks": true,
+      "physical_species_and_flow_envelope": true,
+      "final_primary_matches_result": true,
+      "declared_internal_work_budget_confirmed": true,
+      "source_conservation": true,
+      "source_debit_equals_actual_dosing_credit": true,
+      "combined_conservation": true,
+      "pressure_feedback": true,
+      "actual_mass_flow_interface": true,
+      "actual_stream_enthalpy_interface": true,
+      "measured_closing_tail_retained": true,
+      "actual_finite_stock_transfer": true
+    },
+    "maximum_residuals_kg_kg_J": {
+      "source": [
+        5.780265155408415e-12,
+        6.05289744107923e-17,
+        0.0001890443747925019
+      ],
+      "interface": [
+        8.881784197001252e-16,
+        1.8397915603365986e-16,
+        4.889443516731262e-09
+      ],
+      "combined": [
+        4.814193488300589e-10,
+        5.309710733158307e-16,
+        0.00016166982916843153
+      ]
+    },
+    "maximum_pressure_error_Pa": 0.0,
+    "maximum_flow_error_kg_s": 0.0,
+    "maximum_enthalpy_error_J_kg": 1.3096723705530167e-10,
+    "closing_tail_kg": {
+      "A": 0.0034039394256257793,
+      "B": 0.003403939424265978
+    },
+    "samples": 6000,
+    "source_delivered_kg": {
+      "A": 7.9430141665573775,
+      "B": 7.943014166548174
+    },
+    "dosing_delivered_kg": {
+      "A": 6.310315037445921,
+      "B": 6.310315037392282
+    }
+  },
+  "maximum_counter_reference_errors_kg_kg_J": {
+    "source": [
+      2.0847430448611703e-09,
+      2.5017135037814706e-15,
+      0.00026234809774905443
+    ],
+    "dosing": [
+      1.405478816662864e-08,
+      1.686577840028231e-14,
+      0.0017688180778350215
+    ]
+  },
+  "common_samples": 6000,
+  "producer_manifest_snapshot_sha256": "ecfad402cf805bd26639ece7cfa05b6b4516fe824c072ca3f2fd7f079f4e18f0",
+  "native_reference_readback_sha256": "20f28ae4ee223f9d4f9f312ff5b1846baf774ea456ea7bb91c72841a63ee8432",
+  "reader_source_sha256": "fce3a1594ad656ff94c56dda69cadf3a51d0524e6f807bc4db5e7a9bda59052f",
+  "balance_reader_source_sha256": "1d3b7dc6828f4d7997638123b0b36b3a2eff9bd9addf95511d25bca008e62e7d"
+}

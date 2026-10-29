@@ -1,0 +1,6 @@
+{
+  "original_sha256": "41b84285920669d301f40bea899804b102568961f1ea9592f01e7aa7d9756bfe",
+  "adapted_sha256": "27b0f212a8ee4b77289ca9b9a2f450cf2b7b1ee4937f317cb832f37633d8f25b",
+  "changes": "private package/imports and noEvent around full continuous advective H/X/C flux products only",
+  "reverse_patch_recovers_exact_original": true
+}

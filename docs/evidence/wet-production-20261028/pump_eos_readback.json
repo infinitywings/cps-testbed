@@ -1,0 +1,23 @@
+{
+  "passed": true,
+  "checks": {
+    "native_build": true,
+    "artifact_matches": true,
+    "sources_match": true,
+    "preregistered_inverse_errors": true,
+    "grid_present": true,
+    "source_unchanged": true
+  },
+  "maximum_inverse_errors_K_Pa_J_kg": [
+    0.0,
+    2.653687261044979e-07,
+    1.0186340659856796e-10
+  ],
+  "unique_property_points": 24,
+  "logging_rows_not_replicates": 3,
+  "scope": "Forward/inverse identity for declared linear-water medium, not empirical water validation or dynamic/whole-factory qualification",
+  "dynamic_pump_qualified": false,
+  "whole_testbed_qualified": false,
+  "native_artifact_sha256": "e8f02b72f5e6dd5248e6fc8edd543899bad141e43a7524ad4cdc4a570131cce4",
+  "reader_sha256": "2698f345e4f2649bd21c168922bdb6459c5a43d022167579839c1bf518d610d3"
+}

@@ -1,0 +1,34 @@
+{
+  "id": "wet-production-cold-admission-v1",
+  "model": "CPSWetProduction.ColdReference",
+  "status": "preregistered_implementation_candidate",
+  "end_s": 900,
+  "solver_tolerance": 1e-09,
+  "mass_residual_tolerance_kg": 1e-05,
+  "tracer_residual_tolerance_kg": 1e-10,
+  "energy_residual_tolerance_J": 5,
+  "minimum_receiver_gain_kg_per_lane": 5,
+  "minimum_receiver_tracer_gain_kg_per_lane": 1e-06,
+  "maximum_mix_fraction_spread_at_transfer": 3.5e-08,
+  "minimum_inventory_kg": 1e-06,
+  "maximum_temperature_K": 338.15,
+  "scope": "Cold raw-to-receiver material commissioning. Finite W101/S102, actual pump/filter/header and metered branches, two-zone mixers with driven circulation and passive bidirectional return, reactor/buffer/finite receiver. No product accepted or exported. This is an implementation step toward the entire frozen goal, not a replacement for it.",
+  "world_base_elevations_m": {
+    "raw": 1.6,
+    "mixer": 1.2,
+    "reactor": 0.8,
+    "buffer": 0.4,
+    "temporary_finite_cold_test_receiver": 0
+  },
+  "initial_material_rule": "Raw stock alone has passive_T. All downstream heels, lines and mixing pumps start as declared water, not finished product. Pump/header/bypass stocks inherit their connected raw supply medium. No stock or counter reset.",
+  "pump_basis": "MSL quadratic head curve, 0.5 L real dynamic mass/energy/trace storage, downstream checks. MSL clamps shaft speed at 0.001 rpm; record it and retain shutoff behavior. Candidate hardware, not equipment calibration.",
+  "zero_trace_metadata": "CPSWetProduction.Inventory and Pump override only MSL mC_scaled min metadata to zero. Trace equations, initial zero mass and conservation unchanged. Original CPSWetMaterial source/admissions retained.",
+  "out_of_scope_still_required": [
+    "Thermal treatment and shared hot/cold admission",
+    "CIP/drains/waste and stock recovery",
+    "Trace-aware dosing and new native equivalence",
+    "Real open PLC and ROS2 with independent protection/clock",
+    "Repeated campaigns, capacity, fault recovery and attacks"
+  ],
+  "numerical_candidate_notes": "Attributed private MSL vessel/pump continuous-advection noEvent wrappers; unmodified transport/flow/power equations, physical events retained. Extensive pump mass states with fixed EOS/hydrostatic initial inventory are under startup diagnosis. These candidates have not passed physical qualification."
+}

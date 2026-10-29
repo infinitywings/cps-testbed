@@ -1,10 +1,26 @@
 # Progress log
 
-Last updated 2026-10-23 (local). Goal, architecture and positioning are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md);
-this file records what has been done, what state it is in, and what is waiting. Newest first within each
-section. Older entries refer to `main`; current work is on `codex/factory-effect-v2`. Inspect Git state before reuse.
+Last updated 2026-10-28. Current branch: `codex/native-factory-loop`; private GitHub
+remote: `infinitywings/cps-testbed`. The whole-factory goal remains active and
+incomplete. The current status and scope are in
+[the 28 October wet-process checkpoint](scenarios/WET_PRODUCTION_PROGRESS_20261028_EN.md)
+and [the current design/media index](scenarios/CURRENT_DESIGN_AND_MEDIA_EN.md).
+Entries below the current checkpoint are historical; their branch names, next
+steps and execution instructions are superseded by the current whole-factory goal.
 
 ## Where things stand
+
+**Current, 28 October:** the original A/B prepared-inlet packaging/robot/GOOD-export
+cycle has independent native and recording qualification at 502.8 simulated
+seconds, with an English video/report published. The fixed 600 s normal/blocked
+finite-feed matrix now passes all four runs and independent physical/reference
+checks. The connected finite raw-supply/two-zone preparation/reactor/buffer graph
+is implemented and under numerical commissioning; initial failures and diagnostic
+repairs are preserved. Whole wet/thermal/CIP/recovery, actual PLC/ROS2, repeated
+campaigns, fault recovery and whole-factory recordings remain unqualified. New
+detector/search matrices remain deferred.
+
+### Historical calibration checkpoint — superseded as current instructions
 
 **Commit checkpoint: normal generation failed during calibration (2026-10-23):**
 The previous session handle 90711 is no longer available. Its persisted

@@ -1,0 +1,51 @@
+{
+  "scope": "Finite prepared-feed matrix and linear-medium inverse identity only. Whole graph/thermal/native integration unqualified.",
+  "files": [
+    {
+      "path": "blocked_005_readback.json",
+      "sha256": "268ce5f384ba47eea821500e696b36cbd099cdcca970494952be0017bfb888a5",
+      "bytes": 2950
+    },
+    {
+      "path": "blocked_01_readback.json",
+      "sha256": "a8f0b1cf9c7a7579dabc687d352e4b905ee0a13feab9fe571fa7d98cb3b9e422",
+      "bytes": 2944
+    },
+    {
+      "path": "cold_graph_v14_executed_reader.py",
+      "sha256": "e314067c7ff1e76958429143c941ad6bbad3a3fea38e66d0db56c311a78c88cd",
+      "bytes": 9840
+    },
+    {
+      "path": "cold_graph_v14_readback.json",
+      "sha256": "65663d2c0cf26a628ef4665fc7d2548ef57081cf8a311a540916cb0b8756ac6c",
+      "bytes": 933
+    },
+    {
+      "path": "finite_feed_matrix_readback.json",
+      "sha256": "4248dfec370e3563d975db555c8fcfc700a551aebbff491d346207bec0f4e7bd",
+      "bytes": 8327
+    },
+    {
+      "path": "normal_005_readback.json",
+      "sha256": "2ed3e0207574598eef360bcd4b943b43e41cb6b17539d1d5365a1fc507524da4",
+      "bytes": 2914
+    },
+    {
+      "path": "normal_01_readback.json",
+      "sha256": "8d2d2ffe137b81f6c82680ece45407f10b86e495e7ae67e649377d1a53357201",
+      "bytes": 2915
+    },
+    {
+      "path": "pump_eos_readback.json",
+      "sha256": "3d22e0c4b011571abafe3bce4aa7bd721c15a0d35880c53f39149e006dba3f92",
+      "bytes": 816
+    },
+    {
+      "path": "rka_reference.json",
+      "sha256": "ecd1df0cf11815b523c1b300f6367cf5ca78a1fad9fad47c620d0a7f46a79f4d",
+      "bytes": 1033
+    }
+  ],
+  "whole_testbed_qualified": false
+}
