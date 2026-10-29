@@ -1,0 +1,12 @@
+LOG_SUCCESS       | info    | The initialization finished successfully with 3 homotopy steps.
+[10/29/2026 13:44:52.914] info/network	TCP network layer listening on opc.tcp://Chenglong-Desktop:4841
+LOG_STDOUT        | info    | The embedded server is initialized.
+[10/29/2026 13:44:52.976] info/network	Connection 5 | New connection over TCP from 127.0.0.1:51094
+[10/29/2026 13:44:52.978] info/channel	Connection 5 | SecureChannel 1 | OpenSecureChannel: Opened SecureChannel
+[10/29/2026 13:44:52.981] info/session	Connection 5 | SecureChannel 1 | Session 152ca78d-6003-027c-f3bf-bb7beefeefbe | ActivateSession: Session activated
+LOG_ASSERT        | info    | [/opt/cps-modelica/buildings-v14-pinned/Buildings 14.0.0/Fluid/Movers/BaseClasses/PowerInterface.mo:46:3-47:27:writable]
+|                 | |       | The following assertion has been violated at time 0.200000
+|                 | |       | ((source.pump.mover.heaDis.etaHyd >= 0.0)) --> "Variable violating min constraint: 0.0 <= source.pump.mover.heaDis.etaHyd, has value: -1.08166e-18"
+LOG_ASSERT        | info    | [/opt/cps-modelica/buildings-v14-pinned/Buildings 14.0.0/Fluid/Movers/BaseClasses/FlowMachineInterface.mo:311:3-315:28:writable]
+|                 | |       | The following assertion has been violated at time 0.200000
+|                 | |       | ((source.pump.mover.eff.yMot >= 0.0)) --> "Variable violating min constraint: 0.0 <= source.pump.mover.eff.yMot, has value: -5.11981e-24"

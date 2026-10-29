@@ -1,0 +1,6 @@
+{
+  "receipt_sha256": "043db53bd2c001b0c56981849753d53e6355579df2184fe047e9359b1934d30c",
+  "linux_runtime": "/opt/cps-modelica/build/stock_input_full_v1",
+  "files": [],
+  "linux_runtime_present": false
+}

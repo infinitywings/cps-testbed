@@ -1,0 +1,74 @@
+{
+  "source_input_admission_passed": true,
+  "checks": {
+    "producer_completed": true,
+    "reference_completed_and_hash": true,
+    "all_201_observations": true,
+    "raw_monotonic_no_overshoot": true,
+    "raw_sequences": true,
+    "raw_to_live_exact": true,
+    "exact_runtime_copies": true,
+    "exact_bridge_copy": true,
+    "live_is_pre_input_published_phase": true,
+    "exact_three_consumed_inputs": true,
+    "model_no_rejected_normal_commits": true,
+    "original_reference_complete_and_hash": true,
+    "same_latch_reference_grid": true,
+    "same_latch_reference_original_limits": true,
+    "same_latch_reference_actual_commands": true,
+    "original_timed_reference_grid": true,
+    "original_timed_reference_original_limits": true,
+    "original_timed_reference_actual_commands": true,
+    "primary_conservation": true,
+    "finite_positive_physical_stocks": true,
+    "inputs_unchanged": true
+  },
+  "maximum_primary_M_T_E_residuals": [
+    1.48929757415317e-11,
+    0.0,
+    0.00018349835719178031
+  ],
+  "reference_maximum_differences": {
+    "same_latch_reference": {
+      "mass_kg": 2.0562822555802995e-09,
+      "tracer_kg": 0.0,
+      "energy_J": 0.00038542039692401886,
+      "pressure_Pa": 0.0107430286007002,
+      "flow_kg_s": 8.632645679852312e-09
+    },
+    "original_timed_reference": {
+      "mass_kg": 1.629501866773353e-09,
+      "tracer_kg": 0.0,
+      "energy_J": 0.0004734601825475693,
+      "pressure_Pa": 0.007965754601173103,
+      "flow_kg_s": 7.793596171201678e-09
+    }
+  },
+  "reference_limits": {
+    "mass_kg": 1e-05,
+    "tracer_kg": 1e-10,
+    "energy_J": 5,
+    "pressure_Pa": 5,
+    "flow_kg_s": 0.0001
+  },
+  "receiver_mass_gains_kg": [
+    1.639460255153244,
+    0.771517363288845
+  ],
+  "receiver_tracer_gains_kg": [
+    0.0,
+    0.0
+  ],
+  "input_sha256": {
+    "outputs/wet_native_io_20261029/water_input_full_v1/source_res.csv": "6a06dff6c969561ef031a9e68bf6547d98743d8d51ba90e4bd9cd4c2f3731a14",
+    "outputs/wet_native_io_20261029/water_input_full_v1/owner/native_res.csv": "3905086b2fdce042561fdbe740a5223e1da1bfc15dbb252887f167eb875beaa4",
+    "outputs/wet_native_io_20261029/water_reference_v2/CPSNativeIO.WaterReference_res.csv": "6b01cef4eb35a028b6fbdd9e1bafdcc1c2b3683bb896b3eed74b5f40263e56b7",
+    "outputs/wet_native_io_20261029/water_input_full_v1/result.json": "fed5e2386c1cfa436620df6bddf6fdf488a9c6cf566c8bc0fb10bc10bbf551f2",
+    "outputs/wet_native_io_20261029/water_input_full_v1/owner/io_events.jsonl": "f5792717eadd6ac6138fa08c70328e27f0cda969fe2acf4520b8a050bd822f0f",
+    "outputs/wet_native_io_20261029/water_input_full_v1/owner/native_frames.jsonl": "8b63d83dc2675078cc61d58314c9f91a193d9cd4fa5a3515ab4170fd07a7bd87",
+    "outputs/wet_transient_diagnosis_20261029/native_water_tight_v1/CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_res.csv": "f44f567fcd189812e5270453b3fca244207b8ed91101ba429295310b6d849aa0"
+  },
+  "reader_sha256": "29727b002ffe558af07c8959864da3318f375c9b0b0ad42f4ec5e3be30624577",
+  "scope": "20s source typed input/event application only; real published pre-input phase retained; no factory admission",
+  "whole_testbed_qualified": false
+}

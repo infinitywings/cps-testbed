@@ -11,7 +11,9 @@ def main():
     p.add_argument('--extra-library',type=Path,action='append',default=[],help='Installed library package.mo; loaded in place and hash-bound')
     p.add_argument('--solver',choices=['dassl','ida'],default='dassl')
     p.add_argument('--simulation-flags',default='')
+    p.add_argument('--build-native',action='store_true',help='Build a native executable without running a physical trajectory')
     a=p.parse_args()
+    if a.build_native and a.simulate:p.error('Select build-only or simulation explicitly')
     out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
     source=ROOT/'models/processnet/CPSProcess.mo';snapshot=out/'CPSProcess.mo';shutil.copyfile(source,snapshot)
     extra_sources={}
@@ -38,6 +40,9 @@ def main():
     if a.simulate:
         operation=f'simulate({a.model},stopTime={a.seconds},numberOfIntervals={round(a.seconds*10)},tolerance={a.tolerance},method={json.dumps(a.solver)},simflags={json.dumps(a.simulation_flags)},outputFormat="csv");'
         expected=work/(a.model+'_res.csv')
+    elif a.build_native:
+        operation=f'buildModel({a.model},startTime=0,stopTime={a.seconds},numberOfIntervals={round(a.seconds*10)},tolerance={a.tolerance},method={json.dumps(a.solver)},outputFormat="csv");'
+        expected=work/a.model
     else:
         if a.fmu_type=='cs':prefix.append('setCommandLineOptions("--fmiFlags=s:cvode");')
         operation=f'buildModelFMU({a.model},version="2.0",fmuType="{a.fmu_type}",fileNamePrefix="ProcessNet",platforms={{"static"}});'
@@ -49,12 +54,22 @@ def main():
     passed=result.returncode==0 and expected.exists() and all(str(path) in log for path in packages.values())
     if a.simulate:passed=passed and 'The simulation finished successfully.' in (out/'compiler.log').read_text()
     manifest={'model':a.model,'source_sha256':hashlib.sha256(snapshot.read_bytes()).hexdigest(),'compiler':subprocess.check_output(['omc','--version'],text=True).strip(),
-              'MSL':'4.1.0','library_path':str(a.library_path),'verified_package_files':{n:str(p) for n,p in packages.items()},'compiler_options':a.compiler_options,'export_mode':'simulation' if a.simulate else 'FMI2-'+a.fmu_type,'passed':passed,'wall_s':time.monotonic()-started,
+              'MSL':'4.1.0','library_path':str(a.library_path),'verified_package_files':{n:str(p) for n,p in packages.items()},'compiler_options':a.compiler_options,'export_mode':'native-build-only' if a.build_native else ('simulation' if a.simulate else 'FMI2-'+a.fmu_type),'passed':passed,'wall_s':time.monotonic()-started,
               'extra_source_sha256':extra_sources,'extra_libraries':libraries,
               'requested_solver':a.solver,'simulation_flags':a.simulation_flags}
     if libraries:passed=passed and all(item['package_path'] in log for item in libraries);manifest['passed']=passed
     if passed:
-        target=out/expected.name;shutil.copyfile(expected,target);manifest.update(artifact=target.name,artifact_sha256=hashlib.sha256(target.read_bytes()).hexdigest())
+        if a.build_native:
+            runtime=out/'runtime';runtime.mkdir();members=[]
+            for path in sorted(work.iterdir()):
+                if not path.is_file() or not path.name.startswith(a.model):continue
+                if path!=expected and path.suffix not in ('.xml','.json','.bin'):continue
+                target=runtime/path.name;shutil.copy2(path,target)
+                members.append({'path':path.name,'sha256':hashlib.sha256(target.read_bytes()).hexdigest(),'bytes':target.stat().st_size})
+            target=runtime/expected.name
+            manifest.update(artifact=target.relative_to(out).as_posix(),artifact_sha256=hashlib.sha256(target.read_bytes()).hexdigest(),runtime_members=members)
+        else:
+            target=out/expected.name;shutil.copyfile(expected,target);manifest.update(artifact=target.name,artifact_sha256=hashlib.sha256(target.read_bytes()).hexdigest())
     (out/'manifest.json').write_text(json.dumps(manifest,indent=2));print(json.dumps(manifest,indent=2))
     return 0 if passed else 1
 

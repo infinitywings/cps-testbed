@@ -1,0 +1,62 @@
+{
+  "source_input_admission_passed": true,
+  "checks": {
+    "producer_completed": true,
+    "reference_completed_and_hash": true,
+    "all_201_observations": true,
+    "raw_monotonic_no_overshoot": true,
+    "raw_sequences": true,
+    "raw_to_live_exact": true,
+    "exact_runtime_copies": true,
+    "exact_bridge_copy": true,
+    "live_is_pre_input_published_phase": true,
+    "exact_three_consumed_inputs": true,
+    "model_no_rejected_normal_commits": true,
+    "same_latch_reference_grid": true,
+    "same_latch_reference_original_limits": true,
+    "same_latch_reference_actual_commands": true,
+    "primary_conservation": true,
+    "finite_positive_physical_stocks": true,
+    "inputs_unchanged": true
+  },
+  "maximum_primary_M_T_E_residuals": [
+    3.11928260998684e-11,
+    1.7509865085640897e-17,
+    0.00029129021039508984
+  ],
+  "reference_maximum_differences": {
+    "same_latch_reference": {
+      "mass_kg": 1.1940609057070617e-09,
+      "tracer_kg": 2.3927108455025644e-15,
+      "energy_J": 0.00013572163879871368,
+      "pressure_Pa": 0.006847730386652984,
+      "flow_kg_s": 9.715483556549387e-09
+    }
+  },
+  "reference_limits": {
+    "mass_kg": 1e-05,
+    "tracer_kg": 1e-10,
+    "energy_J": 5,
+    "pressure_Pa": 5,
+    "flow_kg_s": 0.0001
+  },
+  "receiver_mass_gains_kg": [
+    1.611575688075738,
+    0.7597651610659759
+  ],
+  "receiver_tracer_gains_kg": [
+    3.173034343751334e-06,
+    1.469413289731978e-06
+  ],
+  "input_sha256": {
+    "outputs/wet_native_io_20261029/stock_input_full_v1/source_res.csv": "32c7432cefd628a8e74b33c1c9464c24533122372d3a06dc090a7f7961a30faa",
+    "outputs/wet_native_io_20261029/stock_input_full_v1/owner/native_res.csv": "2f33c356b1a310f8b951816959bbdec1b9fba3a06a9ce200cc5869c4fc48be61",
+    "outputs/wet_native_io_20261029/stock_reference_v1/CPSNativeIO.StockReference_res.csv": "1ebf835708b333ad1cd5776bc11007c0d0c4d0ec62993aded750f79aee5a1a46",
+    "outputs/wet_native_io_20261029/stock_input_full_v1/result.json": "76fae45c98648b5012094bf866d487883fdc9399dcc18323681ce5f51c2b1538",
+    "outputs/wet_native_io_20261029/stock_input_full_v1/owner/io_events.jsonl": "bf138fe4102573c6205317f8468b9b44878b48750c05ab73a6814fb6b560b1ce",
+    "outputs/wet_native_io_20261029/stock_input_full_v1/owner/native_frames.jsonl": "4d08e6ac217b17002ce0b84f96e349a5b0a9352522018d01d936f42f7a67f229"
+  },
+  "reader_sha256": "29727b002ffe558af07c8959864da3318f375c9b0b0ad42f4ec5e3be30624577",
+  "scope": "20s source typed input/event application only; real published pre-input phase retained; no factory admission",
+  "whole_testbed_qualified": false
+}

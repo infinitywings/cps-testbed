@@ -1,0 +1,39 @@
+{
+  "build": "/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_io_20261029/water_input_build_v1",
+  "input_bridge": "/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_io_20261029/input_bridge_build_v2",
+  "profile": "water",
+  "program": {
+    "10": {
+      "pump": 0.8,
+      "feed_a": 0.0,
+      "feed_b": 0.0
+    },
+    "20": {
+      "pump": 0.8,
+      "feed_a": 1.0,
+      "feed_b": 0.0
+    },
+    "100": {
+      "pump": 0.8,
+      "feed_a": 1.0,
+      "feed_b": 1.0
+    }
+  },
+  "input_applied_at_s": [
+    1.0,
+    2.0,
+    10.0
+  ],
+  "observation_interval_s": 0.1,
+  "end_s": 20.0,
+  "wall_limit_s": 180,
+  "source_sha256": {
+    "setup/run_native_input_source.py": "099b10d2caee8932312fcc6ba739c4f6f07a614b28eb2e3cd457abbc99a15d4a",
+    "setup/probe_native_input_contract.py": "a1fdbe60dd85e321ffe9bb828d77c4070116b1f8e90d3931135766da2e366ba7",
+    "sim/processnet/native_io.py": "be1a4e8e36e1215aa14e7a169a4c65f6e59b6a279e2c5bc578a46caa08f10bfa",
+    "sim/processnet/native_clock.py": "b40fd6c1bf69668cef57154e7b409eb8f7b7ca45aec0e0020d62e43411e40f6b",
+    "sim/processnet/native_runtime.py": "16f16f39421532fe4f1ce8047ac7512bc4c56275876ddb347b61e35826dde1a7",
+    "sim/materialflow/source_channels.py": "863e5412b883e90a89f5919e1e028387e93bca97d6c2bacb2fd9cda2b23a5479"
+  },
+  "whole_testbed_qualified": false
+}

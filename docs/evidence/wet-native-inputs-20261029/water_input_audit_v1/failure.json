@@ -1,0 +1,7 @@
+{
+  "status": "reader_failed",
+  "physical_outcome": null,
+  "reason": "Windows reader could not resolve the Linux absolute build path recorded by the producer (/mnt/c/.../water_input_build_v1/manifest.json). FileNotFoundError before a completed audit report. Producer data remained unchanged.",
+  "resolution": "The same reader was executed in the producer Linux path namespace in fresh water_input_audit_v2; the failed reader directory and executed source are retained.",
+  "whole_testbed_qualified": false
+}

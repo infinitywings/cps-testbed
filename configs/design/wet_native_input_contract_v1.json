@@ -1,0 +1,13 @@
+{
+  "id": "wet-native-input-contract-v1",
+  "scope": "Native source input/protocol contract through0.2s, not whole-plant or full20s admission",
+  "staging": "Write requested payload/epoch without commit; native consumedEpoch/applied commands must remain unchanged even when input echo changes",
+  "commit": "Boolean edge latches all commands and model consumedEpoch/consumedAt; no physical state or parameter writes",
+  "ack_timing": "Measure actual consumedAt and first receipt observation; do not assume API write success or zero-time retrieval. Physical advance follows the declared0.1s clock only, never a desired outcome.",
+  "idempotence": "Same transaction ID/payload returns existing staged or consumed result; changed payload with same ID rejected before writes",
+  "fault": "Omit an application receipt after actual consumption and retry in the same owner; no duplicate writes/native steps. This is not process-restart or robot-delivery recovery.",
+  "model_replay": "Deliberate conflicting old epoch through admitted input tags must leave actual applied command unchanged and increment model rejection counter",
+  "physical_probe": "Pump command0.2 atinitialtime,feedsremainclosed; actual motor RPM must respond by0.1s. Fullconservation/reference qualification remains a separate gate.",
+  "wall_limit_s": 90,
+  "unchanged": "Original physical component classes,geometry/stocks/inertia/checks/fluidlaws. Newfixture topological identity and physical72-state count require independent verification."
+}

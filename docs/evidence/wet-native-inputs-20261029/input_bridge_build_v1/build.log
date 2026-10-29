@@ -1,0 +1,20 @@
+In file included from /usr/include/omc/c/util/../meta/meta_modelica_data.h:36,
+                 from /usr/include/omc/c/util/modelica_string.h:35,
+                 from /usr/include/omc/c/openmodelica_func.h:49,
+                 from /mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_io_20261029/input_bridge_build_v1/native_input_bridge.c:10:
+/usr/include/omc/c/util/../meta/../util/omc_init.h:45:21: error: conflicting types for ‘pthread_getspecific’; have ‘void *(int)’
+   45 | static inline void* pthread_getspecific(int key)
+      |                     ^~~~~~~~~~~~~~~~~~~
+In file included from /mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_io_20261029/input_bridge_build_v1/native_input_bridge.c:7:
+/usr/include/pthread.h:1305:14: note: previous declaration of ‘pthread_getspecific’ with type ‘void *(pthread_key_t)’ {aka ‘void *(unsigned int)’}
+ 1305 | extern void *pthread_getspecific (pthread_key_t __key) __THROW;
+      |              ^~~~~~~~~~~~~~~~~~~
+/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_io_20261029/input_bridge_build_v1/native_input_bridge.c: In function ‘omc_embedded_server_init’:
+/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_io_20261029/input_bridge_build_v1/native_input_bridge.c:66:16: error: assignment of read-only member ‘callbacks’
+   66 |   b->callbacks = *b->original;
+      |                ^
+/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_io_20261029/input_bridge_build_v1/native_input_bridge.c: In function ‘omc_embedded_server_update’:
+/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_io_20261029/input_bridge_build_v1/native_input_bridge.c:96:5: error: implicit declaration of function ‘saveZeroCrossingsAfterEvent’ [-Werror=implicit-function-declaration]
+   96 |     saveZeroCrossingsAfterEvent(b->data, b->thread);
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+cc1: all warnings being treated as errors

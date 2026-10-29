@@ -1,0 +1,6 @@
+{
+  "receipt_sha256": "0090a08a5638a6dc1272c93c002151db1dcadb76e0d359d2a4f529caa87568b2",
+  "linux_runtime": "/opt/cps-modelica/build/water_reference_v1",
+  "files": [],
+  "linux_runtime_present": true
+}

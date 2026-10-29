@@ -1,0 +1,29 @@
+{
+  "passed": false,
+  "version": "OpenModelica 1.27.1",
+  "command": [
+    "gcc",
+    "-shared",
+    "-fPIC",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-O2",
+    "-I/usr/include/omc/c",
+    "/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_io_20261029/input_bridge_build_v1/native_input_bridge.c",
+    "-L/usr/lib/x86_64-linux-gnu/omc",
+    "-lSimulationRuntimeC",
+    "-ldl",
+    "-lpthread",
+    "-o",
+    "/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_io_20261029/input_bridge_build_v1/libcps_native_input.so"
+  ],
+  "exit_code": 1,
+  "upstream_path": "/usr/lib/x86_64-linux-gnu/omc/libomopcua.so",
+  "upstream_sha256": "57cce820de590745dc5a524453826d0ea12c048fe7a271f86405a67d7e998c8a",
+  "source_sha256": "430de4ea5519ea78f990e2c3ba8e952799a83cc0cbe2fb7dfc1f9613a485cff2",
+  "artifact": "libcps_native_input.so",
+  "artifact_sha256": null,
+  "scope": "Single native model/server; input-event application only; safe solver boot required",
+  "whole_testbed_qualified": false
+}

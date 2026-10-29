@@ -1,0 +1,6 @@
+{
+  "receipt_sha256": "4b742620ce2aa2647af557f42525208e0cb2fe878d9b5e014c8dd0893f0a4f83",
+  "linux_runtime": "/opt/cps-modelica/build/water_input_full_v1",
+  "files": [],
+  "linux_runtime_present": false
+}

@@ -13,15 +13,16 @@ def sha(path):
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--kind',choices=['cuts','line','buildings','cold','jacobian','transient','native'],required=True)
+    p=argparse.ArgumentParser();p.add_argument('--kind',choices=['cuts','line','buildings','cold','jacobian','transient','native','native-io'],required=True)
     p.add_argument('--case');p.add_argument('--include',type=Path,action='append',default=[])
     p.add_argument('--output',type=Path,required=True);a=p.parse_args();out=a.output.resolve()
     if not out.is_relative_to(ROOT/'outputs') or out.exists():raise ValueError('Fresh scoped output required')
-    if a.kind in ['cuts','line','jacobian','transient','native']:
+    if a.kind in ['cuts','line','jacobian','transient','native','native-io']:
         base=ROOT/({'cuts':'outputs/wet_startup_cuts_20261028','line':'outputs/wet_line_diagnosis_20261029',
                     'jacobian':'outputs/wet_jacobian_diagnosis_20261029',
                     'transient':'outputs/wet_transient_diagnosis_20261029',
-                    'native':'outputs/wet_native_opcua_20261029'}[a.kind])
+                    'native':'outputs/wet_native_opcua_20261029',
+                    'native-io':'outputs/wet_native_io_20261029'}[a.kind])
         receipts=list(base.glob('*_bounded_receipt.json'))
         if not receipts or any(json.loads(r.read_text())['status'] not in ['terminal','wall_budget_exhausted'] for r in receipts):
             raise ValueError('Only terminal owned cuts may be archived')
@@ -88,6 +89,27 @@ def main():
                 'outputs/wet_line_diagnosis_20261029/source_water_pt_v1/CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_res.csv',
                 'outputs/wet_line_diagnosis_20261029/source_water_pt_v1/manifest.json'])
             scope='Five unsuccessful internal-CVODE/Radau controls, all trial/failure/censoring records, native five-step probe and two full-source attempts. Only the declared-program native20s source transport is admitted; no factory/actuation/PLC-ROS2 qualification.'
+        if a.kind=='native-io':
+            if len(receipts)!=10:raise ValueError('Expected ten closed bounded input/build/reference producers')
+            paths.extend((ROOT/'sim/processnet').glob('*.py'))
+            paths.extend((ROOT/'sim/materialflow').glob('*.py'))
+            paths.extend((ROOT/'tests').glob('test_*.py'))
+            paths.extend(ROOT/name for name in ['models/materialflow/CPSNativeIO.mo',
+                'sim/processnet/native_input_bridge.c','setup/build_native_io_bounded.py',
+                'setup/build_native_input_bridge.py','setup/probe_native_input_contract.py',
+                'setup/run_native_input_source.py','setup/audit_native_input_source.py',
+                'setup/audit_native_input_identity.py','setup/read_wet_initial_parameters.py',
+                'setup/capture_native_io_dependencies.py',
+                'setup/compare_wet_line_parameters.py','setup/check_wet_numeric_contracts.py',
+                'setup/publish_native_input_evidence.py','docs/scenarios/WET_NATIVE_INPUTS_20261029_EN.md',
+                'outputs/wet_native_io_checkpoint_20261029/mission_before_checkpoint_v1.json',
+                'outputs/wet_native_io_checkpoint_20261029/mission_before_registration_v1.json',
+                'outputs/wet_transient_diagnosis_20261029/native_water_tight_v1/CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated_res.csv',
+                'outputs/wet_transient_diagnosis_20261029/native_water_tight_v1/manifest.json',
+                'outputs/wet_line_diagnosis_20261029/source_stock_pt_v1/CPSWetDiagnostics.SourceStockBuildingsPTEquilibrated_res.csv',
+                'outputs/wet_line_diagnosis_20261029/source_stock_pt_v1/manifest.json'])
+            paths.append(ROOT/'outputs/wet_native_opcua_20261029/dependencies/omc_opc_ua_1_27_1.c')
+            scope='Ten closed bounded source input/build/reference producers, three closed adapter compilations, all original failures and exact runtimes. Only water/stock20s native typed-input source profiles admitted; no whole-factory/PLC-ROS2/restart/attack qualification.'
     elif a.kind=='buildings':
         base=ROOT/'outputs/modelica_buildings_20261028';paths=list(base.rglob('*'))
         paths.extend([ROOT/'configs/modelica/buildings_14_0_0.json',ROOT/'setup/prepare_buildings_library.py',

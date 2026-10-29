@@ -1,0 +1,55 @@
+{
+  "scope": "terminal native runtime snapshots only; no whole-factory qualification",
+  "cuts": [
+    {
+      "name": "input_contract_probe_v1",
+      "receipt_sha256": "4ac1ab7631889a27b4b947b56033681b670cff51c7c47990410d589a22bde569",
+      "files": 0
+    },
+    {
+      "name": "input_contract_probe_v2",
+      "receipt_sha256": "afc8ed12964abdf1e2701e9ac6cf6fb6b222aa0f1b7306cba9555367ad83e1d4",
+      "files": 0
+    },
+    {
+      "name": "input_contract_probe_v3",
+      "receipt_sha256": "b9dc9b442c1ec08a375be62f95ab74b613dd41f2d7c46d5c344334b3362c3bc0",
+      "files": 0
+    },
+    {
+      "name": "stock_input_build_v1",
+      "receipt_sha256": "440e5c25bbce4f3840e6e7b38749a485241e625ee10b496285e47759b5a62d1a",
+      "files": 85
+    },
+    {
+      "name": "stock_input_full_v1",
+      "receipt_sha256": "043db53bd2c001b0c56981849753d53e6355579df2184fe047e9359b1934d30c",
+      "files": 0
+    },
+    {
+      "name": "stock_reference_v1",
+      "receipt_sha256": "7ce0bca05d7cbeeaa18f648aa092cda195e8565d349d8d70f1288f64ded12a5c",
+      "files": 86
+    },
+    {
+      "name": "water_input_build_v1",
+      "receipt_sha256": "507e050a8a76ed5f7744c6d8a0301e2594b85d6ff9c7cbf66732d26e2074e0a3",
+      "files": 85
+    },
+    {
+      "name": "water_input_full_v1",
+      "receipt_sha256": "4b742620ce2aa2647af557f42525208e0cb2fe878d9b5e014c8dd0893f0a4f83",
+      "files": 0
+    },
+    {
+      "name": "water_reference_v1",
+      "receipt_sha256": "0090a08a5638a6dc1272c93c002151db1dcadb76e0d359d2a4f529caa87568b2",
+      "files": 0
+    },
+    {
+      "name": "water_reference_v2",
+      "receipt_sha256": "76c39228372318bf83035bb428403793bbf946a9c2ad7ed20a00a0a5e5ba9ff5",
+      "files": 86
+    }
+  ]
+}

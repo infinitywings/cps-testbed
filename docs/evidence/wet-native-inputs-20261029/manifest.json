@@ -1,0 +1,754 @@
+{
+  "scope": "Two20s typed-input source admissions plus original failures; no full-factory qualification",
+  "bounded_producers": 10,
+  "adapter_compilations": 3,
+  "whole_testbed_qualified": false,
+  "members": [
+    {
+      "path": "dependencies/manifest.json",
+      "bytes": 40386,
+      "sha256": "56cf1b51afd594c0547ee521f4ffcbe26d544b9d12463ace103b67abcd1efee5"
+    },
+    {
+      "path": "final_verification_v1/executed_runner.py",
+      "bytes": 2231,
+      "sha256": "072d6397ac76fe66376687f4071753f819695b420458e6cd536fd2f6e20c6819"
+    },
+    {
+      "path": "final_verification_v1/result.json",
+      "bytes": 4333,
+      "sha256": "4e4eefc1d97da8c8cabdcdbba84e692913bb51e8c4aa474ea60deef49b1c3e82"
+    },
+    {
+      "path": "final_verification_v1/unittest.log",
+      "bytes": 10881,
+      "sha256": "3b6de02ce57b7639820fc5614aae8e5a80f01af9c73e6d56b299acc17fa41320"
+    },
+    {
+      "path": "input_bridge_build_v1/build.log",
+      "bytes": 2007,
+      "sha256": "d30ffac34d5eb70d8cd8b5d768e4f10afdc75e0e2ae3e10b52437f35790ebf6f"
+    },
+    {
+      "path": "input_bridge_build_v1/manifest.json",
+      "bytes": 1030,
+      "sha256": "3481dcc77fb32c30f052e2e8a076f642134b06c0c0c38f38ad6d2e0c040d2042"
+    },
+    {
+      "path": "input_bridge_build_v1/native_input_bridge.c",
+      "bytes": 4116,
+      "sha256": "430de4ea5519ea78f990e2c3ba8e952799a83cc0cbe2fb7dfc1f9613a485cff2"
+    },
+    {
+      "path": "input_bridge_build_v2/build.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "input_bridge_build_v2/manifest.json",
+      "bytes": 1117,
+      "sha256": "2ee47eed11ac22128ae6f45b29f998144a1e28aa0e038c14bd8196e0eb3b3e0c"
+    },
+    {
+      "path": "input_bridge_build_v2/native_input_bridge.c",
+      "bytes": 4297,
+      "sha256": "a6dfc797575b9840540a717a84c5a36eb3b740d2049fa2c55dc5547c318af166"
+    },
+    {
+      "path": "input_bridge_build_v3/build.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "input_bridge_build_v3/manifest.json",
+      "bytes": 17852,
+      "sha256": "de8c19180ae961d652504a060e7f1fd5829e493cbce827c40a4c6c62bff58830"
+    },
+    {
+      "path": "input_bridge_build_v3/native_input_bridge.c",
+      "bytes": 4297,
+      "sha256": "a6dfc797575b9840540a717a84c5a36eb3b740d2049fa2c55dc5547c318af166"
+    },
+    {
+      "path": "input_bridge_build_v3_wrapper.log",
+      "bytes": 17852,
+      "sha256": "de8c19180ae961d652504a060e7f1fd5829e493cbce827c40a4c6c62bff58830"
+    },
+    {
+      "path": "input_contract_probe_v1/owner/io_events.jsonl",
+      "bytes": 12738,
+      "sha256": "50f3e1cb3846358140180154f082469befdca015c85d1165835806d5d871f59e"
+    },
+    {
+      "path": "input_contract_probe_v1/owner/native.log",
+      "bytes": 1462,
+      "sha256": "d0fd02058053cf2770a6f9fc56d62fdf95ebffdf687b6421fe1dccd86800857d"
+    },
+    {
+      "path": "input_contract_probe_v1/owner/native_frames.jsonl",
+      "bytes": 4767,
+      "sha256": "206e573fd33ba39de1e8f718c132d318ca134dda6743550696bf41cc368561e9"
+    },
+    {
+      "path": "input_contract_probe_v1/plan.json",
+      "bytes": 814,
+      "sha256": "6849f0e81dbb1ca572ef894f894dcdfa111e2a63d98178dbb1f0fbcee75dae7c"
+    },
+    {
+      "path": "input_contract_probe_v1/result.json",
+      "bytes": 11139,
+      "sha256": "ad8864125c0e03ca5f6b352fa785a1588196d438ded97996c23f8a1ca8c1523c"
+    },
+    {
+      "path": "input_contract_probe_v1/source/setup/probe_native_input_contract.py",
+      "bytes": 5821,
+      "sha256": "1589c611bc22f4c50f9e854814fe41666986d851a6a082362d564118efb492f1"
+    },
+    {
+      "path": "input_contract_probe_v1/source/sim/materialflow/source_channels.py",
+      "bytes": 639,
+      "sha256": "863e5412b883e90a89f5919e1e028387e93bca97d6c2bacb2fd9cda2b23a5479"
+    },
+    {
+      "path": "input_contract_probe_v1/source/sim/processnet/native_clock.py",
+      "bytes": 1953,
+      "sha256": "b40fd6c1bf69668cef57154e7b409eb8f7b7ca45aec0e0020d62e43411e40f6b"
+    },
+    {
+      "path": "input_contract_probe_v1/source/sim/processnet/native_io.py",
+      "bytes": 13036,
+      "sha256": "e78621d250c781565ef8c2bb4713817464236d119a53ab2a832d4d7777b819de"
+    },
+    {
+      "path": "input_contract_probe_v1/source/sim/processnet/native_runtime.py",
+      "bytes": 824,
+      "sha256": "16f16f39421532fe4f1ce8047ac7512bc4c56275876ddb347b61e35826dde1a7"
+    },
+    {
+      "path": "input_contract_probe_v1/terminal_runtime_preservation.json",
+      "bytes": 210,
+      "sha256": "31ac37f55415e938eee45921fc25a9e1533389289a078ac8dd8b9e69fc19c6a9"
+    },
+    {
+      "path": "input_contract_probe_v1_bounded_receipt.json",
+      "bytes": 160,
+      "sha256": "4ac1ab7631889a27b4b947b56033681b670cff51c7c47990410d589a22bde569"
+    },
+    {
+      "path": "input_contract_probe_v2/owner/io_events.jsonl",
+      "bytes": 16611,
+      "sha256": "874f5aae17e345004e67f404e038fe3b02c2c43f5a33514f43e8a1cb3de08dd4"
+    },
+    {
+      "path": "input_contract_probe_v2/owner/native.log",
+      "bytes": 2502,
+      "sha256": "3dec314371a347bc89bcbba16b0cb6ac6201aaf69c9c1f23c9760d1f6193c9f7"
+    },
+    {
+      "path": "input_contract_probe_v2/owner/native_frames.jsonl",
+      "bytes": 7132,
+      "sha256": "1debfb6fc5e67b7dbaeb27e2fc557a1e527875b89e0aade5fdd6ac065c6d95d2"
+    },
+    {
+      "path": "input_contract_probe_v2/plan.json",
+      "bytes": 1050,
+      "sha256": "ae525da1186a88bff3e84451afe79dc47f732e948cae447ab7376d4ae96882da"
+    },
+    {
+      "path": "input_contract_probe_v2/result.json",
+      "bytes": 14468,
+      "sha256": "1905dc148ae6b23f248680c351a9549a76ebc4bcaf4c6a7023bca0e94263d125"
+    },
+    {
+      "path": "input_contract_probe_v2/source/setup/probe_native_input_contract.py",
+      "bytes": 6444,
+      "sha256": "a1fdbe60dd85e321ffe9bb828d77c4070116b1f8e90d3931135766da2e366ba7"
+    },
+    {
+      "path": "input_contract_probe_v2/source/sim/materialflow/source_channels.py",
+      "bytes": 639,
+      "sha256": "863e5412b883e90a89f5919e1e028387e93bca97d6c2bacb2fd9cda2b23a5479"
+    },
+    {
+      "path": "input_contract_probe_v2/source/sim/processnet/native_clock.py",
+      "bytes": 1953,
+      "sha256": "b40fd6c1bf69668cef57154e7b409eb8f7b7ca45aec0e0020d62e43411e40f6b"
+    },
+    {
+      "path": "input_contract_probe_v2/source/sim/processnet/native_input_bridge.c",
+      "bytes": 4297,
+      "sha256": "a6dfc797575b9840540a717a84c5a36eb3b740d2049fa2c55dc5547c318af166"
+    },
+    {
+      "path": "input_contract_probe_v2/source/sim/processnet/native_io.py",
+      "bytes": 13855,
+      "sha256": "be1a4e8e36e1215aa14e7a169a4c65f6e59b6a279e2c5bc578a46caa08f10bfa"
+    },
+    {
+      "path": "input_contract_probe_v2/source/sim/processnet/native_runtime.py",
+      "bytes": 824,
+      "sha256": "16f16f39421532fe4f1ce8047ac7512bc4c56275876ddb347b61e35826dde1a7"
+    },
+    {
+      "path": "input_contract_probe_v2/terminal_runtime_preservation.json",
+      "bytes": 210,
+      "sha256": "9355e0cc305e2fa6956dda31f7cfdf27f0dc2a6ef422efea39ff1085cd304e6a"
+    },
+    {
+      "path": "input_contract_probe_v2_bounded_receipt.json",
+      "bytes": 165,
+      "sha256": "afc8ed12964abdf1e2701e9ac6cf6fb6b222aa0f1b7306cba9555367ad83e1d4"
+    },
+    {
+      "path": "input_contract_probe_v3/owner/io_events.jsonl",
+      "bytes": 32970,
+      "sha256": "4c0f630223031c390cd145de506ac45a365a50acac884d98d2d5eccfcb616b2d"
+    },
+    {
+      "path": "input_contract_probe_v3/owner/native.log",
+      "bytes": 2501,
+      "sha256": "66f4c99351ef826f5577befd906d1cbe1c51870f4ca7cce107c754be00945985"
+    },
+    {
+      "path": "input_contract_probe_v3/owner/native_frames.jsonl",
+      "bytes": 7132,
+      "sha256": "1debfb6fc5e67b7dbaeb27e2fc557a1e527875b89e0aade5fdd6ac065c6d95d2"
+    },
+    {
+      "path": "input_contract_probe_v3/plan.json",
+      "bytes": 1050,
+      "sha256": "448688050074e58fdef57f84c65970c704b47fa1442dcf7f83a7fa9b43e55d9c"
+    },
+    {
+      "path": "input_contract_probe_v3/result.json",
+      "bytes": 14469,
+      "sha256": "015ce1796627004ed208b9e6195640f9d859e83c1bdd732cfe8c630aac3b26b6"
+    },
+    {
+      "path": "input_contract_probe_v3/source/setup/probe_native_input_contract.py",
+      "bytes": 6444,
+      "sha256": "a1fdbe60dd85e321ffe9bb828d77c4070116b1f8e90d3931135766da2e366ba7"
+    },
+    {
+      "path": "input_contract_probe_v3/source/sim/materialflow/source_channels.py",
+      "bytes": 639,
+      "sha256": "863e5412b883e90a89f5919e1e028387e93bca97d6c2bacb2fd9cda2b23a5479"
+    },
+    {
+      "path": "input_contract_probe_v3/source/sim/processnet/native_clock.py",
+      "bytes": 1953,
+      "sha256": "b40fd6c1bf69668cef57154e7b409eb8f7b7ca45aec0e0020d62e43411e40f6b"
+    },
+    {
+      "path": "input_contract_probe_v3/source/sim/processnet/native_input_bridge.c",
+      "bytes": 4297,
+      "sha256": "a6dfc797575b9840540a717a84c5a36eb3b740d2049fa2c55dc5547c318af166"
+    },
+    {
+      "path": "input_contract_probe_v3/source/sim/processnet/native_io.py",
+      "bytes": 14635,
+      "sha256": "9883e17b627b3c776fe84855335d35888910685c70ae70bb06675f4245775a5b"
+    },
+    {
+      "path": "input_contract_probe_v3/source/sim/processnet/native_runtime.py",
+      "bytes": 824,
+      "sha256": "16f16f39421532fe4f1ce8047ac7512bc4c56275876ddb347b61e35826dde1a7"
+    },
+    {
+      "path": "input_contract_probe_v3/terminal_runtime_preservation.json",
+      "bytes": 210,
+      "sha256": "04a1bc4b056ac97b83b67b655d5757dd0b59d36c4bfd073849eea112247ca384"
+    },
+    {
+      "path": "input_contract_probe_v3_bounded_receipt.json",
+      "bytes": 166,
+      "sha256": "b9dc9b442c1ec08a375be62f95ab74b613dd41f2d7c46d5c344334b3362c3bc0"
+    },
+    {
+      "path": "original_stock_parameters_v1/executed_reader.py",
+      "bytes": 4178,
+      "sha256": "2ae027b47d64e72d103bc805d791107c1166810522b3ea8002a1020057cc8d56"
+    },
+    {
+      "path": "original_stock_parameters_v1/initial_values.log",
+      "bytes": 14583,
+      "sha256": "53d842eb7a53225387ba1f47fbc578c20a67304a823c20a26b97d96d5b50f431"
+    },
+    {
+      "path": "original_stock_parameters_v1/readback.json",
+      "bytes": 27496,
+      "sha256": "7dffd3c83391aa91889bc766402472f74cbf09daa6f3aec56a911b8e46b67fae"
+    },
+    {
+      "path": "original_water_parameters_v1/executed_reader.py",
+      "bytes": 4178,
+      "sha256": "2ae027b47d64e72d103bc805d791107c1166810522b3ea8002a1020057cc8d56"
+    },
+    {
+      "path": "original_water_parameters_v1/initial_values.log",
+      "bytes": 14245,
+      "sha256": "edbb4417dd92ff614385317bd80aa8661ab523654248fee6aa1d9e7f9ed2b2f2"
+    },
+    {
+      "path": "original_water_parameters_v1/readback.json",
+      "bytes": 27170,
+      "sha256": "83741d35d652dbf90db7d19383fa3d3fa4e78d11fd8adc657cfc3f5338bbe7b6"
+    },
+    {
+      "path": "stock_identity_v1/executed_reader.py",
+      "bytes": 2772,
+      "sha256": "b893e4eed644d7c8f4fcf81aff3b523a6ff9446801c06d2e12d7f46eaf66c65d"
+    },
+    {
+      "path": "stock_identity_v1/readback.json",
+      "bytes": 4192,
+      "sha256": "f7e9af6d65819463359434d8183b02078c76729a8f7c20a5bedfde29e9fb68b4"
+    },
+    {
+      "path": "stock_input_audit_v1/executed_reader.py",
+      "bytes": 7774,
+      "sha256": "29727b002ffe558af07c8959864da3318f375c9b0b0ad42f4ec5e3be30624577"
+    },
+    {
+      "path": "stock_input_audit_v1/frozen_limits.json",
+      "bytes": 14823,
+      "sha256": "16c157b4db54496741e89d1523c651dc821f5acb0d8c55d6d39c66fe3d27c2a9"
+    },
+    {
+      "path": "stock_input_audit_v1/readback.json",
+      "bytes": 2595,
+      "sha256": "dc93d3c89f367f421e2a189c41a03d49f9347a09ccc7637ee70400270056c5d0"
+    },
+    {
+      "path": "stock_input_audit_v2/executed_reader.py",
+      "bytes": 7774,
+      "sha256": "29727b002ffe558af07c8959864da3318f375c9b0b0ad42f4ec5e3be30624577"
+    },
+    {
+      "path": "stock_input_audit_v2/frozen_limits.json",
+      "bytes": 14823,
+      "sha256": "16c157b4db54496741e89d1523c651dc821f5acb0d8c55d6d39c66fe3d27c2a9"
+    },
+    {
+      "path": "stock_input_audit_v2/readback.json",
+      "bytes": 3236,
+      "sha256": "204cf4fa372eef68d54deeb2a4e1ef6f4b3f4eb95d1767c9aaca70a49538a226"
+    },
+    {
+      "path": "stock_input_build_v1/compiler.log",
+      "bytes": 2483,
+      "sha256": "c6fbc7563b1c5c75a2e3acdea55667755d75db8e68d7aafb95cd3c418ebe90d2"
+    },
+    {
+      "path": "stock_input_build_v1/manifest.json",
+      "bytes": 9833,
+      "sha256": "d6c9f53e30dee8468d9934f0d83d0bba83fe71b068b1ce4945646e456a2aecc3"
+    },
+    {
+      "path": "stock_input_build_v1/terminal_runtime_preservation.json",
+      "bytes": 33058,
+      "sha256": "7285934398adcb3dd00ebc4f658fea3dfad51869ad9745107b0f9c853f689112"
+    },
+    {
+      "path": "stock_input_build_v1_bounded.log",
+      "bytes": 9834,
+      "sha256": "cb3521d7662aa8b08b1dced69ac9f3bd0ab75bdf4dd27477d9a954011521819e"
+    },
+    {
+      "path": "stock_input_build_v1_bounded_receipt.json",
+      "bytes": 2417,
+      "sha256": "440e5c25bbce4f3840e6e7b38749a485241e625ee10b496285e47759b5a62d1a"
+    },
+    {
+      "path": "stock_input_build_v1_executed_builder.py",
+      "bytes": 6496,
+      "sha256": "a6b9305544ffe92459433e506ad988ebc64a7e5b4c4f04f30639b4bd231e6fe6"
+    },
+    {
+      "path": "stock_input_build_v1_executed_wrapper.py",
+      "bytes": 3660,
+      "sha256": "adce5cb6579174e69076d48a7bfb09e84c08eceb5a5b40eb5316138fa775e757"
+    },
+    {
+      "path": "stock_input_full_v1/owner/io_events.jsonl",
+      "bytes": 535728,
+      "sha256": "bf138fe4102573c6205317f8468b9b44878b48750c05ab73a6814fb6b560b1ce"
+    },
+    {
+      "path": "stock_input_full_v1/owner/native.log",
+      "bytes": 6113,
+      "sha256": "aba424d4909696950fd8b7bf11718149386e709d0035729125d3bdf85ba93b7c"
+    },
+    {
+      "path": "stock_input_full_v1/owner/native_frames.jsonl",
+      "bytes": 518838,
+      "sha256": "4d08e6ac217b17002ce0b84f96e349a5b0a9352522018d01d936f42f7a67f229"
+    },
+    {
+      "path": "stock_input_full_v1/plan.json",
+      "bytes": 1362,
+      "sha256": "205b350218a7ce22b17aebd9493561dfaf1be87133f3ca77c327f9d99ba85163"
+    },
+    {
+      "path": "stock_input_full_v1/progress.json",
+      "bytes": 29,
+      "sha256": "74894589e8f16df368d9e7a29d5a915c59847d310ccb8a56e0461db1d9731abe"
+    },
+    {
+      "path": "stock_input_full_v1/result.json",
+      "bytes": 1908,
+      "sha256": "76fae45c98648b5012094bf866d487883fdc9399dcc18323681ce5f51c2b1538"
+    },
+    {
+      "path": "stock_input_full_v1/source/setup/probe_native_input_contract.py",
+      "bytes": 6444,
+      "sha256": "a1fdbe60dd85e321ffe9bb828d77c4070116b1f8e90d3931135766da2e366ba7"
+    },
+    {
+      "path": "stock_input_full_v1/source/setup/run_native_input_source.py",
+      "bytes": 4500,
+      "sha256": "099b10d2caee8932312fcc6ba739c4f6f07a614b28eb2e3cd457abbc99a15d4a"
+    },
+    {
+      "path": "stock_input_full_v1/source/sim/materialflow/source_channels.py",
+      "bytes": 639,
+      "sha256": "863e5412b883e90a89f5919e1e028387e93bca97d6c2bacb2fd9cda2b23a5479"
+    },
+    {
+      "path": "stock_input_full_v1/source/sim/processnet/native_clock.py",
+      "bytes": 1953,
+      "sha256": "b40fd6c1bf69668cef57154e7b409eb8f7b7ca45aec0e0020d62e43411e40f6b"
+    },
+    {
+      "path": "stock_input_full_v1/source/sim/processnet/native_io.py",
+      "bytes": 14447,
+      "sha256": "6ab440c455a4ec8140f2e8d56b5d964bb417862a89e85018fb3354ebe4648ee6"
+    },
+    {
+      "path": "stock_input_full_v1/source/sim/processnet/native_runtime.py",
+      "bytes": 824,
+      "sha256": "16f16f39421532fe4f1ce8047ac7512bc4c56275876ddb347b61e35826dde1a7"
+    },
+    {
+      "path": "stock_input_full_v1/terminal_runtime_preservation.json",
+      "bytes": 206,
+      "sha256": "036245eafbd16e333feb1dc731ca1b09005f856e80b8cea8630920f66a021b47"
+    },
+    {
+      "path": "stock_input_full_v1_bounded_receipt.json",
+      "bytes": 144,
+      "sha256": "043db53bd2c001b0c56981849753d53e6355579df2184fe047e9359b1934d30c"
+    },
+    {
+      "path": "stock_parameters_v1/executed_reader.py",
+      "bytes": 4178,
+      "sha256": "2ae027b47d64e72d103bc805d791107c1166810522b3ea8002a1020057cc8d56"
+    },
+    {
+      "path": "stock_parameters_v1/initial_values.log",
+      "bytes": 14632,
+      "sha256": "ad90622f3c0ea572b3473f91750976ae56e2ebd0f0f3a11270302a3b29b3cb9d"
+    },
+    {
+      "path": "stock_parameters_v1/readback.json",
+      "bytes": 27306,
+      "sha256": "f6b4a2e0fc53bf1e6bc298b1e74629a552e1a47de60fd82f23bdba8f2f539882"
+    },
+    {
+      "path": "stock_reference_v1/compiler.log",
+      "bytes": 9314,
+      "sha256": "28d41ae8152818ba404bf01728e1a44ccf828abf7671187a8455b04c46efef7b"
+    },
+    {
+      "path": "stock_reference_v1/manifest.json",
+      "bytes": 1665,
+      "sha256": "68fb0edcbc4d78dca6faca34fa48e1a7a7baf39686fec933c8c3b46743f97765"
+    },
+    {
+      "path": "stock_reference_v1/terminal_runtime_preservation.json",
+      "bytes": 33959,
+      "sha256": "c60c5f970ba67021c469cb777e8db44937348a3490680fb71ea837571f439481"
+    },
+    {
+      "path": "stock_reference_v1_bounded.log",
+      "bytes": 1666,
+      "sha256": "952786b9a85d29be778c91fd204061d687eb568a2b6a5d36ee44b00b8ff62e3e"
+    },
+    {
+      "path": "stock_reference_v1_bounded_receipt.json",
+      "bytes": 2413,
+      "sha256": "7ce0bca05d7cbeeaa18f648aa092cda195e8565d349d8d70f1288f64ded12a5c"
+    },
+    {
+      "path": "stock_reference_v1_executed_builder.py",
+      "bytes": 6496,
+      "sha256": "a6b9305544ffe92459433e506ad988ebc64a7e5b4c4f04f30639b4bd231e6fe6"
+    },
+    {
+      "path": "stock_reference_v1_executed_wrapper.py",
+      "bytes": 3660,
+      "sha256": "adce5cb6579174e69076d48a7bfb09e84c08eceb5a5b40eb5316138fa775e757"
+    },
+    {
+      "path": "terminal_runtime_inventory_v1.json",
+      "bytes": 1709,
+      "sha256": "e72c35eaf2c33db2b9cbd47c5fdf2edea5a37b1c6c1e2bf2da7610c5927c21b3"
+    },
+    {
+      "path": "water_identity_v1/executed_reader.py",
+      "bytes": 2772,
+      "sha256": "b893e4eed644d7c8f4fcf81aff3b523a6ff9446801c06d2e12d7f46eaf66c65d"
+    },
+    {
+      "path": "water_identity_v1/readback.json",
+      "bytes": 4195,
+      "sha256": "10a1659f5d902f26873abdf42dcc3d45f76f5a398042638216806e09e80d0e18"
+    },
+    {
+      "path": "water_input_audit_v1/executed_reader.py",
+      "bytes": 7687,
+      "sha256": "30e6515d51100b4e298ce7f1210c4782f69375e797b9a8cf30ec2b682d870c82"
+    },
+    {
+      "path": "water_input_audit_v1/failure.json",
+      "bytes": 511,
+      "sha256": "f217711866803897a1c133913d2e3bd45c573a67207476a23b6cbffffb2369af"
+    },
+    {
+      "path": "water_input_audit_v1/frozen_limits.json",
+      "bytes": 14823,
+      "sha256": "16c157b4db54496741e89d1523c651dc821f5acb0d8c55d6d39c66fe3d27c2a9"
+    },
+    {
+      "path": "water_input_audit_v2/executed_reader.py",
+      "bytes": 7687,
+      "sha256": "30e6515d51100b4e298ce7f1210c4782f69375e797b9a8cf30ec2b682d870c82"
+    },
+    {
+      "path": "water_input_audit_v2/frozen_limits.json",
+      "bytes": 14823,
+      "sha256": "16c157b4db54496741e89d1523c651dc821f5acb0d8c55d6d39c66fe3d27c2a9"
+    },
+    {
+      "path": "water_input_audit_v2/readback.json",
+      "bytes": 3148,
+      "sha256": "fe7086053825b3130643a6fca81e8abab29df071b964e68399d3977b3d6be2ef"
+    },
+    {
+      "path": "water_input_audit_v3/executed_reader.py",
+      "bytes": 7774,
+      "sha256": "29727b002ffe558af07c8959864da3318f375c9b0b0ad42f4ec5e3be30624577"
+    },
+    {
+      "path": "water_input_audit_v3/frozen_limits.json",
+      "bytes": 14823,
+      "sha256": "16c157b4db54496741e89d1523c651dc821f5acb0d8c55d6d39c66fe3d27c2a9"
+    },
+    {
+      "path": "water_input_audit_v3/readback.json",
+      "bytes": 3148,
+      "sha256": "8f96d5c4cfe24a0c6c3f78292778f177dee6e8e49ae0ca95b15d4a9044aee9db"
+    },
+    {
+      "path": "water_input_build_v1/compiler.log",
+      "bytes": 2483,
+      "sha256": "27bb9f90c00500109c78f0146388a4e56cee77fba62b06688c40b6020b677644"
+    },
+    {
+      "path": "water_input_build_v1/manifest.json",
+      "bytes": 9839,
+      "sha256": "19ebfaf7729b6b21b61fcdd0e88b9bb2d541158c0af9e67028bcbafcc998ed2c"
+    },
+    {
+      "path": "water_input_build_v1/terminal_runtime_preservation.json",
+      "bytes": 33058,
+      "sha256": "db30898d5592a9f1f46d28b09f444c403739d54973972f8fd13ec10618c3f6b0"
+    },
+    {
+      "path": "water_input_build_v1_bounded.log",
+      "bytes": 9840,
+      "sha256": "9aba017976c64a6131fba11bc4a4d40fd843d2c9e66dc5c7c950d79405a4739d"
+    },
+    {
+      "path": "water_input_build_v1_bounded_receipt.json",
+      "bytes": 2410,
+      "sha256": "507e050a8a76ed5f7744c6d8a0301e2594b85d6ff9c7cbf66732d26e2074e0a3"
+    },
+    {
+      "path": "water_input_build_v1_executed_builder.py",
+      "bytes": 6496,
+      "sha256": "a6b9305544ffe92459433e506ad988ebc64a7e5b4c4f04f30639b4bd231e6fe6"
+    },
+    {
+      "path": "water_input_build_v1_executed_wrapper.py",
+      "bytes": 3660,
+      "sha256": "adce5cb6579174e69076d48a7bfb09e84c08eceb5a5b40eb5316138fa775e757"
+    },
+    {
+      "path": "water_input_full_v1/owner/io_events.jsonl",
+      "bytes": 493715,
+      "sha256": "f5792717eadd6ac6138fa08c70328e27f0cda969fe2acf4520b8a050bd822f0f"
+    },
+    {
+      "path": "water_input_full_v1/owner/native.log",
+      "bytes": 3338,
+      "sha256": "30c3efd19fc5a72f1ca206bffd302c3ac96bf53480b9f2c10f9aaf212bbdaea6"
+    },
+    {
+      "path": "water_input_full_v1/owner/native_frames.jsonl",
+      "bytes": 478110,
+      "sha256": "8b63d83dc2675078cc61d58314c9f91a193d9cd4fa5a3515ab4170fd07a7bd87"
+    },
+    {
+      "path": "water_input_full_v1/plan.json",
+      "bytes": 1362,
+      "sha256": "e79e24cc0e00a229242ceaae581a97b32710fbb7e1f3d7be94dec2c5c1c178bc"
+    },
+    {
+      "path": "water_input_full_v1/progress.json",
+      "bytes": 29,
+      "sha256": "74894589e8f16df368d9e7a29d5a915c59847d310ccb8a56e0461db1d9731abe"
+    },
+    {
+      "path": "water_input_full_v1/result.json",
+      "bytes": 1909,
+      "sha256": "fed5e2386c1cfa436620df6bddf6fdf488a9c6cf566c8bc0fb10bc10bbf551f2"
+    },
+    {
+      "path": "water_input_full_v1/source/setup/probe_native_input_contract.py",
+      "bytes": 6444,
+      "sha256": "a1fdbe60dd85e321ffe9bb828d77c4070116b1f8e90d3931135766da2e366ba7"
+    },
+    {
+      "path": "water_input_full_v1/source/setup/run_native_input_source.py",
+      "bytes": 4500,
+      "sha256": "099b10d2caee8932312fcc6ba739c4f6f07a614b28eb2e3cd457abbc99a15d4a"
+    },
+    {
+      "path": "water_input_full_v1/source/sim/materialflow/source_channels.py",
+      "bytes": 639,
+      "sha256": "863e5412b883e90a89f5919e1e028387e93bca97d6c2bacb2fd9cda2b23a5479"
+    },
+    {
+      "path": "water_input_full_v1/source/sim/processnet/native_clock.py",
+      "bytes": 1953,
+      "sha256": "b40fd6c1bf69668cef57154e7b409eb8f7b7ca45aec0e0020d62e43411e40f6b"
+    },
+    {
+      "path": "water_input_full_v1/source/sim/processnet/native_io.py",
+      "bytes": 13855,
+      "sha256": "be1a4e8e36e1215aa14e7a169a4c65f6e59b6a279e2c5bc578a46caa08f10bfa"
+    },
+    {
+      "path": "water_input_full_v1/source/sim/processnet/native_runtime.py",
+      "bytes": 824,
+      "sha256": "16f16f39421532fe4f1ce8047ac7512bc4c56275876ddb347b61e35826dde1a7"
+    },
+    {
+      "path": "water_input_full_v1/terminal_runtime_preservation.json",
+      "bytes": 206,
+      "sha256": "7c2f646cb04b66f90f7673a53b31a5e1908516e3fb8c10e48b6f05d42acdf8af"
+    },
+    {
+      "path": "water_input_full_v1_bounded_receipt.json",
+      "bytes": 144,
+      "sha256": "4b742620ce2aa2647af557f42525208e0cb2fe878d9b5e014c8dd0893f0a4f83"
+    },
+    {
+      "path": "water_parameters_v1/executed_reader.py",
+      "bytes": 4178,
+      "sha256": "2ae027b47d64e72d103bc805d791107c1166810522b3ea8002a1020057cc8d56"
+    },
+    {
+      "path": "water_parameters_v1/initial_values.log",
+      "bytes": 14270,
+      "sha256": "78076f6a576bb1a88d9056791b83daac9e3488b7190a321b5c6e37a362f75b0c"
+    },
+    {
+      "path": "water_parameters_v1/readback.json",
+      "bytes": 26944,
+      "sha256": "0814960a96860f853ba351e1cabd380e5fef95dec2b645beb6a6e0818f5ea5e8"
+    },
+    {
+      "path": "water_reference_v1/compiler.log",
+      "bytes": 2732,
+      "sha256": "589d3eb9ada433a6eac80b7e751bc6a4c0c599110fb007c23edf2f9d1acd6919"
+    },
+    {
+      "path": "water_reference_v1/manifest.json",
+      "bytes": 1526,
+      "sha256": "719b793d72cfb89f611d59dd53bd6e216bd7f39451c23269143907c20741b03c"
+    },
+    {
+      "path": "water_reference_v1/terminal_runtime_preservation.json",
+      "bytes": 204,
+      "sha256": "e9a890c74bda5141dbd873fd51bd7bfea9a5a519a39885396522af7402e3b407"
+    },
+    {
+      "path": "water_reference_v1_bounded.log",
+      "bytes": 1527,
+      "sha256": "5815506dea02bf1621c708e7677ce1c8b95c034e7c9a315aa51635b32098952f"
+    },
+    {
+      "path": "water_reference_v1_bounded_receipt.json",
+      "bytes": 2418,
+      "sha256": "0090a08a5638a6dc1272c93c002151db1dcadb76e0d359d2a4f529caa87568b2"
+    },
+    {
+      "path": "water_reference_v1_executed_builder.py",
+      "bytes": 6496,
+      "sha256": "a6b9305544ffe92459433e506ad988ebc64a7e5b4c4f04f30639b4bd231e6fe6"
+    },
+    {
+      "path": "water_reference_v1_executed_wrapper.py",
+      "bytes": 3660,
+      "sha256": "adce5cb6579174e69076d48a7bfb09e84c08eceb5a5b40eb5316138fa775e757"
+    },
+    {
+      "path": "water_reference_v2/compiler.log",
+      "bytes": 4370,
+      "sha256": "284682ebc105f774601557a60a40b4b77b727eead9a98d4797163d40e8747923"
+    },
+    {
+      "path": "water_reference_v2/manifest.json",
+      "bytes": 1660,
+      "sha256": "730bb992c5397fec0a94b35ad2404a879dde6c22f4042eb87a72146d1ad7d4b9"
+    },
+    {
+      "path": "water_reference_v2/terminal_runtime_preservation.json",
+      "bytes": 33958,
+      "sha256": "e9eddf1dc30c7c54179604c46b56489518cb1d0e57105ca2d5e234f8243637aa"
+    },
+    {
+      "path": "water_reference_v2_bounded.log",
+      "bytes": 1661,
+      "sha256": "838a7414517264e8d99db9da6c49d1ed1a86bbf5c6a617071d52ae55ba340001"
+    },
+    {
+      "path": "water_reference_v2_bounded_receipt.json",
+      "bytes": 2418,
+      "sha256": "76c39228372318bf83035bb428403793bbf946a9c2ad7ed20a00a0a5e5ba9ff5"
+    },
+    {
+      "path": "water_reference_v2_executed_builder.py",
+      "bytes": 6496,
+      "sha256": "a6b9305544ffe92459433e506ad988ebc64a7e5b4c4f04f30639b4bd231e6fe6"
+    },
+    {
+      "path": "water_reference_v2_executed_wrapper.py",
+      "bytes": 3660,
+      "sha256": "adce5cb6579174e69076d48a7bfb09e84c08eceb5a5b40eb5316138fa775e757"
+    },
+    {
+      "path": "water_input_full_v1/source_res.csv",
+      "bytes": 159726,
+      "sha256": "6a06dff6c969561ef031a9e68bf6547d98743d8d51ba90e4bd9cd4c2f3731a14"
+    },
+    {
+      "path": "stock_input_full_v1/source_res.csv",
+      "bytes": 200543,
+      "sha256": "32c7432cefd628a8e74b33c1c9464c24533122372d3a06dc090a7f7961a30faa"
+    }
+  ],
+  "source_and_published_bytes_verified": true
+}

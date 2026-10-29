@@ -1,0 +1,56 @@
+true
+true
+true
+true
+"/opt/cps-modelica/libraries/Modelica 4.1.0/package.mo"
+"/opt/cps-modelica/libraries/ModelicaServices 4.1.0/package.mo"
+true
+"Warning: This version of ModelicaServices does not appear to be patched for use with OpenModelica, consider using a version distributed by OpenModelica instead to avoid compatibility issues.
+Notification: Automatically loaded package Modelica 4.1.0 due to uses annotation from ModelicaServices.
+"
+true
+"/opt/cps-modelica/buildings-v14-pinned/Buildings 14.0.0/package.mo"
+""
+true
+""
+true
+""
+true
+""
+true
+""
+true
+""
+true
+""
+true
+""
+record SimulationResult
+    resultFile = "/opt/cps-modelica/build/water_reference_v2/CPSNativeIO.WaterReference_res.csv",
+    simulationOptions = "startTime = 0.0, stopTime = 20.0, numberOfIntervals = 200, tolerance = 1e-10, method = 'dassl', fileNamePrefix = 'CPSNativeIO.WaterReference', options = '', outputFormat = 'csv', variableFilter = '.*', cflags = '', simflags = ''",
+    messages = "LOG_SUCCESS       | info    | The initialization finished successfully with 3 homotopy steps.
+LOG_ASSERT        | info    | [/opt/cps-modelica/buildings-v14-pinned/Buildings 14.0.0/Fluid/Movers/BaseClasses/PowerInterface.mo:46:3-47:27:writable]
+|                 | |       | The following assertion has been violated at time 0.100000
+|                 | |       | ((plant.source.pump.mover.heaDis.etaHyd >= 0.0)) --> \"Variable violating min constraint: 0.0 <= plant.source.pump.mover.heaDis.etaHyd, has value: -8.99878e-18\"
+LOG_ASSERT        | info    | [/opt/cps-modelica/buildings-v14-pinned/Buildings 14.0.0/Fluid/Movers/BaseClasses/FlowMachineInterface.mo:311:3-315:28:writable]
+|                 | |       | The following assertion has been violated at time 0.100000
+|                 | |       | ((plant.source.pump.mover.eff.yMot >= 0.0)) --> \"Variable violating min constraint: 0.0 <= plant.source.pump.mover.eff.yMot, has value: -4.25936e-23\"
+LOG_SUCCESS       | info    | The simulation finished successfully.
+",
+    timeFrontend = 1.583436984,
+    timeBackend = 1.221081068,
+    timeSimCode = 0.12321867700000001,
+    timeTemplates = 1.198029295,
+    timeCompile = 2.756220686,
+    timeSimulation = 67.401683227,
+    timeTotal = 74.284063463
+end SimulationResult;
+"[/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_io_20261029/water_reference_v2/CPSNativeIO.mo:46:7-58:13:writable] Warning: In relation plant.requestedEpoch == pre(plant.ackEpoch) + 1.0, == on Real operands is deprecated in non-function contexts.
+[/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_io_20261029/water_reference_v2/CPSNativeIO.mo:46:7-58:13:writable] Warning: In relation plant.requestedEpoch == pre(plant.ackEpoch), == on Real operands is deprecated in non-function contexts.
+[/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_io_20261029/water_reference_v2/CPSNativeIO.mo:46:7-58:13:writable] Warning: In relation plant.requestedPump == pre(plant.appliedPump), == on Real operands is deprecated in non-function contexts.
+[/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_io_20261029/water_reference_v2/CPSNativeIO.mo:46:7-58:13:writable] Warning: In relation plant.requestedFeedA == pre(plant.appliedFeedA), == on Real operands is deprecated in non-function contexts.
+[/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_io_20261029/water_reference_v2/CPSNativeIO.mo:46:7-58:13:writable] Warning: In relation plant.requestedFeedB == pre(plant.appliedFeedB), == on Real operands is deprecated in non-function contexts.
+Warning: The model contains alias variables with redundant start and/or conflicting nominal values. It is recommended to resolve the conflicts, because otherwise the system could be hard to solve. To print the conflicting alias sets and the chosen candidates please use -d=aliasConflicts.
+Warning: The initial conditions are not fully specified. For more information set -d=initialization. In OMEdit Tools->Options->Simulation->Show additional information from the initialization process, in OMNotebook call setCommandLineOptions(\"-d=initialization\").
+[/opt/cps-modelica/libraries/Modelica 4.1.0/Media/package.mo:4003:7-4003:60:writable] Warning: Variable $DER.plant.source.pump.mover.vol.dynBal.medium.p has attribute stateSelect=StateSelect.always, but can't be selected as a state.
+"

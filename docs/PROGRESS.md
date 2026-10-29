@@ -10,14 +10,26 @@ steps and execution instructions are superseded by the current whole-factory goa
 
 ## Where things stand
 
+**Latest native input checkpoint:** [typed inputs and actual consumption](scenarios/WET_NATIVE_INPUTS_20261029_EN.md)
+passes complete 20 s water and stock/tracer runs with actual consumed epochs at
+1/2/10 s and first public receipts at 1.1/2.1/10.1 s. The separate version-bound
+adapter corrects native input/event ordering without state or parameter writes.
+All 201 original-reference observations, primary M/T/E, 1,371 physical parameters
+and the same 72 states pass per profile. Same-owner replay/conflict checks pass;
+64 Linux regressions pass. Original input, compiler, reference and reader failures
+are retained. Next qualify line controls and generic event boundaries, then the
+connected whole material/control graph. Actual PLC/ROS2, restart/fault recovery,
+repeated campaigns and whole-factory media remain open.
+
 **Latest native source checkpoint:** [native DASSL/OPC UA admission](scenarios/WET_NATIVE_TRANSPORT_20261029_EN.md)
 completes20s/201observations, passes primaryMTE and all original reference bounds,
 including0.372Pa maximum pressure difference and exact switching commands.
 Live/native same-run snapshots agree. Source-specific programmed event phases
 are explicit; no plant-input write or whole-factory admission is claimed.
-FMI internal-step repair and Radau/Jacobian failures remain preserved. Next build
-typed process-input/consumed-epoch acknowledgement, generalize the clock contract,
-then stock/line/whole-graph integration.55final Linux contracts pass.
+FMI internal-step repair and Radau/Jacobian failures remain preserved. Its former
+next step (typed source inputs) is covered by the newer checkpoint above;
+generic clock and line/whole-graph integration remain open. That checkpoint's
+55 Linux contracts passed.
 
 **Latest transient checkpoint:** [successful-step error and FMI equivalence diagnosis](scenarios/WET_TRANSIENT_ERROR_DIAGNOSIS_20261029_EN.md)
 finds pressure states contribute99.8659% of estimated squared error in the short

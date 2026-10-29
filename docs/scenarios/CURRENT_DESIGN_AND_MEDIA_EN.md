@@ -5,10 +5,16 @@ reports and actual native footage. The whole-factory goal remains active; all
 G0–G7 gates are incomplete. Historical layouts and failed episodes remain in
 their original files and commits.
 
-Latest: [29 October native source transport admission](WET_NATIVE_TRANSPORT_20261029_EN.md).
+Latest: [29 October native process inputs and consumption](WET_NATIVE_INPUTS_20261029_EN.md).
+Water and stock/tracer complete20s with actual model receipts, independent
+conservation and201-time reference checks. All1371physical parameters and72states
+per profile are unchanged;64Linux regressions pass. Line/full-graph control,
+PLC/ROS2, repeated campaigns and whole-factory media remain open.
+Earlier: [29 October native source transport admission](WET_NATIVE_TRANSPORT_20261029_EN.md).
 The native DASSL/OPC UA source passes20s conservation/reference checks with explicit
-calibration event phases. Whole-factory, plant-input, PLC/ROS2 and media gates remain
-open. Earlier: [transient error and FMI diagnosis](WET_TRANSIENT_ERROR_DIAGNOSIS_20261029_EN.md).
+calibration event phases. Its source input extension is above; whole-factory,
+PLC/ROS2 and media gates remain open.
+Earlier: [transient error and FMI diagnosis](WET_TRANSIENT_ERROR_DIAGNOSIS_20261029_EN.md).
 The native tighter reference passes; FMI source admission still fails. No new
 whole-factory physical qualification or recording is claimed.
 Earlier: [Jacobian and persistent FMI diagnosis](WET_JACOBIAN_AND_FMI_DIAGNOSIS_20261029_EN.md).

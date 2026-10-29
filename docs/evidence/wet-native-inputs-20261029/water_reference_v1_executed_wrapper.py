@@ -1,0 +1,55 @@
+"""Build a fresh input-contract fixture in an owned, externally bounded group."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import time
+
+ROOT=Path(__file__).resolve().parents[1]
+
+
+def main():
+    p=argparse.ArgumentParser();p.add_argument('--profile',choices=['water-input','water-reference','stock-input','stock-reference'],required=True)
+    p.add_argument('--output',type=Path,required=True);p.add_argument('--wall-seconds',type=int,default=180);a=p.parse_args()
+    out=a.output.resolve();receipt=out.with_name(out.name+'_bounded_receipt.json')
+    if not out.is_relative_to(ROOT/'outputs') or out.exists() or receipt.exists() or not 30<=a.wall_seconds<=300:raise ValueError('Fresh bounded output required')
+    names={'water-input':'WaterInput','water-reference':'WaterReference','stock-input':'StockInput','stock-reference':'StockReference'}
+    model='CPSNativeIO.'+names[a.profile]
+    installed=json.loads((ROOT/'outputs/modelica_dependencies/buildings_14_0_0/install_verified.json').read_text())
+    package=Path(installed['package_path'])
+    for entry in installed['verified_source_files']:
+        if hashlib.sha256((package.parent/entry['path']).read_bytes()).hexdigest()!=entry['sha256']:raise ValueError('Installed Buildings source changed')
+    sources=['models/materialflow/CPSWetMaterial.mo','models/materialflow/vendor/CPSTraceVessels.mo',
+        'models/materialflow/vendor/CPSTraceMachines.mo','models/materialflow/CPSWetPump.mo',
+        'models/materialflow/CPSWetProduction.mo','models/materialflow/CPSWetBuildings.mo','models/materialflow/CPSNativeIO.mo']
+    command=[sys.executable,str(ROOT/'setup/build_processnet.py'),'--output',str(out),'--model',model,
+        '--seconds','20','--tolerance','1e-10','--extra-library',str(package)]
+    command+=['--simulate'] if a.profile.endswith('reference') else ['--build-native']
+    hashes={}
+    for name in sources:
+        hashes[name]=hashlib.sha256((ROOT/name).read_bytes()).hexdigest();command+=['--extra-source',str(ROOT/name)]
+    out.parent.mkdir(parents=True,exist_ok=True)
+    out.with_name(out.name+'_executed_wrapper.py').write_bytes(Path(__file__).read_bytes())
+    out.with_name(out.name+'_executed_builder.py').write_bytes((ROOT/'setup/build_processnet.py').read_bytes())
+    started=time.monotonic()
+    with out.with_name(out.name+'_bounded.log').open('x') as log:
+        process=subprocess.Popen(command,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
+        group=os.getpgid(process.pid)
+        if group!=process.pid or os.getsid(process.pid)!=process.pid:process.terminate();raise RuntimeError('Owned compiler group not established')
+        record={'status':'running','command':command,'pid':process.pid,'process_group':group,'source_sha256':hashes,
+            'model':model,'wall_limit_s':a.wall_seconds,'scope':'native input fixture build/reference only','whole_testbed_qualified':False}
+        receipt.write_text(json.dumps(record,indent=2)+'\n');expired=False
+        try:code=process.wait(timeout=a.wall_seconds)
+        except subprocess.TimeoutExpired:
+            expired=True;os.killpg(group,signal.SIGTERM)
+            try:code=process.wait(timeout=5)
+            except subprocess.TimeoutExpired:os.killpg(group,signal.SIGKILL);code=process.wait(timeout=5)
+    record.update(status='wall_budget_exhausted' if expired else 'terminal',exit_code=code,wall_s=time.monotonic()-started)
+    receipt.write_text(json.dumps(record,indent=2)+'\n');print(json.dumps(record,indent=2));raise SystemExit(124 if expired else code)
+
+
+if __name__=='__main__':main()

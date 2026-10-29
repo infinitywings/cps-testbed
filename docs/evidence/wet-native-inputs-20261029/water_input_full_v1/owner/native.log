@@ -1,0 +1,42 @@
+LOG_SUCCESS       | info    | The initialization finished successfully with 3 homotopy steps.
+[10/29/2026 14:12:47.070] info/network	TCP network layer listening on opc.tcp://Chenglong-Desktop:4841
+LOG_STDOUT        | info    | The embedded server is initialized.
+[10/29/2026 14:12:47.102] info/network	Connection 5 | New connection over TCP from 127.0.0.1:48458
+[10/29/2026 14:12:47.103] info/channel	Connection 5 | SecureChannel 1 | OpenSecureChannel: Opened SecureChannel
+[10/29/2026 14:12:47.107] info/session	Connection 5 | SecureChannel 1 | Session 152ca78d-6003-027c-f3bf-bb7beefeefbe | ActivateSession: Session activated
+LOG_ASSERT        | info    | [/opt/cps-modelica/buildings-v14-pinned/Buildings 14.0.0/Fluid/Movers/BaseClasses/PowerInterface.mo:46:3-47:27:writable]
+|                 | |       | The following assertion has been violated at time 0.300000
+|                 | |       | ((source.pump.mover.heaDis.etaHyd >= 0.0)) --> "Variable violating min constraint: 0.0 <= source.pump.mover.heaDis.etaHyd, has value: -7.83143e-18"
+LOG_ASSERT        | info    | [/opt/cps-modelica/buildings-v14-pinned/Buildings 14.0.0/Fluid/Movers/BaseClasses/FlowMachineInterface.mo:311:3-315:28:writable]
+|                 | |       | The following assertion has been violated at time 0.300000
+|                 | |       | ((source.pump.mover.eff.yMot >= 0.0)) --> "Variable violating min constraint: 0.0 <= source.pump.mover.eff.yMot, has value: -3.70683e-23"
+CPS_INPUT_BRIDGE_APPLIED time=1
+CPS_INPUT_BRIDGE_APPLIED time=2
+CPS_INPUT_BRIDGE_APPLIED time=10
+LOG_STDOUT        | info    | Simulation call terminate() at time 20.000000
+|                 | |       | Message : The embedded server received command to terminate.
+LOG_STATS         | info    | ### STATISTICS ###
+|                 | |       | | timer
+|                 | |       | | |    0.0869961s          reading init.xml
+|                 | |       | | |    0.0179546s          reading info.xml
+|                 | |       | | |   0.00598565s [  0.0%] pre-initialization
+|                 | |       | | |   0.00550501s [  0.0%] initialization
+|                 | |       | | |     0.352089s [  0.4%] steps
+|                 | |       | | |      6.86894s [  8.8%] solver (excl. callbacks)
+|                 | |       | | |     0.257228s [  0.3%] creating output-file
+|                 | |       | | |      18.9313s [ 24.2%] event-handling
+|                 | |       | | |    0.0331125s [  0.0%] overhead
+|                 | |       | | |      51.8484s [ 66.2%] simulation
+|                 | |       | | |      78.3026s [100.0%] total
+|                 | |       | | events
+|                 | |       | | |     0 state events
+|                 | |       | | |     0 time events
+|                 | |       | | solver: dassl
+|                 | |       | | | 1064211 steps taken
+|                 | |       | | | 1310684 calls of functionODE
+|                 | |       | | | 77961 evaluations of jacobian
+|                 | |       | | | 13931 error test failures
+|                 | |       | | | 17752 convergence test failures
+|                 | |       | | | 23.5416s time of jacobian evaluation
+[10/29/2026 14:14:05.407] info/network	Shutting down the TCP network layer with 1 open connection(s)
+LOG_SUCCESS       | info    | The simulation finished successfully.

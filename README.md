@@ -7,11 +7,19 @@ detector training or comparing Random, GA and Qwen on that chain.
 
 ## Current status — 29 October 2026
 
+The [native input/consumption checkpoint](docs/scenarios/WET_NATIVE_INPUTS_20261029_EN.md)
+now passes complete 20 s water and stock/tracer source control. Actual model
+receipts, same-owner replay, conservation and all 201 original-reference times
+are verified; 1,371 physical parameters and 72 states per profile are unchanged.
+64 relevant Linux regressions pass. Line control and whole-factory qualification
+remain the next gates; new detector/search comparisons remain deferred.
+
 The [native source transport checkpoint](docs/scenarios/WET_NATIVE_TRANSPORT_20261029_EN.md)
 now passes the full20s conservation and201-time reference checks using unchanged
 native DASSL physics and synchronous OPC UA. Maximum pressure difference is
-0.372Pa, with exact switching commands. This admits only the fixed-source clock/
-read profile; plant-input acknowledgements and the whole factory remain open.
+0.372Pa, with exact switching commands. That earlier checkpoint admits only the
+fixed-source clock/read profile; the newer input checkpoint above extends the
+source scope. The whole factory remains open.
 
 The [latest transient diagnosis](docs/scenarios/WET_TRANSIENT_ERROR_DIAGNOSIS_20261029_EN.md)
 localizes pressure error and an FMI state-scale discrepancy. A tighter native

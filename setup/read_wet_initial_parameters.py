@@ -21,7 +21,7 @@ def sha(path):
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('build',type=Path);p.add_argument('--prefix',required=True)
+    p=argparse.ArgumentParser();p.add_argument('build',type=Path);p.add_argument('--prefix',required=True,action='append')
     p.add_argument('--output',type=Path,required=True);a=p.parse_args();base=a.build.resolve();out=a.output.resolve()
     if not base.is_relative_to(ROOT/'outputs') or not out.is_relative_to(ROOT/'outputs') or out.exists():raise ValueError('Scoped retained build and fresh output required')
     owner=json.loads(base.with_name(base.name+'_bounded_receipt.json').read_text())
@@ -29,7 +29,7 @@ def main():
     model=owner['command'][owner['command'].index('--model')+1]
     runtime=Path('/opt/cps-modelica/build')/base.name;exe=runtime/model;setup=runtime/(model+'_init.xml')
     names=[v.attrib['name'] for v in ET.parse(setup).getroot().find('ModelVariables')
-        if v.attrib['name'].startswith(a.prefix+'.') and v.attrib.get('variability') in ['parameter','constant']
+        if v.attrib['name'].startswith(tuple(prefix+'.' for prefix in a.prefix)) and v.attrib.get('variability') in ['parameter','constant']
         and 'start' not in list(v)[0].attrib]
     if not names or any(',' in name for name in names):raise ValueError('Explicit supported scalar parameter names required')
     originals=[exe,setup,*runtime.glob('*_res.csv')];before={str(f):sha(f) for f in originals}

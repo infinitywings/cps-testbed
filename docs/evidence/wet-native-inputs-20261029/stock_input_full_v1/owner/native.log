@@ -1,0 +1,63 @@
+LOG_SUCCESS       | info    | The initialization finished successfully with 3 homotopy steps.
+[10/29/2026 14:17:43.342] info/network	TCP network layer listening on opc.tcp://Chenglong-Desktop:4841
+LOG_STDOUT        | info    | The embedded server is initialized.
+[10/29/2026 14:17:43.374] info/network	Connection 5 | New connection over TCP from 127.0.0.1:50092
+[10/29/2026 14:17:43.375] info/channel	Connection 5 | SecureChannel 1 | OpenSecureChannel: Opened SecureChannel
+[10/29/2026 14:17:43.378] info/session	Connection 5 | SecureChannel 1 | Session 152ca78d-6003-027c-f3bf-bb7beefeefbe | ActivateSession: Session activated
+LOG_ASSERT        | info    | [/opt/cps-modelica/libraries/Modelica 4.1.0/Fluid/Interfaces.mo:581:7-582:55:writable]
+|                 | |       | The following assertion has been violated at time 0.100000
+|                 | |       | ((receiver[2].stock.mC_scaled[1] >= 0.0)) --> "Variable violating min constraint: 0.0 <= receiver[2].stock.mC_scaled[1], has value: -4.23131e-142"
+LOG_ASSERT        | info    | [/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_io_20261029/stock_input_build_v1/CPSWetProduction.mo:33:5-33:67:writable]
+|                 | |       | The following assertion has been violated at time 0.100000
+|                 | |       | ((receiver[2].tracerMass >= 0.0)) --> "Variable violating min constraint: 0.0 <= receiver[2].tracerMass, has value: -4.23131e-148"
+LOG_ASSERT        | info    | [/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_io_20261029/stock_input_build_v1/CPSWetProduction.mo:34:5-34:81:writable]
+|                 | |       | The following assertion has been violated at time 0.100000
+|                 | |       | ((receiver[2].fraction >= 0.0)) --> "Variable violating min constraint: 0.0 <= receiver[2].fraction, has value: -8.46262e-148"
+LOG_ASSERT        | info    | [/opt/cps-modelica/libraries/Modelica 4.1.0/Fluid/Interfaces.mo:581:7-582:55:writable]
+|                 | |       | The following assertion has been violated at time 0.200000
+|                 | |       | ((receiver[1].stock.mC_scaled[1] >= 0.0)) --> "Variable violating min constraint: 0.0 <= receiver[1].stock.mC_scaled[1], has value: -2.53325e-115"
+LOG_ASSERT        | info    | [/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_io_20261029/stock_input_build_v1/CPSWetProduction.mo:33:5-33:67:writable]
+|                 | |       | The following assertion has been violated at time 0.200000
+|                 | |       | ((receiver[1].tracerMass >= 0.0)) --> "Variable violating min constraint: 0.0 <= receiver[1].tracerMass, has value: -2.53325e-121"
+LOG_ASSERT        | info    | [/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_io_20261029/stock_input_build_v1/CPSWetProduction.mo:34:5-34:81:writable]
+|                 | |       | The following assertion has been violated at time 0.200000
+|                 | |       | ((receiver[1].fraction >= 0.0)) --> "Variable violating min constraint: 0.0 <= receiver[1].fraction, has value: -5.0665e-121"
+LOG_ASSERT        | info    | [/opt/cps-modelica/libraries/Modelica 4.1.0/Fluid/Interfaces.mo:846:3-846:50:writable]
+|                 | |       | The following assertion has been violated at time 0.300000
+|                 | |       | ((feed[1].retained.pipe.mCs[2,1] >= 0.0)) --> "Variable violating min constraint: 0.0 <= feed[1].retained.pipe.mCs[2,1], has value: -2.16995e-63"
+LOG_ASSERT        | info    | [/opt/cps-modelica/libraries/Modelica 4.1.0/Fluid/Interfaces.mo:849:3-849:64:writable]
+|                 | |       | The following assertion has been violated at time 0.300000
+|                 | |       | ((feed[1].retained.pipe.mCs_scaled[2,1] >= 0.0)) --> "Variable violating min constraint: 0.0 <= feed[1].retained.pipe.mCs_scaled[2,1], has value: -2.16995e-57"
+LOG_ASSERT        | info    | [/opt/cps-modelica/libraries/Modelica 4.1.0/Fluid/Interfaces.mo:850:3-850:74:writable]
+|                 | |       | The following assertion has been violated at time 0.300000
+|                 | |       | ((feed[1].retained.pipe.Cs[2,1] >= 0.0)) --> "Variable violating min constraint: 0.0 <= feed[1].retained.pipe.Cs[2,1], has value: -1.7319e-61"
+CPS_INPUT_BRIDGE_APPLIED time=1
+CPS_INPUT_BRIDGE_APPLIED time=2
+CPS_INPUT_BRIDGE_APPLIED time=10
+LOG_STDOUT        | info    | Simulation call terminate() at time 20.000000
+|                 | |       | Message : The embedded server received command to terminate.
+LOG_STATS         | info    | ### STATISTICS ###
+|                 | |       | | timer
+|                 | |       | | |    0.0862359s          reading init.xml
+|                 | |       | | |    0.0189327s          reading info.xml
+|                 | |       | | |   0.00614398s [  0.0%] pre-initialization
+|                 | |       | | |   0.00537851s [  0.0%] initialization
+|                 | |       | | |     0.312084s [  0.5%] steps
+|                 | |       | | |      6.34611s [ 10.2%] solver (excl. callbacks)
+|                 | |       | | |     0.282006s [  0.5%] creating output-file
+|                 | |       | | |      15.8917s [ 25.5%] event-handling
+|                 | |       | | |      0.04223s [  0.1%] overhead
+|                 | |       | | |      39.4098s [ 63.3%] simulation
+|                 | |       | | |      62.2955s [100.0%] total
+|                 | |       | | events
+|                 | |       | | |     0 state events
+|                 | |       | | |     0 time events
+|                 | |       | | solver: dassl
+|                 | |       | | | 915243 steps taken
+|                 | |       | | | 1093667 calls of functionODE
+|                 | |       | | | 55365 evaluations of jacobian
+|                 | |       | | |  9961 error test failures
+|                 | |       | | | 12235 convergence test failures
+|                 | |       | | | 16.0636s time of jacobian evaluation
+[10/29/2026 14:18:45.672] info/network	Shutting down the TCP network layer with 1 open connection(s)
+LOG_SUCCESS       | info    | The simulation finished successfully.

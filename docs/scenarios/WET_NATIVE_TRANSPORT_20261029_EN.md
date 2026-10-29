@@ -1,5 +1,10 @@
 # Native source transport admission — 29 October 2026
 
+This is the preceding read/step checkpoint. The later
+[native input checkpoint](WET_NATIVE_INPUTS_20261029_EN.md) completes source
+input/consumption validation; its status supersedes the next-step instructions
+below. These original transport results and limitations remain historical evidence.
+
 The unchanged OpenModelica water source now completes its full 20 s experiment
 under synchronous native DASSL/OPC UA control. All 201 delivered observations pass
 the original conservation, pressure, flow and exact-command reference checks.

@@ -41,7 +41,7 @@ def main():
         if runtime.is_dir():
             for source in sorted(runtime.iterdir()):
                 if not source.is_file() or source.is_symlink():continue
-                if source.suffix not in ['.c','.h','.xml','.json','.log','.csv'] and not source.name.startswith('CPSWet'):continue
+                if source.suffix not in ['.c','.h','.xml','.json','.log','.csv'] and not source.name.startswith(('CPSWet','CPSNativeIO')):continue
                 # Generated sparse-Jacobian .bin metadata can be required by the
                 # exact executable at initialization; preserve it too.
                 if source.suffix in ['.o','.a']:continue

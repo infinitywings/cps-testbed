@@ -1,0 +1,13 @@
+{
+  "id": "wet-native-input-contract-v2",
+  "predecessor": "wet-native-input-contract-v1 (first probe failed and retained)",
+  "scope": "Native source input/protocol contract through 0.3s only, not full-source or factory admission",
+  "runtime": "Separate OpenModelica 1.27.1 input-event adapter forwards the hash-bound installed OPC UA server; no installed runtime replacement",
+  "boot": "Record real zero-command startup 0->0.1s. Operator ready time is 0.1s, never relabeled zero.",
+  "staging": "Payload/epoch without commit must not change consumed epoch, applied commands, time or native step count; published input shadow is not a pending-write echo",
+  "commit": "Generated input_function and native discrete event iteration consume commit at ready time 0.1s; observe actual receipt and motor response at 0.2s",
+  "replay": "Lost application reply after actual consumption: same-owner retry must issue no write or native step. A conflicting old epoch through admitted input tags must be rejected at model side by 0.3s.",
+  "limits": "Single model/server and solver thread. One pending transaction. Unconsumed pending-write cancellation and process-restart recovery remain unqualified. Full M/T/E and reference checks are separate gates.",
+  "wall_limit_s": 90,
+  "whole_testbed_qualified": false
+}

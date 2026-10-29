@@ -1,0 +1,84 @@
+{
+  "producer_completed": true,
+  "rows": 201,
+  "end_s": 20.0,
+  "transactions": {
+    "source-10": {
+      "id": "source-10",
+      "epoch": 1,
+      "payload": {
+        "pump": 0.8,
+        "feed_a": 0.0,
+        "feed_b": 0.0
+      },
+      "status": "consumed",
+      "prepared_at_s": 1.0,
+      "commit_bit": true,
+      "receipt": {
+        "epoch": 1.0,
+        "consumed_at_s": 1.0,
+        "observed_at_s": 2.0,
+        "payload": {
+          "pump": 0.8,
+          "feed_a": 0.0,
+          "feed_b": 0.0
+        }
+      },
+      "payload_matches": true,
+      "first_receipt_observation_s": 1.1
+    },
+    "source-20": {
+      "id": "source-20",
+      "epoch": 2,
+      "payload": {
+        "pump": 0.8,
+        "feed_a": 1.0,
+        "feed_b": 0.0
+      },
+      "status": "consumed",
+      "prepared_at_s": 2.0,
+      "commit_bit": false,
+      "receipt": {
+        "epoch": 2.0,
+        "consumed_at_s": 2.0,
+        "observed_at_s": 10.0,
+        "payload": {
+          "pump": 0.8,
+          "feed_a": 1.0,
+          "feed_b": 0.0
+        }
+      },
+      "payload_matches": true,
+      "first_receipt_observation_s": 2.1
+    },
+    "source-100": {
+      "id": "source-100",
+      "epoch": 3,
+      "payload": {
+        "pump": 0.8,
+        "feed_a": 1.0,
+        "feed_b": 1.0
+      },
+      "status": "consumed",
+      "prepared_at_s": 10.0,
+      "commit_bit": true,
+      "receipt": {
+        "epoch": 3.0,
+        "consumed_at_s": 10.0,
+        "observed_at_s": 20.0,
+        "payload": {
+          "pump": 0.8,
+          "feed_a": 1.0,
+          "feed_b": 1.0
+        }
+      },
+      "payload_matches": true,
+      "first_receipt_observation_s": 10.1
+    }
+  },
+  "native_requests": 200,
+  "scope": "Typed input-controlled source only; independent physical/reference audit required",
+  "whole_testbed_qualified": false,
+  "native_process_exit_code": 0,
+  "wall_s": 80.62794478900003
+}

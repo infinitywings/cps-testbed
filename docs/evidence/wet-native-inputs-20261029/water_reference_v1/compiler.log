@@ -1,0 +1,47 @@
+true
+true
+true
+true
+"/opt/cps-modelica/libraries/Modelica 4.1.0/package.mo"
+"/opt/cps-modelica/libraries/ModelicaServices 4.1.0/package.mo"
+true
+"Warning: This version of ModelicaServices does not appear to be patched for use with OpenModelica, consider using a version distributed by OpenModelica instead to avoid compatibility issues.
+Notification: Automatically loaded package Modelica 4.1.0 due to uses annotation from ModelicaServices.
+"
+true
+"/opt/cps-modelica/buildings-v14-pinned/Buildings 14.0.0/package.mo"
+""
+true
+""
+true
+""
+true
+""
+true
+""
+true
+""
+true
+""
+true
+""
+record SimulationResult
+    resultFile = "",
+    simulationOptions = "startTime = 0.0, stopTime = 20.0, numberOfIntervals = 200, tolerance = 1e-10, method = 'dassl', fileNamePrefix = 'CPSNativeIO.WaterReference', options = '', outputFormat = 'csv', variableFilter = '.*', cflags = '', simflags = ''",
+    messages = "Failed to build model: CPSNativeIO.WaterReference",
+    timeFrontend = 0.0,
+    timeBackend = 0.0,
+    timeSimCode = 0.0,
+    timeTemplates = 0.0,
+    timeCompile = 0.0,
+    timeSimulation = 0.0,
+    timeTotal = 0.0
+end SimulationResult;
+"[/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_io_20261029/water_reference_v1/CPSNativeIO.mo:46:7-58:13:writable] Warning: In relation requestedEpoch == pre(ackEpoch) + 1.0, == on Real operands is deprecated in non-function contexts.
+[/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_io_20261029/water_reference_v1/CPSNativeIO.mo:46:7-58:13:writable] Warning: In relation requestedEpoch == pre(ackEpoch), == on Real operands is deprecated in non-function contexts.
+[/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_io_20261029/water_reference_v1/CPSNativeIO.mo:46:7-58:13:writable] Warning: In relation requestedPump == pre(appliedPump), == on Real operands is deprecated in non-function contexts.
+[/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_io_20261029/water_reference_v1/CPSNativeIO.mo:46:7-58:13:writable] Warning: In relation requestedFeedA == pre(appliedFeedA), == on Real operands is deprecated in non-function contexts.
+[/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_io_20261029/water_reference_v1/CPSNativeIO.mo:46:7-58:13:writable] Warning: In relation requestedFeedB == pre(appliedFeedB), == on Real operands is deprecated in non-function contexts.
+Error: Too many equations, over-determined system. The model has 1515 equation(s) and 1510 variable(s).
+[/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_io_20261029/water_reference_v1/CPSNativeIO.mo:67:5-67:44:writable] Error: requestedPump = if time >= 1.0 then 0.8 else 0.0 has size 1 but 0 variables ()
+"
