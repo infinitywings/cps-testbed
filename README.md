@@ -10,8 +10,9 @@ detector training or comparing Random, GA and Qwen on that chain.
 The mover-coordinate repair now passes the 20 s idle mixer and complete idle line;
 active finite water/stock sources also pass conservation and match their original
 reference trajectories at 201 common times. Physical parameters and state counts
-are checked independently. A fresh connected 900 s PT-coordinate candidate is
-running, but remains unqualified. See the
+are checked independently. The connected 900 s PT-coordinate attempts remain
+unqualified: v16 timed out at an 11.2 s complete prefix; sparse/dense and implicit
+DAE controls did not complete. All these runs are terminal. See the
 [coordinate diagnosis and current evidence](docs/scenarios/WET_COORDINATE_REPAIR_20261029_EN.md).
 The earlier [startup failures](docs/scenarios/WET_STARTUP_DIAGNOSIS_20261029_EN.md)
 remain preserved, including v15's 1,800 s timeout and failed numerical controls.

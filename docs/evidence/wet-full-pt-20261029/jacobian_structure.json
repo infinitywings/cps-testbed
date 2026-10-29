@@ -1,0 +1,26 @@
+{
+  "scope": "generated sparsity and structural matching only; not numerical rank, conditioning or physical admission",
+  "ode": {
+    "dimension": 320,
+    "nonzeros": 2550,
+    "colors": 20,
+    "availability": "JACOBIAN_ONLY_SPARSITY",
+    "rhs_pattern_matching_rank": 242,
+    "pattern_plus_identity_matching_rank": 320
+  },
+  "dae": {
+    "dimension": 618,
+    "nonzeros": 3510,
+    "colors": 19,
+    "pattern_matching_rank": 618,
+    "scipy_structural_rank_crosscheck": 618
+  },
+  "interpretation": "ODE RHS rank deficiency can be normal for integrals. DAE sparsity is present; a full structural matching would not prove a nonsingular numeric Jacobian at the initial operating point. No missing-equation or compiler-bug conclusion follows.",
+  "source_sha256": {
+    "outputs\\wet_production_20261028\\v16_pt_coordinates\\retained_runtime\\CPSWetBuildings.PTColdReference_12jac.c": "36c18a64868872310f945f14b20d85333652845bbd95a5f904a38fdd75b5c6ab",
+    "outputs\\wet_production_20261028\\v17_pt_dae\\retained_runtime\\CPSWetBuildings.PTColdReference_16dae.c": "5391e4fc85cb6e9cc9072030fd00c9c95edfae0e967b22a55efb8e360a9e1bc0",
+    "outputs\\wet_production_20261028\\v16_pt_coordinates\\retained_runtime\\CPSWetBuildings.PTColdReference_JacA.bin": "f0d3c36efcd05f460b374992a35be4816051b40b02199e7eebc6d58baa371d3b"
+  },
+  "source_bytes_unchanged": true,
+  "whole_testbed_qualified": false
+}

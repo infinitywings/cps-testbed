@@ -1,0 +1,943 @@
+{
+  "scope": "immutable partial observation only; never full-horizon or whole-factory admission",
+  "case": "v16_pt_coordinates",
+  "observed_source_bytes": 9688345,
+  "complete_prefix_bytes": 9610016,
+  "complete_prefix_sha256": "2ec687a01a920edc0800c89fd4db9070eb96a58e7afae5e6babb4b541cfd6ac8",
+  "rows": 117,
+  "first_time_s": 0.0,
+  "last_time_s": 11.2,
+  "component_count": 38,
+  "max_partial_MTE_residuals_kg_kg_J": [
+    6.417621989385225e-11,
+    1.510564676815429e-16,
+    0.00032622522744081605
+  ],
+  "initial_selected_derivatives": {
+    "der(A.circulation.pipe.flowModel.m_flows[1])": 0.0,
+    "der(A.circulation.pipe.flowModel.m_flows[2])": 0.0,
+    "der(A.circulation.pipe.mediums[1].T)": 0.0,
+    "der(A.circulation.pipe.mediums[2].T)": 0.0,
+    "der(A.circulation.pipe.mediums[1].p)": 0.0,
+    "der(A.circulation.pipe.mediums[2].p)": 0.0,
+    "der(A.equalizer.pipe.flowModel.m_flows[1])": 1.689984327907913e-14,
+    "der(A.equalizer.pipe.flowModel.m_flows[2])": 0.0,
+    "der(A.equalizer.pipe.flowModel.m_flows[3])": 0.0,
+    "der(A.equalizer.pipe.mediums[1].T)": 0.0,
+    "der(A.equalizer.pipe.mediums[2].T)": 0.0,
+    "der(A.equalizer.pipe.mediums[1].p)": 0.0,
+    "der(A.equalizer.pipe.mediums[2].p)": 0.0,
+    "der(A.stockFeed.retained.pipe.flowModel.m_flows[1])": 0.0,
+    "der(A.stockFeed.retained.pipe.mediums[1].T)": 0.0,
+    "der(A.stockFeed.retained.pipe.mediums[2].T)": 0.0,
+    "der(A.stockFeed.retained.pipe.mediums[1].p)": 0.0,
+    "der(A.stockFeed.retained.pipe.mediums[2].p)": 0.0,
+    "der(A.suction.stored.pipe.flowModel.m_flows[1])": 1.689984327907913e-14,
+    "der(A.suction.stored.pipe.flowModel.m_flows[2])": 0.0,
+    "der(A.suction.stored.pipe.flowModel.m_flows[3])": 0.0,
+    "der(A.suction.stored.pipe.mediums[1].T)": 0.0,
+    "der(A.suction.stored.pipe.mediums[2].T)": 0.0,
+    "der(A.suction.stored.pipe.mediums[1].p)": 0.0,
+    "der(A.suction.stored.pipe.mediums[2].p)": 0.0,
+    "der(A.toBuffer.retained.pipe.flowModel.m_flows[1])": 0.0,
+    "der(A.toBuffer.retained.pipe.mediums[1].T)": 0.0,
+    "der(A.toBuffer.retained.pipe.mediums[2].T)": 0.0,
+    "der(A.toBuffer.retained.pipe.mediums[1].p)": 0.0,
+    "der(A.toBuffer.retained.pipe.mediums[2].p)": 0.0,
+    "der(A.toReactor.retained.pipe.flowModel.m_flows[1])": 0.0,
+    "der(A.toReactor.retained.pipe.mediums[1].T)": 0.0,
+    "der(A.toReactor.retained.pipe.mediums[2].T)": 0.0,
+    "der(A.toReactor.retained.pipe.mediums[1].p)": 0.0,
+    "der(A.toReactor.retained.pipe.mediums[2].p)": 0.0,
+    "der(A.toReceiver.retained.pipe.flowModel.m_flows[1])": 0.0,
+    "der(A.toReceiver.retained.pipe.mediums[1].T)": 0.0,
+    "der(A.toReceiver.retained.pipe.mediums[2].T)": 0.0,
+    "der(A.toReceiver.retained.pipe.mediums[1].p)": 0.0,
+    "der(A.toReceiver.retained.pipe.mediums[2].p)": 0.0,
+    "der(A.waterFeed.retained.pipe.flowModel.m_flows[1])": 0.0,
+    "der(A.waterFeed.retained.pipe.mediums[1].T)": 0.0,
+    "der(A.waterFeed.retained.pipe.mediums[2].T)": 0.0,
+    "der(A.waterFeed.retained.pipe.mediums[1].p)": 0.0,
+    "der(A.waterFeed.retained.pipe.mediums[2].p)": 0.0,
+    "der(B.circulation.pipe.flowModel.m_flows[1])": 0.0,
+    "der(B.circulation.pipe.flowModel.m_flows[2])": 0.0,
+    "der(B.circulation.pipe.mediums[1].T)": 0.0,
+    "der(B.circulation.pipe.mediums[2].T)": 0.0,
+    "der(B.circulation.pipe.mediums[1].p)": 0.0,
+    "der(B.circulation.pipe.mediums[2].p)": 0.0,
+    "der(B.equalizer.pipe.flowModel.m_flows[1])": 1.689984327907913e-14,
+    "der(B.equalizer.pipe.flowModel.m_flows[2])": 0.0,
+    "der(B.equalizer.pipe.flowModel.m_flows[3])": 0.0,
+    "der(B.equalizer.pipe.mediums[1].T)": 0.0,
+    "der(B.equalizer.pipe.mediums[2].T)": 0.0,
+    "der(B.equalizer.pipe.mediums[1].p)": 0.0,
+    "der(B.equalizer.pipe.mediums[2].p)": 0.0,
+    "der(B.stockFeed.retained.pipe.flowModel.m_flows[1])": 0.0,
+    "der(B.stockFeed.retained.pipe.mediums[1].T)": 0.0,
+    "der(B.stockFeed.retained.pipe.mediums[2].T)": 0.0,
+    "der(B.stockFeed.retained.pipe.mediums[1].p)": 0.0,
+    "der(B.stockFeed.retained.pipe.mediums[2].p)": 0.0,
+    "der(B.suction.stored.pipe.flowModel.m_flows[1])": 1.689984327907913e-14,
+    "der(B.suction.stored.pipe.flowModel.m_flows[2])": 0.0,
+    "der(B.suction.stored.pipe.flowModel.m_flows[3])": 0.0,
+    "der(B.suction.stored.pipe.mediums[1].T)": 0.0,
+    "der(B.suction.stored.pipe.mediums[2].T)": 0.0,
+    "der(B.suction.stored.pipe.mediums[1].p)": 0.0,
+    "der(B.suction.stored.pipe.mediums[2].p)": 0.0,
+    "der(B.toBuffer.retained.pipe.flowModel.m_flows[1])": 0.0,
+    "der(B.toBuffer.retained.pipe.mediums[1].T)": 0.0,
+    "der(B.toBuffer.retained.pipe.mediums[2].T)": 0.0,
+    "der(B.toBuffer.retained.pipe.mediums[1].p)": 0.0,
+    "der(B.toBuffer.retained.pipe.mediums[2].p)": 0.0,
+    "der(B.toReactor.retained.pipe.flowModel.m_flows[1])": 0.0,
+    "der(B.toReactor.retained.pipe.mediums[1].T)": 0.0,
+    "der(B.toReactor.retained.pipe.mediums[2].T)": 0.0,
+    "der(B.toReactor.retained.pipe.mediums[1].p)": 0.0,
+    "der(B.toReactor.retained.pipe.mediums[2].p)": 0.0,
+    "der(B.toReceiver.retained.pipe.flowModel.m_flows[1])": 0.0,
+    "der(B.toReceiver.retained.pipe.mediums[1].T)": 0.0,
+    "der(B.toReceiver.retained.pipe.mediums[2].T)": 0.0,
+    "der(B.toReceiver.retained.pipe.mediums[1].p)": 0.0,
+    "der(B.toReceiver.retained.pipe.mediums[2].p)": 0.0,
+    "der(B.waterFeed.retained.pipe.flowModel.m_flows[1])": 0.0,
+    "der(B.waterFeed.retained.pipe.mediums[1].T)": 0.0,
+    "der(B.waterFeed.retained.pipe.mediums[2].T)": 0.0,
+    "der(B.waterFeed.retained.pipe.mediums[1].p)": 0.0,
+    "der(B.waterFeed.retained.pipe.mediums[2].p)": 0.0,
+    "der(stock.bypass.retained.pipe.flowModel.m_flows[1])": 0.0,
+    "der(stock.bypass.retained.pipe.mediums[1].T)": 0.0,
+    "der(stock.bypass.retained.pipe.mediums[2].T)": 0.0,
+    "der(stock.bypass.retained.pipe.mediums[1].p)": 0.0,
+    "der(stock.bypass.retained.pipe.mediums[2].p)": 0.0,
+    "der(stock.header.pipe.flowModel.m_flows[1])": 2.394929235998358e-24,
+    "der(stock.header.pipe.mediums[1].T)": 0.0,
+    "der(stock.header.pipe.mediums[2].T)": 0.0,
+    "der(stock.header.pipe.mediums[1].p)": 0.0,
+    "der(stock.header.pipe.mediums[2].p)": 0.0,
+    "der(stock.suction.stored.pipe.flowModel.m_flows[1])": 0.0,
+    "der(stock.suction.stored.pipe.flowModel.m_flows[2])": 0.0,
+    "der(stock.suction.stored.pipe.flowModel.m_flows[3])": 0.0,
+    "der(stock.suction.stored.pipe.mediums[1].T)": 0.0,
+    "der(stock.suction.stored.pipe.mediums[2].T)": 0.0,
+    "der(stock.suction.stored.pipe.mediums[1].p)": 0.0,
+    "der(stock.suction.stored.pipe.mediums[2].p)": 0.0,
+    "der(water.bypass.retained.pipe.flowModel.m_flows[1])": 6.347605924849922e-14,
+    "der(water.bypass.retained.pipe.mediums[1].T)": 0.0,
+    "der(water.bypass.retained.pipe.mediums[2].T)": 0.0,
+    "der(water.bypass.retained.pipe.mediums[1].p)": 0.0,
+    "der(water.bypass.retained.pipe.mediums[2].p)": 0.0,
+    "der(water.header.pipe.flowModel.m_flows[1])": 0.0,
+    "der(water.header.pipe.mediums[1].T)": 0.0,
+    "der(water.header.pipe.mediums[2].T)": 0.0,
+    "der(water.header.pipe.mediums[1].p)": 0.0,
+    "der(water.header.pipe.mediums[2].p)": 0.0,
+    "der(water.suction.stored.pipe.flowModel.m_flows[1])": 0.0,
+    "der(water.suction.stored.pipe.flowModel.m_flows[2])": 1.586901480717251e-14,
+    "der(water.suction.stored.pipe.flowModel.m_flows[3])": 1.586901480717251e-14,
+    "der(water.suction.stored.pipe.mediums[1].T)": 0.0,
+    "der(water.suction.stored.pipe.mediums[2].T)": 0.0,
+    "der(water.suction.stored.pipe.mediums[1].p)": 0.0,
+    "der(water.suction.stored.pipe.mediums[2].p)": 0.0,
+    "der(A.circulation.pipe.mediums[1].d)": 0.0,
+    "der(A.circulation.pipe.mediums[2].d)": 0.0,
+    "der(A.circulation.pipe.mediums[1].u)": 0.0,
+    "der(A.circulation.pipe.mediums[2].u)": 0.0,
+    "der(A.equalizer.pipe.mediums[1].d)": 0.0,
+    "der(A.equalizer.pipe.mediums[2].d)": 0.0,
+    "der(A.equalizer.pipe.mediums[1].u)": 0.0,
+    "der(A.equalizer.pipe.mediums[2].u)": 0.0,
+    "der(A.stockFeed.retained.pipe.mediums[1].d)": 0.0,
+    "der(A.stockFeed.retained.pipe.mediums[2].d)": 0.0,
+    "der(A.stockFeed.retained.pipe.mediums[1].u)": 0.0,
+    "der(A.stockFeed.retained.pipe.mediums[2].u)": 0.0,
+    "der(A.suction.stored.pipe.mediums[1].d)": 0.0,
+    "der(A.suction.stored.pipe.mediums[2].d)": 0.0,
+    "der(A.suction.stored.pipe.mediums[1].u)": 0.0,
+    "der(A.suction.stored.pipe.mediums[2].u)": 0.0,
+    "der(A.toBuffer.retained.pipe.mediums[1].d)": 0.0,
+    "der(A.toBuffer.retained.pipe.mediums[2].d)": 0.0,
+    "der(A.toBuffer.retained.pipe.mediums[1].u)": 0.0,
+    "der(A.toBuffer.retained.pipe.mediums[2].u)": 0.0,
+    "der(A.toReactor.retained.pipe.mediums[1].d)": 0.0,
+    "der(A.toReactor.retained.pipe.mediums[2].d)": 0.0,
+    "der(A.toReactor.retained.pipe.mediums[1].u)": 0.0,
+    "der(A.toReactor.retained.pipe.mediums[2].u)": 0.0,
+    "der(A.toReceiver.retained.pipe.mediums[1].d)": 0.0,
+    "der(A.toReceiver.retained.pipe.mediums[2].d)": 0.0,
+    "der(A.toReceiver.retained.pipe.mediums[1].u)": 0.0,
+    "der(A.toReceiver.retained.pipe.mediums[2].u)": 0.0,
+    "der(A.waterFeed.retained.pipe.mediums[1].d)": 0.0,
+    "der(A.waterFeed.retained.pipe.mediums[2].d)": 0.0,
+    "der(A.waterFeed.retained.pipe.mediums[1].u)": 0.0,
+    "der(A.waterFeed.retained.pipe.mediums[2].u)": 0.0,
+    "der(B.circulation.pipe.mediums[1].d)": 0.0,
+    "der(B.circulation.pipe.mediums[2].d)": 0.0,
+    "der(B.circulation.pipe.mediums[1].u)": 0.0,
+    "der(B.circulation.pipe.mediums[2].u)": 0.0,
+    "der(B.equalizer.pipe.mediums[1].d)": 0.0,
+    "der(B.equalizer.pipe.mediums[2].d)": 0.0,
+    "der(B.equalizer.pipe.mediums[1].u)": 0.0,
+    "der(B.equalizer.pipe.mediums[2].u)": 0.0,
+    "der(B.stockFeed.retained.pipe.mediums[1].d)": 0.0,
+    "der(B.stockFeed.retained.pipe.mediums[2].d)": 0.0,
+    "der(B.stockFeed.retained.pipe.mediums[1].u)": 0.0,
+    "der(B.stockFeed.retained.pipe.mediums[2].u)": 0.0,
+    "der(B.suction.stored.pipe.mediums[1].d)": 0.0,
+    "der(B.suction.stored.pipe.mediums[2].d)": 0.0,
+    "der(B.suction.stored.pipe.mediums[1].u)": 0.0,
+    "der(B.suction.stored.pipe.mediums[2].u)": 0.0,
+    "der(B.toBuffer.retained.pipe.mediums[1].d)": 0.0,
+    "der(B.toBuffer.retained.pipe.mediums[2].d)": 0.0,
+    "der(B.toBuffer.retained.pipe.mediums[1].u)": 0.0,
+    "der(B.toBuffer.retained.pipe.mediums[2].u)": 0.0,
+    "der(B.toReactor.retained.pipe.mediums[1].d)": 0.0,
+    "der(B.toReactor.retained.pipe.mediums[2].d)": 0.0,
+    "der(B.toReactor.retained.pipe.mediums[1].u)": 0.0,
+    "der(B.toReactor.retained.pipe.mediums[2].u)": 0.0,
+    "der(B.toReceiver.retained.pipe.mediums[1].d)": 0.0,
+    "der(B.toReceiver.retained.pipe.mediums[2].d)": 0.0,
+    "der(B.toReceiver.retained.pipe.mediums[1].u)": 0.0,
+    "der(B.toReceiver.retained.pipe.mediums[2].u)": 0.0,
+    "der(B.waterFeed.retained.pipe.mediums[1].d)": 0.0,
+    "der(B.waterFeed.retained.pipe.mediums[2].d)": 0.0,
+    "der(B.waterFeed.retained.pipe.mediums[1].u)": 0.0,
+    "der(B.waterFeed.retained.pipe.mediums[2].u)": 0.0,
+    "der(stock.bypass.retained.pipe.mediums[1].d)": 0.0,
+    "der(stock.bypass.retained.pipe.mediums[2].d)": 0.0,
+    "der(stock.bypass.retained.pipe.mediums[1].u)": 0.0,
+    "der(stock.bypass.retained.pipe.mediums[2].u)": 0.0,
+    "der(stock.header.pipe.mediums[1].d)": 0.0,
+    "der(stock.header.pipe.mediums[2].d)": 0.0,
+    "der(stock.header.pipe.mediums[1].u)": 0.0,
+    "der(stock.header.pipe.mediums[2].u)": 0.0,
+    "der(stock.suction.stored.pipe.mediums[1].d)": 0.0,
+    "der(stock.suction.stored.pipe.mediums[2].d)": 0.0,
+    "der(stock.suction.stored.pipe.mediums[1].u)": 0.0,
+    "der(stock.suction.stored.pipe.mediums[2].u)": 0.0,
+    "der(water.bypass.retained.pipe.mediums[1].d)": 0.0,
+    "der(water.bypass.retained.pipe.mediums[2].d)": 0.0,
+    "der(water.bypass.retained.pipe.mediums[1].u)": 0.0,
+    "der(water.bypass.retained.pipe.mediums[2].u)": 0.0,
+    "der(water.header.pipe.mediums[1].d)": 0.0,
+    "der(water.header.pipe.mediums[2].d)": 0.0,
+    "der(water.header.pipe.mediums[1].u)": 0.0,
+    "der(water.header.pipe.mediums[2].u)": 0.0,
+    "der(water.suction.stored.pipe.mediums[1].d)": 0.0,
+    "der(water.suction.stored.pipe.mediums[2].d)": 0.0,
+    "der(water.suction.stored.pipe.mediums[1].u)": 0.0,
+    "der(water.suction.stored.pipe.mediums[2].u)": 0.0
+  },
+  "selected_first_last_values": {
+    "time": [
+      0.0,
+      11.2
+    ],
+    "A.buffer.stock.level": [
+      0.03343204360030447,
+      0.03343204360030447
+    ],
+    "A.measuredBufferMass": [
+      1.0,
+      1.0
+    ],
+    "A.measuredFraction1": [
+      0.0,
+      1.656203268704288e-80
+    ],
+    "A.measuredFraction2": [
+      0.0,
+      1.865680969887163e-62
+    ],
+    "A.measuredMixMass": [
+      1.58,
+      2.606848981550832
+    ],
+    "A.measuredReactorMass": [
+      1.0,
+      1.0
+    ],
+    "A.mix1.stock.level": [
+      0.03343204360030447,
+      0.07956576557189086
+    ],
+    "A.mix2.stock.level": [
+      0.03343204360030447,
+      0.05578410328765188
+    ],
+    "A.reactor.stock.level": [
+      0.03343204360030447,
+      0.03343204360030447
+    ],
+    "A.receiver.stock.level": [
+      0.02005922616018268,
+      0.02005922616018268
+    ],
+    "B.buffer.stock.level": [
+      0.03343204360030447,
+      0.03343204360030447
+    ],
+    "B.measuredBufferMass": [
+      1.0,
+      1.0
+    ],
+    "B.measuredFraction1": [
+      0.0,
+      1.514303134910987e-71
+    ],
+    "B.measuredFraction2": [
+      0.0,
+      1.968157607204335e-60
+    ],
+    "B.measuredMixMass": [
+      1.58,
+      1.605649031701432
+    ],
+    "B.measuredReactorMass": [
+      1.0,
+      1.0
+    ],
+    "B.mix1.stock.level": [
+      0.03343204360030447,
+      0.03343197511404633
+    ],
+    "B.mix2.stock.level": [
+      0.03343204360030447,
+      0.03343211205635858
+    ],
+    "B.reactor.stock.level": [
+      0.03343204360030447,
+      0.03343204360030447
+    ],
+    "B.receiver.stock.level": [
+      0.02005922616018268,
+      0.02005922616018268
+    ],
+    "stock.raw.stock.level": [
+      0.6686408720060893,
+      0.6686408645350268
+    ],
+    "water.raw.stock.level": [
+      0.7522209810068505,
+      0.7470845566440992
+    ],
+    "A.buffer.fraction": [
+      0.0,
+      0.0
+    ],
+    "A.circulation.mass": [
+      0.05638171125243013,
+      0.05638171384019357
+    ],
+    "A.equalizer.mass": [
+      0.03382902675145807,
+      0.03382901121286627
+    ],
+    "A.mass": [
+      4.730941611221778,
+      5.755194379406974
+    ],
+    "A.mix1.fraction": [
+      0.0,
+      1.573473636330374e-80
+    ],
+    "A.mix2.fraction": [
+      0.0,
+      1.808515243620389e-62
+    ],
+    "A.reactor.fraction": [
+      0.0,
+      0.0
+    ],
+    "A.receiver.fraction": [
+      0.0,
+      0.0
+    ],
+    "A.recirculation.actualRPM": [
+      0.0,
+      0.0
+    ],
+    "A.recirculation.command": [
+      0.0,
+      0.0
+    ],
+    "A.recirculation.temperature": [
+      298.15,
+      298.1503957984295
+    ],
+    "A.stockFeed.command": [
+      0.0,
+      0.0
+    ],
+    "A.stockFeed.mass": [
+      0.02505851619994133,
+      0.02505851619991779
+    ],
+    "A.stockFeed.massFlow": [
+      0.0,
+      -0.0
+    ],
+    "A.suction.mass": [
+      0.01691451337572904,
+      0.01691450550655413
+    ],
+    "A.toBuffer.command": [
+      0.0,
+      0.0
+    ],
+    "A.toBuffer.mass": [
+      0.02505851619994133,
+      0.02505851619994133
+    ],
+    "A.toBuffer.massFlow": [
+      0.0,
+      0.0
+    ],
+    "A.toReactor.command": [
+      0.0,
+      0.0
+    ],
+    "A.toReactor.mass": [
+      0.02505851619994133,
+      0.02505851619994133
+    ],
+    "A.toReactor.massFlow": [
+      0.0,
+      0.0
+    ],
+    "A.toReceiver.command": [
+      0.0,
+      0.0
+    ],
+    "A.toReceiver.mass": [
+      0.02505851471994025,
+      0.02505851471994025
+    ],
+    "A.toReceiver.massFlow": [
+      0.0,
+      0.0
+    ],
+    "A.waterFeed.command": [
+      0.0,
+      1.0
+    ],
+    "A.waterFeed.mass": [
+      0.02505851619994133,
+      0.02505853594029566
+    ],
+    "A.waterFeed.massFlow": [
+      0.0,
+      0.115241753139943
+    ],
+    "B.buffer.fraction": [
+      0.0,
+      0.0
+    ],
+    "B.circulation.mass": [
+      0.05638171125243013,
+      0.05638171127680645
+    ],
+    "B.equalizer.mass": [
+      0.03382902675145807,
+      0.03382902675175305
+    ],
+    "B.mass": [
+      4.730941611221778,
+      4.730941611222498
+    ],
+    "B.mix1.fraction": [
+      0.0,
+      1.721322611799884e-71
+    ],
+    "B.mix2.fraction": [
+      0.0,
+      1.968152850407547e-60
+    ],
+    "B.reactor.fraction": [
+      0.0,
+      0.0
+    ],
+    "B.receiver.fraction": [
+      0.0,
+      0.0
+    ],
+    "B.recirculation.actualRPM": [
+      0.0,
+      0.0
+    ],
+    "B.recirculation.command": [
+      0.0,
+      0.0
+    ],
+    "B.recirculation.temperature": [
+      298.15,
+      298.1500000346367
+    ],
+    "B.stockFeed.command": [
+      0.0,
+      0.0
+    ],
+    "B.stockFeed.mass": [
+      0.02505851619994133,
+      0.02505851619991786
+    ],
+    "B.stockFeed.massFlow": [
+      0.0,
+      0.0
+    ],
+    "B.suction.mass": [
+      0.01691451337572904,
+      0.01691451338394367
+    ],
+    "B.toBuffer.command": [
+      0.0,
+      0.0
+    ],
+    "B.toBuffer.mass": [
+      0.02505851619994133,
+      0.02505851619994133
+    ],
+    "B.toBuffer.massFlow": [
+      0.0,
+      0.0
+    ],
+    "B.toReactor.command": [
+      0.0,
+      0.0
+    ],
+    "B.toReactor.mass": [
+      0.02505851619994133,
+      0.02505851619994133
+    ],
+    "B.toReactor.massFlow": [
+      0.0,
+      0.0
+    ],
+    "B.toReceiver.command": [
+      0.0,
+      0.0
+    ],
+    "B.toReceiver.mass": [
+      0.02505851471994025,
+      0.02505851471994025
+    ],
+    "B.toReceiver.massFlow": [
+      0.0,
+      0.0
+    ],
+    "B.waterFeed.command": [
+      0.0,
+      0.0
+    ],
+    "B.waterFeed.mass": [
+      0.02505851619994133,
+      0.02505851619980935
+    ],
+    "B.waterFeed.massFlow": [
+      0.0,
+      0.0
+    ],
+    "stock.bypass.command": [
+      1.0,
+      1.0
+    ],
+    "stock.bypass.mass": [
+      0.01409546735692143,
+      0.01409546220920486
+    ],
+    "stock.bypass.massFlow": [
+      0.0,
+      0.01828180214232053
+    ],
+    "stock.header.mass": [
+      0.1761933419615178,
+      0.176194837662059
+    ],
+    "stock.mass": [
+      100.7057285490455,
+      100.7057285489539
+    ],
+    "stock.pump.actualRPM": [
+      0.0,
+      1439.939044131058
+    ],
+    "stock.pump.temperature": [
+      298.15,
+      298.151344761951
+    ],
+    "stock.raw.fraction": [
+      1.999999999999999e-06,
+      2.000000000000937e-06
+    ],
+    "stock.suction.mass": [
+      0.01691456082830571,
+      0.01691456617441292
+    ],
+    "water.bypass.command": [
+      1.0,
+      1.0
+    ],
+    "water.bypass.mass": [
+      0.01409547256005484,
+      0.01409546904752416
+    ],
+    "water.bypass.massFlow": [
+      0.0,
+      0.008281937672700029
+    ],
+    "water.header.mass": [
+      0.1761934070006854,
+      0.1761936846800839
+    ],
+    "water.mass": [
+      150.7057288095548,
+      149.6814760414009
+    ],
+    "water.pump.actualRPM": [
+      0.0,
+      1439.939044131058
+    ],
+    "water.pump.temperature": [
+      298.15,
+      298.1526143025663
+    ],
+    "water.raw.fraction": [
+      0.0,
+      0.0
+    ],
+    "water.suction.mass": [
+      0.0169145670720658,
+      0.01691453360302731
+    ],
+    "A.phase": [
+      0.0,
+      1.0
+    ],
+    "B.phase": [
+      0.0,
+      0.0
+    ],
+    "A.buffer.level": [
+      0.03343204360030447,
+      0.03343204360030447
+    ],
+    "A.buffer.mass": [
+      1.0,
+      1.0
+    ],
+    "A.buffer.temperature": [
+      298.15,
+      298.15
+    ],
+    "A.mix1.level": [
+      0.03343204360030447,
+      0.07956576557189086
+    ],
+    "A.mix1.mass": [
+      0.5,
+      1.189961869904528
+    ],
+    "A.mix1.temperature": [
+      298.15,
+      298.1525092880079
+    ],
+    "A.mix2.level": [
+      0.03343204360030447,
+      0.05578410328765188
+    ],
+    "A.mix2.mass": [
+      0.5,
+      0.8342908899726302
+    ],
+    "A.mix2.temperature": [
+      298.15,
+      298.1503116211668
+    ],
+    "A.reactor.level": [
+      0.03343204360030447,
+      0.03343204360030447
+    ],
+    "A.reactor.mass": [
+      1.0,
+      1.0
+    ],
+    "A.reactor.temperature": [
+      298.15,
+      298.15
+    ],
+    "A.receiver.level": [
+      0.02005922616018268,
+      0.02005922616018268
+    ],
+    "A.receiver.mass": [
+      0.9999999999999999,
+      0.9999999999999999
+    ],
+    "A.receiver.temperature": [
+      298.15,
+      298.15
+    ],
+    "A.recirculation.drive.command": [
+      0.0,
+      0.0
+    ],
+    "A.recirculation.mass": [
+      0.4985237803224551,
+      0.4985237897101648
+    ],
+    "A.recirculation.pressure": [
+      100278.0948232915,
+      100545.1863708333
+    ],
+    "A.stockFeed.drive.command": [
+      0.0,
+      0.0
+    ],
+    "A.stockFeed.retained.mass": [
+      0.02505851619994133,
+      0.02505851619991779
+    ],
+    "A.suction.stored.mass": [
+      0.01691451337572904,
+      0.01691450550655413
+    ],
+    "A.toBuffer.drive.command": [
+      0.0,
+      0.0
+    ],
+    "A.toBuffer.retained.mass": [
+      0.02505851619994133,
+      0.02505851619994133
+    ],
+    "A.toReactor.drive.command": [
+      0.0,
+      0.0
+    ],
+    "A.toReactor.retained.mass": [
+      0.02505851619994133,
+      0.02505851619994133
+    ],
+    "A.toReceiver.drive.command": [
+      0.0,
+      0.0
+    ],
+    "A.toReceiver.retained.mass": [
+      0.02505851471994025,
+      0.02505851471994025
+    ],
+    "A.waterFeed.drive.command": [
+      0.0,
+      1.0
+    ],
+    "A.waterFeed.retained.mass": [
+      0.02505851619994133,
+      0.02505853594029566
+    ],
+    "B.buffer.level": [
+      0.03343204360030447,
+      0.03343204360030447
+    ],
+    "B.buffer.mass": [
+      1.0,
+      1.0
+    ],
+    "B.buffer.temperature": [
+      298.15,
+      298.15
+    ],
+    "B.mix1.level": [
+      0.03343204360030447,
+      0.03343197511404633
+    ],
+    "B.mix1.mass": [
+      0.5,
+      0.4999989757392794
+    ],
+    "B.mix1.temperature": [
+      298.15,
+      298.15
+    ],
+    "B.mix2.level": [
+      0.03343204360030447,
+      0.03343211205635858
+    ],
+    "B.mix2.mass": [
+      0.5,
+      0.500001023808998
+    ],
+    "B.mix2.temperature": [
+      298.15,
+      298.15
+    ],
+    "B.reactor.level": [
+      0.03343204360030447,
+      0.03343204360030447
+    ],
+    "B.reactor.mass": [
+      1.0,
+      1.0
+    ],
+    "B.reactor.temperature": [
+      298.15,
+      298.15
+    ],
+    "B.receiver.level": [
+      0.02005922616018268,
+      0.02005922616018268
+    ],
+    "B.receiver.mass": [
+      0.9999999999999999,
+      0.9999999999999999
+    ],
+    "B.receiver.temperature": [
+      298.15,
+      298.15
+    ],
+    "B.recirculation.drive.command": [
+      0.0,
+      0.0
+    ],
+    "B.recirculation.mass": [
+      0.4985237803224551,
+      0.4985237807421676
+    ],
+    "B.recirculation.pressure": [
+      100278.0948232915,
+      100279.9790671272
+    ],
+    "B.stockFeed.drive.command": [
+      0.0,
+      0.0
+    ],
+    "B.stockFeed.retained.mass": [
+      0.02505851619994133,
+      0.02505851619991786
+    ],
+    "B.suction.stored.mass": [
+      0.01691451337572904,
+      0.01691451338394367
+    ],
+    "B.toBuffer.drive.command": [
+      0.0,
+      0.0
+    ],
+    "B.toBuffer.retained.mass": [
+      0.02505851619994133,
+      0.02505851619994133
+    ],
+    "B.toReactor.drive.command": [
+      0.0,
+      0.0
+    ],
+    "B.toReactor.retained.mass": [
+      0.02505851619994133,
+      0.02505851619994133
+    ],
+    "B.toReceiver.drive.command": [
+      0.0,
+      0.0
+    ],
+    "B.toReceiver.retained.mass": [
+      0.02505851471994025,
+      0.02505851471994025
+    ],
+    "B.waterFeed.drive.command": [
+      0.0,
+      0.0
+    ],
+    "B.waterFeed.retained.mass": [
+      0.02505851619994133,
+      0.02505851619980935
+    ],
+    "stock.bypass.drive.command": [
+      1.0,
+      1.0
+    ],
+    "stock.bypass.retained.mass": [
+      0.01409546735692143,
+      0.01409546220920486
+    ],
+    "stock.pressure": [
+      106491.0948232915,
+      124164.8145021701
+    ],
+    "stock.pump.command": [
+      0.0,
+      0.8
+    ],
+    "stock.pump.drive.command": [
+      0.0,
+      0.8
+    ],
+    "stock.pump.mass": [
+      0.4985251788987774,
+      0.498524983007491
+    ],
+    "stock.pump.pressure": [
+      106491.0948232915,
+      106386.648419786
+    ],
+    "stock.raw.level": [
+      0.6686408720060893,
+      0.6686408645350268
+    ],
+    "stock.raw.mass": [
+      100.0,
+      99.9999986999008
+    ],
+    "stock.raw.temperature": [
+      298.15,
+      298.1500071072039
+    ],
+    "stock.suction.stored.mass": [
+      0.01691456082830571,
+      0.01691456617441292
+    ],
+    "water.bypass.drive.command": [
+      1.0,
+      1.0
+    ],
+    "water.bypass.retained.mass": [
+      0.01409547256005484,
+      0.01409546904752416
+    ],
+    "water.pressure": [
+      107308.5948232915,
+      110843.8152340651
+    ],
+    "water.pump.command": [
+      0.0,
+      0.8
+    ],
+    "water.pump.drive.command": [
+      0.0,
+      0.8
+    ],
+    "water.pump.mass": [
+      0.4985253629219777,
+      0.4985239403244887
+    ],
+    "water.pump.pressure": [
+      107308.5948232915,
+      102477.6010959471
+    ],
+    "water.raw.level": [
+      0.7522209810068505,
+      0.7470845566440992
+    ],
+    "water.raw.mass": [
+      150.0,
+      148.9757484137458
+    ],
+    "water.raw.temperature": [
+      298.15,
+      298.149995786799
+    ],
+    "water.suction.stored.mass": [
+      0.0169145670720658,
+      0.01691453360302731
+    ]
+  },
+  "system_equation_count": 294,
+  "whole_testbed_qualified": false,
+  "terminal_physical_endpoints": null
+}

@@ -58,10 +58,14 @@ def main():
             for claim in [folder/'receipt.json',folder.with_name(folder.name+'_bounded_receipt.json')]:
                 if claim.is_file() and json.loads(claim.read_text()).get('status')=='running':raise ValueError('Supporting producer still live')
                 if claim.is_file():paths.append(claim)
+            paths.extend(folder.parent.glob(folder.name+'_executed_*.py'))
+            paths.extend(folder.parent.glob(folder.name+'_bounded.log'))
             paths.extend(folder.rglob('*'))
         paths.extend(ROOT/name for name in ['setup/audit_wet_production_cold.py','setup/profile_wet_retained_runtime.py',
             'setup/inspect_wet_cold_prefix.py','setup/run_wet_solver_control.py','setup/preserve_wet_startup_runtime.py',
-            'tests/test_wet_production_failure_audit.py','configs/design/wet_production_cold_admission_v3.json'])
+            'setup/read_wet_pump_states.py','setup/audit_wet_jacobian_structure.py',
+            'tests/test_wet_production_failure_audit.py','configs/design/wet_production_cold_admission_v3.json',
+            'configs/design/wet_production_cold_admission_v4.json'])
         scope='Closed900s cold candidate '+a.case+' and explicitly included audits/profiles/partial observations; all original outcomes preserved, no whole-factory qualification'
     paths=sorted(set(f.resolve() for f in paths if f.is_file() and f.suffix!='.pyc'))
     if any(not f.is_relative_to(ROOT) or f.is_symlink() or f.name.startswith('.env') for f in paths):raise ValueError('Unsafe evidence member')

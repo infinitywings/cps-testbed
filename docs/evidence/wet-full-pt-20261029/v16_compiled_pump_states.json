@@ -1,0 +1,31 @@
+{
+  "scope": "compiled-state metadata only; no physical/dynamic/whole-factory qualification",
+  "case": "v16_pt_coordinates",
+  "xml_sha256": "c32d72775cd4af05a7f2f631c74395e2ee3cd564dc5b831dd68b9e485e255fe4",
+  "selected_state_count": 320,
+  "actual_pump_states": {
+    "water.pump": [
+      "water.pump.mover.vol.dynBal.mC[1]",
+      "water.pump.mover.vol.dynBal.medium.T",
+      "water.pump.mover.vol.dynBal.medium.p"
+    ],
+    "stock.pump": [
+      "stock.pump.mover.vol.dynBal.mC[1]",
+      "stock.pump.mover.vol.dynBal.medium.T",
+      "stock.pump.mover.vol.dynBal.medium.p"
+    ],
+    "A.recirculation": [
+      "A.recirculation.mover.vol.dynBal.mC[1]",
+      "A.recirculation.mover.vol.dynBal.medium.T",
+      "A.recirculation.mover.vol.dynBal.medium.p"
+    ],
+    "B.recirculation": [
+      "B.recirculation.mover.vol.dynBal.mC[1]",
+      "B.recirculation.mover.vol.dynBal.medium.T",
+      "B.recirculation.mover.vol.dynBal.medium.p"
+    ]
+  },
+  "all_requested_pt_states_selected": true,
+  "xml_unchanged": true,
+  "whole_testbed_qualified": false
+}

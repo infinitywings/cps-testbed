@@ -7,8 +7,9 @@ their original files and commits.
 
 Latest wet-process work: [29 October coordinate diagnosis and controlled repair](WET_COORDINATE_REPAIR_20261029_EN.md).
 Idle mixer/line and active source cuts pass their scoped audits and parameter or
-reference checks. A fresh PT-coordinate connected 900 s cold attempt is running,
-still unqualified. The original failures remain preserved; these results do not
+reference checks. Connected PT-coordinate and DAE attempts remain unqualified;
+their jobs are terminal and full-horizon physical outcomes are unknown. The
+original failures remain preserved; these results do not
 change the scope of the native video below.
 
 ## Material chain

@@ -1,0 +1,75 @@
+{
+  "scope": "Closed full-cold PT numerical attempts; all unsuccessful/incomplete, no whole-factory qualification",
+  "payloads": [
+    {
+      "path": "archive_reference.json",
+      "bytes": 431,
+      "sha256": "1149c84306f5b7e795b55d2d1cd8755f35a30fd1082331f1cb057f963f95d88f"
+    },
+    {
+      "path": "executed_cold_reader.py",
+      "bytes": 12260,
+      "sha256": "2902417973bfe0709e23054f0c35a5a813a9744277b5757325e40c60b087a521"
+    },
+    {
+      "path": "executed_structure_reader.py",
+      "bytes": 3903,
+      "sha256": "8b8385df70f6327057b36bb4f2880c9d4bce0fc6ebbfa468540b0791521329e4"
+    },
+    {
+      "path": "jacobian_structure.json",
+      "bytes": 1424,
+      "sha256": "03bb85600fa50ebfa5004324954f6cf78aeafd61b51cea8d5d858d280474c1c0"
+    },
+    {
+      "path": "v16_compiled_pump_states.json",
+      "bytes": 1061,
+      "sha256": "041038219926be872103433104f2d6e8edade105dd1954d83149330ad9850ca5"
+    },
+    {
+      "path": "v16_full_audit.json",
+      "bytes": 933,
+      "sha256": "1bdd48cdaaf44cb792162f233d4bc288f5e9a1aafd34475aa5b48a87b4af0ded"
+    },
+    {
+      "path": "v16_ownership.json",
+      "bytes": 2420,
+      "sha256": "ed77080fcf2ed90ebba23d7d7e1c56e39392a1ffe17e0ca256522c0832d4cf61"
+    },
+    {
+      "path": "v16_partial_prefix.json",
+      "bytes": 25498,
+      "sha256": "9db5955baa1ccd713c5803ca8187d216c46614ff71c9f006f428222e1ec1086b"
+    },
+    {
+      "path": "v16_sparse_control_audit.json",
+      "bytes": 1019,
+      "sha256": "b72efd937a8cf542543359eb8cca584c777d6a334c014dd7990c4b13dbed2090"
+    },
+    {
+      "path": "v16_sparse_control_ownership.json",
+      "bytes": 1492,
+      "sha256": "b4988fafb8baeac676c4e86fd89fc20cb7c2f20c37a58c6468b322e0d6e35a2b"
+    },
+    {
+      "path": "v17_dae_audit.json",
+      "bytes": 1022,
+      "sha256": "f63a68112eff938c561abc4b6b7f5a58172ae7aeb6cf250285b354b2588af59e"
+    },
+    {
+      "path": "v17_dense_control_audit.json",
+      "bytes": 1019,
+      "sha256": "b140640e3a4d2df4579f55518e9f80f5593515e5fe3d9887675e23779efad39b"
+    },
+    {
+      "path": "v17_dense_control_ownership.json",
+      "bytes": 1513,
+      "sha256": "f758ce9d0d487b1b44d27dd832527b1bca3f567ef111e7dbb2403e613b65976a"
+    },
+    {
+      "path": "v17_ownership.json",
+      "bytes": 2520,
+      "sha256": "a563e49d75f5f33f15ec819c37c39599b5118d0228dfecbb6461f322e5748acb"
+    }
+  ]
+}

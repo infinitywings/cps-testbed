@@ -1,0 +1,30 @@
+{
+  "command": [
+    "/opt/cps-modelica/build/v16_pt_coordinates/CPSWetBuildings.PTColdReference",
+    "-s=ida",
+    "-nls=kinsol",
+    "-idaLS=klu",
+    "-jacobian=coloredNumerical",
+    "-lv=LOG_STATS",
+    "-r=/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_production_20261028/v16_pt_ida_klu_v1/native_res.csv"
+  ],
+  "profile": "ida_klu_kinsol",
+  "source_sha256": {
+    "models/materialflow/CPSWetMaterial.mo": "306062a543a99f13e41916844a95651d4b893a6a75c41d696e94d12fda110917",
+    "models/materialflow/vendor/CPSTraceVessels.mo": "65084261d297e59c9bd0c8a30c55a9ac065abd2745e11e4efc8da7ff2a928996",
+    "models/materialflow/vendor/CPSTraceMachines.mo": "27b0f212a8ee4b77289ca9b9a2f450cf2b7b1ee4937f317cb832f37633d8f25b",
+    "models/materialflow/CPSWetPump.mo": "76158e680cabe36d449da014ccd8a582a4a9470f8aca8667b8ec9d4828033aeb",
+    "models/materialflow/CPSWetProduction.mo": "80d4a0105398aae86653c9f35edb7eab4a37d185aec51b5a1875ad4445c4e4ea",
+    "models/materialflow/CPSWetBuildings.mo": "126e9d8f537b63b7e94d80041586bbcb3a0403ab6a14052bbc6220f4d0db312d"
+  },
+  "base_executable_sha256": "9e62b61cde6f57efb0557204bce21443c12d17a3d898ca117c8857739a9196c6",
+  "base_setup_sha256": "c32d72775cd4af05a7f2f631c74395e2ee3cd564dc5b831dd68b9e485e255fe4",
+  "wall_limit_s": 90.0,
+  "status": "wall_budget_exhausted",
+  "whole_testbed_qualified": false,
+  "pid": 15,
+  "process_group": 15,
+  "exit_code": -15,
+  "wall_s": 90.0215568,
+  "base_binary_and_setup_unchanged": true
+}

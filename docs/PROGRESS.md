@@ -23,10 +23,12 @@ mixer coordinate issue: pressure/temperature mover states pass the complete 20 s
 loop and idle-line audits with 873 / 1,927 unchanged physical parameters. The transfer
 partition also passes. Water/stock PT sources pass 201-time original reference
 checks. Nine new producers are closed (five passes / four unsuccessful), separately
-from the earlier 46. A fresh v16 full 900 s PT-coordinate candidate is running; all
-four selected mover states and the unchanged 320-state count are verified, but no
-complete whole-cold result is yet admitted. Numerical/global coupling remains
-under investigation, and all original failures stay preserved.
+from the earlier 46. The v16 full 900 s PT-coordinate run timed out after 1,800 s,
+with its complete prefix ending at 11.2 s. Four mover PT states and the unchanged
+320-state count are verified. Sparse IDA, fully implicit DAE and dense DAE controls
+also remain unsuccessful/incomplete; all jobs are terminal and full endpoints
+remain null. Generated ODE/DAE sparsity graphs are present; next investigate
+analytic Jacobians and initial-point conditioning before more full runs.
 The original A/B prepared-inlet packaging/robot/GOOD-export
 cycle has independent native and recording qualification at 502.8 simulated
 seconds, with an English video/report published. The fixed 600 s normal/blocked

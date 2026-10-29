@@ -3,8 +3,9 @@
 The idle mixer and complete idle preparation line now pass their 20 s independent
 audits after changing the mover's integration coordinates from mass/internal
 energy to pressure/temperature. Active water and stock sources also pass, with
-matched original reference trajectories. A fresh connected **900 s v16** attempt
-is running. The complete cold graph and the whole factory remain unqualified.
+matched original reference trajectories. Connected **900 s v16/v17** attempts
+remain unsuccessful or incomplete. The complete cold graph and the whole factory
+remain unqualified.
 
 This follows the [retained v15 failure and startup diagnosis](WET_STARTUP_DIAGNOSIS_20261029_EN.md).
 The earlier native English video still shows the prepared-inlet A/B packaging,
@@ -138,17 +139,50 @@ stored bytes and member hashes were verified. This archive excludes the live v16
 trajectory. Its exact preceding mission context is separately preserved as
 `src_01M63660BV146337K8266SEXHP`.
 
-## Connected v16 and remaining scope
+## Connected v16/v17 outcomes and remaining scope
 
 The [v4 cold admission](../../configs/design/wet_production_cold_admission_v4.json)
 selects `CPSWetBuildings.PTColdReference` explicitly using
 `run_wet_production_bounded.py --pt-buildings-pump`. It retains the original full
 38-stock graph, 900 s horizon, tolerance 1e−9, geometric/positive-inventory/mixing
 criteria and at least 5 kg plus 1e−6 kg tracer receiver gain per lane. Its owned
-wall budget remains 1,800 s. The independent compiled-state readback confirms
-pressure/temperature states in all four movers and 320 selected states in total,
-matching the original v15 count. The trajectory remains under observation and
-has not passed a complete physical audit.
+wall budget remains 1,800 s. Independent compiler metadata confirms pressure/
+temperature states in all four movers and 320 selected states in total, matching
+v15. The default v16 run exhausted 1,800.0096 wall seconds; its final complete
+prefix is 117 rows through 11.2 simulated seconds. The independent full-horizon
+audit remains inconclusive with null receiver gains and global endpoint residuals.
+The partial residuals are 6.42e−11 kg / 1.51e−16 kg tracer / 0.000326 J; these do
+not qualify the missing horizon. An exact-binary IDA/KLU pilot also exhausted its
+90.0216 s wall budget.
+
+The subsequent v17 compiles the same physical source in fully implicit DAE mode.
+[OpenModelica's guide](https://openmodelica.org/doc/OpenModelicaUsersGuide/latest/solving.html#dae-mode-simulation)
+describes passing algebraic loops directly to IDA rather than using the default
+ODE reduction. In this experiment KLU setup fails at initialization. The same
+executable with a dense/internal-numerical Jacobian also exhausts its 90.0221 s
+pilot budget. This does not prove that KLU alone causes the problem. All four
+attempts are terminal; none has a complete physical outcome.
+
+Generated-code inspection now provides a narrower next question. The ODE
+Jacobian A has dimension 320, 2,550 structural nonzeros and 20 colors, but only
+sparsity metadata, not generated analytic values. Its RHS structural matching
+rank is 242; adding the integrator identity gives 320, so the lower RHS rank is
+not evidence of missing equations. The DAE pattern has dimension 618, 3,510
+nonzeros and a full structural matching of 618, independently cross-checked with
+SciPy. Structural matching does not establish numerical rank or conditioning at
+the actual initial operating point. Next investigate analytic Jacobian generation
+and initial-point numerical conditioning on source controls before another full
+attempt. No physical equation, inertia, inventory, check or acceptance limit was
+removed to force completion.
+
+The [closed full-attempt evidence index](../evidence/wet-full-pt-20261029/manifest.json)
+preserves all four failed/incomplete audits, ownership receipts, compiled state
+choices, partial observations and the exact structural reader. Full archive:
+19,580,719 bytes, 521 members, SHA-256
+`eaaa901dda7dc2b8f1c0dc4c83ac215c26b099bcd8421006a9ae232c250cc718`;
+managed manifest `src_01M63AJAD0PB7XWCB5RCGGBHFG`. All actual managed bytes and
+member hashes were verified. The earlier archive preparation is retained locally;
+the registered version also includes the supporting producer wrapper and log files.
 
 All original whole-goal requirements remain: qualified thermal release and shared
 hot/cold circuits, CIP/rinse/waste and repeated stock recovery, trace-aware dosing
