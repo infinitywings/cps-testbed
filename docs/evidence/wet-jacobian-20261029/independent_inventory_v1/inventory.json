@@ -1,0 +1,74 @@
+[
+  {
+    "case": "water_me_bdf2_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "water_me_control_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "water_me_control_v2",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "water_me_export_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "not_a_physical_run_export_only"
+  },
+  {
+    "case": "water_me_initial_probe_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "water_me_stability_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "water_new_backend_scalar_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "water_new_backend_symbolic_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "water_symbolic_debug_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "water_symbolic_debug_v2",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "water_symbolic_no_tearing_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  },
+  {
+    "case": "water_symbolic_v1",
+    "exit_code": 1,
+    "passed": false,
+    "outcome": "inconclusive_incomplete_producer"
+  }
+]

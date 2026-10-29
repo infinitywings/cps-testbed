@@ -12,7 +12,11 @@ active finite water/stock sources also pass conservation and match their origina
 reference trajectories at 201 common times. Physical parameters and state counts
 are checked independently. The connected 900 s PT-coordinate attempts remain
 unqualified: v16 timed out at an 11.2 s complete prefix; sparse/dense and implicit
-DAE controls did not complete. All these runs are terminal. See the
+DAE controls did not complete. All these runs are terminal. The subsequent
+[Jacobian/FMI diagnosis](docs/scenarios/WET_JACOBIAN_AND_FMI_DIAGNOSIS_20261029_EN.md)
+preserves six compiler failures and four unsuccessful source integrations. FMI
+export succeeds, but neither BDF2 nor stability detection completes admission;
+no new physical pass is claimed. See also the
 [coordinate diagnosis and current evidence](docs/scenarios/WET_COORDINATE_REPAIR_20261029_EN.md).
 The earlier [startup failures](docs/scenarios/WET_STARTUP_DIAGNOSIS_20261029_EN.md)
 remain preserved, including v15's 1,800 s timeout and failed numerical controls.

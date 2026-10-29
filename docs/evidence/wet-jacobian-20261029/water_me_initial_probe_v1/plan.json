@@ -1,0 +1,24 @@
+{
+  "model": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated",
+  "fmu": "/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_jacobian_diagnosis_20261029/water_me_export_v1/ProcessNet.fmu",
+  "fmu_sha256": "5639ff5a2244bde2a8ed17a16cfe81f247fea55807fb2f5ee007158d2b078dc9",
+  "python_source_sha256": {
+    "setup/check_wet_source_me.py": "83ebb12877628a066f9156531755e8e9cd39f027002ddaf88f1c44b208411fd3",
+    "sim/materialflow/wet_source_owner.py": "0f4b13a2f6a47d1659a1ecdbc471b40ab6d2114f15809bf8f4934989f0a99c0e",
+    "sim/materialflow/finite_feed_step_budget.py": "ed7a0f8ec01eb8ab3f785b496b90fdbe3b5b87f261bd6623f14824ab00067160",
+    "sim/materialflow/finite_feed.py": "901f5956f965e1db328f873f2ca42cbeed11bc74e2567ad84a8280040824d232",
+    "sim/materialflow/wet_worker.py": "b8fe45e90daca419b97c22352ebe38837619b9478d64c76a11200a9cfc78e38a",
+    "sim/processnet/model_exchange.py": "e3232dce2311b9e239d18bec7994f00c9d38bf613d702750f02f28ded2f78bdd",
+    "sim/processnet/fmi.py": "eac413abcdd8edc2cb3a7e87cecf277fd2fb72eb7bb0b4279eb90e9a994ea865",
+    "sim/processnet/state_domains.py": "4e9e402696bb03d8700b0a57042e2193d8b66fa03c359a190ef79d3cdcbc5b44",
+    "sim/processnet/cvode_diagnostics.py": "db23182230e16b87e68acea7ea9b27f48165171d07002c60ffd02d9e860b3acd",
+    "sim/processnet/rhs_probe.py": "da5b6e39f5315dedb1ac4bda751c1a7a276e50c15c5bea986a33b61198292e00"
+  },
+  "end_s": 20,
+  "dt": 0.1,
+  "solver_tolerance": 1e-09,
+  "max_step_s": 0.02,
+  "max_cvode_steps": 20000,
+  "rhs_probe_only": true,
+  "whole_testbed_qualified": false
+}

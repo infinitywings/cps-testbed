@@ -1,0 +1,17 @@
+{
+  "fmi_version": "2.0",
+  "model": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated",
+  "continuous_states": 72,
+  "event_indicators": 11,
+  "fmpy_version": "0.3.32",
+  "observed_relative_tolerance": 1e-09,
+  "maximum_internal_step_s": 0.02,
+  "maximum_cvode_steps_per_output": 20000,
+  "budget_setter_return_code": 0,
+  "maximum_bdf_order": 2,
+  "order_setter_return_code": 0,
+  "solver": "existing ModelExchange.CheckedSolver / fmpy.sundials.CVodeSolver",
+  "state_trial_rejections": 0,
+  "events": 0,
+  "scope": "FMI source diagnostic only; no whole-factory qualification"
+}

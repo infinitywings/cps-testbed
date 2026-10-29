@@ -1,0 +1,554 @@
+{
+  "completed": false,
+  "physical_endpoints": null,
+  "error": "RuntimeError('CVode error (code -1) in module CVode, function /home/runner/work/FMPy/FMPy/native/sundials-7.5.0/src/cvode/cvode.c: At t = 0.0686219812773105, mxstep steps taken before reaching tout.')",
+  "traceback": "Traceback (most recent call last):\n  File \"/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/setup/check_wet_source_me.py\", line 41, in worker\n    row=owner.step()\n  File \"/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/sim/materialflow/wet_source_owner.py\", line 47, in step\n    self.model.step(self.dt)\n    ~~~~~~~~~~~~~~~^^^^^^^^^\n  File \"/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/sim/processnet/model_exchange.py\", line 150, in step\n    state_event, _, self.time = self.solver.step(self.time, stop)\n                                ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^\n  File \"/opt/cps-modelica/venv/lib/python3.13/site-packages/fmpy/sundials/__init__.py\", line 185, in step\n    raise RuntimeError(\"CVode error (code %s) in module %s, function %s: %s\" % self.error_info)\nRuntimeError: CVode error (code -1) in module CVode, function /home/runner/work/FMPy/FMPy/native/sundials-7.5.0/src/cvode/cvode.c: At t = 0.0686219812773105, mxstep steps taken before reaching tout.\n",
+  "solver_diagnostics": {
+    "steps": 20000,
+    "rhs_evaluations": 31648,
+    "linear_setups": 5123,
+    "error_test_failures": 1257,
+    "last_order": 4,
+    "current_order": 4,
+    "initial_step_s": 5.772348687763525e-12,
+    "last_step_s": 2.502355278047453e-07,
+    "current_step_s": 2.502355278047453e-07,
+    "internal_time_s": 0.0686219812773105,
+    "nonlinear_iterations": 31645,
+    "nonlinear_convergence_failures": 1324,
+    "communication_time_s": 0.0,
+    "state_trial_rejections": 0,
+    "events": 0,
+    "local_error_vector": null,
+    "counter_scope": "Since most recent CVodeReInit, not necessarily the full execution",
+    "local_error_validity": "Not queried; invalid after a negative CVode return",
+    "stability_limit_order_reductions": 32,
+    "states": [
+      {
+        "index": 0,
+        "name": "feed[1].drive.internalPosition",
+        "solver_value": 9.567160131466193e-19,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 1,
+        "name": "feed[2].drive.internalPosition",
+        "solver_value": -7.822735567030125e-17,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 2,
+        "name": "feed[1].retained.mechanicalExchange",
+        "solver_value": 1.3555154957293335e-11,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 3,
+        "name": "feed[2].retained.mechanicalExchange",
+        "solver_value": 1.5850095982176448e-11,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 4,
+        "name": "feed[1].retained.pipe.flowModel.m_flows[1]",
+        "solver_value": -5.7265739598022925e-09,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 5,
+        "name": "feed[2].retained.pipe.flowModel.m_flows[1]",
+        "solver_value": -6.348240130957901e-09,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 6,
+        "name": "feed[1].retained.pipe.mCs_scaled[1,1]",
+        "solver_value": 1.3398017242163192e-16,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 7,
+        "name": "feed[1].retained.pipe.mCs_scaled[2,1]",
+        "solver_value": 1.3290162987883748e-16,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 8,
+        "name": "feed[2].retained.pipe.mCs_scaled[1,1]",
+        "solver_value": 1.9558158340314662e-17,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 9,
+        "name": "feed[2].retained.pipe.mCs_scaled[2,1]",
+        "solver_value": -3.1260906291196643e-18,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 10,
+        "name": "feed[1].retained.pipe.mediums[1].T",
+        "solver_value": 298.14999998896707,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 11,
+        "name": "feed[1].retained.pipe.mediums[2].T",
+        "solver_value": 298.1499999877282,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 12,
+        "name": "feed[2].retained.pipe.mediums[1].T",
+        "solver_value": 298.1499999870656,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 13,
+        "name": "feed[2].retained.pipe.mediums[2].T",
+        "solver_value": 298.1499999857163,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 14,
+        "name": "feed[1].retained.pipe.mediums[1].p",
+        "solver_value": 96365.0832643407,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 15,
+        "name": "feed[1].retained.pipe.mediums[2].p",
+        "solver_value": 100277.42779311482,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 16,
+        "name": "feed[2].retained.pipe.mediums[1].p",
+        "solver_value": 96364.97977686043,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 17,
+        "name": "feed[2].retained.pipe.mediums[2].p",
+        "solver_value": 100277.31835982949,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 18,
+        "name": "feed[1].transferredEnthalpy",
+        "solver_value": 7.445017610485605e-07,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 19,
+        "name": "feed[2].transferredEnthalpy",
+        "solver_value": 8.683930039136437e-07,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 20,
+        "name": "feed[1].transferredMass",
+        "solver_value": 7.095231539000762e-12,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 21,
+        "name": "feed[2].transferredMass",
+        "solver_value": 8.276058684356136e-12,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 22,
+        "name": "feed[1].transferredTracer",
+        "solver_value": 1.0502137754734777e-16,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 23,
+        "name": "feed[2].transferredTracer",
+        "solver_value": 4.927854258353433e-17,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 24,
+        "name": "receiver[1].mechanicalExchange",
+        "solver_value": -7.112867712538707e-10,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 25,
+        "name": "receiver[2].mechanicalExchange",
+        "solver_value": -8.296471226890358e-10,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 26,
+        "name": "receiver[1].stock.level",
+        "solver_value": 0.03343204360077889,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 27,
+        "name": "receiver[2].stock.level",
+        "solver_value": 0.033432043600857886,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 28,
+        "name": "receiver[1].stock.mC_scaled[1]",
+        "solver_value": 2.6454241179678213e-21,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 29,
+        "name": "receiver[2].stock.mC_scaled[1]",
+        "solver_value": 0.0,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 30,
+        "name": "receiver[1].stock.medium.T",
+        "solver_value": 298.15,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 31,
+        "name": "receiver[2].stock.medium.T",
+        "solver_value": 298.15,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 32,
+        "name": "source.bypass.drive.internalPosition",
+        "solver_value": 0.2904397842526618,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 33,
+        "name": "source.bypass.retained.mechanicalExchange",
+        "solver_value": -2.3381894697752713e-13,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 34,
+        "name": "source.bypass.retained.pipe.flowModel.m_flows[1]",
+        "solver_value": 1.6650064941845404e-07,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 35,
+        "name": "source.bypass.retained.pipe.mCs_scaled[1,1]",
+        "solver_value": -3.244334172070585e-16,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 36,
+        "name": "source.bypass.retained.pipe.mCs_scaled[2,1]",
+        "solver_value": 3.035679839453263e-18,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 37,
+        "name": "source.bypass.retained.pipe.mediums[1].T",
+        "solver_value": 298.1499999753435,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 38,
+        "name": "source.bypass.retained.pipe.mediums[2].T",
+        "solver_value": 298.1500000001273,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 39,
+        "name": "source.bypass.retained.pipe.mediums[1].p",
+        "solver_value": 107307.25438434693,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 40,
+        "name": "source.bypass.retained.pipe.mediums[2].p",
+        "solver_value": 107308.601703735,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 41,
+        "name": "source.bypass.transferredEnthalpy",
+        "solver_value": 0.0007543053327387523,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 42,
+        "name": "source.bypass.transferredMass",
+        "solver_value": 7.1883214609773695e-09,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 43,
+        "name": "source.bypass.transferredTracer",
+        "solver_value": -2.0825973312119796e-17,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 44,
+        "name": "source.header.mechanicalExchange",
+        "solver_value": -2.85871765088653e-14,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 45,
+        "name": "source.header.pipe.flowModel.m_flows[1]",
+        "solver_value": 3.0139276021178776e-07,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 46,
+        "name": "source.header.pipe.mCs_scaled[1,1]",
+        "solver_value": 4.63895782977086e-18,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 47,
+        "name": "source.header.pipe.mCs_scaled[2,1]",
+        "solver_value": 4.590257200515909e-18,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 48,
+        "name": "source.header.pipe.mediums[1].T",
+        "solver_value": 298.1500000103499,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 49,
+        "name": "source.header.pipe.mediums[2].T",
+        "solver_value": 298.149999976124,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 50,
+        "name": "source.header.pipe.mediums[1].p",
+        "solver_value": 107309.15792478033,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 51,
+        "name": "source.header.pipe.mediums[2].p",
+        "solver_value": 107307.29639031367,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 52,
+        "name": "source.pump.drive.internalPosition",
+        "solver_value": 2.593331458868753e-21,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 53,
+        "name": "source.pump.electricalEnergy",
+        "solver_value": -1.4006306658662102e-16,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 54,
+        "name": "source.pump.mover.vol.dynBal.mC[1]",
+        "solver_value": 3.195451077855323e-19,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 55,
+        "name": "source.pump.mover.vol.dynBal.medium.T",
+        "solver_value": 298.15000001041545,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 56,
+        "name": "source.pump.mover.vol.dynBal.medium.p",
+        "solver_value": 107309.1612056178,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 57,
+        "name": "source.pump.work",
+        "solver_value": -9.948196288255385e-17,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 58,
+        "name": "source.raw.mechanicalExchange",
+        "solver_value": 9.688319958048787e-09,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 59,
+        "name": "source.raw.stock.level",
+        "solver_value": 0.7522209810063643,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 60,
+        "name": "source.raw.stock.mC_scaled[1]",
+        "solver_value": 5.83927598718401e-18,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 61,
+        "name": "source.raw.stock.medium.T",
+        "solver_value": 298.15,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 62,
+        "name": "source.suction.stored.mechanicalExchange",
+        "solver_value": -1.645025975090128e-13,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 63,
+        "name": "source.suction.stored.pipe.flowModel.m_flows[1]",
+        "solver_value": 4.4603557037466386e-07,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 64,
+        "name": "source.suction.stored.pipe.flowModel.m_flows[2]",
+        "solver_value": 4.58307312620728e-07,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 65,
+        "name": "source.suction.stored.pipe.flowModel.m_flows[3]",
+        "solver_value": 6.197105106946665e-07,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 66,
+        "name": "source.suction.stored.pipe.mCs_scaled[1,1]",
+        "solver_value": 3.8851531445216e-24,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 67,
+        "name": "source.suction.stored.pipe.mCs_scaled[2,1]",
+        "solver_value": 1.2026315869811577e-21,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 68,
+        "name": "source.suction.stored.pipe.mediums[1].T",
+        "solver_value": 298.14999997488513,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 69,
+        "name": "source.suction.stored.pipe.mediums[2].T",
+        "solver_value": 298.1500000412003,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 70,
+        "name": "source.suction.stored.pipe.mediums[1].p",
+        "solver_value": 107307.31414493802,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      },
+      {
+        "index": 71,
+        "name": "source.suction.stored.pipe.mediums[2].p",
+        "solver_value": 107310.83557976778,
+        "absolute_tolerance": 1e-09,
+        "observed_nominal": 1.0
+      }
+    ],
+    "scope": "Numerical diagnostics, not an accepted physical output or root-cause proof"
+  },
+  "metadata": {
+    "fmi_version": "2.0",
+    "model": "CPSWetDiagnostics.SourceWaterBuildingsPTEquilibrated",
+    "continuous_states": 72,
+    "event_indicators": 11,
+    "fmpy_version": "0.3.32",
+    "observed_relative_tolerance": 1e-09,
+    "maximum_internal_step_s": 0.02,
+    "maximum_cvode_steps_per_output": 20000,
+    "budget_setter_return_code": 0,
+    "maximum_bdf_order": 5,
+    "order_setter_return_code": 0,
+    "stability_limit_detection": true,
+    "stability_setter_return_code": 0,
+    "solver": "existing ModelExchange.CheckedSolver / fmpy.sundials.CVodeSolver",
+    "state_trial_rejections": 0,
+    "events": 0,
+    "scope": "FMI source diagnostic only; no whole-factory qualification"
+  },
+  "wall_s": 5.0677148679999995
+}

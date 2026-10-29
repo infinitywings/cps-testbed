@@ -1,0 +1,28 @@
+[symjacdump] Following (torn) strong component represents a nonlinear symbolic jacobian:
+{{{188:185}, {182:8}, {181:161}, {180:160}, {187:289}, {186:7}, {185:184}, {184:51}, {183:287}, {176:288}, {177:42}}
+,{178, 179:284, 183}} Size: 2 nonlinear
+
+Tearing Variables:
+-------------------------------------
+  284: source.filter.port_a.p.$pDERA.dummyVarA:VARIABLE(flow=false min = 0.0 max = 1e8 start = 1e5 unit = "Pa" nominal = 1e5 )  "Thermodynamic pressure in the connection point" type: Real
+  183: source.pump.dischargeCheck.port_a.p.$pDERA.dummyVarA:VARIABLE(flow=false min = 0.0 max = 1e8 start = 1e5 unit = "Pa" nominal = 1e5 )  "Thermodynamic pressure in the connection point" type: Real
+Residual Equations:
+-------------------------------------
+  178: source.filter.m_flow.$pDERA.dummyVarA = source.filter.Av * sqrt($cse67) * $cse119.$pDERA.dummyVarA + 0.5 * source.filter.Av * $cse67.$pDERA.dummyVarA * $cse119 / sqrt($cse67)
+  179: source.pump.mover.VMachine_flow.$pDERA.dummyVarA = (source.filter.m_flow.$pDERA.dummyVarA * source.pump.mover.rho_inlet.y - source.filter.m_flow * source.pump.mover.rho_inlet.y.$pDERA.dummyVarA) / source.pump.mover.rho_inlet.y ^ 2.0
+Inner Variables:
+-------------------------------------
+  42: $cse119.$pDERA.dummyVarA:VARIABLE(protected = true )  type: Real unreplaceable,  288: source.filter.dp.$pDERA.dummyVarA:VARIABLE(start = source.filter.dp_start unit = "Pa" )  "Pressure difference between port_a and port_b (= port_a.p - port_b.p)" type: Real,  287: source.filter.m_flow.$pDERA.dummyVarA:VARIABLE(min = 0.0 max = 1e5 start = source.filter.m_flow_start unit = "kg/s" )  "Mass flow rate in design flow direction" type: Real,  51: $cse128.$pDERA.dummyVarA:VARIABLE(protected = true )  type: Real unreplaceable,  184: source.pump.dischargeCheck.dp.$pDERA.dummyVarA:VARIABLE(start = source.pump.dischargeCheck.dp_start unit = "Pa" )  "Pressure difference between port_a and port_b (= port_a.p - port_b.p)" type: Real,  7: $cse67.$pDERA.dummyVarA:VARIABLE(protected = true )  type: Real unreplaceable,  289: source.filter.state_a.T.$pDERA.dummyVarA:VARIABLE(min = 1.0 max = 1e4 start = 288.15 unit = "K" nominal = 300.0 protected = true )  "Temperature of medium" type: Real,  160: source.pump.mover.VMachine_flow.$pDERA.dummyVarA:VARIABLE(start = 0.0 unit = "m3/s" )  "Volume flow rate" type: Real,  161: source.pump.mover.dpMachine.$pDERA.dummyVarA:VARIABLE(start = -source.pump.mover.preSou.dp_start unit = "Pa" )  "Pressure difference" type: Real,  8: $cse76.$pDERA.dummyVarA:VARIABLE(protected = true )  type: Real unreplaceable,  185: source.pump.dischargeCheck.state_a.T.$pDERA.dummyVarA:VARIABLE(min = 1.0 max = 1e4 start = 288.15 unit = "K" nominal = 300.0 protected = true )  "Temperature of medium" type: Real,
+InnerEquations:
+-------------------------------------
+  177: $cse119.$pDERA.dummyVarA = (source.filter.dp.$pDERA.dummyVarA * (source.filter.dp ^ 2.0 + source.filter.dp_small ^ 2.0) ^ 0.25 + 0.5 * (-source.filter.dp) * (source.filter.dp ^ 2.0 + source.filter.dp_small ^ 2.0) ^ (-0.75) * source.filter.dp * source.filter.dp.$pDERA.dummyVarA) / abs(source.filter.dp ^ 2.0 + source.filter.dp_small ^ 2.0) ^ 0.5
+  176: source.filter.dp.$pDERA.dummyVarA = source.filter.port_a.p.$pDERA.dummyVarA - source.header.pipe.mediums[1].p.SeedA
+  183: source.filter.m_flow.$pDERA.dummyVarA = source.pump.dischargeCheck.Av * sqrt($cse76) * $cse128.$pDERA.dummyVarA + 0.5 * source.pump.dischargeCheck.Av * $cse76.$pDERA.dummyVarA * $cse128 / sqrt($cse76)
+  184: $cse128.$pDERA.dummyVarA = smooth(1, if noEvent(source.pump.dischargeCheck.dp >= source.pump.dischargeCheck.dp_small) then 0.5 * source.pump.dischargeCheck.dp.$pDERA.dummyVarA / sqrt(source.pump.dischargeCheck.dp) else if noEvent(source.pump.dischargeCheck.dp <= (-source.pump.dischargeCheck.dp_small)) then 0.0 else source.pump.dischargeCheck.dp.$pDERA.dummyVarA * $DER$Modelica$PFluid$PUtilities$PregRoot2$PregRoot2_utility(source.pump.dischargeCheck.dp, source.pump.dischargeCheck.dp_small, 1.0, 0.0, true, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0))
+  185: source.pump.dischargeCheck.dp.$pDERA.dummyVarA = source.pump.dischargeCheck.port_a.p.$pDERA.dummyVarA - source.filter.port_a.p.$pDERA.dummyVarA
+  186: $cse67.$pDERA.dummyVarA = 997.0480319717385 * (4.5154260364919865e-10 * source.filter.port_a.p.$pDERA.dummyVarA + (-2.571314017648316e-4) * source.filter.state_a.T.$pDERA.dummyVarA)
+  187: source.filter.state_a.T.$pDERA.dummyVarA = 2.3912658519580491e-4 * source.filter.port_b.h_outflow.$pDERA.dummyVarA + (-2.214479571349945e-7) * source.filter.port_a.p.$pDERA.dummyVarA
+  180: 30565.73544282809 * source.pump.mover.VMachine_flow.$pDERA.dummyVarA + source.pump.mover.dpMachine.$pDERA.dummyVarA = $cse134.$pDERA.dummyVarA
+  181: -source.pump.mover.dpMachine.$pDERA.dummyVarA = source.pump.mover.vol.dynBal.medium.p.SeedA - source.pump.dischargeCheck.port_a.p.$pDERA.dummyVarA
+  182: $cse76.$pDERA.dummyVarA = 997.0480319717385 * (4.5154260364919865e-10 * source.pump.dischargeCheck.port_a.p.$pDERA.dummyVarA + (-2.571314017648316e-4) * source.pump.dischargeCheck.state_a.T.$pDERA.dummyVarA)
+  188: source.pump.dischargeCheck.state_a.T.$pDERA.dummyVarA = 2.3912658519580491e-4 * source.filter.port_b.h_outflow.$pDERA.dummyVarA + (-2.214479571349945e-7) * source.pump.dischargeCheck.port_a.p.$pDERA.dummyVarA

@@ -1,0 +1,15 @@
+{
+  "passed": false,
+  "whole_testbed_qualified": false,
+  "scope": "source_matched_startup_diagnostic_cut_only",
+  "outcome": "not_a_physical_run_export_only",
+  "checks": {
+    "ownership_terminal": true,
+    "sources_match": true,
+    "producer_completed": false,
+    "declared_model": true
+  },
+  "max_residuals_kg_kg_J": null,
+  "final_simulation_s": null,
+  "reader_sha256": "4d119025f883fd93561554783e132a40fc89e3d87583022148e4ec6349fd2e19"
+}

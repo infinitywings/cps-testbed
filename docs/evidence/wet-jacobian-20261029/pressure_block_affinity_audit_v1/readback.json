@@ -1,0 +1,18 @@
+{
+  "scope": "manually mapped printed derivative block, fixed primal coefficients; not a full-system or numeric-rank proof",
+  "log_sha256": "282ac9d2b6af1c59cc02c4cff7fbc5a3eade55dba52db5e139c72e0714e3b7de",
+  "block_start_line": 28540,
+  "block_end_line": 28567,
+  "mapping": "qfilter and qcheck combine regRoot/regularized check and density derivative coefficients from the printed inner equations. Primals, outside-component seeds and coefficient function values are held fixed.",
+  "residuals": [
+    "-check_density_coefficient*p_check_seed - check_dp_coefficient*(p_check_seed - p_filter_seed) - check_h_coefficient*h_seed + filter_density_coefficient*p_filter_seed + filter_dp_coefficient*(-header_p_seed + p_filter_seed) + filter_h_coefficient*h_seed",
+    "-(-inlet_rho_seed*primal_flow + primal_density*(check_density_coefficient*p_check_seed + check_dp_coefficient*(p_check_seed - p_filter_seed) + check_h_coefficient*h_seed))/primal_density**2 + (curve_seed - p_check_seed + pump_p_seed)/internal_resistance"
+  ],
+  "coefficient_matrix": "Matrix([[check_dp_coefficient + filter_density_coefficient + filter_dp_coefficient, -check_density_coefficient - check_dp_coefficient], [check_dp_coefficient/primal_density, -(check_density_coefficient + check_dp_coefficient)/primal_density - 1/internal_resistance]])",
+  "affine_in_two_pressure_derivatives": true,
+  "symbolic_determinant": "-(check_density_coefficient*filter_density_coefficient*internal_resistance + check_density_coefficient*filter_dp_coefficient*internal_resistance + check_dp_coefficient*filter_density_coefficient*internal_resistance + check_dp_coefficient*filter_dp_coefficient*internal_resistance + check_dp_coefficient*primal_density + filter_density_coefficient*primal_density + filter_dp_coefficient*primal_density)/(internal_resistance*primal_density)",
+  "operating_point_determinant_evaluated": false,
+  "physical_singularity_established": false,
+  "source_bytes_unchanged": true,
+  "whole_testbed_qualified": false
+}

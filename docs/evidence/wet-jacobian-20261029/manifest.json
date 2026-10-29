@@ -1,0 +1,662 @@
+{
+  "scope": "Twelve terminal implementation diagnostics; zero new physical admissions",
+  "whole_testbed_qualified": false,
+  "members": [
+    {
+      "path": "water_me_bdf2_v1/ownership.json",
+      "sha256": "dec220881f8de6d07aa4ede3895cd80313694d88d001b02a6889c63c4dc58f8f",
+      "bytes": 876
+    },
+    {
+      "path": "water_me_bdf2_v1/manifest.json",
+      "sha256": "dcc77d0320e9d13a9af261b262fed93802c5ad22a6437fd20afbd4f7541b7658",
+      "bytes": 1286
+    },
+    {
+      "path": "water_me_bdf2_v1/result.json",
+      "sha256": "193f9c593b6f0c66a7e3059b15f4f3bb0c0fd8260ba05cbf9abc854e0395a106",
+      "bytes": 17538
+    },
+    {
+      "path": "water_me_bdf2_v1/initial_metadata.json",
+      "sha256": "18655eccaefb751fd30b778aba54da5d8dacde4fa7676134e433e569aba8dbd1",
+      "bytes": 585
+    },
+    {
+      "path": "water_me_bdf2_v1/source_res.csv",
+      "sha256": "869e33f75bd81868bfdf3585e203251fe351adad17d098ae510e9a482cbe5473",
+      "bytes": 21692
+    },
+    {
+      "path": "water_me_bdf2_v1/plan.json",
+      "sha256": "2c00549063ab96d6dec8279bc4b72651cd1248221a02549b2593e634e5002e0c",
+      "bytes": 1592
+    },
+    {
+      "path": "water_me_bdf2_v1/independent_audit/readback.json",
+      "sha256": "2656e200fd9fd7a75d91ed4116c1e6f012f7386946dd6c4b38204e719a392e3f",
+      "bytes": 467
+    },
+    {
+      "path": "water_me_bdf2_v1/independent_audit/executed_reader.py",
+      "sha256": "4d119025f883fd93561554783e132a40fc89e3d87583022148e4ec6349fd2e19",
+      "bytes": 7644
+    },
+    {
+      "path": "water_me_bdf2_v1/independent_audit/plan.json",
+      "sha256": "16c157b4db54496741e89d1523c651dc821f5acb0d8c55d6d39c66fe3d27c2a9",
+      "bytes": 14823
+    },
+    {
+      "path": "water_me_bdf2_v1/executed_sources/setup/check_wet_source_me.py",
+      "sha256": "48bf90a1a73409940fde35d077aa9cfa588a3242386d56dacc866ef65647d7ce",
+      "bytes": 7385
+    },
+    {
+      "path": "water_me_bdf2_v1/executed_sources/sim/materialflow/finite_feed.py",
+      "sha256": "901f5956f965e1db328f873f2ca42cbeed11bc74e2567ad84a8280040824d232",
+      "bytes": 4079
+    },
+    {
+      "path": "water_me_bdf2_v1/executed_sources/sim/materialflow/finite_feed_step_budget.py",
+      "sha256": "ed7a0f8ec01eb8ab3f785b496b90fdbe3b5b87f261bd6623f14824ab00067160",
+      "bytes": 2030
+    },
+    {
+      "path": "water_me_bdf2_v1/executed_sources/sim/materialflow/wet_source_owner.py",
+      "sha256": "320901271b2d084763359881e82b5aff7f688233c063a67c1331ef78729be46e",
+      "bytes": 3697
+    },
+    {
+      "path": "water_me_bdf2_v1/executed_sources/sim/materialflow/wet_worker.py",
+      "sha256": "b8fe45e90daca419b97c22352ebe38837619b9478d64c76a11200a9cfc78e38a",
+      "bytes": 4412
+    },
+    {
+      "path": "water_me_bdf2_v1/executed_sources/sim/processnet/cvode_diagnostics.py",
+      "sha256": "db23182230e16b87e68acea7ea9b27f48165171d07002c60ffd02d9e860b3acd",
+      "bytes": 2509
+    },
+    {
+      "path": "water_me_bdf2_v1/executed_sources/sim/processnet/fmi.py",
+      "sha256": "eac413abcdd8edc2cb3a7e87cecf277fd2fb72eb7bb0b4279eb90e9a994ea865",
+      "bytes": 4652
+    },
+    {
+      "path": "water_me_bdf2_v1/executed_sources/sim/processnet/model_exchange.py",
+      "sha256": "e3232dce2311b9e239d18bec7994f00c9d38bf613d702750f02f28ded2f78bdd",
+      "bytes": 8262
+    },
+    {
+      "path": "water_me_bdf2_v1/executed_sources/sim/processnet/rhs_probe.py",
+      "sha256": "da5b6e39f5315dedb1ac4bda751c1a7a276e50c15c5bea986a33b61198292e00",
+      "bytes": 4088
+    },
+    {
+      "path": "water_me_bdf2_v1/executed_sources/sim/processnet/state_domains.py",
+      "sha256": "4e9e402696bb03d8700b0a57042e2193d8b66fa03c359a190ef79d3cdcbc5b44",
+      "bytes": 2656
+    },
+    {
+      "path": "water_me_control_v1/ownership.json",
+      "sha256": "4ddc80243da6c867a24dba0caafa8b935a4a5f7d68be917c35b0905e9ecc4dc0",
+      "bytes": 875
+    },
+    {
+      "path": "water_me_control_v1/manifest.json",
+      "sha256": "121d004bd1fbcc80f0cd110dd7f83b9daf2c39ea5c08071b7c15e7900b742c9c",
+      "bytes": 1260
+    },
+    {
+      "path": "water_me_control_v1/result.json",
+      "sha256": "bef6e00cbf65716c2514a655a1bb275f1d4dc629c6cdfaa8a527d88c48a35e88",
+      "bytes": 1323
+    },
+    {
+      "path": "water_me_control_v1/initial_metadata.json",
+      "sha256": "ee20cf2ac4063b8b2bdd1ea54fdc56f590f7aad989f77e4b52931c89c9d9836d",
+      "bytes": 526
+    },
+    {
+      "path": "water_me_control_v1/source_res.csv",
+      "sha256": "befc040924fc490ae74a2f6c9993b916f8967a46823dbef82f5996696f425d66",
+      "bytes": 1586
+    },
+    {
+      "path": "water_me_control_v1/plan.json",
+      "sha256": "0e899b01b867f024b39a815291101fb73ba25602cd8eeba66c80f4c231ef639c",
+      "bytes": 1325
+    },
+    {
+      "path": "water_me_control_v1/independent_audit/readback.json",
+      "sha256": "2656e200fd9fd7a75d91ed4116c1e6f012f7386946dd6c4b38204e719a392e3f",
+      "bytes": 467
+    },
+    {
+      "path": "water_me_control_v1/independent_audit/executed_reader.py",
+      "sha256": "4d119025f883fd93561554783e132a40fc89e3d87583022148e4ec6349fd2e19",
+      "bytes": 7644
+    },
+    {
+      "path": "water_me_control_v1/independent_audit/plan.json",
+      "sha256": "16c157b4db54496741e89d1523c651dc821f5acb0d8c55d6d39c66fe3d27c2a9",
+      "bytes": 14823
+    },
+    {
+      "path": "water_me_control_v1/executed_sources/setup/check_wet_source_me.py",
+      "sha256": "799083cc13e6d063706373c88d899515d3924ae6a68fc2883d2b262b91dca1dd",
+      "bytes": 6006
+    },
+    {
+      "path": "water_me_control_v1/executed_sources/sim/materialflow/finite_feed.py",
+      "sha256": "901f5956f965e1db328f873f2ca42cbeed11bc74e2567ad84a8280040824d232",
+      "bytes": 4079
+    },
+    {
+      "path": "water_me_control_v1/executed_sources/sim/materialflow/finite_feed_step_budget.py",
+      "sha256": "ed7a0f8ec01eb8ab3f785b496b90fdbe3b5b87f261bd6623f14824ab00067160",
+      "bytes": 2030
+    },
+    {
+      "path": "water_me_control_v1/executed_sources/sim/materialflow/wet_source_owner.py",
+      "sha256": "0f4b13a2f6a47d1659a1ecdbc471b40ab6d2114f15809bf8f4934989f0a99c0e",
+      "bytes": 3024
+    },
+    {
+      "path": "water_me_control_v1/executed_sources/sim/materialflow/wet_worker.py",
+      "sha256": "b8fe45e90daca419b97c22352ebe38837619b9478d64c76a11200a9cfc78e38a",
+      "bytes": 4412
+    },
+    {
+      "path": "water_me_control_v1/executed_sources/sim/processnet/fmi.py",
+      "sha256": "eac413abcdd8edc2cb3a7e87cecf277fd2fb72eb7bb0b4279eb90e9a994ea865",
+      "bytes": 4652
+    },
+    {
+      "path": "water_me_control_v1/executed_sources/sim/processnet/model_exchange.py",
+      "sha256": "e3232dce2311b9e239d18bec7994f00c9d38bf613d702750f02f28ded2f78bdd",
+      "bytes": 8262
+    },
+    {
+      "path": "water_me_control_v1/executed_sources/sim/processnet/state_domains.py",
+      "sha256": "4e9e402696bb03d8700b0a57042e2193d8b66fa03c359a190ef79d3cdcbc5b44",
+      "bytes": 2656
+    },
+    {
+      "path": "water_me_control_v2/ownership.json",
+      "sha256": "da1b740aeecfc2077299cf7688a533c5794bea0dee02ccd85d4de2bbe8d70368",
+      "bytes": 881
+    },
+    {
+      "path": "water_me_control_v2/manifest.json",
+      "sha256": "121d004bd1fbcc80f0cd110dd7f83b9daf2c39ea5c08071b7c15e7900b742c9c",
+      "bytes": 1260
+    },
+    {
+      "path": "water_me_control_v2/result.json",
+      "sha256": "aec134b81418668dcb1131cf9a083d38caa265bc7ac7feb9598ba2e71581f81b",
+      "bytes": 17482
+    },
+    {
+      "path": "water_me_control_v2/initial_metadata.json",
+      "sha256": "ee20cf2ac4063b8b2bdd1ea54fdc56f590f7aad989f77e4b52931c89c9d9836d",
+      "bytes": 526
+    },
+    {
+      "path": "water_me_control_v2/source_res.csv",
+      "sha256": "befc040924fc490ae74a2f6c9993b916f8967a46823dbef82f5996696f425d66",
+      "bytes": 1586
+    },
+    {
+      "path": "water_me_control_v2/plan.json",
+      "sha256": "05415235f07657d4efb3aedb1b11dc5c035d2fa09d1402cea56e9a4966074e17",
+      "bytes": 1436
+    },
+    {
+      "path": "water_me_control_v2/independent_audit/readback.json",
+      "sha256": "2656e200fd9fd7a75d91ed4116c1e6f012f7386946dd6c4b38204e719a392e3f",
+      "bytes": 467
+    },
+    {
+      "path": "water_me_control_v2/independent_audit/executed_reader.py",
+      "sha256": "4d119025f883fd93561554783e132a40fc89e3d87583022148e4ec6349fd2e19",
+      "bytes": 7644
+    },
+    {
+      "path": "water_me_control_v2/independent_audit/plan.json",
+      "sha256": "16c157b4db54496741e89d1523c651dc821f5acb0d8c55d6d39c66fe3d27c2a9",
+      "bytes": 14823
+    },
+    {
+      "path": "water_me_control_v2/executed_sources/setup/check_wet_source_me.py",
+      "sha256": "904ae11a1cfc411bc0524f9bdcb27246dfb9bcbf2258c28a3b2e7826bfd0583c",
+      "bytes": 6454
+    },
+    {
+      "path": "water_me_control_v2/executed_sources/sim/materialflow/finite_feed.py",
+      "sha256": "901f5956f965e1db328f873f2ca42cbeed11bc74e2567ad84a8280040824d232",
+      "bytes": 4079
+    },
+    {
+      "path": "water_me_control_v2/executed_sources/sim/materialflow/finite_feed_step_budget.py",
+      "sha256": "ed7a0f8ec01eb8ab3f785b496b90fdbe3b5b87f261bd6623f14824ab00067160",
+      "bytes": 2030
+    },
+    {
+      "path": "water_me_control_v2/executed_sources/sim/materialflow/wet_source_owner.py",
+      "sha256": "0f4b13a2f6a47d1659a1ecdbc471b40ab6d2114f15809bf8f4934989f0a99c0e",
+      "bytes": 3024
+    },
+    {
+      "path": "water_me_control_v2/executed_sources/sim/materialflow/wet_worker.py",
+      "sha256": "b8fe45e90daca419b97c22352ebe38837619b9478d64c76a11200a9cfc78e38a",
+      "bytes": 4412
+    },
+    {
+      "path": "water_me_control_v2/executed_sources/sim/processnet/cvode_diagnostics.py",
+      "sha256": "db23182230e16b87e68acea7ea9b27f48165171d07002c60ffd02d9e860b3acd",
+      "bytes": 2509
+    },
+    {
+      "path": "water_me_control_v2/executed_sources/sim/processnet/fmi.py",
+      "sha256": "eac413abcdd8edc2cb3a7e87cecf277fd2fb72eb7bb0b4279eb90e9a994ea865",
+      "bytes": 4652
+    },
+    {
+      "path": "water_me_control_v2/executed_sources/sim/processnet/model_exchange.py",
+      "sha256": "e3232dce2311b9e239d18bec7994f00c9d38bf613d702750f02f28ded2f78bdd",
+      "bytes": 8262
+    },
+    {
+      "path": "water_me_control_v2/executed_sources/sim/processnet/state_domains.py",
+      "sha256": "4e9e402696bb03d8700b0a57042e2193d8b66fa03c359a190ef79d3cdcbc5b44",
+      "bytes": 2656
+    },
+    {
+      "path": "water_me_export_v1/ownership.json",
+      "sha256": "0b446678130e1f685e8d4618b92aafc2e15fd2dc4b0b9071ad8839ee75d8ec08",
+      "bytes": 2646
+    },
+    {
+      "path": "water_me_export_v1/manifest.json",
+      "sha256": "8a08641cd7fb3f0e11c9be5ffd5e8010eb3e32be3322e3e5f1475356c7d036ee",
+      "bytes": 1669
+    },
+    {
+      "path": "water_me_export_v1/independent_audit/readback.json",
+      "sha256": "33ca401c9e85d6e432ed7d2adc4630a1b71d4e6aac110412812a39650824512b",
+      "bytes": 465
+    },
+    {
+      "path": "water_me_export_v1/independent_audit/executed_reader.py",
+      "sha256": "4d119025f883fd93561554783e132a40fc89e3d87583022148e4ec6349fd2e19",
+      "bytes": 7644
+    },
+    {
+      "path": "water_me_export_v1/independent_audit/plan.json",
+      "sha256": "16c157b4db54496741e89d1523c651dc821f5acb0d8c55d6d39c66fe3d27c2a9",
+      "bytes": 14823
+    },
+    {
+      "path": "water_me_initial_probe_v1/ownership.json",
+      "sha256": "3d6aeede2f4de5f91d7d81c93675d669be52dcdcc5819f99f5f484e67fb92ad7",
+      "bytes": 878
+    },
+    {
+      "path": "water_me_initial_probe_v1/manifest.json",
+      "sha256": "62982440fc87797ef0da6bdfacebb9b24f340d585e2c8bae7516bb69301f341d",
+      "bytes": 1198
+    },
+    {
+      "path": "water_me_initial_probe_v1/result.json",
+      "sha256": "46f5cbad022d8fcfcf0ef3149220a184ea5f5fd2f68f415939e4a4ad62424c0c",
+      "bytes": 15253
+    },
+    {
+      "path": "water_me_initial_probe_v1/initial_metadata.json",
+      "sha256": "ee20cf2ac4063b8b2bdd1ea54fdc56f590f7aad989f77e4b52931c89c9d9836d",
+      "bytes": 526
+    },
+    {
+      "path": "water_me_initial_probe_v1/plan.json",
+      "sha256": "af66a3184687e8f50fd3287f03070e23de4ec6d967cabe97b4710cce0c0188ce",
+      "bytes": 1565
+    },
+    {
+      "path": "water_me_initial_probe_v1/independent_audit/readback.json",
+      "sha256": "2656e200fd9fd7a75d91ed4116c1e6f012f7386946dd6c4b38204e719a392e3f",
+      "bytes": 467
+    },
+    {
+      "path": "water_me_initial_probe_v1/independent_audit/executed_reader.py",
+      "sha256": "4d119025f883fd93561554783e132a40fc89e3d87583022148e4ec6349fd2e19",
+      "bytes": 7644
+    },
+    {
+      "path": "water_me_initial_probe_v1/independent_audit/plan.json",
+      "sha256": "16c157b4db54496741e89d1523c651dc821f5acb0d8c55d6d39c66fe3d27c2a9",
+      "bytes": 14823
+    },
+    {
+      "path": "water_me_initial_probe_v1/executed_sources/setup/check_wet_source_me.py",
+      "sha256": "83ebb12877628a066f9156531755e8e9cd39f027002ddaf88f1c44b208411fd3",
+      "bytes": 7118
+    },
+    {
+      "path": "water_me_initial_probe_v1/executed_sources/sim/materialflow/finite_feed.py",
+      "sha256": "901f5956f965e1db328f873f2ca42cbeed11bc74e2567ad84a8280040824d232",
+      "bytes": 4079
+    },
+    {
+      "path": "water_me_initial_probe_v1/executed_sources/sim/materialflow/finite_feed_step_budget.py",
+      "sha256": "ed7a0f8ec01eb8ab3f785b496b90fdbe3b5b87f261bd6623f14824ab00067160",
+      "bytes": 2030
+    },
+    {
+      "path": "water_me_initial_probe_v1/executed_sources/sim/materialflow/wet_source_owner.py",
+      "sha256": "0f4b13a2f6a47d1659a1ecdbc471b40ab6d2114f15809bf8f4934989f0a99c0e",
+      "bytes": 3024
+    },
+    {
+      "path": "water_me_initial_probe_v1/executed_sources/sim/materialflow/wet_worker.py",
+      "sha256": "b8fe45e90daca419b97c22352ebe38837619b9478d64c76a11200a9cfc78e38a",
+      "bytes": 4412
+    },
+    {
+      "path": "water_me_initial_probe_v1/executed_sources/sim/processnet/cvode_diagnostics.py",
+      "sha256": "db23182230e16b87e68acea7ea9b27f48165171d07002c60ffd02d9e860b3acd",
+      "bytes": 2509
+    },
+    {
+      "path": "water_me_initial_probe_v1/executed_sources/sim/processnet/fmi.py",
+      "sha256": "eac413abcdd8edc2cb3a7e87cecf277fd2fb72eb7bb0b4279eb90e9a994ea865",
+      "bytes": 4652
+    },
+    {
+      "path": "water_me_initial_probe_v1/executed_sources/sim/processnet/model_exchange.py",
+      "sha256": "e3232dce2311b9e239d18bec7994f00c9d38bf613d702750f02f28ded2f78bdd",
+      "bytes": 8262
+    },
+    {
+      "path": "water_me_initial_probe_v1/executed_sources/sim/processnet/rhs_probe.py",
+      "sha256": "da5b6e39f5315dedb1ac4bda751c1a7a276e50c15c5bea986a33b61198292e00",
+      "bytes": 4088
+    },
+    {
+      "path": "water_me_initial_probe_v1/executed_sources/sim/processnet/state_domains.py",
+      "sha256": "4e9e402696bb03d8700b0a57042e2193d8b66fa03c359a190ef79d3cdcbc5b44",
+      "bytes": 2656
+    },
+    {
+      "path": "water_me_stability_v1/ownership.json",
+      "sha256": "3459165340715f0901facc3a5a172a4fa959c6df65acc1395f49016b4d2f6def",
+      "bytes": 881
+    },
+    {
+      "path": "water_me_stability_v1/manifest.json",
+      "sha256": "864263ff92e2f7f141010368c499c3edfbd86978f56c21ba55596e3b4c09ce00",
+      "bytes": 1323
+    },
+    {
+      "path": "water_me_stability_v1/result.json",
+      "sha256": "f016b65eec3be61fb6da1ab5311895d2dd58d4c1644ab4d7ac717852fddda281",
+      "bytes": 17746
+    },
+    {
+      "path": "water_me_stability_v1/initial_metadata.json",
+      "sha256": "506138e41684a89255eb3a3658f64a56c273065d0a9d86b3b1c36b3bf648625e",
+      "bytes": 659
+    },
+    {
+      "path": "water_me_stability_v1/source_res.csv",
+      "sha256": "befc040924fc490ae74a2f6c9993b916f8967a46823dbef82f5996696f425d66",
+      "bytes": 1586
+    },
+    {
+      "path": "water_me_stability_v1/plan.json",
+      "sha256": "d31689703d6e31d753f32dbd4233dffd271715674bea98540a2a4d83a2ad548d",
+      "bytes": 1629
+    },
+    {
+      "path": "water_me_stability_v1/independent_audit/readback.json",
+      "sha256": "2656e200fd9fd7a75d91ed4116c1e6f012f7386946dd6c4b38204e719a392e3f",
+      "bytes": 467
+    },
+    {
+      "path": "water_me_stability_v1/independent_audit/executed_reader.py",
+      "sha256": "4d119025f883fd93561554783e132a40fc89e3d87583022148e4ec6349fd2e19",
+      "bytes": 7644
+    },
+    {
+      "path": "water_me_stability_v1/independent_audit/plan.json",
+      "sha256": "16c157b4db54496741e89d1523c651dc821f5acb0d8c55d6d39c66fe3d27c2a9",
+      "bytes": 14823
+    },
+    {
+      "path": "water_me_stability_v1/executed_sources/setup/check_wet_source_me.py",
+      "sha256": "d02474adbdb7f885ccecb6f8e308dc3ef37d778c6a57e727446f1a704c4bb111",
+      "bytes": 7643
+    },
+    {
+      "path": "water_me_stability_v1/executed_sources/sim/materialflow/finite_feed.py",
+      "sha256": "901f5956f965e1db328f873f2ca42cbeed11bc74e2567ad84a8280040824d232",
+      "bytes": 4079
+    },
+    {
+      "path": "water_me_stability_v1/executed_sources/sim/materialflow/finite_feed_step_budget.py",
+      "sha256": "ed7a0f8ec01eb8ab3f785b496b90fdbe3b5b87f261bd6623f14824ab00067160",
+      "bytes": 2030
+    },
+    {
+      "path": "water_me_stability_v1/executed_sources/sim/materialflow/wet_source_owner.py",
+      "sha256": "d91ccfa991f846f7b5955758fd891ff6aaed26c8fb08648605ae4b55e3fc7831",
+      "bytes": 4396
+    },
+    {
+      "path": "water_me_stability_v1/executed_sources/sim/materialflow/wet_worker.py",
+      "sha256": "b8fe45e90daca419b97c22352ebe38837619b9478d64c76a11200a9cfc78e38a",
+      "bytes": 4412
+    },
+    {
+      "path": "water_me_stability_v1/executed_sources/sim/processnet/cvode_diagnostics.py",
+      "sha256": "3e12b588abcf5880a40501a7fe08e6329b8672feffdd56a7fcdcc15c0b91d21a",
+      "bytes": 2767
+    },
+    {
+      "path": "water_me_stability_v1/executed_sources/sim/processnet/fmi.py",
+      "sha256": "eac413abcdd8edc2cb3a7e87cecf277fd2fb72eb7bb0b4279eb90e9a994ea865",
+      "bytes": 4652
+    },
+    {
+      "path": "water_me_stability_v1/executed_sources/sim/processnet/model_exchange.py",
+      "sha256": "e3232dce2311b9e239d18bec7994f00c9d38bf613d702750f02f28ded2f78bdd",
+      "bytes": 8262
+    },
+    {
+      "path": "water_me_stability_v1/executed_sources/sim/processnet/rhs_probe.py",
+      "sha256": "da5b6e39f5315dedb1ac4bda751c1a7a276e50c15c5bea986a33b61198292e00",
+      "bytes": 4088
+    },
+    {
+      "path": "water_me_stability_v1/executed_sources/sim/processnet/state_domains.py",
+      "sha256": "4e9e402696bb03d8700b0a57042e2193d8b66fa03c359a190ef79d3cdcbc5b44",
+      "bytes": 2656
+    },
+    {
+      "path": "water_new_backend_scalar_v1/ownership.json",
+      "sha256": "030979cac9b4d6d0a061fbca7460173af2fecf87dd1ec0e899db5919c30acd27",
+      "bytes": 2826
+    },
+    {
+      "path": "water_new_backend_scalar_v1/manifest.json",
+      "sha256": "e5826bbf3c3fd0e660da5215b2c37bb766cd893fdcf0059aefbd19bdd0261bae",
+      "bytes": 1664
+    },
+    {
+      "path": "water_new_backend_scalar_v1/independent_audit/readback.json",
+      "sha256": "2656e200fd9fd7a75d91ed4116c1e6f012f7386946dd6c4b38204e719a392e3f",
+      "bytes": 467
+    },
+    {
+      "path": "water_new_backend_scalar_v1/independent_audit/executed_reader.py",
+      "sha256": "4d119025f883fd93561554783e132a40fc89e3d87583022148e4ec6349fd2e19",
+      "bytes": 7644
+    },
+    {
+      "path": "water_new_backend_scalar_v1/independent_audit/plan.json",
+      "sha256": "16c157b4db54496741e89d1523c651dc821f5acb0d8c55d6d39c66fe3d27c2a9",
+      "bytes": 14823
+    },
+    {
+      "path": "water_new_backend_symbolic_v1/ownership.json",
+      "sha256": "fa50add3e5606bdfe8bf28dce8cc58757e0e0244def6f8a9c1f54d207f6b2b1d",
+      "bytes": 2810
+    },
+    {
+      "path": "water_new_backend_symbolic_v1/manifest.json",
+      "sha256": "bdfe97c5cd3df28b2024847fc9856d8bcf8042b4c3363957de86f6c4205fd3fa",
+      "bytes": 1640
+    },
+    {
+      "path": "water_new_backend_symbolic_v1/independent_audit/readback.json",
+      "sha256": "2656e200fd9fd7a75d91ed4116c1e6f012f7386946dd6c4b38204e719a392e3f",
+      "bytes": 467
+    },
+    {
+      "path": "water_new_backend_symbolic_v1/independent_audit/executed_reader.py",
+      "sha256": "4d119025f883fd93561554783e132a40fc89e3d87583022148e4ec6349fd2e19",
+      "bytes": 7644
+    },
+    {
+      "path": "water_new_backend_symbolic_v1/independent_audit/plan.json",
+      "sha256": "16c157b4db54496741e89d1523c651dc821f5acb0d8c55d6d39c66fe3d27c2a9",
+      "bytes": 14823
+    },
+    {
+      "path": "water_symbolic_debug_v1/ownership.json",
+      "sha256": "10f0841405bbfb413c493f52e5390d41ee9edc5cdd57c04c5b2302b4fffc5f39",
+      "bytes": 2842
+    },
+    {
+      "path": "water_symbolic_debug_v1/manifest.json",
+      "sha256": "571617fe63bab18d284c989d43f32eca33f4d689f4e27a5d9c61bdab45821181",
+      "bytes": 1679
+    },
+    {
+      "path": "water_symbolic_debug_v1/independent_audit/readback.json",
+      "sha256": "2656e200fd9fd7a75d91ed4116c1e6f012f7386946dd6c4b38204e719a392e3f",
+      "bytes": 467
+    },
+    {
+      "path": "water_symbolic_debug_v1/independent_audit/executed_reader.py",
+      "sha256": "4d119025f883fd93561554783e132a40fc89e3d87583022148e4ec6349fd2e19",
+      "bytes": 7644
+    },
+    {
+      "path": "water_symbolic_debug_v1/independent_audit/plan.json",
+      "sha256": "16c157b4db54496741e89d1523c651dc821f5acb0d8c55d6d39c66fe3d27c2a9",
+      "bytes": 14823
+    },
+    {
+      "path": "water_symbolic_debug_v2/ownership.json",
+      "sha256": "23fa6f2d911da8c58bb7f8866e3607ba39d5c68f10527fd39a836bd3735f4236",
+      "bytes": 2855
+    },
+    {
+      "path": "water_symbolic_debug_v2/manifest.json",
+      "sha256": "8c1ff237c66017ef569d7579be185a406b39dbe9670ac8623c912e01b157eca4",
+      "bytes": 1690
+    },
+    {
+      "path": "water_symbolic_debug_v2/independent_audit/readback.json",
+      "sha256": "2656e200fd9fd7a75d91ed4116c1e6f012f7386946dd6c4b38204e719a392e3f",
+      "bytes": 467
+    },
+    {
+      "path": "water_symbolic_debug_v2/independent_audit/executed_reader.py",
+      "sha256": "4d119025f883fd93561554783e132a40fc89e3d87583022148e4ec6349fd2e19",
+      "bytes": 7644
+    },
+    {
+      "path": "water_symbolic_debug_v2/independent_audit/plan.json",
+      "sha256": "16c157b4db54496741e89d1523c651dc821f5acb0d8c55d6d39c66fe3d27c2a9",
+      "bytes": 14823
+    },
+    {
+      "path": "water_symbolic_no_tearing_v1/ownership.json",
+      "sha256": "992435377a866a91d9634e436874d2102f1bbf276d1e45020722075db78d0bae",
+      "bytes": 2828
+    },
+    {
+      "path": "water_symbolic_no_tearing_v1/manifest.json",
+      "sha256": "0cb4c156072b2dcbe96cbf00f37ca644895de8ead97ade5864b0b212e1abe4f5",
+      "bytes": 1653
+    },
+    {
+      "path": "water_symbolic_no_tearing_v1/independent_audit/readback.json",
+      "sha256": "2656e200fd9fd7a75d91ed4116c1e6f012f7386946dd6c4b38204e719a392e3f",
+      "bytes": 467
+    },
+    {
+      "path": "water_symbolic_no_tearing_v1/independent_audit/executed_reader.py",
+      "sha256": "4d119025f883fd93561554783e132a40fc89e3d87583022148e4ec6349fd2e19",
+      "bytes": 7644
+    },
+    {
+      "path": "water_symbolic_no_tearing_v1/independent_audit/plan.json",
+      "sha256": "16c157b4db54496741e89d1523c651dc821f5acb0d8c55d6d39c66fe3d27c2a9",
+      "bytes": 14823
+    },
+    {
+      "path": "water_symbolic_v1/ownership.json",
+      "sha256": "569567bdca55316bc350b9e65b23055e43f4f6e504465eec64a63ebedd423fcd",
+      "bytes": 2791
+    },
+    {
+      "path": "water_symbolic_v1/manifest.json",
+      "sha256": "4c050fc77c3ce0e7d81fe4f2b076c48f15a423e07e46bb621c6c949befa2b9b8",
+      "bytes": 1633
+    },
+    {
+      "path": "water_symbolic_v1/independent_audit/readback.json",
+      "sha256": "2656e200fd9fd7a75d91ed4116c1e6f012f7386946dd6c4b38204e719a392e3f",
+      "bytes": 467
+    },
+    {
+      "path": "water_symbolic_v1/independent_audit/executed_reader.py",
+      "sha256": "4d119025f883fd93561554783e132a40fc89e3d87583022148e4ec6349fd2e19",
+      "bytes": 7644
+    },
+    {
+      "path": "water_symbolic_v1/independent_audit/plan.json",
+      "sha256": "16c157b4db54496741e89d1523c651dc821f5acb0d8c55d6d39c66fe3d27c2a9",
+      "bytes": 14823
+    },
+    {
+      "path": "pressure_block_affinity_audit_v1/readback.json",
+      "sha256": "a0cc9f953e79e9ef858af0f492e3c209aac735bf6ed30fb5be71db8f7b4f55fd",
+      "bytes": 2020
+    },
+    {
+      "path": "pressure_block_affinity_audit_v1/printed_block.txt",
+      "sha256": "edeb7b8cea9a5a06076ef1db0afd6dc50d52180d68bdfc2f2d940920ee028c5a",
+      "bytes": 5344
+    },
+    {
+      "path": "pressure_block_affinity_audit_v1/executed_reader.py",
+      "sha256": "bb7227ea4bd91b046af331df6bbca4eeca24fa3f6c3b91fd9ce92a81ae839853",
+      "bytes": 2935
+    },
+    {
+      "path": "water_me_initial_probe_v1/rhs_probe.json",
+      "sha256": "c95639273f1c26f2b34650b446ceb807a791db77346cdadd143e40962238c22e",
+      "bytes": 188702
+    },
+    {
+      "path": "independent_inventory_v1/inventory.json",
+      "sha256": "8ae04a77d1a1ad3e76b96406a827e9ec59952e3c602b543c5e21bcd024490365",
+      "bytes": 1732
+    }
+  ],
+  "source_and_published_bytes_verified": true
+}

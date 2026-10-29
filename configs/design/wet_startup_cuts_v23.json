@@ -1,0 +1,172 @@
+{
+  "id": "wet-startup-cuts-v23-source-me-bdf-order-control",
+  "scope": "Causal localization of the unresolved whole cold graph startup. These cuts cannot qualify the factory or replace the fixed 900-second graph admission.",
+  "component_source_commit": "cc331c8cf3dd59b8913494dee595b6c03b60de99",
+  "models": [
+    "InventoryRest",
+    "SourceWater",
+    "SourceStock",
+    "MixRest",
+    "TransferRest",
+    "MixSuction",
+    "SourceWaterSuction",
+    "SourceStockSuction",
+    "MixPortMomentum",
+    "SourceWaterPortMomentum",
+    "SourceStockPortMomentum",
+    "SourceWaterTopology",
+    "SourceStockTopology",
+    "SourceWaterReturnMomentum",
+    "SourceStockReturnMomentum",
+    "SourceWaterNativeStates",
+    "SourceStockNativeStates",
+    "SourceWaterLibraryStates",
+    "SourceStockLibraryStates",
+    "SourceWaterSuctionStates",
+    "SourceStockSuctionStates",
+    "SourceWaterBuildings",
+    "SourceStockBuildings",
+    "SourceWaterBuildingsSuction",
+    "SourceStockBuildingsSuction",
+    "SourceWaterBuildingsOpenBypass",
+    "SourceWaterBuildingsFreeDischarge",
+    "SourceWaterBuildingsPortRe",
+    "SourceStockBuildingsPortRe",
+    "SourceWaterBuildingsEquilibrated",
+    "SourceStockBuildingsEquilibrated",
+    "LineBuildingsIdle",
+    "LoopBuildingsIdle",
+    "TransferBuildingsIdle",
+    "LoopBuildingsPTIdle",
+    "LineBuildingsPTIdle",
+    "SourceWaterBuildingsPTEquilibrated",
+    "SourceStockBuildingsPTEquilibrated"
+  ],
+  "simulation_horizon_s": 20,
+  "solver_tolerance": 1e-09,
+  "wall_budget_s_per_cut": 90,
+  "inputs": {
+    "SourceWater_SourceStock": "pump0until1s then0.8; Afeedopens2s/Bfeed10s; filter1",
+    "InventoryRest_MixRest_TransferRest": "No commanded transfer or pump operation; existing MSL RPM floor retained"
+  },
+  "unchanged": [
+    "Exact previously frozen component equations",
+    "Finite inventories",
+    "Geometry",
+    "Head and power curves",
+    "Water medium",
+    "Native built-in tracer advection",
+    "Actuator dynamics",
+    "Initial pressure/temperature/species"
+  ],
+  "interpretation": "A cut that reproduces microscopic startup advance localizes a necessary next investigation; it does not prove a unique cause. Completed cuts require raw material/energy/command checks before a component-scoped observation is reported. Incomplete or failed cuts have unknown physical outcomes. No criterion relaxation, hidden clipping or whole-graph success inference.",
+  "mass_residual_limit_kg": 1e-05,
+  "tracer_residual_limit_kg": 1e-10,
+  "energy_residual_limit_J": 5,
+  "candidate_suction": {
+    "length_m": 0.15,
+    "diameter_m": 0.012,
+    "nodes": 2,
+    "model_structure": "a_v_b",
+    "basis": "Explicit physical connecting line with end momentum segments; length uncalibrated, sensitivity required. Full finite stock and energy included."
+  },
+  "momentum_placement": "Same geometry and inventory as suction candidate; horizontal header/circulation/return use a_v_b. Metered branches use av_b: retain inlet volume at a valve that can close exactly, put momentum at passive-check/tank outlet. Avoid the already observed zero-area inverse from a_v_b at an actuated closed inlet.",
+  "header_correction": "Header a_vb: momentum at pump-side inlet, storage at the tee feeding exactly closed actuated branch valves. Keep existing metered pipes av_vb; no unconstrained zero-volume tee with all outgoing valves closed. Suction a_v_b retained. Geometry, total fluid volume and source commands unchanged relative to suction case.",
+  "return_correction": "Keep a_vb header/tee and original av_vb feed branches; add outlet momentum in bypass via av_b and give passive check inlet pressure its actual hydrostatic source initial guess. Same physical geometry/inventory/commands. No pressure state writes.",
+  "state_control": "Keep exact ReturnMomentum physical equations/geometry/initial values/actuators and solver tolerance; stop forcing extensive M/U states in inherited MSL volumes, allow native pressure/temperature and open-tank level preferences. Direct conservative pump core unchanged. Primary conservative audits unchanged.",
+  "adjacency_control": "Preserve volume exposure next to ideal switching checks, so check flow is algebraic rather than an independently integrated constrained momentum state. NativeStates with header inlet momentum fails when the integrated flow becomes negative by8.48e-10kg/s: generated scalar NLS1903 seeks a root of a nonnegative check law with negative target. No residual tolerance relaxation. Test native state preferences on original topology and suction-only topology.",
+  "component_change": "Buildings14 SpeedControlled_y, full nominal pressure support points, 0.5L dynamic inventory, CPS actuator, true zero-speed support. Spline/low-speed regularization differ from legacy; no equivalence assumed. Fluid input energy is the actual library prePow term; electrical power recorded separately.",
+  "inlet_connection_control": "Same Buildings mover/source geometry and controls, plus declared0.15m/12mm inlet pipe a_v_b. Current Buildings exact-binary controls identify raw.stock.s[1]/mover.m_flow nonlinear system1893 at the direct source/mover-volume connection; mover volume is on low-pressure side, unlike legacy candidate. Test separation of those storage states by real inlet momentum. Header/branch/check exposure stays av_vb.",
+  "counterfactuals": {
+    "OpenBypass": "Only bypass stem starts1 rather than0; command remains1. Does not validate closed/open transitions or whole scope.",
+    "FreeDischarge": "Only diagnostic: remove ideal one-way discharge constraint while preserving valve loss and enabling corresponding filter reverse flow. This case is ineligible for production/whole qualification; it cannot justify deleting protection."
+  },
+  "initialization_control": "Measured initial feed-pipe hydrostatic residual0.1866279706Pa anduncommandedmomentumderivative1.8319e-5kg/s2 camefromhardcoded997kg/m3 despiteactualdownstreamdensity997.0475606. Use exact declared-medium downstreamdensity and explicitreceivingoutletpressure for2nodeav_vb rest equilibrium. No dynamic equation/solver/geometry/command changes; initializebeforetime0, no state reset.",
+  "regularization_control": "Compiledbaselinevesseluse_Re=false andexplicitinnerSystemm_flow_small1e-7 make thattiny numericalfloor the laminar/turbulenttransition. AtD8mm/mu0.00089Pa.s/Re4000, MSLviscositybasedtransition is0.02236814kg/s. Enable stock.use_Re at rawandreceiver ports; samephysicalgeometry, finiteinventories, pumpcurve, controls,1e-9integration andMTEcriteria. No addedleak, clip or arbitrary damping.",
+  "equilibrium_initializer": "Two-node av_vb only: anchor receiving-end pressure, set initial internal flow0 and initial momentum derivative0, solve remaining pressure from the actual discretized model. Free initial mass pressure rather than imposing inconsistent pA/pB. Explicitly fix native trace fractions to preserve initial chemical inventories. Only pre-time0 initialization, no runtime reset; physical equations/tolerance/MTE criteria unchanged.",
+  "idle_line_control": {
+    "reference_model": "CPSWetBuildings.ColdReference.A in frozen v15",
+    "reference_xml_sha256": "ad7c5ec1bf7292ad185a42ed8ad74e0b99c1de561e6194033777ac6d8a4c9d66",
+    "nodes": 14,
+    "allowed_parameter_difference": {
+      "startDelay": [
+        2,
+        1000
+      ]
+    },
+    "boundary": "Two pressure/temperature/trace boundaries equal initial raw-header values, behind original exactly closed inlet valves; independently require actual boundary mass flow zero. Never eligible as a finite-source production substitute.",
+    "purpose": "Isolate idle circulation and all closed transfer hardware with actual v15 line configuration; same components/equations/geometry/stocks/initial values/actuators/tolerance. Diagnostic horizon20s remains separate from900s admission."
+  },
+  "line_subcut_controls": {
+    "loop": {
+      "reference_xml_sha256": "ad7c5ec1bf7292ad185a42ed8ad74e0b99c1de561e6194033777ac6d8a4c9d66",
+      "reference_components": [
+        "mix1",
+        "mix2",
+        "recirculation",
+        "suction",
+        "circulation",
+        "equalizer"
+      ],
+      "allowed_parameter_difference": {},
+      "boundary": "Only diagnostic partition: original unconnected unused ports have exactly zero mass flow. All selected finite stocks, geometry, parameters and equations retained; no production or whole-goal replacement."
+    },
+    "transfer": {
+      "reference_xml_sha256": "ad7c5ec1bf7292ad185a42ed8ad74e0b99c1de561e6194033777ac6d8a4c9d66",
+      "reference_components": [
+        "mix2",
+        "reactor",
+        "buffer",
+        "receiver",
+        "toReactor",
+        "toBuffer",
+        "toReceiver"
+      ],
+      "allowed_parameter_difference": {},
+      "boundary": "Only diagnostic partition: original unconnected unused ports have exactly zero mass flow. All selected finite stocks, geometry, parameters and equations retained; no production or whole-goal replacement."
+    }
+  },
+  "pt_state_control": "Original extends-only protected dynBal modification rejected at compile; retained as failure. Legal candidate uses PTMedium extending exact CPSWetMaterial.Medium, changes only inherited BaseProperties p/T stateSelect=always metadata. Mover has replaceable MoverMedium; default unchanged. No fluid functions/coefficients/transport/constants/balances/inventories/curves/checks modified. Verify native actual states, exact physical parameter identity andMTE; numerical error allocation can differ and needs qualification. Installed libraries unchanged.",
+  "pt_admission": "After loopPT20s passes with actualp/Tstates and873unchanged parameters, test complete14-stockidleline and both active20s finite-source schedules. Samehorizon/tol/MTE/zero-boundary criteria. Compare active PT source traces with retained completed original sourceCSV at common0.1s times beforefull900graph.",
+  "pt_reference_limits": {
+    "mass_kg": 1e-05,
+    "tracer_kg": 1e-10,
+    "energy_J": 5,
+    "pressure_Pa": 5,
+    "flow_kg_s": 0.0001
+  },
+  "symbolic_jacobian_control": {
+    "compiler": "--generateDynamicJacobian=symbolic",
+    "runtime": "-jacobian=coloredSymbolical -lv=LOG_STATS",
+    "scope": "ODE formulation only; same source model/equations/parameters/initialization/actuators/commands/20s/1e-9/MTE and201-time reference limits. Verify generated analytic values and preserve failures.",
+    "sequence": "Water active source first; only if native run andMTE/reference/actual-Jacobian checks pass proceed to stock and full graph. No further full900s retry from compilation alone.",
+    "wall_budget_s": 90
+  },
+  "symbolic_no_tearing_control": {
+    "compiler_option": "--tearingMethod=noTearing",
+    "installed_help": "Deprecated alias: minimalTearing, which tears only discrete variables. Preserve alias warning.",
+    "motivation": "Exact rejected two-variable derivative block is affine when original primal coefficients and outside-component seed inputs are held fixed; a controlled untorn compilation tests the reported TORNSYSTEM(linear=false) classifier. This is not proof of full numerical rank or compiler defect.",
+    "unchanged": "All physical sources, geometry, states, controls, initial values,20s/1e-9/MTE/201-time reference limits; only algebraic solution strategy differs.",
+    "gates": "Native completion, actual analytic Jacobian metadata/column code, independentMTE/commands/canonical clocks and reference pass before promotion."
+  },
+  "new_backend_control": {
+    "compiler": "--newBackend --generateDynamicJacobian=symbolic",
+    "capability": "setCommandLineOptions returns true and getCommandLineOptions reports --newBackend=true in installed1.27.1; help-topic failure is not absence of the option.",
+    "scope": "Experimental implementation, not globally adopted or assumed library-compatible. Same exact source-model equations/parameters/initial values/20s/1e-9/physical and reference gates; no legacy debug or noTearing combination.",
+    "motivation": "Legacy generator rejects the identified affine-in-seeds pressure block; compare an independently implemented compiler backend before physical regularization or simplification."
+  },
+  "force_scalarization_control": {
+    "compiler": "--newBackend --generateDynamicJacobian=symbolic -d=forceScalarize",
+    "target_error": "NFBackendExtension.VariableAttributes.getStateSelectName invalid nested array/subscript StateSelect expression infeed.retained.pipe.mediums.T",
+    "scope": "Compiler array representation only; no Modelica-equation, geometry, initializer, state preference, schedule or tolerance edits. Experimental profile remains unqualified until all physical/reference gates pass.",
+    "budget": "20sim_s,1e-9,90wall_s"
+  },
+  "fmi_source_control": {
+    "exported_fmu_sha256": "5639ff5a2244bde2a8ed17a16cfe81f247fea55807fb2f5ee007158d2b078dc9",
+    "baseline": "BDF maximum order5 fails mxstep at internal0.0715175389539804s; 20000steps/1279error tests/1328nonlinear convergence failures; noevents or domain rejects.",
+    "hypothesis": "Initial frozen-point numerical probes suggest weakly damped fast pressure-flow modes. Largest real eigenvalues are step-sensitive (relative matrix difference0.89), so no converged full spectrum or unique root cause is claimed. BDF maximum order2 is a targeted stability control.",
+    "maximum_bdf_order": 2,
+    "unchanged": "Same frozen FMU/equations/parameters/initialization/schedule, tolerance1e-9,maximum internalstep0.02s,communication0.1s,20000steps peroutput,20s horizon,90wall seconds, original MTE/reference bounds.",
+    "promotion_gate": "Complete actual20s source output plus independent primary MTE/commands/grid and201-time reference agreement required. Do not infer full900s/stock/factory success from export or a changed solver order."
+  }
+}

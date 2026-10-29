@@ -170,9 +170,11 @@ rank is 242; adding the integrator identity gives 320, so the lower RHS rank is
 not evidence of missing equations. The DAE pattern has dimension 618, 3,510
 nonzeros and a full structural matching of 618, independently cross-checked with
 SciPy. Structural matching does not establish numerical rank or conditioning at
-the actual initial operating point. Next investigate analytic Jacobian generation
-and initial-point numerical conditioning on source controls before another full
-attempt. No physical equation, inertia, inventory, check or acceptance limit was
+the actual initial operating point. The subsequent
+[Jacobian/FMI investigation](WET_JACOBIAN_AND_FMI_DIAGNOSIS_20261029_EN.md)
+preserves failed compiler builds and source integrations. Next localize transient
+numerical error before another full attempt. No physical equation, inertia,
+inventory, check or acceptance limit was
 removed to force completion.
 
 The [closed full-attempt evidence index](../evidence/wet-full-pt-20261029/manifest.json)

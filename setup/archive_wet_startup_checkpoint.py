@@ -13,12 +13,13 @@ def sha(path):
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--kind',choices=['cuts','line','buildings','cold'],required=True)
+    p=argparse.ArgumentParser();p.add_argument('--kind',choices=['cuts','line','buildings','cold','jacobian'],required=True)
     p.add_argument('--case');p.add_argument('--include',type=Path,action='append',default=[])
     p.add_argument('--output',type=Path,required=True);a=p.parse_args();out=a.output.resolve()
     if not out.is_relative_to(ROOT/'outputs') or out.exists():raise ValueError('Fresh scoped output required')
-    if a.kind in ['cuts','line']:
-        base=ROOT/('outputs/wet_startup_cuts_20261028' if a.kind=='cuts' else 'outputs/wet_line_diagnosis_20261029')
+    if a.kind in ['cuts','line','jacobian']:
+        base=ROOT/({'cuts':'outputs/wet_startup_cuts_20261028','line':'outputs/wet_line_diagnosis_20261029',
+                    'jacobian':'outputs/wet_jacobian_diagnosis_20261029'}[a.kind])
         receipts=list(base.glob('*_bounded_receipt.json'))
         if not receipts or any(json.loads(r.read_text())['status'] not in ['terminal','wall_budget_exhausted'] for r in receipts):
             raise ValueError('Only terminal owned cuts may be archived')
@@ -37,6 +38,17 @@ def main():
                 'setup/read_wet_initial_parameters.py','setup/read_wet_pump_states.py',
                 'tests/test_wet_source_reference_guards.py','docs/scenarios/WET_COORDINATE_REPAIR_20261029_EN.md'])
             scope='Terminal idle-line partitions, numerical-coordinate controls, exact parameter readbacks and all original failures; excludes live full900s v16 and does not qualify the whole factory'
+        if a.kind=='jacobian':
+            paths.extend(ROOT/name for name in ['setup/analyze_wet_symbolic_pressure_block.py',
+                'setup/check_wet_source_me.py','sim/materialflow/wet_source_owner.py',
+                'setup/publish_wet_jacobian_evidence.py',
+                'sim/processnet/cvode_diagnostics.py','sim/processnet/rhs_probe.py',
+                'sim/processnet/model_exchange.py','sim/processnet/fmi.py','sim/processnet/state_domains.py',
+                'sim/materialflow/finite_feed_step_budget.py','sim/materialflow/finite_feed.py',
+                'setup/compare_wet_source_coordinates.py','tests/test_wet_export_failure_guards.py',
+                'docs/scenarios/WET_JACOBIAN_AND_FMI_DIAGNOSIS_20261029_EN.md'])
+            paths.append(ROOT/'outputs/wet_jacobian_checkpoint_20261029/mission_before_checkpoint_v1.json')
+            scope='Twelve terminal compiler/export/FMI/initial-point diagnostic producers; all original failures and frozen FMU/solver readers. No completed new physical20s run or whole-factory qualification.'
     elif a.kind=='buildings':
         base=ROOT/'outputs/modelica_buildings_20261028';paths=list(base.rglob('*'))
         paths.extend([ROOT/'configs/modelica/buildings_14_0_0.json',ROOT/'setup/prepare_buildings_library.py',

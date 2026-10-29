@@ -26,8 +26,13 @@ def main():
             'outcome':'inconclusive_incomplete_producer','checks':checks,'max_residuals_kg_kg_J':None,
             'final_simulation_s':None,'reader_sha256':hashlib.sha256(reader).hexdigest()}
     if (a.build/'manifest.json').is_file():
-        m=json.loads((a.build/'manifest.json').read_text());checks['native_completed']=m['passed']
+        m=json.loads((a.build/'manifest.json').read_text());checks['producer_completed']=m['passed']
         name=m['model'].split('.')[-1];checks['declared_model']=m['model']=='CPSWetDiagnostics.'+name and name in plan['models']
+        if m.get('export_mode') in ['FMI2-me','FMI2-cs']:
+            checks['producer_completed']=False
+            result['outcome']='not_a_physical_run_export_only'
+            (a.output/'readback.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))
+            raise SystemExit(1)
         if m['passed']:
             if name=='InventoryRest':nodes=['inventory'];pumps=[]
             elif name=='TransferRest':nodes=['source','reactor','buffer','receiver','toReactor','toBuffer','toReceiver'];pumps=[]

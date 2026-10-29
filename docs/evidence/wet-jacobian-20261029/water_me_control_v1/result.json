@@ -1,0 +1,7 @@
+{
+  "completed": false,
+  "physical_endpoints": null,
+  "error": "RuntimeError('CVode error (code -1) in module CVode, function /home/runner/work/FMPy/FMPy/native/sundials-7.5.0/src/cvode/cvode.c: At t = 0.0715175389539804, mxstep steps taken before reaching tout.')",
+  "traceback": "Traceback (most recent call last):\n  File \"/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/setup/check_wet_source_me.py\", line 35, in worker\n    row=owner.step()\n  File \"/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/sim/materialflow/wet_source_owner.py\", line 34, in step\n    self.model.step(self.dt)\n    ~~~~~~~~~~~~~~~^^^^^^^^^\n  File \"/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/sim/processnet/model_exchange.py\", line 150, in step\n    state_event, _, self.time = self.solver.step(self.time, stop)\n                                ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^\n  File \"/opt/cps-modelica/venv/lib/python3.13/site-packages/fmpy/sundials/__init__.py\", line 185, in step\n    raise RuntimeError(\"CVode error (code %s) in module %s, function %s: %s\" % self.error_info)\nRuntimeError: CVode error (code -1) in module CVode, function /home/runner/work/FMPy/FMPy/native/sundials-7.5.0/src/cvode/cvode.c: At t = 0.0715175389539804, mxstep steps taken before reaching tout.\n",
+  "wall_s": 6.6976883240000005
+}

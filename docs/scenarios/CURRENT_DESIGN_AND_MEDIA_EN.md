@@ -5,7 +5,10 @@ reports and actual native footage. The whole-factory goal remains active; all
 G0–G7 gates are incomplete. Historical layouts and failed episodes remain in
 their original files and commits.
 
-Latest wet-process work: [29 October coordinate diagnosis and controlled repair](WET_COORDINATE_REPAIR_20261029_EN.md).
+Latest: [29 October Jacobian and persistent FMI diagnosis](WET_JACOBIAN_AND_FMI_DIAGNOSIS_20261029_EN.md).
+Export succeeds; four source integrations fail. The point probe is diagnostic
+only. No new physical pass or video is claimed. The earlier
+[coordinate diagnosis](WET_COORDINATE_REPAIR_20261029_EN.md) retains its scoped results.
 Idle mixer/line and active source cuts pass their scoped audits and parameter or
 reference checks. Connected PT-coordinate and DAE attempts remain unqualified;
 their jobs are terminal and full-horizon physical outcomes are unknown. The
