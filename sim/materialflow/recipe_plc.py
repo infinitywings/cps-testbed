@@ -15,6 +15,7 @@ MIX_MIN_S=120.  # legacy cold commissioning mix time
 MIX_FRACTION_GAP=3e-8  # legacy homogeneity criterion |f1 - f2|
 TRANSFER_HEEL_KG=1.8  # legacy: stop mix -> reactor when the measured mixing inventory falls below this
 HOLD_BAND_K=.5  # thermostat half-band around the setpoint; the hold counts only inside +-1 K
+TRANSFER_STALL_S=60.  # close mix -> reactor if the measured mixing inventory falls < 0.05 kg in this window
 RELEASE_HEEL_KG=1.  # stop reactor -> buffer at this measured reactor inventory (above the 0.45 kg low switch)
 BUFFER_WORKING_KG=10.  # buffer working inventory (design config); pause release above it
 DISCHARGE_START_KG=2.  # buffer -> receiver when the buffer holds at least this (legacy)
@@ -32,6 +33,7 @@ class LineRecipe:
     since: float=0.
     hold_s: float=0.
     accepted: bool | None=None
+    mark: tuple=(0.,0.)
     log: list=field(default_factory=list)
 
     def enter(self,phase,t,why):
@@ -68,8 +70,13 @@ class RecipePLC:
         if L.phase=='wait' and t>=L.start_s:L.enter('water',t,'start')
         if L.phase=='water' and mix>=water_target:L.enter('stock',t,f'measured mix {mix:.3f} kg >= {water_target:g}')
         if L.phase=='stock' and mix>=r['batch_kg']:L.enter('mix',t,f'measured mix {mix:.3f} kg >= {r["batch_kg"]:g}')
-        if L.phase=='mix' and t-L.since>=MIX_MIN_S and abs(f1-f2)<MIX_FRACTION_GAP:L.enter('transfer',t,f'mixed {t-L.since:.1f} s, |f1-f2| {abs(f1-f2):.2e}')
-        if L.phase=='transfer' and mix<TRANSFER_HEEL_KG:L.enter('heat',t,f'measured mix {mix:.3f} kg < heel')
+        if L.phase=='mix' and t-L.since>=MIX_MIN_S and abs(f1-f2)<MIX_FRACTION_GAP:
+            L.enter('transfer',t,f'mixed {t-L.since:.1f} s, |f1-f2| {abs(f1-f2):.2e}');L.mark=(t,mix)
+        if L.phase=='transfer':
+            if t-L.mark[0]>=TRANSFER_STALL_S:
+                if L.mark[1]-mix<.05 and t-L.since>=TRANSFER_STALL_S:L.enter('heat',t,f'TRANSFER STALLED: measured mix {mix:.3f} kg, fell {L.mark[1]-mix:.3f} kg in {TRANSFER_STALL_S:g} s')
+                L.mark=(t,mix)
+            if L.phase=='transfer' and mix<TRANSFER_HEEL_KG:L.enter('heat',t,f'measured mix {mix:.3f} kg < heel')
         if L.phase=='heat' and T>=r['setpoint_K']-HOLD_BAND_K:L.enter('hold',t,f'reactor {T-273.15:.2f} C reached band')
         if L.phase=='hold':
             if abs(T-r['setpoint_K'])<=1.:L.hold_s+=.1

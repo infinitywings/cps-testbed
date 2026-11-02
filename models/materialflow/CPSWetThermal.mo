@@ -16,6 +16,10 @@ package CPSWetThermal "Jacketed reactors on finite hot/cold utility circuits ove
     parameter Real jacketHeight(unit="m")=.8 "Declared jacket height on the 1 m reactor shell (design value, not supplier data)";
     parameter Real reactorInitialMass(unit="kg")=1 "Gate fixture: pre-charged reactor inventory";
     parameter Real reactorInitialTemperature(unit="K")=298.15;
+    // Declared revision after C2 v1 (the 0.4 m drop let the free surfaces equalize with 16 kg in the reactor): the mixing
+    // deck stands 1.0 m above the reactor floor, 0.15 m above its 0.85 m high-level switch, so gravity delivers the batch.
+    parameter Real transferDrop(unit="m")=1.0 "Mix-tank floor above reactor floor";
+    parameter Real transferLength(unit="m")=1.1 "mix -> reactor pipe length (horizontal run about 0.46 m)";
     inner Modelica.Fluid.System system(p_ambient=100000,T_ambient=298.15,g=9.81,
       m_flow_small=1e-7,massDynamics=Modelica.Fluid.Types.Dynamics.FixedInitial,
       energyDynamics=Modelica.Fluid.Types.Dynamics.FixedInitial);
@@ -28,7 +32,8 @@ package CPSWetThermal "Jacketed reactors on finite hot/cold utility circuits ove
     JacketedLine line[nLines](redeclare each model PumpModel=CPSWetSmoothCheck.PTPump,
       redeclare each model PipeModel=CPSWetSmoothCheck.MeteredPipe,
       each reactor(initialMass=reactorInitialMass,initialTemperature=reactorInitialTemperature),
-      each measuredReactorMass(start=reactorInitialMass));
+      each measuredReactorMass(start=reactorInitialMass),
+      each toReactor(rise=-transferDrop,retained(length=transferLength)));
     // Legacy utilities: hot 40 kg / 75 C / 9 kW, cold 30 kg / 20 C / 3 kW. Declared revision after B1 v3 (IF97 p,h states
     // conserved utility water only to ~3e-7 relative): the legacy constant-property CPSProcess.Water with temperature states
     // (the library's IncompressibleCircuitNetwork form); utility thermal expansion and pressure acoustics are omitted.

@@ -85,6 +85,10 @@ MATS={}
 
 def main():
     geometry_path,out=args();geometry=json.loads(geometry_path.read_text());out.mkdir(parents=True,exist_ok=True)
+    # Support heights follow the model's declared pipe rises: receiver on the floor, each vessel one transfer drop higher.
+    pipes=geometry['line'][str(geometry['lines'][0])]['pipes'];SUPPORT_TOP['receiver']=0.
+    SUPPORT_TOP['buffer']=-pipes['toReceiver']['rise_m'];SUPPORT_TOP['reactor']=SUPPORT_TOP['buffer']-pipes['toBuffer']['rise_m']
+    SUPPORT_TOP['mix1']=SUPPORT_TOP['mix2']=SUPPORT_TOP['reactor']-pipes['toReactor']['rise_m'];SUPPORT_TOP['raw']=SUPPORT_TOP['mix1']-pipes['waterFeed']['rise_m']
     bpy.ops.wm.read_factory_settings(use_empty=True)
     MATS.update(shell=material('VesselShell',(.75,.85,.92),alpha=.12,roughness=.05),steel=material('Steel',(.55,.57,.6),metallic=.9,roughness=.35),
         pipe=material('Pipe',(.62,.64,.68),metallic=.8,roughness=.3),label=material('Label',(.05,.05,.05)),
@@ -92,7 +96,7 @@ def main():
         floor=material('Floor',(.42,.43,.45),roughness=.8))
     box('Floor',(0,0,-.01),(5,4,.02),MATS['floor'])
     record={'geometry':str(geometry_path),'geometry_source_xml_sha256':geometry['source_xml_sha256'],'vessels':{},'pipes':{},'pumps':{},'valves':{}}
-    water_node=(0,.44,1.6+PORT_Z);stock_node=(0,-.44,1.6+PORT_Z)
+    water_node=(0,.44,SUPPORT_TOP['raw']+PORT_Z);stock_node=(0,-.44,SUPPORT_TOP['raw']+PORT_Z)
 
     def vessel(key,center,spec,support_top):
         r=math.sqrt(spec['cross_area_m2']/math.pi);h=spec['height_m']
@@ -134,7 +138,7 @@ def main():
             record['valves'][key]={'location':list(at)}
         record['pipes'][key]={'points':[list(p) for p in points],'routed_length_m':length,**spec}
 
-    # Shared finite supplies on the 1.6 m mezzanine; header outlet nodes feed every line.
+    # Shared finite supplies on mezzanines one feed drop above the mixing deck; header outlet nodes feed every line.
     for s,node,side in [('water',water_node,1),('stock',stock_node,-1)]:
         spec=geometry['supplies'][s];rr=math.sqrt(spec['raw']['cross_area_m2']/math.pi)
         x,y=0,node[1]+side*(rr+.45)  # 0.45 m wall gap keeps the 0.5 m bypass reachable
@@ -147,7 +151,7 @@ def main():
         pipe(f'{s}/bypass',node,wall_port((x,y),r,SUPPORT_TOP['raw'],node),spec['bypass'])
         box(f'{s}/filter',(pump_at[0]+.08,pump_at[1],pump_at[2]),(.05,.03,.03),MATS['steel'])
         label(f'{s}/NodeLabel',f'{s} header outlet',(node[0],node[1],node[2]+.08),size=.03)
-        box(f'{s}/Mezzanine',(x,y-side*.05,1.6-.015),(2*r+.25,2*r+.35,.03),MATS['steel'])
+        box(f'{s}/Mezzanine',(x,y-side*.05,SUPPORT_TOP['raw']-.015),(2*r+.25,2*r+.35,.03),MATS['steel'])
 
     for i in geometry['lines']:
         line=geometry['line'][str(i)];sx=1 if i==1 else -1;pre=f'line{i}'
@@ -155,14 +159,14 @@ def main():
         r1=vessel(pre+'/mix1',(x_mix,y_mix),line['vessels']['mix1'],SUPPORT_TOP['mix1'])
         r2=vessel(pre+'/mix2',(x_mix,-y_mix),line['vessels']['mix2'],SUPPORT_TOP['mix2'])
         p=line['pipes']
-        pipe(pre+'/waterFeed',water_node,wall_port((x_mix,y_mix),r1,1.2,water_node),p['waterFeed'],valve=True)
-        pipe(pre+'/stockFeed',stock_node,wall_port((x_mix,-y_mix),r2,1.2,stock_node),p['stockFeed'],valve=True)
-        pipe(pre+'/equalizer',wall_port((x_mix,-y_mix),r2,1.2,(x_mix,y_mix)),wall_port((x_mix,y_mix),r1,1.2,(x_mix,-y_mix)),p['equalizer'])
-        out1=wall_port((x_mix,y_mix),r1,1.2,(x_mix+sx,y_mix));rp=(out1[0]+sx*p['suction']['length_m'],out1[1],out1[2])
+        pipe(pre+'/waterFeed',water_node,wall_port((x_mix,y_mix),r1,SUPPORT_TOP['mix1'],water_node),p['waterFeed'],valve=True)
+        pipe(pre+'/stockFeed',stock_node,wall_port((x_mix,-y_mix),r2,SUPPORT_TOP['mix1'],stock_node),p['stockFeed'],valve=True)
+        pipe(pre+'/equalizer',wall_port((x_mix,-y_mix),r2,SUPPORT_TOP['mix1'],(x_mix,y_mix)),wall_port((x_mix,y_mix),r1,SUPPORT_TOP['mix1'],(x_mix,-y_mix)),p['equalizer'])
+        out1=wall_port((x_mix,y_mix),r1,SUPPORT_TOP['mix1'],(x_mix+sx,y_mix));rp=(out1[0]+sx*p['suction']['length_m'],out1[1],out1[2])
         pipe(pre+'/suction',out1,rp,p['suction']);pump(pre+'/recirculation',rp,line['recirculation_pump'])
-        pipe(pre+'/circulation',rp,wall_port((x_mix,-y_mix),r2,1.2,rp),p['circulation'])
+        pipe(pre+'/circulation',rp,wall_port((x_mix,-y_mix),r2,SUPPORT_TOP['mix1'],rp),p['circulation'])
         # Gravity cascade along +x (line 1) or -x (line 2): each 0.5 m transfer drops 0.4 m.
-        prev_center,prev_r,prev_floor=(x_mix,-y_mix),r2,1.2
+        prev_center,prev_r,prev_floor=(x_mix,-y_mix),r2,SUPPORT_TOP['mix1']
         for vessel_name,pipe_name in [('reactor','toReactor'),('buffer','toBuffer'),('receiver','toReceiver')]:
             spec=line['vessels'][vessel_name];r=math.sqrt(spec['cross_area_m2']/math.pi);floor=SUPPORT_TOP[vessel_name]
             run=math.sqrt(p[pipe_name]['length_m']**2-p[pipe_name]['rise_m']**2)

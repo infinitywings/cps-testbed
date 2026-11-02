@@ -25,10 +25,14 @@ def public_channels(n_lines):
     return names+[f'measuredReactorTemperature[{i}]' for i in range(1,n_lines+1)]+['hot.reservoirTemperature','cold.reservoirTemperature']
 
 
+PARTIAL={}  # survives an exception or wall timeout so the controller log and transactions are never lost
+
+
 async def run(build,bridge,out,plan,timeout=120):
     n=plan['n_lines'];spec,_=thermal_line_spec(n);public=public_channels(n)
     owner=NativeIOOwner(build,out/'owner',spec,input_bridge=bridge,request_timeout=timeout)
     plc=RecipePLC([(r['recipe'],r['start_s']) for r in plan['lines']]);payload={k:0. for k in spec['payload']}
+    PARTIAL.update(owner=owner,plc=plc)
     result={'producer_completed':False,'physical_endpoints':None,'whole_testbed_qualified':False}
     try:
         await owner.open()
@@ -73,6 +77,10 @@ def main():
     try:result=asyncio.run(asyncio.wait_for(run(a.build,a.input_bridge,out,plan),a.wall_seconds))
     except BaseException as exc:
         result={'producer_completed':False,'error':repr(exc),'traceback':traceback.format_exc(),'physical_endpoints':None,'whole_testbed_qualified':False}
+        if PARTIAL:
+            owner,plc=PARTIAL['owner'],PARTIAL['plc']
+            result.update(transactions=owner.transactions,last_observed_time_s=owner.snapshot.get('time'),native_process_exit_code=owner.process.returncode if owner.process else None,
+                controller_log=[e for L in plc.lines for e in L.log],final_phases={L.line:L.phase for L in plc.lines},accepted={L.line:L.accepted for L in plc.lines})
         traceback.print_exc()
     record.update(status='wall_budget_exhausted' if result.get('error','').startswith('TimeoutError') else 'terminal',wall_s=time.monotonic()-started)
     receipt.write_text(json.dumps(record,indent=2)+'\n');result['wall_s']=record['wall_s']
