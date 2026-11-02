@@ -24,8 +24,15 @@ dual-line candidate (`CPSWetSmoothCheckDual`, both lines on the same schedule)
 passes its preregistered 20 s gate: 201 rows, 3 receipts, 146 s wall, reference
 maxima 3.1e-8 kg / 3.2e-3 J / 0.05 Pa. Each line gets about 67 % of the single-line
 feed. The PI then adopted it as the dual default (spec identical to the passed
-gate plan; `--msl-check` keeps the legacy dual model). The preopen wrapper, residual stiffness (mean step about 55 µs), asymmetric commands,
-thermal/recipe/CIP and G0–G7 remain open.
+gate plan; `--msl-check` keeps the legacy dual model).
+[Residual stiffness](scenarios/WET_NATIVE_STIFFNESS_20261102_EN.md) is not
+uniform. About 99 % of wall time falls in short windows after solver start and
+input events, where 12–14 near-undamped local pipe/pump hydraulic modes
+(255 Hz–6.4 kHz, damping ratio < 0.02) ring at steps of 1–3e-5 s. Elsewhere steps
+reach 0.02–0.1 s. A preregistered timed-Jacobian probe supports this. A remedy
+(DASSL order cap or steady-state momentum in short pipes) awaits a PI decision.
+The preopen wrapper, asymmetric commands, thermal/recipe/CIP and G0–G7 remain
+open.
 
 **Latest native line-control checkpoint:** [source-to-line integration and diagnosis](scenarios/WET_NATIVE_LINE_CONTROL_20261029_EN.md).
 Original hardware/controller separation passes all 1,927 parameter / 120 state
