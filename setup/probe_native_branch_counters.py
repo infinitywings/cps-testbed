@@ -7,7 +7,7 @@ from pathlib import Path
 import time
 import traceback
 import xml.etree.ElementTree as ET
-from sim.materialflow.line_channels import source_line_spec
+from sim.materialflow.line_channels import SMOOTH_CHECK_VARIANTS,source_line_spec
 from sim.processnet.native_io import NativeIOOwner,ROOT
 
 SIGNALS=[('recirculation','line[1].recirculation.mover.vol.dynBal.medium.p','line[1].circulation.pipe.mediums[1].p'),
@@ -33,7 +33,8 @@ async def probe(build,bridge,out,counter,progress,smooth_check=False):
 def main():
     p=argparse.ArgumentParser();p.add_argument('--build',type=Path,required=True);p.add_argument('--input-bridge',type=Path,required=True)
     p.add_argument('--output',type=Path,required=True);p.add_argument('--smooth-check',action='store_true')
-    a=p.parse_args();out=a.output.resolve()
+    p.add_argument('--smooth-check-variant',choices=SMOOTH_CHECK_VARIANTS)
+    a=p.parse_args();out=a.output.resolve();a.smooth_check=a.smooth_check_variant or a.smooth_check
     if not out.is_relative_to(ROOT/'outputs') or out.exists():raise ValueError('Fresh scoped diagnostic required')
     model=json.loads((a.build/'manifest.json').read_text())['model']
     index={v.get('name'):int(v.get('classIndex')) for v in ET.parse(a.build/'runtime'/(model+'_init.xml')).getroot().find('ModelVariables') if v.get('classType')=='rSta'}

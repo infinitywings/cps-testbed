@@ -8,7 +8,7 @@ from pathlib import Path
 import time
 import traceback
 
-from sim.materialflow.line_channels import source_line_spec
+from sim.materialflow.line_channels import SMOOTH_CHECK_VARIANTS,source_line_spec
 from sim.processnet.native_io import NativeIOOwner
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -42,7 +42,9 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--build',type=Path,required=True);p.add_argument('--input-bridge',type=Path,required=True)
     p.add_argument('--output',type=Path,required=True);p.add_argument('--wall-seconds',type=int,default=180)
     p.add_argument('--preopen',action='store_true');p.add_argument('--smooth-check',action='store_true');p.add_argument('--compute-runtime',type=Path)
+    p.add_argument('--smooth-check-variant',choices=SMOOTH_CHECK_VARIANTS)
     p.add_argument('--loader-diagnostics',action='store_true');a=p.parse_args();out=a.output.resolve()
+    a.smooth_check=a.smooth_check_variant or a.smooth_check
     receipt=out.with_name(out.name+'_bounded_receipt.json')
     if not out.is_relative_to(ROOT/'outputs') or out.exists() or receipt.exists() or not 30<=a.wall_seconds<=300:raise ValueError('Fresh bounded output required')
     out.mkdir(parents=True,exist_ok=False);sources={}

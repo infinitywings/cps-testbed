@@ -3,6 +3,7 @@ SUPPLY_STOCKS=('raw','pump','header','bypass','suction')
 LINE_STOCKS=('mix1','mix2','recirculation','circulation','equalizer','waterFeed','stockFeed',
     'toReactor','toBuffer','toReceiver','reactor','buffer','receiver','suction')
 LINE_COMMANDS=('water_inlet','stock_inlet','recirculate','to_reactor','to_buffer','to_receiver')
+SMOOTH_CHECK_VARIANTS=('LeakLow','LeakHigh','CloseLow','CloseHigh')
 
 
 def source_line_spec(n_lines=1,preopen=False,smooth_check=False):
@@ -27,7 +28,9 @@ def source_line_spec(n_lines=1,preopen=False,smooth_check=False):
         **{name:f'applied[{i}]' for i,name in enumerate(names,1)}}
     if preopen and n_lines!=1:raise ValueError('Initial preopen candidate is scoped to one line')
     if smooth_check and (preopen or n_lines!=1):raise ValueError('Smooth-check candidate is scoped to one default line')
-    spec={'model':('CPSWetSmoothCheck.FeedLineInput' if smooth_check else 'CPSNativeLine.PreopenFeedLineInput' if preopen else
+    if smooth_check not in (False,True,*SMOOTH_CHECK_VARIANTS):raise ValueError('Unknown smooth-check variant')
+    spec={'model':(f'CPSWetSmoothCheckSensitivity.{smooth_check}.FeedLineInput' if smooth_check in SMOOTH_CHECK_VARIANTS else
+        'CPSWetSmoothCheck.FeedLineInput' if smooth_check else'CPSNativeLine.PreopenFeedLineInput' if preopen else
         ('CPSNativeLine.FeedLineInput' if n_lines==1 else 'CPSNativeLine.DualFeedLineInput')),
         'payload':payload,'epoch':'requestedEpoch','commit':'commitRequest','receipt':receipt,
         'read_channels':['time',*fields,*public,*receipt.values()]}

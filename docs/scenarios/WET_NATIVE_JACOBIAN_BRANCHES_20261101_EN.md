@@ -256,9 +256,12 @@ preregistered (`jrn_01M6CZZB119E6PF5JD79YRT0K5`) before any run. Evidence root:
 `outputs/wet_native_checkvalve_20261101/`.
 
 **Candidate identity.**
-- `models/materialflow/CPSWetSmoothCheck.mo` (`a727d7e0…`) replaces only the 7
+- `models/materialflow/CPSWetSmoothCheck.mo` (`a727d7e0…`) replaces only the 10
   MSL check sites with `Buildings.Fluid.FixedResistances.CheckValve`: 3 pump
-  discharge checks, 2 feed checks and 2 bypass checks.
+  discharge checks (water, stock, recirculation), 5 line transfer checks
+  (`waterFeed`, `stockFeed`, `toReactor`, `toBuffer`, `toReceiver`) and 2 bypass
+  checks. (An earlier version of this note and the Stage 1/2 RKA notes said 7;
+  the compiled init XML lists 10 sites.)
 - Same `m_flow_nominal` and `dpValve_nominal = 200 Pa`.
 - Leakage `l = 0.001` and `dpValve_closing = 100 Pa` are Buildings library
   defaults, not supplier data.
@@ -349,3 +352,85 @@ change, is a physical-model revision. It needs parameter provenance, a new
 model identity and the existing 20 s idle/source equivalence checks before line
 admission. A solver-only workaround must leave physical bounds unchanged and
 must not be inferred from speed alone.
+
+## Check-valve parameter sensitivity (1–2 November 2026)
+
+The PI chose to run a sensitivity check before deciding whether the candidate
+becomes the default. The design was preregistered before any variant ran
+(`jrn_01M6D803M4M7JP5Q53PKNATWVC`). Evidence root:
+`outputs/wet_native_checkvalve_sensitivity_20261101/`.
+
+**Variants.** Each variant changes one library default at all ten check sites:
+
+| Variant | Leakage `l` | `dpValve_closing` |
+|---|---:|---:|
+| LeakLow | 1e-4 | 100 Pa |
+| LeakHigh | 1e-2 | 100 Pa |
+| CloseLow | 1e-3 | 50 Pa |
+| CloseHigh | 1e-3 | 150 Pa |
+| Candidate default | 1e-3 | 100 Pa |
+
+- **v1 failed (retained).** `CPSWetSmoothCheckSensitivity.mo` v1
+  (`c652361d…`) used package-constant modifiers. All eight builds (`*_v1`)
+  flattened but failed OpenModelica 1.27.1 SimCode with `Internal error
+  createModelInfo failed`. No probe or pilot ran.
+- **v2 approach.** v2 (`c00f6e8b…`) sets component modifiers on the ten check
+  instances. `CPSWetSmoothCheck.mo` is unchanged.
+- **Structure check.** Against the candidate, the only added variables are
+  `checkLeakage` and `checkClosing`. The model has 20 more equations: one
+  parameter binding per parameter at each of the ten sites.
+- **Parameter check.** The reader `setup/summarize_smoothcheck_sensitivity.py`
+  resolves each site through its binding equation and confirms that every
+  variant compiled with the declared values.
+
+**Per-variant procedure.** Each variant ran the same steps as the candidate, in
+sequence, with one native owner at a time:
+1. a bounded build at rtol 1e-9;
+2. the idle 1 s counter probe, with the unchanged `bridge_counter_v2`;
+3. the 20 s fixed-programme pilot (`input_bridge_build_v4`);
+4. an offline variant reference;
+5. the unchanged Stage 1 comparison, gate audit and prefix-disclosure readers.
+
+**Verdict: robust.** All four variants are Stage 1 *support*, and all four pass
+`source_line_input_gate_passed`. The summary readback is
+`summary_v2/readback.json` (`11ebeffb…`).
+
+| Variant | Stage 1 callbacks / late retries | 20 s pilot wall | DASSL steps / Jacobians / conv. failures | Max diff vs candidate default, 0–20 s (M, E, P) |
+|---|---|---:|---|---|
+| Baseline (MSL) | 916,920 / 30,237 | did not reach 20 s | — | — |
+| Default (`l` 1e-3, 100 Pa) | 124,598 / 1,475 | 99.2 s | 336,150 / 13,378 / 248 | — |
+| LeakLow | 86,083 / 325 | 123.2 s | 508,648 / 17,447 / 147 | 4.5e-7 kg, 0.047 J, 0.035 Pa |
+| LeakHigh | 117,389 / 3,833 | 71.8 s | 271,606 / 10,884 / 1,265 | 4.2e-5 kg, 4.4 J, 0.25 Pa |
+| CloseLow | 107,483 / 2,562 | 90.9 s | 340,684 / 14,744 / 416 | 5.1e-3 kg, 540 J, 14.8 Pa |
+| CloseHigh | 139,857 / 890 | 73.7 s | 292,022 / 9,729 / 50 | 4.7e-3 kg, 488 J, 14.4 Pa |
+
+Every variant passes the gate's own checks:
+- balance residuals of at most 4.5e-11 kg, 2.6e-17 kg tracer and 1.3e-4 J;
+- native-vs-reference differences of at most 5.1e-8 kg, 5.3e-3 J, 0.14 Pa and
+  9.9e-8 kg/s.
+
+**What the sensitivity shows.**
+- **The solver benefit does not depend on the defaults.** Callbacks drop at
+  least ×6.6 relative to the MSL baseline in every variant. The 20 s gate
+  passes in every variant.
+- **Leakage is physically minor over one decade.**
+  - LeakLow stays inside every frozen limit against the default.
+  - LeakHigh exceeds only the mass limit: 4.2e-5 kg in `mix1` at 17.6 s,
+    about 0.002 % of 1.80 kg.
+  - Lower leakage costs more DASSL steps (×1.5 at 1e-4).
+- **The closing pressure changes the physics materially.**
+  - ±50 Pa moves `line[1].mix1` mass by about 5 g at 13.7 s (0.37 % of
+    1.40 kg). The energy shift is about 500 J, and `stock.pressure` moves by
+    about 15 Pa.
+  - These differences exceed the frozen M, T and E bounds and the P bound.
+  - The 100 Pa default is a library convention (`dpValve_nominal/2`), not a
+    measured cracking pressure. Fixing it from a declared valve specification
+    should come before default adoption, because it decides the fill
+    trajectory at the 0.4 % level.
+
+**Still open.**
+- the PI decision on default adoption;
+- a provenance value for `dpValve_closing`, and a provenance value for
+  leakage, which matters less;
+- the remaining stiffness (default mean step about 59 µs over 20 s);
+- every whole-testbed gate (G0–G7).

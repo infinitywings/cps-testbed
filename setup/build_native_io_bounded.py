@@ -19,11 +19,13 @@ def main():
         'dual-line-input':'CPSNativeLine.DualFeedLineInput','legacy-line-reference':'CPSWetDiagnostics.LineBuildingsPTIdle',
         'preopen-line-input':'CPSNativeLine.PreopenFeedLineInput','preopen-line-reference':'CPSNativeLine.PreopenFeedLineReference',
         'preopen-source-reference':'CPSNativeLine.PreopenSourceReference',
-        'smoothcheck-line-input':'CPSWetSmoothCheck.FeedLineInput','smoothcheck-line-reference':'CPSWetSmoothCheck.FeedLineReference'}
+        'smoothcheck-line-input':'CPSWetSmoothCheck.FeedLineInput','smoothcheck-line-reference':'CPSWetSmoothCheck.FeedLineReference',
+        **{f'smoothcheck-{v.lower()}-line-{k}':f'CPSWetSmoothCheckSensitivity.{v}.FeedLine{m}'
+            for v in ['LeakLow','LeakHigh','CloseLow','CloseHigh'] for k,m in [('input','Input'),('reference','Reference')]}}
     p=argparse.ArgumentParser();p.add_argument('--profile',choices=list(names),required=True)
     p.add_argument('--output',type=Path,required=True);p.add_argument('--wall-seconds',type=int,default=180)
     p.add_argument('--tolerance',type=float,choices=[1e-9,1e-10],default=1e-10);a=p.parse_args()
-    if a.tolerance!=1e-10 and a.profile not in ['legacy-line-reference','line-input','line-reference','preopen-line-input','preopen-line-reference','smoothcheck-line-input','smoothcheck-line-reference']:
+    if a.tolerance!=1e-10 and a.profile not in ['legacy-line-reference','line-input','line-reference','preopen-line-input','preopen-line-reference'] and not a.profile.startswith('smoothcheck-'):
         raise ValueError('Baseline tolerance control requires a declared line profile')
     out=a.output.resolve();receipt=out.with_name(out.name+'_bounded_receipt.json')
     if not out.is_relative_to(ROOT/'outputs') or out.exists() or receipt.exists() or not 30<=a.wall_seconds<=300:raise ValueError('Fresh bounded output required')
@@ -37,8 +39,10 @@ def main():
         'models/materialflow/CPSWetProduction.mo','models/materialflow/CPSWetBuildings.mo','models/materialflow/CPSNativeIO.mo']
     if 'line-' in a.profile or model.startswith('CPSNativeLine.'):
         sources+=['models/materialflow/CPSWetDiagnostics.mo','models/materialflow/CPSNativeLine.mo']
-    if model.startswith('CPSWetSmoothCheck.'):
+    if model.startswith('CPSWetSmoothCheck'):
         sources+=['models/materialflow/CPSWetSmoothCheck.mo']
+    if model.startswith('CPSWetSmoothCheckSensitivity.'):
+        sources+=['models/materialflow/CPSWetSmoothCheckSensitivity.mo']
     command=[sys.executable,str(ROOT/'setup/build_processnet.py'),'--output',str(out),'--model',model,
         '--seconds','20','--tolerance',str(a.tolerance),'--extra-library',str(package)]
     command+=['--simulate'] if a.profile.endswith('reference') else ['--build-native']
