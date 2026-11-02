@@ -204,3 +204,12 @@ The test was preregistered in RKA (`jrn_01M6ERGXRPC1FGQ47FT2TQHTW5`):
 As preregistered, Stage 2 (dual line) was not run, and the default solver
 settings are unchanged. The `--max-integration-order` option remains available
 for diagnostics only.
+
+## Decision (2 November 2026)
+
+The PI accepted the current solver cost (reply: "Accept current cost"; RKA
+`jrn_01M6ERS02M03CNZWX4D3F8C6D9`). The defaults stay unchanged: DASSL with
+order ≤ 5 and build tolerance 1e-9. A 20 s source-to-line gate costs about 99 s
+of wall time for the single line and about 146 s for the dual line. The
+steady-state-momentum remedy is not pursued now. It remains a documented option
+if longer horizons make the transient windows prohibitive.

@@ -33,7 +33,8 @@ reach 0.02–0.1 s. A preregistered timed-Jacobian probe supports this. A remedy
 was then tested. A preregistered DASSL order cap of 2 halves the wall time
 (99 → 46 s) but fails the frozen 5 Pa pressure bound: 19 Pa of pump-pressure
 ringing difference after valve openings. It is rejected and the defaults are
-unchanged. The steady-state-momentum option remains untested.
+unchanged. The PI accepted the current cost (about 99 s single / 146 s dual per
+20 s gate); the steady-state-momentum option stays documented but untested.
 The preopen wrapper, asymmetric commands, thermal/recipe/CIP and G0–G7 remain
 open.
 
