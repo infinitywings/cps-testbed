@@ -34,6 +34,9 @@ typedef struct {
   int (*saved_jacobian)(double*,double*,double*,double*,double*,double*,double*,double*,double*,int*);
   FILE *jac_probe;
   unsigned jac_probe_calls;
+  /* Optional time-gated capture: first actual Jacobian at or after each listed time. */
+  double jac_times[8];
+  unsigned jac_time_count, jac_time_next;
   int nominal_floor;
   double *shadow_weights;
 } Bridge;
@@ -193,6 +196,7 @@ static int jacobian(double *t,double *y,double *yp,double *delta,double *pd,
   }
   int result=b->saved_jacobian(t,y,yp,delta,pd,cj,h,jac_weights,rpar,ipar);
   if (!b->jac_probe) return result;
+  if (b->jac_time_count && *t<b->jac_times[b->jac_time_next]) return result;
   unsigned long long matrix=fingerprint(pd,n*n),state=fingerprint(y,n),derivative=fingerprint(yp,n);
   fprintf(b->jac_probe,"{\"sequence\":%u,\"time_s\":%.17g,\"n\":%ld,\"h\":%.17g,\"cj\":%.17g,\"return_code\":%d,\"context_before\":%d,\"context_after\":%d,\"old_context_after\":%d,\"original_restored_y\":%s,\"original_restored_yp\":%s,\"storage\":\"column-major-unshifted-df-dy\",\"y\":",
       ++b->jac_probe_calls,*t,n,*h,*cj,result,before,b->data->simulationInfo->currentContext,
@@ -204,10 +208,15 @@ static int jacobian(double *t,double *y,double *yp,double *delta,double *pd,
       b->nominal_floor?"true":"false",floor_columns,original_weights==fingerprint(wt,n)?"true":"false");
   vector_json(b->jac_probe,wt,n);fputs(",\"jacobian_wt\":",b->jac_probe);vector_json(b->jac_probe,jac_weights,n);
   fputs(",\"matrix\":",b->jac_probe);vector_json(b->jac_probe,pd,n*n);
+  /* DDASKR IWORK (1-based) 7 K, 8 KOLD, 11 NST, 14 NETF, 15 NCFN; cumulative counters. */
+  fprintf(b->jac_probe,",\"gate_time_s\":%.17g,\"ddaskr_k\":%d,\"ddaskr_kold\":%d,\"ddaskr_nst\":%d,\"ddaskr_netf\":%d,\"ddaskr_ncfn\":%d",
+      b->jac_time_count?b->jac_times[b->jac_time_next]:-1.0,b->dassl->iwork[6],b->dassl->iwork[7],
+      b->dassl->iwork[10],b->dassl->iwork[13],b->dassl->iwork[14]);
   fprintf(b->jac_probe,",\"observer_memory_unchanged\":%s}\n",
       matrix==fingerprint(pd,n*n)&&state==fingerprint(y,n)&&derivative==fingerprint(yp,n)?"true":"false");
   fflush(b->jac_probe);
-  if (b->jac_probe_calls>=3) {fclose(b->jac_probe);b->jac_probe=NULL;}
+  if (b->jac_time_count) b->jac_time_next++;
+  if (b->jac_time_count?b->jac_time_next>=b->jac_time_count:b->jac_probe_calls>=3) {fclose(b->jac_probe);b->jac_probe=NULL;}
   return result;
 }
 
@@ -222,14 +231,27 @@ static int perform(DATA *data,threadData_t *thread,void *solver) {
     b->dassl=info->solverData;
     if (b->dassl->N!=data->modelData->nStates || !b->dassl->jacobianFunction) fail("Jacobian diagnostic shape mismatch");
     if (path && path[0]) {b->jac_probe=fopen(path,"wx");if (!b->jac_probe) fail("fresh Jacobian diagnostic file required");}
+    const char *times=getenv("CPS_NATIVE_JAC_TIMES");
+    if (times && times[0]) {
+      if (!b->jac_probe) fail("timed Jacobian capture requires the Jacobian diagnostic file");
+      char *cursor=(char*)times,*end;
+      while (*cursor) {
+        if (b->jac_time_count>=8) fail("too many Jacobian capture times");
+        double value=strtod(cursor,&end);
+        if (end==cursor || !isfinite(value) || (b->jac_time_count && value<=b->jac_times[b->jac_time_count-1]))
+          fail("Jacobian capture times must be finite and increasing");
+        b->jac_times[b->jac_time_count++]=value;cursor=end;
+        if (*cursor==',') cursor++; else if (*cursor) fail("malformed Jacobian capture times");
+      }
+    }
     if (b->nominal_floor) {
       if ((void*)b->dassl->jacobianFunction!=dlsym(RTLD_DEFAULT,"jacA_numColored")) fail("nominal floor requires original colored numerical Jacobian");
       b->shadow_weights=malloc(b->dassl->N*sizeof(double));
       if (!b->shadow_weights) fail("shadow weight allocation failed");
     }
     b->saved_jacobian=b->dassl->jacobianFunction;b->dassl->jacobianFunction=jacobian;
-    fprintf(stderr,"CPS_INPUT_BRIDGE_JACOBIAN_DIAGNOSTIC states=%ld max_order=%u info_length=%u limit=3\n",
-        b->dassl->N,b->dassl->info[8]?(unsigned)b->dassl->iwork[2]:maxOrder,infoLength);
+    fprintf(stderr,"CPS_INPUT_BRIDGE_JACOBIAN_DIAGNOSTIC states=%ld max_order=%u info_length=%u limit=%u\n",
+        b->dassl->N,b->dassl->info[8]?(unsigned)b->dassl->iwork[2]:maxOrder,infoLength,b->jac_time_count?b->jac_time_count:3);
   }
   int result=b->original->performSimulation(data,thread,solver);
   if (b->dassl) b->dassl->jacobianFunction=b->saved_jacobian;

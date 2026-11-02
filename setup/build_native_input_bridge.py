@@ -43,6 +43,7 @@ def main():
         'namespace_ready_marker':'CPS_INPUT_BRIDGE_NAMESPACE_READY',
         'passive_rhs_probe_supported':True,
         'passive_jacobian_probe_supported':True,
+        'timed_jacobian_probe_supported':True,
         'jacobian_nominal_floor_supported':True,
         'jacobian_nominal_floor_upstream':'OpenModelica6e59e6f0833db173c2f55717ce9ebbb568ee3618 numericalJacobianStep, factor1',
         'passive_rhs_probe_scope':'First1000 existing callbacks, including native solver trial points; never a physical trajectory',

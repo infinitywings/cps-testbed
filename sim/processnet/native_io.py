@@ -71,7 +71,7 @@ class NativeIORegistry:
 
 
 class NativeIOOwner:
-    def __init__(self,build,output,spec,*,port=4841,request_timeout=25,input_bridge=None,compute_runtime=None,loader_diagnostics=False,passive_rhs_probe=False,passive_jacobian_probe=False,jacobian_nominal_floor=False,branch_counter=None):
+    def __init__(self,build,output,spec,*,port=4841,request_timeout=25,input_bridge=None,compute_runtime=None,loader_diagnostics=False,passive_rhs_probe=False,passive_jacobian_probe=False,jacobian_nominal_floor=False,branch_counter=None,jacobian_capture_times=None):
         self.build=Path(build).resolve();self.output=Path(output).resolve();self.spec=deepcopy(spec)
         self.port=port;self.request_timeout=request_timeout;self.process=None;self.client=None;self.closed=False
         self.input_bridge=Path(input_bridge).resolve() if input_bridge else None
@@ -79,6 +79,7 @@ class NativeIOOwner:
         self.loader_diagnostics=loader_diagnostics
         self.passive_rhs_probe=passive_rhs_probe
         self.passive_jacobian_probe=passive_jacobian_probe
+        self.jacobian_capture_times=jacobian_capture_times
         self.jacobian_nominal_floor=jacobian_nominal_floor
         self.branch_counter=deepcopy(branch_counter)
         self.wall_started=time.monotonic()
@@ -143,7 +144,11 @@ class NativeIOOwner:
             if not self.input_bridge or not bridge.get('passive_jacobian_probe_supported'):raise ValueError('Passive Jacobian probe requires its diagnostic bridge')
             env=dict(os.environ) if env is None else env
             env['CPS_NATIVE_JACOBIAN_PROBE']=str(self.output/'jacobians.jsonl')
-            self.record('passive_jacobian_probe_enabled',maximum_actual_matrices=3,no_extra_callback_evaluations=True)
+            if self.jacobian_capture_times:
+                if not bridge.get('timed_jacobian_probe_supported'):raise ValueError('Timed Jacobian capture requires its diagnostic bridge')
+                env['CPS_NATIVE_JAC_TIMES']=','.join(repr(float(t)) for t in self.jacobian_capture_times)
+            self.record('passive_jacobian_probe_enabled',maximum_actual_matrices=len(self.jacobian_capture_times or [])or 3,
+                capture_times_s=self.jacobian_capture_times,no_extra_callback_evaluations=True)
         if self.jacobian_nominal_floor:
             if not self.input_bridge or not bridge.get('jacobian_nominal_floor_supported'):raise ValueError('Nominal-floor correction requires its explicit compatible bridge')
             env=dict(os.environ) if env is None else env
