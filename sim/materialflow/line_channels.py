@@ -9,7 +9,8 @@ SMOOTH_CHECK_VARIANTS=('LeakLow','LeakHigh','CloseLow','CloseHigh')
 def source_line_spec(n_lines=1,preopen=False,smooth_check=None):
     # PI adoption 2 Nov 2026 (RKA): the single default line uses the smooth-check candidate with Buildings
     # library defaults l=1e-3, dpValve_closing=100 Pa (dpValve_nominal/2, a library convention, not measured).
-    # None selects that default; False selects the legacy MSL-check model.
+    # None selects that default; False selects the legacy MSL-check model. The dual-line smooth-check wrapper
+    # is opt-in (smooth_check=True, n_lines=2) until its own gate is adopted.
     if smooth_check is None:smooth_check=n_lines==1 and not preopen
     if type(n_lines) is not int or n_lines not in (1,2):raise ValueError('One or two physical lines required')
     nodes=tuple(f'{s}.{n}' for s in ['water','stock'] for n in SUPPLY_STOCKS)+tuple(
@@ -31,10 +32,12 @@ def source_line_spec(n_lines=1,preopen=False,smooth_check=None):
     receipt={'epoch':'consumedEpoch','time':'consumedAt','reject_count':'rejectedCommits',
         **{name:f'applied[{i}]' for i,name in enumerate(names,1)}}
     if preopen and n_lines!=1:raise ValueError('Initial preopen candidate is scoped to one line')
-    if smooth_check and (preopen or n_lines!=1):raise ValueError('Smooth-check candidate is scoped to one default line')
+    if smooth_check and preopen:raise ValueError('Smooth-check candidate excludes the preopen wrapper')
+    if smooth_check in SMOOTH_CHECK_VARIANTS and n_lines!=1:raise ValueError('Smooth-check sensitivity variants are scoped to one line')
     if smooth_check not in (False,True,*SMOOTH_CHECK_VARIANTS):raise ValueError('Unknown smooth-check variant')
     spec={'model':(f'CPSWetSmoothCheckSensitivity.{smooth_check}.FeedLineInput' if smooth_check in SMOOTH_CHECK_VARIANTS else
-        'CPSWetSmoothCheck.FeedLineInput' if smooth_check else'CPSNativeLine.PreopenFeedLineInput' if preopen else
+        ('CPSWetSmoothCheck.FeedLineInput' if n_lines==1 else 'CPSWetSmoothCheckDual.FeedLineInput') if smooth_check else
+        'CPSNativeLine.PreopenFeedLineInput' if preopen else
         ('CPSNativeLine.FeedLineInput' if n_lines==1 else 'CPSNativeLine.DualFeedLineInput')),
         'payload':payload,'epoch':'requestedEpoch','commit':'commitRequest','receipt':receipt,
         'read_channels':['time',*fields,*public,*receipt.values()]}

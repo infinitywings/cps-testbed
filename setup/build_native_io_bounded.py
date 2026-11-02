@@ -20,6 +20,7 @@ def main():
         'preopen-line-input':'CPSNativeLine.PreopenFeedLineInput','preopen-line-reference':'CPSNativeLine.PreopenFeedLineReference',
         'preopen-source-reference':'CPSNativeLine.PreopenSourceReference',
         'smoothcheck-line-input':'CPSWetSmoothCheck.FeedLineInput','smoothcheck-line-reference':'CPSWetSmoothCheck.FeedLineReference',
+        'smoothcheck-dual-line-input':'CPSWetSmoothCheckDual.FeedLineInput','smoothcheck-dual-line-reference':'CPSWetSmoothCheckDual.FeedLineReference',
         **{f'smoothcheck-{v.lower()}-line-{k}':f'CPSWetSmoothCheckSensitivity.{v}.FeedLine{m}'
             for v in ['LeakLow','LeakHigh','CloseLow','CloseHigh'] for k,m in [('input','Input'),('reference','Reference')]}}
     p=argparse.ArgumentParser();p.add_argument('--profile',choices=list(names),required=True)
@@ -43,6 +44,8 @@ def main():
         sources+=['models/materialflow/CPSWetSmoothCheck.mo']
     if model.startswith('CPSWetSmoothCheckSensitivity.'):
         sources+=['models/materialflow/CPSWetSmoothCheckSensitivity.mo']
+    if model.startswith('CPSWetSmoothCheckDual.'):
+        sources+=['models/materialflow/CPSWetSmoothCheckDual.mo']
     command=[sys.executable,str(ROOT/'setup/build_processnet.py'),'--output',str(out),'--model',model,
         '--seconds','20','--tolerance',str(a.tolerance),'--extra-library',str(package)]
     command+=['--simulate'] if a.profile.endswith('reference') else ['--build-native']

@@ -29,11 +29,12 @@ def indexed(rows,last=True):
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--case',type=Path,required=True);p.add_argument('--reference',type=Path)
+    p.add_argument('--lines',type=int,choices=[1,2],default=1)
     p.add_argument('--output',type=Path,required=True);a=p.parse_args();out=a.output;out.mkdir(parents=True,exist_ok=False)
     reader=Path(__file__).read_bytes();(out/'executed_reader.py').write_bytes(reader)
     paths=[a.case/'result.json',a.case/'owner/native_res.csv',a.case/'owner/io_events.jsonl']
     result=json.loads(paths[0].read_text());native=load(paths[1]);first=indexed(native,last=False);last=indexed(native)
-    spec,hardware=source_line_spec();fields=spec['read_channels'];diagnostic=result.get('diagnostic_completed') is True
+    spec,hardware=source_line_spec(a.lines);lines=range(1,a.lines+1);fields=spec['read_channels'];diagnostic=result.get('diagnostic_completed') is True
     if diagnostic:live=[result['snapshot']]
     else:paths.append(a.case/'line_res.csv');live=load(paths[-1])
     hashes={str(path):sha(path) for path in paths}
@@ -66,9 +67,9 @@ def main():
                 'energy_J':[n+'.energy' for n in hardware['nodes']]+[n+'.work' for n in hardware['pumps']]+
                     [n+'.mechanicalExchange' for n in hardware['nodes'] if n not in hardware['pumps']],
                 'pressure_Pa':['water.pressure','stock.pressure'],
-                'flow_kg_s':[f'line[1].{n}.massFlow' for n in ['waterFeed','stockFeed','toReactor','toBuffer','toReceiver']]}
+                'flow_kg_s':[f'line[{i}].{n}.massFlow' for i in lines for n in ['waterFeed','stockFeed','toReactor','toBuffer','toReceiver']]}
             for key,field in [('mass_kg','transferredMass'),('tracer_kg','transferredTracer'),('energy_J','transferredEnthalpy')]:
-                metrics[key]+=[f'line[1].{n}.{field}' for n in ['waterFeed','stockFeed','toReactor','toBuffer','toReceiver']]
+                metrics[key]+=[f'line[{i}].{n}.{field}' for i in lines for n in ['waterFeed','stockFeed','toReactor','toBuffer','toReceiver']]
             common=set(range(201))&ref.keys()&last.keys()
             comparisons={key:max(abs(last[t][name]-ref[t][name]) for t in common for name in names) for key,names in metrics.items()} if common else None
             limits={'mass_kg':1e-5,'tracer_kg':1e-10,'energy_J':5,'pressure_Pa':5,'flow_kg_s':1e-4}
@@ -81,10 +82,11 @@ def main():
         for tick,t in zip([10,20,100],receipts.values()))
     gains={}
     if live:
-        gains={f'{feed}_{field}':live[-1][f'line[1].{feed}.{field}']-live[0][f'line[1].{feed}.{field}']
-            for feed in ['waterFeed','stockFeed'] for field in ['transferredMass','transferredTracer']}
-    movement_ok=(bool(gains) and gains['waterFeed_transferredMass']>1e-4 and
-        gains['stockFeed_transferredMass']>1e-4 and gains['stockFeed_transferredTracer']>1e-9)
+        # Single-line keys stay unprefixed; dual-line keys carry the line index.
+        gains={('' if a.lines==1 else f'line{i}_')+f'{feed}_{field}':live[-1][f'line[{i}].{feed}.{field}']-live[0][f'line[{i}].{feed}.{field}']
+            for i in lines for feed in ['waterFeed','stockFeed'] for field in ['transferredMass','transferredTracer']}
+    movement_ok=bool(gains) and all(gains[k+'waterFeed_transferredMass']>1e-4 and gains[k+'stockFeed_transferredMass']>1e-4 and
+        gains[k+'stockFeed_transferredTracer']>1e-9 for k in (['']if a.lines==1 else [f'line{i}_' for i in lines]))
     unchanged=all(sha(Path(k))==v for k,v in hashes.items())
     report={'readback_checks_passed':all(transport.values()),'readback_checks':transport,'observed_rows':len(live),
         'public_native_mismatches':mismatches,'native_csv_complete_rows':len(native),

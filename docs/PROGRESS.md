@@ -19,8 +19,13 @@ sensitivity is robust: all four variants pass. Closing pressure shifts the mix f
 about 0.4 %. The PI adopted the candidate as the single-line default with the
 library defaults (`l` = 1e-3, `dpValve_closing` = 100 Pa) disclosed as library
 conventions, not measured values. This is a declared physics revision against the
-MSL baseline; legacy runs use `smooth_check=False` / `--msl-check`. Dual-line and
-preopen wrappers, residual stiffness, thermal/recipe/CIP and G0–G7 remain open.
+MSL baseline; legacy runs use `smooth_check=False` / `--msl-check`. The opt-in
+dual-line candidate (`CPSWetSmoothCheckDual`, both lines on the same schedule)
+passes its preregistered 20 s gate: 201 rows, 3 receipts, 146 s wall, reference
+maxima 3.1e-8 kg / 3.2e-3 J / 0.05 Pa. Each line gets about 67 % of the single-line
+feed. The dual default stays the MSL model pending a PI decision. The preopen
+wrapper, residual stiffness (mean step about 55 µs), asymmetric commands,
+thermal/recipe/CIP and G0–G7 remain open.
 
 **Latest native line-control checkpoint:** [source-to-line integration and diagnosis](scenarios/WET_NATIVE_LINE_CONTROL_20261029_EN.md).
 Original hardware/controller separation passes all 1,927 parameter / 120 state

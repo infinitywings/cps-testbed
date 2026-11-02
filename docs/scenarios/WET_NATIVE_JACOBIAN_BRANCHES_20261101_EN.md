@@ -470,3 +470,77 @@ library defaults (reply: "Adopt 100 Pa, disclosed").
 - Closing pressure is the parameter that matters. ±50 Pa shifts the `mix1` fill
   by about 0.37 %. A future measured value requires a new model identity and a
   rerun of the 20 s gate.
+
+## Dual-line extension (2 November 2026)
+
+The PI chose to extend the smooth checks to the dual-line wrapper next (reply:
+"Yes, dual line"). The gate was preregistered in RKA
+(`jrn_01M6EH8GHFH7CZT492MB9KWMW8`) before any dual run.
+
+**Evidence before the run.** The legacy MSL `CPSNativeLine.DualFeedLineInput`
+had only been compiled (320 states) on 29 October. No dual run existed. The MSL
+dual baseline was not run here, because the single-line MSL baseline never
+reached 20 s. The Stage 1 counter A/B was not run either, because its
+comparator is single-line.
+
+**Candidate.** The new file
+[`CPSWetSmoothCheckDual.mo`](../../models/materialflow/CPSWetSmoothCheckDual.mo)
+(`0c7b7455…`) holds two models:
+- `FeedLineInput` extends `CPSWetSmoothCheck.FeedLineInput(nLines=2)`. Every
+  check site of both lines and both supplies uses the adopted Buildings check
+  (`l` = 1e-3, 100 Pa).
+- `FeedLineReference` applies the unchanged single-line schedule to both lines.
+  The pumps go to 0.8 at 1 s, both water inlets open at 2 s and both stock
+  inlets at 10 s, with epochs 1/2/3.
+
+No existing Modelica file changed. The spec selects the candidate only with
+`source_line_spec(2, smooth_check=True)`. The dual default stays the legacy
+model until a separate adoption decision.
+
+**Tool changes.**
+- `run_native_line_pilot.py --lines 2` applies the same three ticks (10, 20,
+  100) to every line.
+- `audit_native_line_readback.py --lines 2` compares flows and transfers over
+  both lines and requires water, stock and tracer movement on each line. On the
+  passed single-line gate, the edited reader gives a readback identical to the
+  original `gate_audit_v1`.
+
+**Retained failure.** The first build attempt, `dual_line_input_build_v1`,
+exited in 0.4 s. Its WSL work directory name collided with the 29 October
+legacy dual build of the same name. That directory was left untouched. The build
+was rerun as `smoothcheck_dual_line_input_build_v1`; the reference run was
+unaffected and not repeated.
+
+**Result: the gate passes.** Evidence is in
+`outputs/wet_native_dualline_20261102/` (`dual_gate_audit_v1/readback.json`,
+`d2c4d748…`).
+
+| Check | Dual line | Single default (`line_pilot_v1`) |
+|---|---:|---:|
+| Rows / end time | 201 / 20.0 s | 201 / 20.0 s |
+| Pilot wall | 146.4 s | 99.2 s |
+| DASSL steps | 368,352 | 336,150 |
+| Jacobian evaluations | 8,019 | 13,378 |
+| Prefix M / T / E residual | 1.5e-10 kg / 1.2e-17 kg / 1.8e-4 J | ≤ 4.5e-11 kg / 2.6e-17 kg / 1.3e-4 J |
+| Native vs reference M / T / E / P / flow | 3.1e-8 kg / 2.4e-14 kg / 3.2e-3 J / 0.050 Pa / 6.8e-8 kg/s | ≤ 5.1e-8 kg / — / 5.3e-3 J / 0.14 Pa / 9.9e-8 kg/s |
+| Receipts consumed | 3 of 3 | 3 of 3 |
+| Public/native mismatches | 0 | 0 |
+
+The build took 39 s; the offline reference took 297 s of its 300 s budget.
+
+**Physical observations.** These are not gate criteria.
+- Each line receives 1.3582 kg of water and 0.7482 kg of stock, carrying
+  1.446e-6 kg of tracer, over 0–20 s. The two lines agree to 4e-11 kg.
+- The single default line receives 2.032 kg of water and 1.113 kg of stock. The
+  shared supplies split, so each dual line gets about 67 % of the single-line
+  feed, and the dual total is about 134 % of it.
+- The mean step is 54 µs, similar to the single line's 59 µs. Residual
+  stiffness is therefore not specific to one line.
+
+**Scope.** This is a 20 s cold source-to-line input/reference gate for two
+symmetric lines on an identical schedule. It does not cover:
+- staggered or asymmetric commands, or protection activation;
+- recipe completion, thermal, CIP, packaging, PLC/ROS2 or sustained campaigns;
+- any whole-testbed gate (G0–G7).
+
+Whether the dual default switches to this candidate is a separate PI decision.

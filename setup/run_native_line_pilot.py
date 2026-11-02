@@ -14,8 +14,8 @@ from sim.processnet.native_io import NativeIOOwner
 ROOT=Path(__file__).resolve().parents[1]
 
 
-async def run(build,bridge,out,timeout,preopen=False,compute_runtime=None,loader_diagnostics=False,smooth_check=False):
-    spec,hardware=source_line_spec(preopen=preopen,smooth_check=smooth_check);owner=NativeIOOwner(build,out/'owner',spec,input_bridge=bridge,
+async def run(build,bridge,out,timeout,preopen=False,compute_runtime=None,loader_diagnostics=False,smooth_check=False,n_lines=1):
+    spec,hardware=source_line_spec(n_lines,preopen=preopen,smooth_check=smooth_check);owner=NativeIOOwner(build,out/'owner',spec,input_bridge=bridge,
         request_timeout=timeout,compute_runtime=compute_runtime,loader_diagnostics=loader_diagnostics)
     result={'producer_completed':False,'physical_endpoints':None,'whole_testbed_qualified':False}
     try:
@@ -27,8 +27,9 @@ async def run(build,bridge,out,timeout,preopen=False,compute_runtime=None,loader
             for tick in range(1,201):
                 row=await owner.advance_to(tick*.1);writer.writerow({k:row[k] for k in spec['read_channels']})
                 if tick==10:payload.update(water_pump=.8,stock_pump=.8)
-                if tick==20:payload['line1_water_inlet']=1.
-                if tick==100:payload['line1_stock_inlet']=1.
+                # Dual-line runs apply the single-line schedule to every line at the same ticks.
+                if tick==20:payload.update({f'line{i}_water_inlet':1. for i in range(1,n_lines+1)})
+                if tick==100:payload.update({f'line{i}_stock_inlet':1. for i in range(1,n_lines+1)})
                 if tick in (10,20,100):await owner.stage('source-line-'+str(tick),dict(payload))
                 (out/'progress.json').write_text(json.dumps({'tick':tick,'sim_s':row['time']})+'\n')
         result.update(producer_completed=True,physical_endpoints={'time_s':owner.snapshot['time']},
@@ -42,7 +43,7 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--build',type=Path,required=True);p.add_argument('--input-bridge',type=Path,required=True)
     p.add_argument('--output',type=Path,required=True);p.add_argument('--wall-seconds',type=int,default=180)
     p.add_argument('--preopen',action='store_true');p.add_argument('--smooth-check',action='store_true',help='explicit adopted default');p.add_argument('--msl-check',action='store_true',help='legacy MSL-check line');p.add_argument('--compute-runtime',type=Path)
-    p.add_argument('--smooth-check-variant',choices=SMOOTH_CHECK_VARIANTS)
+    p.add_argument('--smooth-check-variant',choices=SMOOTH_CHECK_VARIANTS);p.add_argument('--lines',type=int,choices=[1,2],default=1)
     p.add_argument('--loader-diagnostics',action='store_true');a=p.parse_args();out=a.output.resolve()
     a.smooth_check=a.smooth_check_variant or (True if a.smooth_check else False if a.msl_check else None)
     receipt=out.with_name(out.name+'_bounded_receipt.json')
@@ -52,15 +53,15 @@ def main():
         'sim/processnet/native_clock.py','sim/processnet/native_runtime.py','sim/processnet/compute_runtime.py']:
         data=(ROOT/name).read_bytes();sources[name]=hashlib.sha256(data).hexdigest();target=out/'source'/name
         target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(data)
-    spec,hardware=source_line_spec(preopen=a.preopen,smooth_check=a.smooth_check)
-    plan={'build':str(a.build.resolve()),'input_bridge':str(a.input_bridge.resolve()),'spec':spec,'hardware':hardware,
+    spec,hardware=source_line_spec(a.lines,preopen=a.preopen,smooth_check=a.smooth_check)
+    plan={'n_lines':a.lines,'build':str(a.build.resolve()),'input_bridge':str(a.input_bridge.resolve()),'spec':spec,'hardware':hardware,
         'compute_runtime':str(a.compute_runtime.resolve()) if a.compute_runtime else None,'loader_diagnostics':a.loader_diagnostics,
         'wall_limit_s':a.wall_seconds,'request_timeout_s':120,'source_sha256':sources,'horizon_s':20.,
         'scope':'Actual finite raw-source/line feed and clock pilot only; not a completed recipe or factory',
         'whole_testbed_qualified':False}
     (out/'plan.json').write_text(json.dumps(plan,indent=2)+'\n');started=time.monotonic()
     record={'status':'running','whole_testbed_qualified':False};receipt.write_text(json.dumps(record,indent=2)+'\n')
-    try:result=asyncio.run(asyncio.wait_for(run(a.build,a.input_bridge,out,120,a.preopen,a.compute_runtime,a.loader_diagnostics,a.smooth_check),a.wall_seconds))
+    try:result=asyncio.run(asyncio.wait_for(run(a.build,a.input_bridge,out,120,a.preopen,a.compute_runtime,a.loader_diagnostics,a.smooth_check,a.lines),a.wall_seconds))
     except BaseException as exc:
         result={'producer_completed':False,'error':repr(exc),'traceback':traceback.format_exc(),
             'physical_endpoints':None,'whole_testbed_qualified':False};traceback.print_exc()
