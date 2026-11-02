@@ -13,7 +13,16 @@ COLD_TRANSFER_SCHEDULE=SOURCE_LINE_SCHEDULE+((200,{'line{i}_recirculate':1.}),(2
 # Both transfers stay commanded open; the feeds, recirculation and pumps are closed by command.
 CLOSE_TRIP_SCHEDULE=COLD_TRANSFER_SCHEDULE+((300,{'line{i}_to_reactor':0.}),(340,{'line{i}_stock_inlet':0.}),
     (380,{'line{i}_water_inlet':0.}),(420,{'line{i}_recirculate':0.}),(660,{'water_pump':0.,'stock_pump':0.}))
-SCHEDULES={'source-line':(20.,SOURCE_LINE_SCHEDULE),'cold-transfer':(40.,COLD_TRANSFER_SCHEDULE),'close-trip':(80.,CLOSE_TRIP_SCHEDULE)}
+# Asymmetric dual-line gate (two lines only): line 1 repeats the close-trip programme; line 2 starts later on the shared
+# supplies, runs its own transfers, closes mix->reactor at 45 s to drive both of its low-level trips, then closes its feeds.
+DUAL_ASYM_SCHEDULE=((10,{'water_pump':.8,'stock_pump':.8}),(20,{'line1_water_inlet':1.}),(60,{'line2_water_inlet':1.}),
+    (100,{'line1_stock_inlet':1.}),(140,{'line2_stock_inlet':1.}),(200,{'line1_recirculate':1.}),(220,{'line1_to_reactor':1.}),
+    (240,{'line1_to_buffer':1.,'line2_recirculate':1.}),(260,{'line1_to_receiver':1.}),(280,{'line2_to_reactor':1.}),
+    (300,{'line1_to_reactor':0.}),(320,{'line2_to_buffer':1.}),(340,{'line1_stock_inlet':0.,'line2_to_receiver':1.}),
+    (380,{'line1_water_inlet':0.}),(420,{'line1_recirculate':0.}),(450,{'line2_to_reactor':0.}),
+    (700,{'line2_water_inlet':0.,'line2_stock_inlet':0.}),(740,{'line2_recirculate':0.}),(800,{'water_pump':0.,'stock_pump':0.}))
+SCHEDULES={'source-line':(20.,SOURCE_LINE_SCHEDULE),'cold-transfer':(40.,COLD_TRANSFER_SCHEDULE),'close-trip':(80.,CLOSE_TRIP_SCHEDULE),
+    'dual-asym':(100.,DUAL_ASYM_SCHEDULE)}
 
 
 def schedule_updates(name,n_lines=1):

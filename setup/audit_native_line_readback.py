@@ -61,9 +61,12 @@ FLOWS={'water_inlet':'waterFeed.massFlow','stock_inlet':'stockFeed.massFlow','re
     'to_reactor':'toReactor.massFlow','to_buffer':'toBuffer.massFlow','to_receiver':'toReceiver.massFlow'}
 # Local low-level cut-offs driven on purpose by the close-trip schedule: (effective index, command, vessel whose level < 0.015 m blocks).
 TRIPS=((5,'to_buffer','reactor'),(6,'to_receiver','buffer'))
+# Post-cut settling window. close-trip (A1) froze 1 s; dual-asym fixes 2 s before its run from the declared valve actuator
+# (first order, tau 0.2 s): tau*ln(0.06 kg/s nominal / 1e-4 kg/s bound) = 1.28 s, plus margin; equal to the closure window.
+TRIP_SETTLE_S={'close-trip':1.,'dual-asym':2.}
 
 
-def close_trip_checks(live,spec,updates,lines):
+def close_trip_checks(live,spec,updates,lines,settle=1.):
     """Commanded closures stop their flow, and each driven low-level trip cuts a still-commanded transfer, latches and stops it."""
     closures={};trips={}
     for i in lines:
@@ -78,10 +81,10 @@ def close_trip_checks(live,spec,updates,lines):
             applied=spec['receipt'][f'line{i}_{command}']
             cut=[r for r in live if r[applied]==1. and r[prefix+f'effective[{j}]']==0.]
             if not cut:trips[prefix+command]={'tripped':False,'passed':False};continue
-            start=cut[0]['time'];rest=[r for r in live if r['time']>=start-1e-9];settled=[abs(r[prefix+FLOWS[command]]) for r in rest if r['time']>=start+1-1e-9]
+            start=cut[0]['time'];rest=[r for r in live if r['time']>=start-1e-9];settled=[abs(r[prefix+FLOWS[command]]) for r in rest if r['time']>=start+settle-1e-9]
             latched=all(r[prefix+vessel+'.level']<.015 and r[prefix+f'effective[{j}]']==0. for r in rest)
             trips[prefix+command]={'tripped':True,'first_cut_s':start,'level_at_cut_m':cut[0][prefix+vessel+'.level'],'latched_to_horizon':latched,
-                'max_abs_flow_after_1s':max(settled) if settled else None,'passed':latched and bool(settled) and max(settled)<=1e-4}
+                f'max_abs_flow_after_{settle:g}s':max(settled) if settled else None,'passed':latched and bool(settled) and max(settled)<=1e-4}
     return {'closures':closures,'trips':trips,'closures_passed':all(c['passed'] for c in closures.values()),
         'trips_passed':len(trips)==len(TRIPS)*len(lines) and all(t['passed'] for t in trips.values())}
 
@@ -175,12 +178,14 @@ def main():
             transfer_report['protection_logic_passed'])
         report['scope']=('Cold active-transfer gate of the adopted single line (40 s, seven commands); not thermal, recipe, CIP, '
             'protection-trip or factory admission')
-    if a.schedule=='close-trip':
-        trip_report=close_trip_checks(live,spec,updates,lines) if live else {'closures_passed':False,'trips_passed':False}
+    if a.schedule in TRIP_SETTLE_S:
+        trip_report=close_trip_checks(live,spec,updates,lines,TRIP_SETTLE_S[a.schedule]) if live else {'closures_passed':False,'trips_passed':False}
         report['cold_transfer']=transfer_report;report['close_trip']=trip_report
-        report['close_trip_gate_passed']=bool(report['source_line_input_gate_passed'] and transfer_report.get('movement_passed') and
+        report[a.schedule.replace('-','_')+'_gate_passed']=bool(report['source_line_input_gate_passed'] and transfer_report.get('movement_passed') and
             transfer_report.get('protection_logic_passed') and trip_report['closures_passed'] and trip_report['trips_passed'])
         report['scope']=('Cold closing and driven low-level trip gate of the adopted single line (80 s, twelve commands); not thermal, '
+            'recipe, CIP, high-level trips or factory admission') if a.schedule=='close-trip' else (
+            'Asymmetric dual-line gate on shared supplies (100 s, nineteen commands, four driven low-level trips); not thermal, '
             'recipe, CIP, high-level trips or factory admission')
     (out/'readback.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n');print(json.dumps(report,indent=2))
     raise SystemExit(0 if report['readback_checks_passed'] and primary else 1)

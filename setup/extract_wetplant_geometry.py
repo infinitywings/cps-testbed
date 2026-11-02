@@ -1,0 +1,49 @@
+"""Extract the wet-plant geometry that the 3D build uses from a compiled native build's parameter XML.
+
+The visual layout must not drift from the simulated plant: every vessel area/height, pipe length/diameter/rise and
+pump size is read here from the compiled model, never typed into the Blender script.
+"""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+VESSELS=('mix1','mix2','reactor','buffer','receiver')
+LINE_PIPES=('waterFeed','stockFeed','toReactor','toBuffer','toReceiver')
+HOLD_PIPES=('circulation','equalizer')
+
+
+def main():
+    p=argparse.ArgumentParser();p.add_argument('--build',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
+    a=p.parse_args();xml=next((a.build/'runtime').glob('*_init.xml'))
+    values={}
+    for v in ET.parse(xml).getroot().find('ModelVariables'):
+        for c in v:
+            if c.get('start') is not None:values[v.get('name')]=c.get('start')
+    num=lambda k:float(values[k])
+    lines=sorted({int(k[5]) for k in values if k.startswith('line[') and k[6]==']'})
+    geometry={'source_build':str(a.build.resolve()),'source_xml':xml.name,'source_xml_sha256':hashlib.sha256(xml.read_bytes()).hexdigest(),
+        'lines':lines,'supplies':{},'line':{}}
+    for s in ['water','stock']:
+        geometry['supplies'][s]={'raw':{'cross_area_m2':num(f'{s}.raw.crossArea'),'height_m':num(f'{s}.raw.height'),'initial_mass_kg':num(f'{s}.raw.initialMass')},
+            'suction':{'length_m':num(f'{s}.suction.stored.length'),'diameter_m':num(f'{s}.suction.stored.diameter')},
+            'pump':{'nominal_volume_flow_m3_s':num(f'{s}.pump.nominalVolumeFlow'),'shutoff_head_m':num(f'{s}.pump.shutoffHead'),'fluid_volume_m3':num(f'{s}.pump.mover.vol.V')},
+            'header':{'length_m':num(f'{s}.header.length'),'diameter_m':num(f'{s}.header.diameter'),'rise_m':num(f'{s}.header.rise')},
+            'bypass':{'length_m':num(f'{s}.bypass.retained.length'),'diameter_m':num(f'{s}.bypass.diameter'),'rise_m':num(f'{s}.bypass.rise')}}
+    for i in lines:
+        q=f'line[{i}].';line={'vessels':{},'pipes':{}}
+        for n in VESSELS:
+            line['vessels'][n]={'cross_area_m2':num(q+n+'.crossArea'),'height_m':num(q+n+'.height'),'initial_mass_kg':num(q+n+'.initialMass')}
+        for n in LINE_PIPES:
+            line['pipes'][n]={'length_m':num(q+n+'.retained.length'),'diameter_m':num(q+n+'.diameter'),'rise_m':num(q+n+'.rise'),'metered':True}
+        for n in HOLD_PIPES:
+            line['pipes'][n]={'length_m':num(q+n+'.length'),'diameter_m':num(q+n+'.diameter'),'rise_m':num(q+n+'.rise'),'metered':False}
+        line['pipes']['suction']={'length_m':num(q+'suction.stored.length'),'diameter_m':num(q+'suction.stored.diameter'),'rise_m':num(q+'suction.stored.rise'),'metered':False}
+        line['recirculation_pump']={'nominal_volume_flow_m3_s':num(q+'recirculation.nominalVolumeFlow'),'shutoff_head_m':num(q+'recirculation.shutoffHead'),
+            'fluid_volume_m3':num(q+'recirculation.mover.vol.V')}
+        geometry['line'][str(i)]=line
+    a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_text(json.dumps(geometry,indent=2)+'\n');print(json.dumps(geometry['line']['1']['pipes'],indent=1))
+
+
+if __name__=='__main__':main()
