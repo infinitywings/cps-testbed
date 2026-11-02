@@ -29,9 +29,16 @@ package CPSWetThermal "Jacketed reactors on finite hot/cold utility circuits ove
       redeclare each model PipeModel=CPSWetSmoothCheck.MeteredPipe,
       each reactor(initialMass=reactorInitialMass,initialTemperature=reactorInitialTemperature),
       each measuredReactorMass(start=reactorInitialMass));
-    // Legacy utilities (CPSProcess, qualified in the legacy factory gate): hot 40 kg / 75 C / 9 kW, cold 30 kg / 20 C / 3 kW.
-    CPSProcess.ThermalCircuit hot(exposeLoads=true);
-    CPSProcess.ThermalCircuit cold(exposeLoads=true,reservoirMass=30,initialTemperature=293.15,maximumPower=3000,heatSign=-1);
+    // Legacy utilities: hot 40 kg / 75 C / 9 kW, cold 30 kg / 20 C / 3 kW. Declared revision after B1 v3 (IF97 p,h states
+    // conserved utility water only to ~3e-7 relative): the legacy constant-property CPSProcess.Water with temperature states
+    // (the library's IncompressibleCircuitNetwork form); utility thermal expansion and pressure acoustics are omitted.
+    CPSProcess.ThermalCircuit hot(exposeLoads=true,redeclare package UtilityWater=CPSProcess.Water,
+      reservoir(medium(h(stateSelect=StateSelect.never),T(stateSelect=StateSelect.always))),
+      jackets(each medium(p(stateSelect=StateSelect.never),h(stateSelect=StateSelect.never),T(stateSelect=StateSelect.always))));
+    CPSProcess.ThermalCircuit cold(exposeLoads=true,reservoirMass=30,initialTemperature=293.15,maximumPower=3000,heatSign=-1,
+      redeclare package UtilityWater=CPSProcess.Water,
+      reservoir(medium(h(stateSelect=StateSelect.never),T(stateSelect=StateSelect.always))),
+      jackets(each medium(p(stateSelect=StateSelect.never),h(stateSelect=StateSelect.never),T(stateSelect=StateSelect.always))));
     // Unused utility branches: their exposed load side needs a defined temperature; wetted fraction 0 keeps the heat at 0.
     Modelica.Thermal.HeatTransfer.Sources.FixedTemperature idleHot[3](each T=298.15),idleCold[3](each T=298.15);
     // Commands: 2 supply pumps, 6 per line, then hot source/pump, cold source/pump, then hot and cold jacket valves per line.

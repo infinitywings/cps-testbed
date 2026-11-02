@@ -38,7 +38,8 @@ def main():
     # all other profiles keep 20 s / 300 s.
     horizons={'transfer-':40,'trip-':80,'asym-':100,'thermal-':700,'recipe-':a.seconds,'replay-':a.seconds}
     if a.profile.startswith(('recipe-','replay-')) and not (a.seconds and 30<=a.seconds<=7200):raise ValueError('Declared recipe horizon required')
-    if (a.profile=='replay-reference')!=bool(a.replay_source and a.replay_model):raise ValueError('Replay source and model go with replay-reference only');transfer=a.profile.startswith(tuple(horizons))
+    if (a.profile=='replay-reference')!=bool(a.replay_source and a.replay_model):raise ValueError('Replay source and model go with replay-reference only')
+    transfer=a.profile.startswith(tuple(horizons))
     seconds=next((v for k,v in horizons.items() if a.profile.startswith(k)),20)
     if a.tolerance!=1e-10 and a.profile not in ['legacy-line-reference','line-input','line-reference','preopen-line-input','preopen-line-reference'] and not a.profile.startswith(('smoothcheck-',*horizons)):
         raise ValueError('Baseline tolerance control requires a declared line profile')
