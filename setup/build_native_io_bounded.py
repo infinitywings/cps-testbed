@@ -24,6 +24,7 @@ def main():
         'transfer-line-input':'CPSWetSmoothCheck.FeedLineInput','transfer-line-reference':'CPSWetTransferGate.ColdTransferReference',
         'trip-line-input':'CPSWetSmoothCheck.FeedLineInput','trip-line-reference':'CPSWetTransferGate.CloseTripReference',
         'asym-dual-line-input':'CPSWetSmoothCheckDual.FeedLineInput','asym-dual-line-reference':'CPSWetTransferGate.DualAsymReference',
+        'thermal-line-input':'CPSWetThermal.HeatGateInput','thermal-line-reference':'CPSWetThermal.HeatGateReference',
         **{f'smoothcheck-{v.lower()}-line-{k}':f'CPSWetSmoothCheckSensitivity.{v}.FeedLine{m}'
             for v in ['LeakLow','LeakHigh','CloseLow','CloseHigh'] for k,m in [('input','Input'),('reference','Reference')]}}
     p=argparse.ArgumentParser();p.add_argument('--profile',choices=list(names),required=True)
@@ -31,7 +32,7 @@ def main():
     p.add_argument('--tolerance',type=float,choices=[1e-9,1e-10],default=1e-10);a=p.parse_args()
     # The cold-transfer (40 s), close-trip (80 s) and asymmetric dual (100 s) gates need longer horizons and wall budgets;
     # all other profiles keep 20 s / 300 s.
-    horizons={'transfer-':40,'trip-':80,'asym-':100};transfer=a.profile.startswith(tuple(horizons))
+    horizons={'transfer-':40,'trip-':80,'asym-':100,'thermal-':700};transfer=a.profile.startswith(tuple(horizons))
     seconds=next((v for k,v in horizons.items() if a.profile.startswith(k)),20)
     if a.tolerance!=1e-10 and a.profile not in ['legacy-line-reference','line-input','line-reference','preopen-line-input','preopen-line-reference'] and not a.profile.startswith(('smoothcheck-',*horizons)):
         raise ValueError('Baseline tolerance control requires a declared line profile')
@@ -47,12 +48,14 @@ def main():
         'models/materialflow/CPSWetProduction.mo','models/materialflow/CPSWetBuildings.mo','models/materialflow/CPSNativeIO.mo']
     if 'line-' in a.profile or model.startswith('CPSNativeLine.'):
         sources+=['models/materialflow/CPSWetDiagnostics.mo','models/materialflow/CPSNativeLine.mo']
-    if model.startswith(('CPSWetSmoothCheck','CPSWetTransferGate.')):
+    if model.startswith(('CPSWetSmoothCheck','CPSWetTransferGate.','CPSWetThermal.')):
         sources+=['models/materialflow/CPSWetSmoothCheck.mo']
     if model.startswith('CPSWetSmoothCheckSensitivity.'):
         sources+=['models/materialflow/CPSWetSmoothCheckSensitivity.mo']
     if model.startswith('CPSWetSmoothCheckDual.'):
         sources+=['models/materialflow/CPSWetSmoothCheckDual.mo']
+    if model.startswith('CPSWetThermal.'):
+        sources+=['models/materialflow/CPSWetThermal.mo']
     if model.startswith('CPSWetTransferGate.'):
         sources+=['models/materialflow/CPSWetTransferGate.mo']+(['models/materialflow/CPSWetSmoothCheckDual.mo'] if 'Dual' in model else [])
     command=[sys.executable,str(ROOT/'setup/build_processnet.py'),'--output',str(out),'--model',model,

@@ -21,8 +21,12 @@ DUAL_ASYM_SCHEDULE=((10,{'water_pump':.8,'stock_pump':.8}),(20,{'line1_water_inl
     (300,{'line1_to_reactor':0.}),(320,{'line2_to_buffer':1.}),(340,{'line1_stock_inlet':0.,'line2_to_receiver':1.}),
     (380,{'line1_water_inlet':0.}),(420,{'line1_recirculate':0.}),(450,{'line2_to_reactor':0.}),
     (700,{'line2_water_inlet':0.,'line2_stock_inlet':0.}),(740,{'line2_recirculate':0.}),(800,{'water_pump':0.,'stock_pump':0.}))
+# B1 open-loop thermal gate on the pre-charged 15 kg reactor: utility pumps 0.8 at 1 s, heater and hot jacket 5-305 s,
+# chiller and cold jacket from 310 s. Supply pumps and line commands stay idle.
+THERMAL_HEAT_SCHEDULE=((10,{'hot_pump':.8,'cold_pump':.8}),(50,{'hot_source':1.,'line{i}_hot_jacket':1.}),
+    (3050,{'hot_source':0.,'line{i}_hot_jacket':0.}),(3100,{'cold_source':1.,'line{i}_cold_jacket':1.}))
 SCHEDULES={'source-line':(20.,SOURCE_LINE_SCHEDULE),'cold-transfer':(40.,COLD_TRANSFER_SCHEDULE),'close-trip':(80.,CLOSE_TRIP_SCHEDULE),
-    'dual-asym':(100.,DUAL_ASYM_SCHEDULE)}
+    'dual-asym':(100.,DUAL_ASYM_SCHEDULE),'thermal-heat':(700.,THERMAL_HEAT_SCHEDULE)}
 
 
 def schedule_updates(name,n_lines=1):

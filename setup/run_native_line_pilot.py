@@ -8,13 +8,14 @@ from pathlib import Path
 import time
 import traceback
 
-from sim.materialflow.line_channels import SCHEDULES,SMOOTH_CHECK_VARIANTS,schedule_updates,source_line_spec,transfer_channels
+from sim.materialflow.line_channels import SCHEDULES,SMOOTH_CHECK_VARIANTS,schedule_updates,source_line_spec,thermal_line_spec,transfer_channels
 from sim.processnet.native_io import NativeIOOwner
 
 ROOT=Path(__file__).resolve().parents[1]
 
 
 def pilot_spec(n_lines,preopen,smooth_check,schedule):
+    if schedule.startswith('thermal'):return thermal_line_spec(n_lines)
     spec,hardware=source_line_spec(n_lines,preopen=preopen,smooth_check=smooth_check)
     if schedule!='source-line':spec['read_channels']+=transfer_channels(n_lines)
     return spec,hardware
