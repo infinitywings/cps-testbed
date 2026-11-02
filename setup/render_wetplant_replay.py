@@ -21,6 +21,8 @@ from pathlib import Path
 
 import bpy
 
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))  # repository root, for the shared I/O contract
+
 RHO=997.
 STOCK_FRACTION=2e-6
 WATER=(.05,.3,.9);STOCK=(.85,.45,.05)
@@ -30,7 +32,7 @@ VALVED={'waterFeed':1,'stockFeed':2,'toReactor':4,'toBuffer':5,'toReceiver':6}
 
 
 def args():
-    argv=sys.argv[sys.argv.index('--')+1:];out={'title':'','seconds-per-frame':'0.1','fps':'25'}
+    argv=sys.argv[sys.argv.index('--')+1:];out={'title':'','seconds-per-frame':'0.1','fps':'25','stride':'1'}
     for k,v in zip(argv[::2],argv[1::2]):out[k.lstrip('-')]=v
     return out
 
@@ -51,7 +53,12 @@ def main():
     a=args();case=Path(a['case']);out=Path(a['output']);out.mkdir(parents=True,exist_ok=True)
     layout=json.loads((Path(bpy.data.filepath).parent/'layout.json').read_text())
     rows=[{k:(v=='True' if v in ('True','False') else float(v)) for k,v in r.items()} for r in csv.DictReader(open(case/'line_res.csv'))]
-    plan=json.loads((case/'plan.json').read_text());receipt=plan['spec']['receipt']
+    stride=int(a['stride']);rows=rows[::stride]  # one frame per `stride` recorded ticks
+    plan=json.loads((case/'plan.json').read_text())
+    if 'spec' in plan:receipt=plan['spec']['receipt']
+    else:
+        from sim.materialflow.line_channels import thermal_line_spec
+        receipt=thermal_line_spec(plan['n_lines'])[0]['receipt']
     lines=sorted({int(k.split('/')[0][4:]) for k in layout['vessels'] if k.startswith('line')})
     events={int(k):v for k,v in plan.get('schedule_updates',{}).items()}
     sc=bpy.context.scene;sc.frame_start=0;sc.frame_end=len(rows)-1;sc.render.fps=int(a['fps'])
@@ -110,9 +117,9 @@ def main():
             if key.startswith(('hot','cold')):speed=row[receipt[key.split('/')[0]+'_pump']]
             elif key.startswith('line'):i=int(key[4]);speed=row[f'line[{i}].effective[3]']
             else:speed=row[key.split('/')[0]+'.pump.actualRPM']/1800.
-            angle[key]+=2*math.pi*speed*.1  # noqa: utility pumps use the applied command as display speed;rotor=bpy.data.objects[key+'/Rotor'];rotor.rotation_euler.z=angle[key];rotor.keyframe_insert('rotation_euler',index=2,frame=f)
-        tick=round(t*10)
-        if tick in events:caption.append((t,'COMMAND: '+', '.join(f'{k} -> {v:g}' for k,v in events[tick].items())))
+            angle[key]+=2*math.pi*speed*.1*stride;rotor=bpy.data.objects[key+'/Rotor'];rotor.rotation_euler.z=angle[key];rotor.keyframe_insert('rotation_euler',index=2,frame=f)
+        for tick in range(round(t*10)-stride+1,round(t*10)+1):
+            if tick in events:caption.append((t,'COMMAND: '+', '.join(f'{k} -> {v:g}' for k,v in events[tick].items())))
     for o in bpy.data.objects:
         if o.animation_data and o.animation_data.action:
             for fc in getattr(o.animation_data.action,'fcurves',[]):
@@ -128,7 +135,9 @@ def main():
     def update(scene,*_):
         f=scene.frame_current;row=rows[min(f,len(rows)-1)];t=row['time']
         recent=[c for tt,c in caption if tt<=t+1e-9][-4:]
-        hud.data.body='\n'.join([title,f't = {t:6.1f} s   (replay of the recorded native run)',*recent])
+        temps=[f'reactor {j}: {row[f"reactorTemperature[{j}]"]-273.15:5.1f} C' for j in lines if f'reactorTemperature[{j}]' in row]
+        if 'hot.reservoirTemperature' in row:temps+=[f'hot utility {row["hot.reservoirTemperature"]-273.15:4.1f} C',f'cold utility {row["cold.reservoirTemperature"]-273.15:4.1f} C']
+        hud.data.body=chr(10).join([title,f't = {t:6.1f} s   (replay of the recorded native run)','   '.join(temps),*recent])
     bpy.app.handlers.frame_change_pre.append(update)
     for eng in ('BLENDER_EEVEE','BLENDER_EEVEE_NEXT'):
         try:sc.render.engine=eng;break
@@ -147,7 +156,9 @@ def main():
     (out/'replay_manifest.json').write_text(json.dumps({'case':str(case),'rows':len(rows),'fps':sc.render.fps,'seconds_per_frame':.1,
         'captions':caption,'blend':bpy.data.filepath,'mapping':__doc__},indent=2)+'\n')
     if a.get('preview-frame'):
-        sc.frame_set(int(a['preview-frame']));sc.render.filepath=str(out/f"preview_{a['preview-frame']}.png");bpy.ops.render.render(write_still=True)
+        try:sc.render.image_settings.media_type='IMAGE'
+        except (AttributeError,TypeError):pass
+        sc.render.image_settings.file_format='PNG';sc.frame_set(int(a['preview-frame']));sc.render.filepath=str(out/f"preview_{a['preview-frame']}.png");bpy.ops.render.render(write_still=True)
         print('PREVIEW_OK');return
     bpy.ops.render.render(animation=True)
     print('REPLAY_OK',len(rows),'frames')

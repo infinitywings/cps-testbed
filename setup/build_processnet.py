@@ -11,6 +11,7 @@ def main():
     p.add_argument('--extra-library',type=Path,action='append',default=[],help='Installed library package.mo; loaded in place and hash-bound')
     p.add_argument('--solver',choices=['dassl','ida'],default='dassl')
     p.add_argument('--simulation-flags',default='')
+    p.add_argument('--variable-filter',default='.*',help='Result-file variable regex (default: all variables)')
     p.add_argument('--build-native',action='store_true',help='Build a native executable without running a physical trajectory')
     a=p.parse_args()
     if a.build_native and a.simulate:p.error('Select build-only or simulation explicitly')
@@ -38,10 +39,10 @@ def main():
     for name in extra_sources:prefix += [f'loadFile({json.dumps(str(out/name))});','getErrorString();']
     if a.compiler_options:prefix.append(f'setCommandLineOptions({json.dumps(a.compiler_options)});')
     if a.simulate:
-        operation=f'simulate({a.model},stopTime={a.seconds},numberOfIntervals={round(a.seconds*10)},tolerance={a.tolerance},method={json.dumps(a.solver)},simflags={json.dumps(a.simulation_flags)},outputFormat="csv");'
+        operation=f'simulate({a.model},stopTime={a.seconds},numberOfIntervals={round(a.seconds*10)},tolerance={a.tolerance},method={json.dumps(a.solver)},simflags={json.dumps(a.simulation_flags)},outputFormat="csv",variableFilter={json.dumps(a.variable_filter)});'
         expected=work/(a.model+'_res.csv')
     elif a.build_native:
-        operation=f'buildModel({a.model},startTime=0,stopTime={a.seconds},numberOfIntervals={round(a.seconds*10)},tolerance={a.tolerance},method={json.dumps(a.solver)},outputFormat="csv");'
+        operation=f'buildModel({a.model},startTime=0,stopTime={a.seconds},numberOfIntervals={round(a.seconds*10)},tolerance={a.tolerance},method={json.dumps(a.solver)},outputFormat="csv",variableFilter={json.dumps(a.variable_filter)});'
         expected=work/a.model
     else:
         if a.fmu_type=='cs':prefix.append('setCommandLineOptions("--fmiFlags=s:cvode");')
