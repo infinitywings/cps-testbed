@@ -71,13 +71,16 @@ class NativeIORegistry:
 
 
 class NativeIOOwner:
-    def __init__(self,build,output,spec,*,port=4841,request_timeout=25,input_bridge=None,compute_runtime=None,loader_diagnostics=False,passive_rhs_probe=False):
+    def __init__(self,build,output,spec,*,port=4841,request_timeout=25,input_bridge=None,compute_runtime=None,loader_diagnostics=False,passive_rhs_probe=False,passive_jacobian_probe=False,jacobian_nominal_floor=False,branch_counter=None):
         self.build=Path(build).resolve();self.output=Path(output).resolve();self.spec=deepcopy(spec)
         self.port=port;self.request_timeout=request_timeout;self.process=None;self.client=None;self.closed=False
         self.input_bridge=Path(input_bridge).resolve() if input_bridge else None
         self.compute_runtime=Path(compute_runtime).resolve() if compute_runtime else None
         self.loader_diagnostics=loader_diagnostics
         self.passive_rhs_probe=passive_rhs_probe
+        self.passive_jacobian_probe=passive_jacobian_probe
+        self.jacobian_nominal_floor=jacobian_nominal_floor
+        self.branch_counter=deepcopy(branch_counter)
         self.wall_started=time.monotonic()
         if not self.output.is_relative_to(ROOT/'outputs'):raise ValueError('Native owner output must stay in project outputs')
         self.transactions={};self.commit_bit=False;self.writes=0;self.native_requests=0;self.epoch=0
@@ -136,6 +139,23 @@ class NativeIOOwner:
             env=dict(os.environ) if env is None else env
             env['CPS_NATIVE_ODE_PROBE']=str(self.output/'rhs_calls.csv')
             self.record('passive_rhs_probe_enabled',maximum_actual_callbacks=1000,no_extra_callback_evaluations=True)
+        if self.passive_jacobian_probe:
+            if not self.input_bridge or not bridge.get('passive_jacobian_probe_supported'):raise ValueError('Passive Jacobian probe requires its diagnostic bridge')
+            env=dict(os.environ) if env is None else env
+            env['CPS_NATIVE_JACOBIAN_PROBE']=str(self.output/'jacobians.jsonl')
+            self.record('passive_jacobian_probe_enabled',maximum_actual_matrices=3,no_extra_callback_evaluations=True)
+        if self.jacobian_nominal_floor:
+            if not self.input_bridge or not bridge.get('jacobian_nominal_floor_supported'):raise ValueError('Nominal-floor correction requires its explicit compatible bridge')
+            env=dict(os.environ) if env is None else env
+            env['CPS_NATIVE_JAC_NOMINAL_FLOOR']='1'
+            self.record('jacobian_nominal_floor_enabled',upstream=bridge['jacobian_nominal_floor_upstream'],physical_parameters_unchanged=True)
+        if self.branch_counter:
+            if not self.input_bridge or not bridge.get('passive_branch_counter_supported'):raise ValueError('Branch counter requires its explicit diagnostic bridge')
+            env=dict(os.environ) if env is None else env
+            env['CPS_NATIVE_BRANCH_COUNTER']=str(self.output/'branch_counters.jsonl')
+            env['CPS_NATIVE_BRANCH_SIGNALS']=','.join(f"{s['upstream_index']}:{s['downstream_index']}" for s in self.branch_counter['signals'])
+            env['CPS_NATIVE_BRANCH_WINDOWS']=str(int(self.branch_counter['windows']))
+            self.record('passive_branch_counter_enabled',**self.branch_counter,no_extra_callback_evaluations=True,no_state_vectors=True)
         self.process=subprocess.Popen(command,cwd=runtime,stdout=self.log,stderr=subprocess.STDOUT,start_new_session=True,env=env)
         self.group=os.getpgid(self.process.pid)
         if self.group!=self.process.pid or os.getsid(self.process.pid)!=self.process.pid:
