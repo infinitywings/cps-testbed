@@ -196,8 +196,9 @@ def main():
     world=bpy.data.worlds.new('World');world.use_nodes=True;bpy.context.scene.world=world
     next(n for n in world.node_tree.nodes if n.type=='BACKGROUND').inputs['Color'].default_value=(.16,.18,.21,1)
     dual=len(geometry['lines'])>1
-    target=bpy.data.objects.new('CameraTarget',None);bpy.context.collection.objects.link(target);target.location=(0 if dual else .55,.05,.95)
-    bpy.ops.object.camera_add(location=(3.6,-3.9,3.4) if dual else (3.3,-3.4,2.9));cam=bpy.context.object;cam.name='Camera'
+    target=bpy.data.objects.new('CameraTarget',None);bpy.context.collection.objects.link(target);top=SUPPORT_TOP['raw']+1.2;k=top/2.8  # frame the full height derived from the model's rises (2.8 m on the original deck)
+    target.location=(0 if dual else .55,.05,.95*k)
+    bpy.ops.object.camera_add(location=tuple(v*k for v in ((3.6,-3.9,3.4) if dual else (3.3,-3.4,2.9))));cam=bpy.context.object;cam.name='Camera'
     cam.data.lens=22 if dual else 22;c=cam.constraints.new('TRACK_TO');c.target=target;c.track_axis='TRACK_NEGATIVE_Z';c.up_axis='UP_Y'
     bpy.context.scene.camera=cam
     bpy.ops.wm.save_as_mainfile(filepath=str(out/'wetplant.blend'))
