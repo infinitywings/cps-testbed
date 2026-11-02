@@ -16,7 +16,7 @@ ROOT=Path(__file__).resolve().parents[1]
 
 def pilot_spec(n_lines,preopen,smooth_check,schedule):
     spec,hardware=source_line_spec(n_lines,preopen=preopen,smooth_check=smooth_check)
-    if schedule=='cold-transfer':spec['read_channels']+=transfer_channels(n_lines)
+    if schedule!='source-line':spec['read_channels']+=transfer_channels(n_lines)
     return spec,hardware
 
 
@@ -53,7 +53,7 @@ def main():
     p.add_argument('--loader-diagnostics',action='store_true');a=p.parse_args();out=a.output.resolve()
     a.smooth_check=a.smooth_check_variant or (True if a.smooth_check else False if a.msl_check else None)
     receipt=out.with_name(out.name+'_bounded_receipt.json')
-    if not out.is_relative_to(ROOT/'outputs') or out.exists() or receipt.exists() or not 30<=a.wall_seconds<=(900 if a.schedule=='cold-transfer' else 300):raise ValueError('Fresh bounded output required')
+    if not out.is_relative_to(ROOT/'outputs') or out.exists() or receipt.exists() or not 30<=a.wall_seconds<=(300 if a.schedule=='source-line' else 7200):raise ValueError('Fresh bounded output required')
     out.mkdir(parents=True,exist_ok=False);sources={}
     for name in ['setup/run_native_line_pilot.py','sim/materialflow/line_channels.py','sim/processnet/native_io.py',
         'sim/processnet/native_clock.py','sim/processnet/native_runtime.py','sim/processnet/compute_runtime.py']:

@@ -8,7 +8,12 @@ SMOOTH_CHECK_VARIANTS=('LeakLow','LeakHigh','CloseLow','CloseHigh')
 SOURCE_LINE_SCHEDULE=((10,{'water_pump':.8,'stock_pump':.8}),(20,{'line{i}_water_inlet':1.}),(100,{'line{i}_stock_inlet':1.}))
 COLD_TRANSFER_SCHEDULE=SOURCE_LINE_SCHEDULE+((200,{'line{i}_recirculate':1.}),(220,{'line{i}_to_reactor':1.}),
     (240,{'line{i}_to_buffer':1.}),(260,{'line{i}_to_receiver':1.}))
-SCHEDULES={'source-line':(20.,SOURCE_LINE_SCHEDULE),'cold-transfer':(40.,COLD_TRANSFER_SCHEDULE)}
+# Closing and trip gate: close mix->reactor so the reactor drains into the buffer until the reactor-low switch
+# cuts reactor->buffer, then the buffer drains into the receiver until the buffer-low switch cuts buffer->receiver.
+# Both transfers stay commanded open; the feeds, recirculation and pumps are closed by command.
+CLOSE_TRIP_SCHEDULE=COLD_TRANSFER_SCHEDULE+((300,{'line{i}_to_reactor':0.}),(340,{'line{i}_stock_inlet':0.}),
+    (380,{'line{i}_water_inlet':0.}),(420,{'line{i}_recirculate':0.}),(660,{'water_pump':0.,'stock_pump':0.}))
+SCHEDULES={'source-line':(20.,SOURCE_LINE_SCHEDULE),'cold-transfer':(40.,COLD_TRANSFER_SCHEDULE),'close-trip':(80.,CLOSE_TRIP_SCHEDULE)}
 
 
 def schedule_updates(name,n_lines=1):
@@ -18,7 +23,7 @@ def schedule_updates(name,n_lines=1):
 
 
 def transfer_channels(n_lines=1):
-    """Extra physical reads for the cold-transfer gate: vessel levels and the recirculation pump flow."""
+    """Extra physical reads for the cold-transfer and close-trip gates: vessel levels and the recirculation pump flow."""
     return [f'line[{i}].{n}' for i in range(1,n_lines+1) for n in
         ['mix1.level','mix2.level','reactor.level','buffer.level','receiver.level','recirculation.dischargeCheck.m_flow']]
 

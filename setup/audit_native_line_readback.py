@@ -57,6 +57,35 @@ def transfer_checks(live,spec,lines):
         'final_levels_m':{k:live[-1][k] for k in live[-1] if k.endswith('.level')}}
 
 
+FLOWS={'water_inlet':'waterFeed.massFlow','stock_inlet':'stockFeed.massFlow','recirculate':'recirculation.dischargeCheck.m_flow',
+    'to_reactor':'toReactor.massFlow','to_buffer':'toBuffer.massFlow','to_receiver':'toReceiver.massFlow'}
+# Local low-level cut-offs driven on purpose by the close-trip schedule: (effective index, command, vessel whose level < 0.015 m blocks).
+TRIPS=((5,'to_buffer','reactor'),(6,'to_receiver','buffer'))
+
+
+def close_trip_checks(live,spec,updates,lines):
+    """Commanded closures stop their flow, and each driven low-level trip cuts a still-commanded transfer, latches and stops it."""
+    closures={};trips={}
+    for i in lines:
+        prefix=f'line[{i}].'
+        for tick,payload in sorted(updates.items()):
+            for name,value in payload.items():
+                if value==0 and name.startswith(f'line{i}_'):
+                    command=name.split('_',1)[1];after=[abs(r[prefix+FLOWS[command]]) for r in live if r['time']>=tick*.1+2-1e-9]
+                    closures[prefix+command]={'closed_at_s':tick*.1,'max_abs_flow_after_2s':max(after) if after else None,
+                        'passed':bool(after) and max(after)<=1e-4}
+        for j,command,vessel in TRIPS:
+            applied=spec['receipt'][f'line{i}_{command}']
+            cut=[r for r in live if r[applied]==1. and r[prefix+f'effective[{j}]']==0.]
+            if not cut:trips[prefix+command]={'tripped':False,'passed':False};continue
+            start=cut[0]['time'];rest=[r for r in live if r['time']>=start-1e-9];settled=[abs(r[prefix+FLOWS[command]]) for r in rest if r['time']>=start+1-1e-9]
+            latched=all(r[prefix+vessel+'.level']<.015 and r[prefix+f'effective[{j}]']==0. for r in rest)
+            trips[prefix+command]={'tripped':True,'first_cut_s':start,'level_at_cut_m':cut[0][prefix+vessel+'.level'],'latched_to_horizon':latched,
+                'max_abs_flow_after_1s':max(settled) if settled else None,'passed':latched and bool(settled) and max(settled)<=1e-4}
+    return {'closures':closures,'trips':trips,'closures_passed':all(c['passed'] for c in closures.values()),
+        'trips_passed':len(trips)==len(TRIPS)*len(lines) and all(t['passed'] for t in trips.values())}
+
+
 def main():
     p=argparse.ArgumentParser();p.add_argument('--case',type=Path,required=True);p.add_argument('--reference',type=Path)
     p.add_argument('--lines',type=int,choices=[1,2],default=1);p.add_argument('--schedule',choices=list(SCHEDULES),default='source-line')
@@ -64,7 +93,7 @@ def main():
     reader=Path(__file__).read_bytes();(out/'executed_reader.py').write_bytes(reader)
     paths=[a.case/'result.json',a.case/'owner/native_res.csv',a.case/'owner/io_events.jsonl']
     result=json.loads(paths[0].read_text());native=load(paths[1]);first=indexed(native,last=False);last=indexed(native)
-    spec,hardware=source_line_spec(a.lines);lines=range(1,a.lines+1);transfer=a.schedule=='cold-transfer'
+    spec,hardware=source_line_spec(a.lines);lines=range(1,a.lines+1);transfer=a.schedule!='source-line'
     if transfer:spec['read_channels']+=transfer_channels(a.lines)
     horizon,updates=schedule_updates(a.schedule,a.lines);ticks=round(horizon*10)
     fields=spec['read_channels'];diagnostic=result.get('diagnostic_completed') is True
@@ -140,12 +169,19 @@ def main():
         'full_physical_endpoints':result.get('physical_endpoints') if full else None,'reference_maxima':comparisons,
         'scope':'Read-binding and cold source/line prefix only unless complete201time/reference gates pass; not recipe/thermal/convergence/factory admission',
         'whole_testbed_qualified':False,'input_sha256':hashes,'inputs_unchanged':unchanged}
-    if transfer:
+    if a.schedule=='cold-transfer':
         report['cold_transfer']=transfer_report
         report['cold_transfer_gate_passed']=bool(report['source_line_input_gate_passed'] and transfer_report['movement_passed'] and
             transfer_report['protection_logic_passed'])
         report['scope']=('Cold active-transfer gate of the adopted single line (40 s, seven commands); not thermal, recipe, CIP, '
             'protection-trip or factory admission')
+    if a.schedule=='close-trip':
+        trip_report=close_trip_checks(live,spec,updates,lines) if live else {'closures_passed':False,'trips_passed':False}
+        report['cold_transfer']=transfer_report;report['close_trip']=trip_report
+        report['close_trip_gate_passed']=bool(report['source_line_input_gate_passed'] and transfer_report.get('movement_passed') and
+            transfer_report.get('protection_logic_passed') and trip_report['closures_passed'] and trip_report['trips_passed'])
+        report['scope']=('Cold closing and driven low-level trip gate of the adopted single line (80 s, twelve commands); not thermal, '
+            'recipe, CIP, high-level trips or factory admission')
     (out/'readback.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n');print(json.dumps(report,indent=2))
     raise SystemExit(0 if report['readback_checks_passed'] and primary else 1)
 

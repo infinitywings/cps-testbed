@@ -22,17 +22,18 @@ def main():
         'smoothcheck-line-input':'CPSWetSmoothCheck.FeedLineInput','smoothcheck-line-reference':'CPSWetSmoothCheck.FeedLineReference',
         'smoothcheck-dual-line-input':'CPSWetSmoothCheckDual.FeedLineInput','smoothcheck-dual-line-reference':'CPSWetSmoothCheckDual.FeedLineReference',
         'transfer-line-input':'CPSWetSmoothCheck.FeedLineInput','transfer-line-reference':'CPSWetTransferGate.ColdTransferReference',
+        'trip-line-input':'CPSWetSmoothCheck.FeedLineInput','trip-line-reference':'CPSWetTransferGate.CloseTripReference',
         **{f'smoothcheck-{v.lower()}-line-{k}':f'CPSWetSmoothCheckSensitivity.{v}.FeedLine{m}'
             for v in ['LeakLow','LeakHigh','CloseLow','CloseHigh'] for k,m in [('input','Input'),('reference','Reference')]}}
     p=argparse.ArgumentParser();p.add_argument('--profile',choices=list(names),required=True)
     p.add_argument('--output',type=Path,required=True);p.add_argument('--wall-seconds',type=int,default=180)
     p.add_argument('--tolerance',type=float,choices=[1e-9,1e-10],default=1e-10);a=p.parse_args()
-    if a.tolerance!=1e-10 and a.profile not in ['legacy-line-reference','line-input','line-reference','preopen-line-input','preopen-line-reference'] and not a.profile.startswith(('smoothcheck-','transfer-')):
+    if a.tolerance!=1e-10 and a.profile not in ['legacy-line-reference','line-input','line-reference','preopen-line-input','preopen-line-reference'] and not a.profile.startswith(('smoothcheck-','transfer-','trip-')):
         raise ValueError('Baseline tolerance control requires a declared line profile')
-    # The cold-transfer gate (40 s schedule) needs a longer build horizon and wall budget; all other profiles keep 20 s / 300 s.
-    transfer=a.profile.startswith('transfer-');seconds=40 if transfer else 20
+    # The cold-transfer (40 s) and close-trip (80 s) gates need longer build horizons and wall budgets; all other profiles keep 20 s / 300 s.
+    transfer=a.profile.startswith(('transfer-','trip-'));seconds=40 if a.profile.startswith('transfer-') else 80 if transfer else 20
     out=a.output.resolve();receipt=out.with_name(out.name+'_bounded_receipt.json')
-    if not out.is_relative_to(ROOT/'outputs') or out.exists() or receipt.exists() or not 30<=a.wall_seconds<=(900 if transfer else 300):raise ValueError('Fresh bounded output required')
+    if not out.is_relative_to(ROOT/'outputs') or out.exists() or receipt.exists() or not 30<=a.wall_seconds<=(7200 if transfer else 300):raise ValueError('Fresh bounded output required')
     model=names[a.profile]
     installed=json.loads((ROOT/'outputs/modelica_dependencies/buildings_14_0_0/install_verified.json').read_text())
     package=Path(installed['package_path'])

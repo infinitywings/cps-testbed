@@ -111,6 +111,45 @@ decision D2.
 - **H4. Evidence package (G7).** Frozen identities, run commands, native
   recordings, English walkthrough, independent audit and RKA hash verification.
 
+### Phase V — visual representation of every component (runs alongside all phases)
+
+PI instruction (2 November 2026): the whole process and every component must
+be visible, not only the packaging chain. Liquid stages must not stay
+invisible inside the simulator.
+
+**Current state.**
+- The Isaac packaging chain renders containers, conveyors, lid feeds, the UR10,
+  Q502 and per-container liquid blocks scaled by the actual received mass.
+- The upstream wet plant has no 3D representation: supplies, pumps, pipes,
+  valves, mix tanks, reactor, buffer, receiver, utilities, CIP and
+  concentration.
+- The Blender MCP server is configured but only reaches a Blender GUI that has
+  its add-on enabled. Headless Blender 5.2 (CLI) is available and is the
+  repository's preferred route.
+
+**Work items.**
+- **V1. Wet-plant 3D build from the model itself.** A headless Blender build
+  script (`models/wetplant/build.py`, the source of truth) reads the vessel
+  areas and heights, pipe lengths, diameters and rises, pump and valve
+  placement, and supply sizes from the compiled model's parameters. The 3D
+  layout then cannot drift from the simulated plant. Output: `.blend` plus
+  USD.
+- **V2. State-driven replay.** The actual gate recordings (`native_res.csv`)
+  drive:
+  - liquid level and tracer colour in every vessel (transparent shells);
+  - flow direction and magnitude markers along every pipe;
+  - valve opening, pump speed, protection-switch state, and later jacket and
+    utility temperatures.
+
+  Each qualified gate gets a rendered English-captioned replay video. Visuals
+  are read-only consumers of recorded state. They never feed back into physics,
+  and they are not resolved free-surface/CFD flow (disclosed).
+- **V3. One Isaac Sim stage.** The wet-plant USD sits upstream of the existing
+  filler, with a visible buffer → filler connection. From Phase F the same
+  state drives it live on the shared clock, so a single scene shows source →
+  lines → thermal → buffer → filling → robot → export. Thermal, CIP and
+  concentration assets join the same build as Phases B, D and E add them.
+
 The order is A → B → C → D, with E after D. F starts once C2 provides real
 product. G follows F. H is last. Detector training and Random/GA/Qwen
 comparisons stay deferred until G0–G7 pass.
@@ -155,3 +194,10 @@ appended below when given.
   preregistered, if A3 shows long horizons are prohibitive. *Default: yes.*
 - **D10. Isaac Sim.** The executor may launch headless Isaac Sim and ROS2 runs
   on this machine (RTX 3090) from Phase F on. *Default: yes.*
+
+## PI answers (2 November 2026)
+
+PI reply: "都按照你推荐的设置来" ("use all of your recommended settings"). RKA
+records it as `jrn_01M6F00037QKCG5A4XBRNE1DCP`. Every recommended default for D1–D10
+is adopted. For D8, the branch was pushed once, after a secrets check
+(`337264f..96ab00d`); later pushes happen at phase milestones.

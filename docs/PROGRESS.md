@@ -44,6 +44,16 @@ protection-logic violations (no trip occurred). Its 0–20 s prefix is
 bit-identical to the 20 s gate, and the pilot wall time is 104 s. Closing
 commands, protection-trip response, thermal/recipe/CIP, the dual line, the
 preopen wrapper and G0–G7 remain open.
+The PI then approved the [whole-testbed plan](PLAN_WHOLE_TESTBED_20261102_EN.md),
+accepting every recommended default for D1–D10, and added a visualization track
+(V). The preregistered [closing and driven-trip gate](scenarios/WET_NATIVE_CLOSE_TRIP_GATE_20261102_EN.md)
+(A1, 80 s) **fails one criterion**. All closures, the reference comparison,
+the balances and the protection logic pass. Both low-level trips (46.2 s and
+60.7 s) cut their still-commanded transfers and latch. However, the flow 1 s
+after each cut is 3.2e-4 kg/s, above the 1e-4 bound. The cause is the
+declared τ = 0.2 s valve actuator, which needs about 1.2 s; the 1 s window was
+a preregistration error. The result stays failed, and trip response is
+retested on fresh data in A2.
 
 **Latest native line-control checkpoint:** [source-to-line integration and diagnosis](scenarios/WET_NATIVE_LINE_CONTROL_20261029_EN.md).
 Original hardware/controller separation passes all 1,927 parameter / 120 state
