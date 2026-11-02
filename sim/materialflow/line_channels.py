@@ -73,3 +73,24 @@ def source_line_spec(n_lines=1,preopen=False,smooth_check=None):
         'payload':payload,'epoch':'requestedEpoch','commit':'commitRequest','receipt':receipt,
         'read_channels':['time',*fields,*public,*receipt.values()]}
     return spec,{'nodes':nodes,'pumps':pumps,'public_controller_channels':public}
+
+
+UTILITY_COMMANDS=('hot_source','hot_pump','cold_source','cold_pump')
+UTILITY_FIELDS=('waterMass','storedEnergy','reservoirTemperature','sourceHeat','ambientHeat','pumpWork','mechanicalExchange')
+
+
+def thermal_line_spec(n_lines=1):
+    """Native I/O contract of CPSWetThermal.ThermalLineInput: the line contract plus utility and jacket commands/reads."""
+    spec,hardware=source_line_spec(n_lines)
+    names=list(spec['payload'])+list(UTILITY_COMMANDS)+[f'line{i}_{n}' for i in range(1,n_lines+1) for n in ['hot_jacket','cold_jacket']]
+    spec['payload']={name:{'node':f'requested[{k}]','minimum':0.,'maximum':1.} for k,name in enumerate(names,1)}
+    spec['receipt']={'epoch':'consumedEpoch','time':'consumedAt','reject_count':'rejectedCommits',**{name:f'applied[{k}]' for k,name in enumerate(names,1)}}
+    reads=[f'{c}.{f}' for c in ['hot','cold'] for f in UTILITY_FIELDS]
+    reads+=[f'{c}.{f}[{i}]' for c in ['hot','cold'] for f in ['branchFlow','heatToLoad','deliveredHeat'] for i in range(1,n_lines+1)]
+    reads+=[f'{c}.wall[{i}].T' for c in ['hot','cold'] for i in range(1,n_lines+1)]
+    reads+=[f'{n}[{i}]' for n in ['reactorTemperature','measuredReactorTemperature','jacketWetted'] for i in range(1,n_lines+1)]
+    reads+=transfer_channels(n_lines)
+    spec['model']='CPSWetThermal.ThermalLineInput'
+    spec['read_channels']=[c for c in spec['read_channels'] if not c.startswith('applied[')]+reads+[v for k,v in spec['receipt'].items() if k not in ('epoch','time','reject_count')]
+    hardware['public_controller_channels']+=[f'measuredReactorTemperature[{i}]' for i in range(1,n_lines+1)]
+    return spec,hardware

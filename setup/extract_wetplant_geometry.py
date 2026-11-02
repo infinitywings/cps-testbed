@@ -43,6 +43,14 @@ def main():
         line['recirculation_pump']={'nominal_volume_flow_m3_s':num(q+'recirculation.nominalVolumeFlow'),'shutoff_head_m':num(q+'recirculation.shutoffHead'),
             'fluid_volume_m3':num(q+'recirculation.mover.vol.V')}
         geometry['line'][str(i)]=line
+    if 'hot.reservoir.crossArea' in values:
+        # Legacy CPSProcess.ThermalCircuit utilities (CPSWetThermal): closed water loops; their pipes declare no elevation change.
+        geometry['utilities']={c:{'reservoir':{'cross_area_m2':num(f'{c}.reservoir.crossArea'),'height_m':num(f'{c}.reservoir.height'),
+                'initial_mass_kg':num(f'{c}.reservoirMass')},'maximum_power_W':num(f'{c}.maximumPower'),
+            'supply':{'length_m':num(f'{c}.supply.length'),'diameter_m':num(f'{c}.supply.diameter'),'rise_m':0.},
+            'returns':{'length_m':num(f'{c}.returns[1].length'),'diameter_m':num(f'{c}.returns[1].diameter'),'rise_m':0.},
+            'jacket_volume_m3':num(f'{c}.jackets[1].V')} for c in ['hot','cold']}
+        geometry['jacket_height_m']=num('jacketHeight')
     a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_text(json.dumps(geometry,indent=2)+'\n');print(json.dumps(geometry['line']['1']['pipes'],indent=1))
 
 

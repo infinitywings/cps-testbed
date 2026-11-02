@@ -171,6 +171,22 @@ def main():
             pipe(f'{pre}/{pipe_name}',wall_port(prev_center,prev_r,prev_floor,center),wall_port(center,r,floor,prev_center),p[pipe_name],valve=True)
             prev_center,prev_r,prev_floor=center,r,floor
 
+    if 'utilities' in geometry:
+        # Utility skids stand at the reactor floor level (0.8 m) because the legacy utility pipes declare zero rise.
+        jh=geometry['jacket_height_m'];floor=SUPPORT_TOP['reactor']
+        for c,(x,y,color) in {'hot':(1.25,1.0,(.85,.2,.1)),'cold':(1.25,1.65,(.1,.4,.9))}.items():
+            u=geometry['utilities'][c];r=vessel(f'{c}/reservoir',(x,y),u['reservoir'],floor)
+            heater=cylinder(f'{c}/Element',(x,y,floor+.02),r*.5,.04,material(f'{c}/ElementMat',color,emission=color))
+            port=wall_port((x,y),r,floor,(x-1,y));pump_at=(port[0]-.12,port[1],port[2])
+            pump(f'{c}/pump',pump_at,{'maximum_power_W':u['maximum_power_W']})
+            for i in geometry['lines']:
+                rc=next(v for k,v in record['vessels'].items() if k==f'line{i}/reactor');R=rc['radius_m']+.025
+                cx,cy=rc['center'];jacket=cylinder(f'line{i}/{c}Jacket',(cx,cy,floor),R,jh*(.5 if c=='hot' else .5),
+                    material(f'line{i}/{c}JacketMat',color,alpha=.25,emission=color))
+                if c=='cold':jacket.location.z=floor+jh*.5  # hot jacket on the lower half, cold on the upper half (visual split)
+                inlet=(cx+R*(1 if c=='hot' else -1)*0,cy+R,floor+PORT_Z)
+                pipe(f'{c}/supply{i}',pump_at,inlet,u['supply'],valve=False)
+                pipe(f'{c}/return{i}',(cx,cy-R,floor+PORT_Z),wall_port((x,y),r,floor,(cx,cy)),u['returns'])
     bpy.ops.object.light_add(type='SUN',location=(2,-2,5));bpy.context.object.data.energy=3.;bpy.context.object.rotation_euler=(math.radians(40),0,math.radians(35))
     bpy.ops.object.light_add(type='AREA',location=(0,-2.5,3.5));bpy.context.object.data.energy=400;bpy.context.object.data.size=3
     world=bpy.data.worlds.new('World');world.use_nodes=True;bpy.context.scene.world=world
