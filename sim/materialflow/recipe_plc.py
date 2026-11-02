@@ -15,6 +15,9 @@ MIX_MIN_S=120.  # legacy cold commissioning mix time
 MIX_FRACTION_GAP=3e-8  # legacy homogeneity criterion |f1 - f2|
 TRANSFER_HEEL_KG=1.8  # legacy: stop mix -> reactor when the measured mixing inventory falls below this
 HOLD_BAND_K=.5  # thermostat half-band around the setpoint; the hold counts only inside +-1 K
+# Declared revision after C2 v2 (overshoot to 56.27 C, never back in band): the hot jacket wall and water (~7 kJ/K at
+# ~70 C) keep heating after the valve closes (~1.25 K on a 20 kg batch), so heating ends early and the hold is split-range.
+HEAT_ANTICIPATION_K=1.5
 TRANSFER_STALL_S=60.  # close mix -> reactor if the measured mixing inventory falls < 0.05 kg in this window
 RELEASE_HEEL_KG=1.  # stop reactor -> buffer at this measured reactor inventory (above the 0.45 kg low switch)
 BUFFER_WORKING_KG=10.  # buffer working inventory (design config); pause release above it
@@ -77,7 +80,7 @@ class RecipePLC:
                 if L.mark[1]-mix<.05 and t-L.since>=TRANSFER_STALL_S:L.enter('heat',t,f'TRANSFER STALLED: measured mix {mix:.3f} kg, fell {L.mark[1]-mix:.3f} kg in {TRANSFER_STALL_S:g} s')
                 L.mark=(t,mix)
             if L.phase=='transfer' and mix<TRANSFER_HEEL_KG:L.enter('heat',t,f'measured mix {mix:.3f} kg < heel')
-        if L.phase=='heat' and T>=r['setpoint_K']-HOLD_BAND_K:L.enter('hold',t,f'reactor {T-273.15:.2f} C reached band')
+        if L.phase=='heat' and T>=r['setpoint_K']-HEAT_ANTICIPATION_K:L.enter('hold',t,f'reactor {T-273.15:.2f} C reached anticipation point')
         if L.phase=='hold':
             if abs(T-r['setpoint_K'])<=1.:L.hold_s+=.1
             if L.hold_s>=r['hold_s']:L.enter('cool',t,f'held {L.hold_s:.1f} s within +-1 K');L.accepted=True
@@ -88,11 +91,12 @@ class RecipePLC:
         cmd[p('stock_inlet')]=1. if ph=='stock' else 0.
         cmd[p('recirculate')]=1. if ph in ('water','stock','mix') and mix>4 else 0.
         cmd[p('to_reactor')]=1. if ph=='transfer' else 0.
-        if ph=='heat':cmd[p('hot_jacket')]=1.
+        if ph=='heat':cmd[p('hot_jacket')]=1.;cmd[p('cold_jacket')]=0.
         elif ph=='hold':
-            if T<r['setpoint_K']-HOLD_BAND_K:cmd[p('hot_jacket')]=1.
-            elif T>r['setpoint_K']+HOLD_BAND_K:cmd[p('hot_jacket')]=0.
-        else:cmd[p('hot_jacket')]=0.
-        cmd[p('cold_jacket')]=1. if ph=='cool' else 0.
+            # Split range with a dead band: heat below sp-0.5 K, cool above sp+0.5 K, both closed in between.
+            if T<r['setpoint_K']-HOLD_BAND_K:cmd[p('hot_jacket')],cmd[p('cold_jacket')]=1.,0.
+            elif T>r['setpoint_K']+HOLD_BAND_K:cmd[p('hot_jacket')],cmd[p('cold_jacket')]=0.,1.
+            elif abs(T-r['setpoint_K'])<=HOLD_BAND_K*.5:cmd[p('hot_jacket')],cmd[p('cold_jacket')]=0.,0.
+        else:cmd[p('hot_jacket')]=0.;cmd[p('cold_jacket')]=1. if ph=='cool' else 0.
         cmd[p('to_buffer')]=1. if ph=='release' and buffer<BUFFER_WORKING_KG else 0.
         cmd[p('to_receiver')]=1. if ph in ('release','done') and buffer>=DISCHARGE_START_KG else 0. if buffer<.5 else cmd.get(p('to_receiver'),0.)
