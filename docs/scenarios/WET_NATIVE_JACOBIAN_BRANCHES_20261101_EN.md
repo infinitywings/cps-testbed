@@ -544,3 +544,23 @@ symmetric lines on an identical schedule. It does not cover:
 - any whole-testbed gate (G0–G7).
 
 Whether the dual default switches to this candidate is a separate PI decision.
+
+### Dual default adoption (2 November 2026)
+
+The PI adopted the candidate as the dual-line default (reply: "Adopt dual
+default"; RKA `jrn_01M6EQH4A0AH4GYG21XB1VM0M8`).
+
+- `source_line_spec(2)` now resolves to `CPSWetSmoothCheckDual.FeedLineInput`.
+  Its spec and hardware tables are identical to the plan of the passing run
+  `dual_line_pilot_v1`, and its read channels are identical to the legacy dual
+  model.
+- `smooth_check=False` / `--msl-check` still selects the legacy
+  `CPSNativeLine.DualFeedLineInput`.
+- The preopen wrapper remains MSL, and the single-line default is unchanged.
+- No Modelica source changed, and no new simulation was needed.
+- The builder profile `dual-line-input` still names the legacy class; the
+  adopted default builds with `smoothcheck-dual-line-input`.
+
+The same disclosure as the single-line adoption applies. The check parameters
+are Buildings library defaults, not measured values. The dual default has no
+MSL dual run to compare against.

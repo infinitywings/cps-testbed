@@ -9,9 +9,9 @@ SMOOTH_CHECK_VARIANTS=('LeakLow','LeakHigh','CloseLow','CloseHigh')
 def source_line_spec(n_lines=1,preopen=False,smooth_check=None):
     # PI adoption 2 Nov 2026 (RKA): the single default line uses the smooth-check candidate with Buildings
     # library defaults l=1e-3, dpValve_closing=100 Pa (dpValve_nominal/2, a library convention, not measured).
-    # None selects that default; False selects the legacy MSL-check model. The dual-line smooth-check wrapper
-    # is opt-in (smooth_check=True, n_lines=2) until its own gate is adopted.
-    if smooth_check is None:smooth_check=n_lines==1 and not preopen
+    # None selects that default; False selects the legacy MSL-check model. PI adoption 2 Nov 2026 (RKA): the
+    # dual-line default uses CPSWetSmoothCheckDual after its own 20 s gate; preopen stays MSL.
+    if smooth_check is None:smooth_check=not preopen
     if type(n_lines) is not int or n_lines not in (1,2):raise ValueError('One or two physical lines required')
     nodes=tuple(f'{s}.{n}' for s in ['water','stock'] for n in SUPPLY_STOCKS)+tuple(
         f'line[{i}].{n}' for i in range(1,n_lines+1) for n in LINE_STOCKS)
