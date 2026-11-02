@@ -30,7 +30,10 @@ uniform. About 99 % of wall time falls in short windows after solver start and
 input events, where 12–14 near-undamped local pipe/pump hydraulic modes
 (255 Hz–6.4 kHz, damping ratio < 0.02) ring at steps of 1–3e-5 s. Elsewhere steps
 reach 0.02–0.1 s. A preregistered timed-Jacobian probe supports this. A remedy
-(DASSL order cap or steady-state momentum in short pipes) awaits a PI decision.
+was then tested. A preregistered DASSL order cap of 2 halves the wall time
+(99 → 46 s) but fails the frozen 5 Pa pressure bound: 19 Pa of pump-pressure
+ringing difference after valve openings. It is rejected and the defaults are
+unchanged. The steady-state-momentum option remains untested.
 The preopen wrapper, asymmetric commands, thermal/recipe/CIP and G0–G7 remain
 open.
 

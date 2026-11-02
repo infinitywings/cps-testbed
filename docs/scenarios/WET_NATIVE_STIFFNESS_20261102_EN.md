@@ -156,3 +156,51 @@ gate rerun.
   captured.
 - It covers no recipe, thermal, CIP, packaging or PLC/ROS2 work, and makes no
   whole-testbed (G0–G7) claim.
+
+## Order-cap A/B (2 November 2026)
+
+The PI chose to test the numerical order cap first (reply: "Order cap A/B").
+The test was preregistered in RKA (`jrn_01M6ERGXRPC1FGQ47FT2TQHTW5`):
+- one value, `-maxIntegrationOrder=2`, with no grid;
+- the same build, bridge, schedule, build tolerance (1e-9) and frozen
+  reference as the order-5 gate run.
+
+`NativeIOOwner(max_integration_order=…)` and `run_native_line_pilot.py
+--max-integration-order` append only that runtime flag.
+
+**Stage 1, single default line: REJECT.** Evidence is in
+`outputs/wet_native_ordercap_20261102/`.
+
+| | Order ≤ 5 (`line_pilot_v1`) | Order ≤ 2 (`single_order2_pilot_v1`) |
+|---|---:|---:|
+| Pilot wall | 99.2 s | 46.1 s |
+| DASSL steps | 336,150 | 158,249 |
+| RHS calls | 409,408 | 186,727 |
+| Jacobian evaluations | 13,378 | 5,532 |
+| Error-test / convergence failures | 8,764 / 248 | 1,519 / 200 |
+| Ref max M / T / E | 5.1e-8 kg / — / 5.3e-3 J | 3.2e-7 kg / 7.0e-14 kg / 0.033 J |
+| Ref max pressure | 0.14 Pa | **19.2 Pa (limit 5 Pa)** |
+| Ref max flow | 9.9e-8 kg/s | 7.1e-7 kg/s |
+| 20 s gate | pass | **fail** |
+
+- **What passed.** The benefit criterion was met (46.1 s against the 49.6 s
+  limit). Receipts, both feeds' movement, and prefix balances (≤ 2.2e-11 kg /
+  2.9e-5 J) passed.
+- **What failed.** Pressure alone failed. `single_gate_audit_v1/readback.json`
+  is `527ce374…`; the order-5 comparison readback is `b39413a2…`.
+- **Order-5 comparison.** Against the order-5 pilot, the maxima are
+  2.9e-7 kg / 0.031 J / 19.2 Pa (`single_prefix_vs_order5_v1`).
+- **Where the error sits.** The deviation alternates in sign. It appears only
+  during about 0.8 s after each valve opening: `water.pressure` −10 / +19 /
+  +8 / −19 / +3 / +11 / −8 Pa at 2.1–2.7 s, and `stock.pressure` up to 15 Pa at
+  10.1–10.7 s. The order-5 pilot and the reference agree to 0.02 Pa there.
+- **Interpretation.** These windows are the pump and header ringing
+  (255–437 Hz modes). The order-2 dissipation damps exactly that ringing, which
+  shifts the sampled pump pressure.
+- **Caveat.** The reference uses the same DASSL family (order ≤ 5). This A/B
+  cannot show which solution is closer to the exact one. It shows only that the
+  order cap fails the frozen 5 Pa bound.
+
+As preregistered, Stage 2 (dual line) was not run, and the default solver
+settings are unchanged. The `--max-integration-order` option remains available
+for diagnostics only.

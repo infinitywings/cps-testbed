@@ -71,7 +71,7 @@ class NativeIORegistry:
 
 
 class NativeIOOwner:
-    def __init__(self,build,output,spec,*,port=4841,request_timeout=25,input_bridge=None,compute_runtime=None,loader_diagnostics=False,passive_rhs_probe=False,passive_jacobian_probe=False,jacobian_nominal_floor=False,branch_counter=None,jacobian_capture_times=None):
+    def __init__(self,build,output,spec,*,port=4841,request_timeout=25,input_bridge=None,compute_runtime=None,loader_diagnostics=False,passive_rhs_probe=False,passive_jacobian_probe=False,jacobian_nominal_floor=False,branch_counter=None,jacobian_capture_times=None,max_integration_order=None):
         self.build=Path(build).resolve();self.output=Path(output).resolve();self.spec=deepcopy(spec)
         self.port=port;self.request_timeout=request_timeout;self.process=None;self.client=None;self.closed=False
         self.input_bridge=Path(input_bridge).resolve() if input_bridge else None
@@ -82,6 +82,9 @@ class NativeIOOwner:
         self.jacobian_capture_times=jacobian_capture_times
         self.jacobian_nominal_floor=jacobian_nominal_floor
         self.branch_counter=deepcopy(branch_counter)
+        if max_integration_order is not None and (type(max_integration_order) is not int or not 1<=max_integration_order<=5):
+            raise ValueError('DASSL maximum integration order must be an integer in 1..5')
+        self.max_integration_order=max_integration_order
         self.wall_started=time.monotonic()
         if not self.output.is_relative_to(ROOT/'outputs'):raise ValueError('Native owner output must stay in project outputs')
         self.transactions={};self.commit_bit=False;self.writes=0;self.native_requests=0;self.epoch=0
@@ -127,6 +130,9 @@ class NativeIOOwner:
             ready_marker=bridge.get('namespace_ready_marker')
             self.record('input_bridge_selected',manifest=bridge)
         command=[str(exe),'-embeddedServer='+server,f'-embeddedServerPort={self.port}','-lv=LOG_STATS','-r='+str(self.output/'native_res.csv')]
+        if self.max_integration_order is not None:
+            command.append(f'-maxIntegrationOrder={self.max_integration_order}')
+            self.record('solver_order_cap_selected',max_integration_order=self.max_integration_order,physical_parameters_unchanged=True)
         env=None;compute_record=None
         if self.compute_runtime:
             from .compute_runtime import environment

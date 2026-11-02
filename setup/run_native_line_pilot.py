@@ -14,9 +14,9 @@ from sim.processnet.native_io import NativeIOOwner
 ROOT=Path(__file__).resolve().parents[1]
 
 
-async def run(build,bridge,out,timeout,preopen=False,compute_runtime=None,loader_diagnostics=False,smooth_check=False,n_lines=1):
+async def run(build,bridge,out,timeout,preopen=False,compute_runtime=None,loader_diagnostics=False,smooth_check=False,n_lines=1,max_order=None):
     spec,hardware=source_line_spec(n_lines,preopen=preopen,smooth_check=smooth_check);owner=NativeIOOwner(build,out/'owner',spec,input_bridge=bridge,
-        request_timeout=timeout,compute_runtime=compute_runtime,loader_diagnostics=loader_diagnostics)
+        request_timeout=timeout,compute_runtime=compute_runtime,loader_diagnostics=loader_diagnostics,max_integration_order=max_order)
     result={'producer_completed':False,'physical_endpoints':None,'whole_testbed_qualified':False}
     try:
         await owner.open()
@@ -44,6 +44,7 @@ def main():
     p.add_argument('--output',type=Path,required=True);p.add_argument('--wall-seconds',type=int,default=180)
     p.add_argument('--preopen',action='store_true');p.add_argument('--smooth-check',action='store_true',help='explicit adopted default');p.add_argument('--msl-check',action='store_true',help='legacy MSL-check line');p.add_argument('--compute-runtime',type=Path)
     p.add_argument('--smooth-check-variant',choices=SMOOTH_CHECK_VARIANTS);p.add_argument('--lines',type=int,choices=[1,2],default=1)
+    p.add_argument('--max-integration-order',type=int,choices=range(1,6),help='DASSL order cap (numerical only)')
     p.add_argument('--loader-diagnostics',action='store_true');a=p.parse_args();out=a.output.resolve()
     a.smooth_check=a.smooth_check_variant or (True if a.smooth_check else False if a.msl_check else None)
     receipt=out.with_name(out.name+'_bounded_receipt.json')
@@ -54,14 +55,14 @@ def main():
         data=(ROOT/name).read_bytes();sources[name]=hashlib.sha256(data).hexdigest();target=out/'source'/name
         target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(data)
     spec,hardware=source_line_spec(a.lines,preopen=a.preopen,smooth_check=a.smooth_check)
-    plan={'n_lines':a.lines,'build':str(a.build.resolve()),'input_bridge':str(a.input_bridge.resolve()),'spec':spec,'hardware':hardware,
+    plan={'n_lines':a.lines,'max_integration_order':a.max_integration_order,'build':str(a.build.resolve()),'input_bridge':str(a.input_bridge.resolve()),'spec':spec,'hardware':hardware,
         'compute_runtime':str(a.compute_runtime.resolve()) if a.compute_runtime else None,'loader_diagnostics':a.loader_diagnostics,
         'wall_limit_s':a.wall_seconds,'request_timeout_s':120,'source_sha256':sources,'horizon_s':20.,
         'scope':'Actual finite raw-source/line feed and clock pilot only; not a completed recipe or factory',
         'whole_testbed_qualified':False}
     (out/'plan.json').write_text(json.dumps(plan,indent=2)+'\n');started=time.monotonic()
     record={'status':'running','whole_testbed_qualified':False};receipt.write_text(json.dumps(record,indent=2)+'\n')
-    try:result=asyncio.run(asyncio.wait_for(run(a.build,a.input_bridge,out,120,a.preopen,a.compute_runtime,a.loader_diagnostics,a.smooth_check,a.lines),a.wall_seconds))
+    try:result=asyncio.run(asyncio.wait_for(run(a.build,a.input_bridge,out,120,a.preopen,a.compute_runtime,a.loader_diagnostics,a.smooth_check,a.lines,a.max_integration_order),a.wall_seconds))
     except BaseException as exc:
         result={'producer_completed':False,'error':repr(exc),'traceback':traceback.format_exc(),
             'physical_endpoints':None,'whole_testbed_qualified':False};traceback.print_exc()
