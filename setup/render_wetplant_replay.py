@@ -67,18 +67,26 @@ def main():
             if name in ('suction','circulation'):return row.get(q+'recirculation.dischargeCheck.m_flow')
             return None
         if name=='header':return sum(row[f'line[{i}].{part[0]}Feed.massFlow'] for i in lines)
+        if part[0] in ('hot','cold') and name[:-1] in ('supply','return'):return row.get(f'{part[0]}.branchFlow[{name[-1]}]')
         return None
 
     angle={k:0. for k in layout['pumps']};trip_seen=set();caption=[]
     for f,row in enumerate(rows):
         t=row['time']
         for key,v in layout['vessels'].items():
+            if key.startswith(('hot','cold')):
+                c=key.split('/')[0];liquid=bpy.data.objects[key+'/Liquid'];liquid.scale.z=max(1e-3,row[c+'.waterMass']/(RHO*math.pi*v['radius_m']**2))
+                liquid.keyframe_insert('scale',index=2,frame=f);heat=min(1.,max(0.,(row[c+'.reservoirTemperature']-293.15)/55.))
+                set_color(liquid.active_material,mix(WATER,(.9,.15,.05),heat),emission=.2,frame=f);continue
             node=key.replace('/','.') if key.startswith(('water','stock')) else f'line[{key[4]}].{key.split("/")[1]}'
             level=row.get(node+'.level') if not key.startswith(('water','stock')) else None
             mass=row[node+'.mass'];level=level if level is not None else mass/(RHO*math.pi*v['radius_m']**2)
             liquid=bpy.data.objects[key+'/Liquid'];liquid.scale.z=max(1e-3,level);liquid.keyframe_insert('scale',index=2,frame=f)
             fraction=row[node+'.tracerMass']/mass if mass>0 else 0.
-            set_color(liquid.active_material,mix(WATER,STOCK,min(1.,fraction/STOCK_FRACTION)),emission=.15,frame=f)
+            color=mix(WATER,STOCK,min(1.,fraction/STOCK_FRACTION))
+            if key.endswith('/reactor') and f'reactorTemperature[{key[4]}]' in row:
+                color=mix(color,(.9,.15,.05),min(1.,max(0.,(row[f'reactorTemperature[{key[4]}]']-298.15)/45.)))
+            set_color(liquid.active_material,color,emission=.15,frame=f)
         for key in layout['pipes']:
             q=flow_of(key,row);ratio=0. if q is None else min(1.,abs(q)/nominal[key])
             flow=bpy.data.objects[key+'/Flow'];set_color(flow.active_material,(.25,.6,1.),emission=4.*ratio,alpha=.85*ratio if ratio>2e-3 else 0.,frame=f)
@@ -90,11 +98,19 @@ def main():
                 color=GREEN if eff>.5 else AMBER if applied>.5 else RED
                 if color==AMBER and key not in trip_seen:trip_seen.add(key);caption.append((t,f'PROTECTION: {key.split("/")[0]} {key.split("/")[1]} cut by local low-level switch'))
                 set_color(bpy.data.objects[key+'/Valve'].active_material,color,emission=1.5,frame=f)
+        for i in lines:
+            for c,full in (('hot',5000.),('cold',-3000.)):
+                o=bpy.data.objects.get(f'line{i}/{c}Jacket')
+                if o and f'{c}.heatToLoad[{i}]' in row:
+                    q=max(0.,row[f'{c}.heatToLoad[{i}]']/full);set_color(o.active_material,(.85,.2,.1) if c=='hot' else (.1,.4,.9),emission=3.*q,alpha=.15+.5*min(1.,q),frame=f)
+        for c in ('hot','cold'):
+            o=bpy.data.objects.get(f'{c}/Element')
+            if o:set_color(o.active_material,(.85,.2,.1) if c=='hot' else (.1,.4,.9),emission=4.*row[receipt[f'{c}_source']],frame=f)
         for key in layout['pumps']:
-            if key.startswith('line'):
-                i=int(key[4]);speed=row[f'line[{i}].effective[3]']
+            if key.startswith(('hot','cold')):speed=row[receipt[key.split('/')[0]+'_pump']]
+            elif key.startswith('line'):i=int(key[4]);speed=row[f'line[{i}].effective[3]']
             else:speed=row[key.split('/')[0]+'.pump.actualRPM']/1800.
-            angle[key]+=2*math.pi*speed*.1;rotor=bpy.data.objects[key+'/Rotor'];rotor.rotation_euler.z=angle[key];rotor.keyframe_insert('rotation_euler',index=2,frame=f)
+            angle[key]+=2*math.pi*speed*.1  # noqa: utility pumps use the applied command as display speed;rotor=bpy.data.objects[key+'/Rotor'];rotor.rotation_euler.z=angle[key];rotor.keyframe_insert('rotation_euler',index=2,frame=f)
         tick=round(t*10)
         if tick in events:caption.append((t,'COMMAND: '+', '.join(f'{k} -> {v:g}' for k,v in events[tick].items())))
     for o in bpy.data.objects:

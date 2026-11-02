@@ -25,20 +25,26 @@ def main():
         'trip-line-input':'CPSWetSmoothCheck.FeedLineInput','trip-line-reference':'CPSWetTransferGate.CloseTripReference',
         'asym-dual-line-input':'CPSWetSmoothCheckDual.FeedLineInput','asym-dual-line-reference':'CPSWetTransferGate.DualAsymReference',
         'thermal-line-input':'CPSWetThermal.HeatGateInput','thermal-line-reference':'CPSWetThermal.HeatGateReference',
+        'recipe-line-input':'CPSWetThermal.ThermalLineInput','recipe-dual-input':'CPSWetThermal.DualThermalLineInput','replay-reference':None,
         **{f'smoothcheck-{v.lower()}-line-{k}':f'CPSWetSmoothCheckSensitivity.{v}.FeedLine{m}'
             for v in ['LeakLow','LeakHigh','CloseLow','CloseHigh'] for k,m in [('input','Input'),('reference','Reference')]}}
     p=argparse.ArgumentParser();p.add_argument('--profile',choices=list(names),required=True)
     p.add_argument('--output',type=Path,required=True);p.add_argument('--wall-seconds',type=int,default=180)
-    p.add_argument('--tolerance',type=float,choices=[1e-9,1e-10],default=1e-10);a=p.parse_args()
+    p.add_argument('--tolerance',type=float,choices=[1e-9,1e-10],default=1e-10)
+    # Closed-loop runs: their horizon is declared per run, and the reference is a generated replay of their transactions.
+    p.add_argument('--seconds',type=int,help='recipe-*/replay-reference horizon');p.add_argument('--replay-source',type=Path)
+    p.add_argument('--replay-model');a=p.parse_args()
     # The cold-transfer (40 s), close-trip (80 s) and asymmetric dual (100 s) gates need longer horizons and wall budgets;
     # all other profiles keep 20 s / 300 s.
-    horizons={'transfer-':40,'trip-':80,'asym-':100,'thermal-':700};transfer=a.profile.startswith(tuple(horizons))
+    horizons={'transfer-':40,'trip-':80,'asym-':100,'thermal-':700,'recipe-':a.seconds,'replay-':a.seconds}
+    if a.profile.startswith(('recipe-','replay-')) and not (a.seconds and 30<=a.seconds<=7200):raise ValueError('Declared recipe horizon required')
+    if (a.profile=='replay-reference')!=bool(a.replay_source and a.replay_model):raise ValueError('Replay source and model go with replay-reference only');transfer=a.profile.startswith(tuple(horizons))
     seconds=next((v for k,v in horizons.items() if a.profile.startswith(k)),20)
     if a.tolerance!=1e-10 and a.profile not in ['legacy-line-reference','line-input','line-reference','preopen-line-input','preopen-line-reference'] and not a.profile.startswith(('smoothcheck-',*horizons)):
         raise ValueError('Baseline tolerance control requires a declared line profile')
     out=a.output.resolve();receipt=out.with_name(out.name+'_bounded_receipt.json')
     if not out.is_relative_to(ROOT/'outputs') or out.exists() or receipt.exists() or not 30<=a.wall_seconds<=(7200 if transfer else 300):raise ValueError('Fresh bounded output required')
-    model=names[a.profile]
+    model=a.replay_model if a.profile=='replay-reference' else names[a.profile]
     installed=json.loads((ROOT/'outputs/modelica_dependencies/buildings_14_0_0/install_verified.json').read_text())
     package=Path(installed['package_path'])
     for entry in installed['verified_source_files']:
@@ -46,16 +52,17 @@ def main():
     sources=['models/materialflow/CPSWetMaterial.mo','models/materialflow/vendor/CPSTraceVessels.mo',
         'models/materialflow/vendor/CPSTraceMachines.mo','models/materialflow/CPSWetPump.mo',
         'models/materialflow/CPSWetProduction.mo','models/materialflow/CPSWetBuildings.mo','models/materialflow/CPSNativeIO.mo']
-    if 'line-' in a.profile or model.startswith('CPSNativeLine.'):
+    if 'line-' in a.profile or a.profile.startswith(('recipe-','replay-')) or model.startswith('CPSNativeLine.'):
         sources+=['models/materialflow/CPSWetDiagnostics.mo','models/materialflow/CPSNativeLine.mo']
-    if model.startswith(('CPSWetSmoothCheck','CPSWetTransferGate.','CPSWetThermal.')):
+    if model.startswith(('CPSWetSmoothCheck','CPSWetTransferGate.','CPSWetThermal.')) or a.profile=='replay-reference':
         sources+=['models/materialflow/CPSWetSmoothCheck.mo']
     if model.startswith('CPSWetSmoothCheckSensitivity.'):
         sources+=['models/materialflow/CPSWetSmoothCheckSensitivity.mo']
     if model.startswith('CPSWetSmoothCheckDual.'):
         sources+=['models/materialflow/CPSWetSmoothCheckDual.mo']
-    if model.startswith('CPSWetThermal.'):
+    if model.startswith('CPSWetThermal.') or a.profile=='replay-reference':
         sources+=['models/materialflow/CPSWetThermal.mo']
+    if a.profile=='replay-reference':sources+=[str(a.replay_source.resolve().relative_to(ROOT))]
     if model.startswith('CPSWetTransferGate.'):
         sources+=['models/materialflow/CPSWetTransferGate.mo']+(['models/materialflow/CPSWetSmoothCheckDual.mo'] if 'Dual' in model else [])
     command=[sys.executable,str(ROOT/'setup/build_processnet.py'),'--output',str(out),'--model',model,

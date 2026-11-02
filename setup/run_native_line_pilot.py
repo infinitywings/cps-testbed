@@ -15,7 +15,11 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 def pilot_spec(n_lines,preopen,smooth_check,schedule):
-    if schedule.startswith('thermal'):return thermal_line_spec(n_lines)
+    if schedule.startswith('thermal'):
+        # The B1 gate runs the pre-charged fixture model; the I/O contract is otherwise the thermal line's.
+        spec,hardware=thermal_line_spec(n_lines)
+        if schedule=='thermal-heat':spec['model']='CPSWetThermal.HeatGateInput'
+        return spec,hardware
     spec,hardware=source_line_spec(n_lines,preopen=preopen,smooth_check=smooth_check)
     if schedule!='source-line':spec['read_channels']+=transfer_channels(n_lines)
     return spec,hardware

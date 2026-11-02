@@ -1,0 +1,84 @@
+"""Closed-loop recipe run (plan C): the replaceable recipe soft-PLC drives the native thermal line through transactions.
+
+The controller receives only the public instrument subset of each 0.1 s snapshot; every command change is one
+epoch/receipt transaction. The full snapshot is recorded for the independent audit and the visual replay.
+"""
+import argparse
+import asyncio
+import csv
+import hashlib
+import json
+from pathlib import Path
+import time
+import traceback
+
+from sim.materialflow.line_channels import thermal_line_spec
+from sim.materialflow.recipe_plc import RECIPES,RecipePLC
+from sim.processnet.native_io import NativeIOOwner
+
+ROOT=Path(__file__).resolve().parents[1]
+
+
+def public_channels(n_lines):
+    names=[f'line[{i}].{n}' for i in range(1,n_lines+1) for n in
+        ['measuredMixMass','measuredReactorMass','measuredBufferMass','measuredFraction1','measuredFraction2']]
+    return names+[f'measuredReactorTemperature[{i}]' for i in range(1,n_lines+1)]+['hot.reservoirTemperature','cold.reservoirTemperature']
+
+
+async def run(build,bridge,out,plan,timeout=120):
+    n=plan['n_lines'];spec,_=thermal_line_spec(n);public=public_channels(n)
+    owner=NativeIOOwner(build,out/'owner',spec,input_bridge=bridge,request_timeout=timeout)
+    plc=RecipePLC([(r['recipe'],r['start_s']) for r in plan['lines']]);payload={k:0. for k in spec['payload']}
+    result={'producer_completed':False,'physical_endpoints':None,'whole_testbed_qualified':False}
+    try:
+        await owner.open()
+        with (out/'line_res.csv').open('x',newline='',buffering=1) as stream:
+            writer=csv.DictWriter(stream,fieldnames=spec['read_channels']);writer.writeheader()
+            writer.writerow({k:owner.snapshot[k] for k in spec['read_channels']});done_at=None
+            for tick in range(1,round(plan['horizon_s']*10)+1):
+                row=await owner.advance_to(tick*.1);writer.writerow({k:row[k] for k in spec['read_channels']})
+                nxt=plc.scan(tick*.1,{k:row[k] for k in public},payload)
+                if nxt is not None:payload=nxt;await owner.stage(f'recipe-{tick}',dict(payload))
+                if done_at is None and all(L.phase=='done' for L in plc.lines):done_at=tick*.1
+                if tick%10==0:(out/'progress.json').write_text(json.dumps({'tick':tick,'sim_s':row['time'],'phases':[L.phase for L in plc.lines]})+'\n')
+                if done_at is not None and tick*.1>=done_at+plan['tail_s']:break
+        result.update(producer_completed=True,physical_endpoints={'time_s':owner.snapshot['time']},transactions=owner.transactions,
+            native_requests=owner.native_requests,all_lines_done_s=done_at)
+    finally:
+        result['controller_log']=[e for L in plc.lines for e in L.log]
+        result['accepted']={L.line:L.accepted for L in plc.lines};result['final_phases']={L.line:L.phase for L in plc.lines}
+        await owner.close(graceful=result['producer_completed'])
+    result['native_process_exit_code']=owner.process.returncode
+    return result
+
+
+def main():
+    p=argparse.ArgumentParser();p.add_argument('--build',type=Path,required=True);p.add_argument('--input-bridge',type=Path,required=True)
+    p.add_argument('--output',type=Path,required=True);p.add_argument('--line',action='append',required=True,help='RECIPE@start_s, one per line')
+    p.add_argument('--horizon',type=float,required=True);p.add_argument('--tail',type=float,default=30.);p.add_argument('--wall-seconds',type=int,default=7200)
+    a=p.parse_args();out=a.output.resolve();receipt=out.with_name(out.name+'_bounded_receipt.json')
+    if not out.is_relative_to(ROOT/'outputs') or out.exists() or receipt.exists() or not 30<=a.wall_seconds<=7200:raise ValueError('Fresh bounded output required')
+    lines=[{'recipe':s.split('@')[0],'start_s':float(s.split('@')[1])} for s in a.line]
+    if any(L['recipe'] not in RECIPES for L in lines) or len(lines) not in (1,2):raise ValueError('One or two lines with known recipes required')
+    out.mkdir(parents=True,exist_ok=False);sources={}
+    for name in ['setup/run_native_recipe.py','sim/materialflow/recipe_plc.py','sim/materialflow/line_channels.py','sim/processnet/native_io.py']:
+        data=(ROOT/name).read_bytes();sources[name]=hashlib.sha256(data).hexdigest();target=out/'source'/name
+        target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(data)
+    plan={'n_lines':len(lines),'lines':lines,'recipes':{L['recipe']:RECIPES[L['recipe']] for L in lines},'horizon_s':a.horizon,'tail_s':a.tail,
+        'build':str(a.build.resolve()),'input_bridge':str(a.input_bridge.resolve()),'public_controller_channels':public_channels(len(lines)),
+        'wall_limit_s':a.wall_seconds,'source_sha256':sources,'scope':'Closed-loop recipe run on the native thermal line; not factory admission',
+        'whole_testbed_qualified':False}
+    (out/'plan.json').write_text(json.dumps(plan,indent=2)+'\n');started=time.monotonic()
+    record={'status':'running','whole_testbed_qualified':False};receipt.write_text(json.dumps(record,indent=2)+'\n')
+    try:result=asyncio.run(asyncio.wait_for(run(a.build,a.input_bridge,out,plan),a.wall_seconds))
+    except BaseException as exc:
+        result={'producer_completed':False,'error':repr(exc),'traceback':traceback.format_exc(),'physical_endpoints':None,'whole_testbed_qualified':False}
+        traceback.print_exc()
+    record.update(status='wall_budget_exhausted' if result.get('error','').startswith('TimeoutError') else 'terminal',wall_s=time.monotonic()-started)
+    receipt.write_text(json.dumps(record,indent=2)+'\n');result['wall_s']=record['wall_s']
+    (out/'result.json').write_text(json.dumps(result,indent=2,allow_nan=False,default=str)+'\n')
+    print(json.dumps({k:v for k,v in result.items() if k not in ('transactions','traceback')},indent=2,default=str))
+    raise SystemExit(0 if result['producer_completed'] and result.get('native_process_exit_code')==0 else 1)
+
+
+if __name__=='__main__':main()

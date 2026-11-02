@@ -32,6 +32,8 @@ package CPSWetThermal "Jacketed reactors on finite hot/cold utility circuits ove
     // Legacy utilities (CPSProcess, qualified in the legacy factory gate): hot 40 kg / 75 C / 9 kW, cold 30 kg / 20 C / 3 kW.
     CPSProcess.ThermalCircuit hot(exposeLoads=true);
     CPSProcess.ThermalCircuit cold(exposeLoads=true,reservoirMass=30,initialTemperature=293.15,maximumPower=3000,heatSign=-1);
+    // Unused utility branches: their exposed load side needs a defined temperature; wetted fraction 0 keeps the heat at 0.
+    Modelica.Thermal.HeatTransfer.Sources.FixedTemperature idleHot[3](each T=298.15),idleCold[3](each T=298.15);
     // Commands: 2 supply pumps, 6 per line, then hot source/pump, cold source/pump, then hot and cold jacket valves per line.
     input Real requested[2+6*nLines+4+2*nLines](each start=0);
     input Real requestedEpoch(start=0);
@@ -63,10 +65,16 @@ package CPSWetThermal "Jacketed reactors on finite hot/cold utility circuits ove
     for k in nLines+1:3 loop
       // Unused third utility branch (and second when one line): valve shut, no load wetted.
       hot.branchCommand[k]=0;cold.branchCommand[k]=0;hot.wettedFraction[k]=0;cold.wettedFraction[k]=0;
+      connect(hot.loadPort[k],idleHot[k].port);connect(cold.loadPort[k],idleCold[k].port);
     end for;
     hot.loadTemperature=fill(298.15,3);cold.loadTemperature=fill(298.15,3);
     annotation(uses(Modelica(version="4.1.0")),experiment(StopTime=600,Tolerance=1e-9));
   end ThermalLineInput;
+
+  model DualThermalLineInput
+    "Both lines jacketed on the same hot/cold utilities"
+    extends ThermalLineInput(nLines=2);
+  end DualThermalLineInput;
 
   model HeatGateInput
     "B1 fixture: single line with a 15 kg reactor charge at 25 C; feeds idle, so only the thermal path acts"
