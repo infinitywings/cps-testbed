@@ -94,7 +94,7 @@ def thermal_line_spec(n_lines=1):
     reads+=[f'{c}.wall[{i}].T' for c in ['hot','cold'] for i in range(1,n_lines+1)]
     reads+=[f'{n}[{i}]' for n in ['reactorTemperature','measuredReactorTemperature','jacketWetted'] for i in range(1,n_lines+1)]
     reads+=transfer_channels(n_lines)
-    spec['model']='CPSWetThermal.ThermalLineInput'
+    spec['model']='CPSWetThermal.ThermalLineInput' if n_lines==1 else 'CPSWetThermal.DualThermalLineInput'
     spec['read_channels']=[c for c in spec['read_channels'] if not c.startswith('applied[')]+reads+[v for k,v in spec['receipt'].items() if k not in ('epoch','time','reject_count')]
     hardware['public_controller_channels']+=[f'measuredReactorTemperature[{i}]' for i in range(1,n_lines+1)]
     return spec,hardware
