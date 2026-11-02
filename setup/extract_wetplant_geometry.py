@@ -22,6 +22,7 @@ def main():
         for c in v:
             if c.get('start') is not None:values[v.get('name')]=c.get('start')
     num=lambda k:float(values[k])
+    opt=lambda k:float(values[k]) if k in values else None  # bound parameters (e.g. a fixture's initial mass) carry no start value
     lines=sorted({int(k[5]) for k in values if k.startswith('line[') and k[6]==']'})
     geometry={'source_build':str(a.build.resolve()),'source_xml':xml.name,'source_xml_sha256':hashlib.sha256(xml.read_bytes()).hexdigest(),
         'lines':lines,'supplies':{},'line':{}}
@@ -34,7 +35,7 @@ def main():
     for i in lines:
         q=f'line[{i}].';line={'vessels':{},'pipes':{}}
         for n in VESSELS:
-            line['vessels'][n]={'cross_area_m2':num(q+n+'.crossArea'),'height_m':num(q+n+'.height'),'initial_mass_kg':num(q+n+'.initialMass')}
+            line['vessels'][n]={'cross_area_m2':num(q+n+'.crossArea'),'height_m':num(q+n+'.height'),'initial_mass_kg':opt(q+n+'.initialMass')}
         for n in LINE_PIPES:
             line['pipes'][n]={'length_m':num(q+n+'.retained.length'),'diameter_m':num(q+n+'.diameter'),'rise_m':num(q+n+'.rise'),'metered':True}
         for n in HOLD_PIPES:
@@ -46,7 +47,7 @@ def main():
     if 'hot.reservoir.crossArea' in values:
         # Legacy CPSProcess.ThermalCircuit utilities (CPSWetThermal): closed water loops; their pipes declare no elevation change.
         geometry['utilities']={c:{'reservoir':{'cross_area_m2':num(f'{c}.reservoir.crossArea'),'height_m':num(f'{c}.reservoir.height'),
-                'initial_mass_kg':num(f'{c}.reservoirMass')},'maximum_power_W':num(f'{c}.maximumPower'),
+                'initial_mass_kg':opt(f'{c}.reservoirMass')},'maximum_power_W':num(f'{c}.maximumPower'),
             'supply':{'length_m':num(f'{c}.supply.length'),'diameter_m':num(f'{c}.supply.diameter'),'rise_m':0.},
             'returns':{'length_m':num(f'{c}.returns[1].length'),'diameter_m':num(f'{c}.returns[1].diameter'),'rise_m':0.},
             'jacket_volume_m3':num(f'{c}.jackets[1].V')} for c in ['hot','cold']}
