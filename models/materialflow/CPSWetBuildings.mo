@@ -124,7 +124,7 @@ package CPSWetBuildings "Pinned Buildings 14 mover candidate; no equivalence to 
   partial model PTPreparationLineHardware
     "Same physical PT line configuration without the embedded cold recipe"
     extends CPSWetProduction.PreparationLineHardware(
-      redeclare model PumpModel=PTPump,useSuction=true,
+      redeclare replaceable model PumpModel=PTPump,useSuction=true,
       mix1(useExtensiveStates=false,stock(use_Re=true)),
       mix2(useExtensiveStates=false,stock(use_Re=true)),
       suction(useExtensiveStates=false),

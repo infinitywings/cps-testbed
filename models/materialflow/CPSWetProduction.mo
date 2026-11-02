@@ -192,6 +192,7 @@ package CPSWetProduction "Connected finite raw supply and dual preparation/trans
 
   model SharedSupply
     replaceable model PumpModel = Pump;
+    replaceable model PipeModel = MeteredPipe "Bypass metered pipe; default is the original";
     parameter Real initialMass=150;
     parameter Real initialFraction=0;
     parameter Real area=.2;
@@ -209,7 +210,7 @@ package CPSWetProduction "Connected finite raw supply and dual preparation/trans
       modelStructure=if usePortMomentum then Modelica.Fluid.Types.ModelStructure.a_v_b else Modelica.Fluid.Types.ModelStructure.av_vb,useExtensiveStates=useExtensiveStates);
     Modelica.Fluid.Valves.ValveIncompressible filter(redeclare package Medium=Medium,
       m_flow_nominal=.2,dp_nominal=2000,checkValve=false,allowFlowReversal=false);
-    MeteredPipe bypass(nominalFlow=.02,nominalDrop=20000,rise=0,
+    PipeModel bypass(nominalFlow=.02,nominalDrop=20000,rise=0,
       diameter=.006,initialFraction=initialFraction,initialOutletPressure=initialPressure,
       modelStructure=if usePortMomentum then Modelica.Fluid.Types.ModelStructure.av_b else Modelica.Fluid.Types.ModelStructure.av_vb,useExtensiveStates=useExtensiveStates);
     Modelica.Fluid.Interfaces.FluidPort_b branches[2](redeclare each package Medium=Medium);
@@ -236,6 +237,7 @@ package CPSWetProduction "Connected finite raw supply and dual preparation/trans
     parameter Boolean usePortMomentum=false;
     parameter Real suctionLength(unit="m")=.15;
     replaceable model PumpModel = Pump;
+    replaceable model PipeModel = MeteredPipe "Feed/transfer metered pipes; default is the original";
     Modelica.Fluid.Interfaces.FluidPort_a waterIn(redeclare package Medium=Medium);
     Modelica.Fluid.Interfaces.FluidPort_a stockIn(redeclare package Medium=Medium);
     Modelica.Blocks.Interfaces.RealInput dischargeEnabled;
@@ -249,11 +251,11 @@ package CPSWetProduction "Connected finite raw supply and dual preparation/trans
       modelStructure=if usePortMomentum then Modelica.Fluid.Types.ModelStructure.a_v_b else Modelica.Fluid.Types.ModelStructure.av_vb);
     HoldPipe equalizer(length=.3,diameter=.012,initialPressure=100000+9.81*(.5/.015-Medium.density(Medium.setState_pTX(100000,298.15))*.005),
       modelStructure=if usePortMomentum then Modelica.Fluid.Types.ModelStructure.a_v_b else Modelica.Fluid.Types.ModelStructure.av_vb);
-    MeteredPipe waterFeed(nominalFlow=.08,modelStructure=if usePortMomentum then Modelica.Fluid.Types.ModelStructure.av_b else Modelica.Fluid.Types.ModelStructure.av_vb);
-    MeteredPipe stockFeed(nominalFlow=.08,modelStructure=if usePortMomentum then Modelica.Fluid.Types.ModelStructure.av_b else Modelica.Fluid.Types.ModelStructure.av_vb);
-    MeteredPipe toReactor(modelStructure=if usePortMomentum then Modelica.Fluid.Types.ModelStructure.av_b else Modelica.Fluid.Types.ModelStructure.av_vb);
-    MeteredPipe toBuffer(modelStructure=if usePortMomentum then Modelica.Fluid.Types.ModelStructure.av_b else Modelica.Fluid.Types.ModelStructure.av_vb);
-    MeteredPipe toReceiver(initialOutletPressure=100000+9.81*(1/.05-Medium.density(Medium.setState_pTX(100000,298.15))*.005),
+    PipeModel waterFeed(nominalFlow=.08,modelStructure=if usePortMomentum then Modelica.Fluid.Types.ModelStructure.av_b else Modelica.Fluid.Types.ModelStructure.av_vb);
+    PipeModel stockFeed(nominalFlow=.08,modelStructure=if usePortMomentum then Modelica.Fluid.Types.ModelStructure.av_b else Modelica.Fluid.Types.ModelStructure.av_vb);
+    PipeModel toReactor(modelStructure=if usePortMomentum then Modelica.Fluid.Types.ModelStructure.av_b else Modelica.Fluid.Types.ModelStructure.av_vb);
+    PipeModel toBuffer(modelStructure=if usePortMomentum then Modelica.Fluid.Types.ModelStructure.av_b else Modelica.Fluid.Types.ModelStructure.av_vb);
+    PipeModel toReceiver(initialOutletPressure=100000+9.81*(1/.05-Medium.density(Medium.setState_pTX(100000,298.15))*.005),
       modelStructure=if usePortMomentum then Modelica.Fluid.Types.ModelStructure.av_b else Modelica.Fluid.Types.ModelStructure.av_vb);
     Inventory reactor(nPorts=2,initialMass=1,crossArea=.03,height=1);
     Inventory buffer(nPorts=2,initialMass=1,crossArea=.03,height=.8);

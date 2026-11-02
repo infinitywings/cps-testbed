@@ -5,7 +5,7 @@ LINE_STOCKS=('mix1','mix2','recirculation','circulation','equalizer','waterFeed'
 LINE_COMMANDS=('water_inlet','stock_inlet','recirculate','to_reactor','to_buffer','to_receiver')
 
 
-def source_line_spec(n_lines=1,preopen=False):
+def source_line_spec(n_lines=1,preopen=False,smooth_check=False):
     if type(n_lines) is not int or n_lines not in (1,2):raise ValueError('One or two physical lines required')
     nodes=tuple(f'{s}.{n}' for s in ['water','stock'] for n in SUPPLY_STOCKS)+tuple(
         f'line[{i}].{n}' for i in range(1,n_lines+1) for n in LINE_STOCKS)
@@ -26,7 +26,8 @@ def source_line_spec(n_lines=1,preopen=False):
     receipt={'epoch':'consumedEpoch','time':'consumedAt','reject_count':'rejectedCommits',
         **{name:f'applied[{i}]' for i,name in enumerate(names,1)}}
     if preopen and n_lines!=1:raise ValueError('Initial preopen candidate is scoped to one line')
-    spec={'model':('CPSNativeLine.PreopenFeedLineInput' if preopen else
+    if smooth_check and (preopen or n_lines!=1):raise ValueError('Smooth-check candidate is scoped to one default line')
+    spec={'model':('CPSWetSmoothCheck.FeedLineInput' if smooth_check else 'CPSNativeLine.PreopenFeedLineInput' if preopen else
         ('CPSNativeLine.FeedLineInput' if n_lines==1 else 'CPSNativeLine.DualFeedLineInput')),
         'payload':payload,'epoch':'requestedEpoch','commit':'commitRequest','receipt':receipt,
         'read_channels':['time',*fields,*public,*receipt.values()]}
