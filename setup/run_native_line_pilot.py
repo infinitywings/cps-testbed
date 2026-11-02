@@ -41,10 +41,10 @@ async def run(build,bridge,out,timeout,preopen=False,compute_runtime=None,loader
 def main():
     p=argparse.ArgumentParser();p.add_argument('--build',type=Path,required=True);p.add_argument('--input-bridge',type=Path,required=True)
     p.add_argument('--output',type=Path,required=True);p.add_argument('--wall-seconds',type=int,default=180)
-    p.add_argument('--preopen',action='store_true');p.add_argument('--smooth-check',action='store_true');p.add_argument('--compute-runtime',type=Path)
+    p.add_argument('--preopen',action='store_true');p.add_argument('--smooth-check',action='store_true',help='explicit adopted default');p.add_argument('--msl-check',action='store_true',help='legacy MSL-check line');p.add_argument('--compute-runtime',type=Path)
     p.add_argument('--smooth-check-variant',choices=SMOOTH_CHECK_VARIANTS)
     p.add_argument('--loader-diagnostics',action='store_true');a=p.parse_args();out=a.output.resolve()
-    a.smooth_check=a.smooth_check_variant or a.smooth_check
+    a.smooth_check=a.smooth_check_variant or (True if a.smooth_check else False if a.msl_check else None)
     receipt=out.with_name(out.name+'_bounded_receipt.json')
     if not out.is_relative_to(ROOT/'outputs') or out.exists() or receipt.exists() or not 30<=a.wall_seconds<=300:raise ValueError('Fresh bounded output required')
     out.mkdir(parents=True,exist_ok=False);sources={}

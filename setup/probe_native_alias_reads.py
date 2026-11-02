@@ -10,7 +10,7 @@ from sim.processnet.native_io import NativeIOOwner,ROOT
 
 
 async def probe(build,bridge,out):
-    spec,_=source_line_spec();owner=NativeIOOwner(build,out/'owner',spec,input_bridge=bridge)
+    spec,_=source_line_spec(smooth_check=False);owner=NativeIOOwner(build,out/'owner',spec,input_bridge=bridge)
     try:
         await owner.open();pairs=[]
         for name in ['water.raw.mass','stock.raw.mass','line[1].mix1.mass','line[1].receiver.energy']:

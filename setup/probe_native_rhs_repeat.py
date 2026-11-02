@@ -10,7 +10,7 @@ from sim.processnet.native_io import NativeIOOwner,ROOT
 
 
 async def probe(build,bridge,out):
-    spec,_=source_line_spec();owner=NativeIOOwner(build,out/'owner',spec,input_bridge=bridge,passive_rhs_probe=True,request_timeout=60)
+    spec,_=source_line_spec(smooth_check=False);owner=NativeIOOwner(build,out/'owner',spec,input_bridge=bridge,passive_rhs_probe=True,request_timeout=60)
     try:
         await owner.open();initial=dict(owner.snapshot);row=await owner.advance_to(.1)
         return {'requested_boundary_reached':True,'initial_time_s':initial['time'],'observed_time_s':row['time'],

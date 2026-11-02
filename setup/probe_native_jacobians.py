@@ -11,7 +11,7 @@ from sim.processnet.native_io import NativeIOOwner,ROOT
 
 
 async def probe(build,bridge,out,nominal_floor=False):
-    spec,_=source_line_spec();owner=NativeIOOwner(build,out/'owner',spec,input_bridge=bridge,
+    spec,_=source_line_spec(smooth_check=False);owner=NativeIOOwner(build,out/'owner',spec,input_bridge=bridge,
         passive_rhs_probe=True,passive_jacobian_probe=True,jacobian_nominal_floor=nominal_floor,request_timeout=60)
     try:
         await owner.open();row=await owner.advance_to(.1)

@@ -1,6 +1,6 @@
 # Progress log
 
-Last updated 2026-10-29. Current branch: `codex/native-factory-loop`; private GitHub
+Last updated 2026-11-02. Current branch: `codex/native-factory-loop`; private GitHub
 remote: `infinitywings/cps-testbed`. The whole-factory goal remains active and
 incomplete. The current status and scope are in
 [the 29 October coordinate diagnosis](scenarios/WET_COORDINATE_REPAIR_20261029_EN.md)
@@ -9,6 +9,18 @@ Entries below the current checkpoint are historical; their branch names, next
 steps and execution instructions are superseded by the current whole-factory goal.
 
 ## Where things stand
+
+**Latest native line checkpoint (1–2 November 2026):** [Jacobian branches, check-valve candidate and sensitivity](scenarios/WET_NATIVE_JACOBIAN_BRANCHES_20261101_EN.md).
+The MSL check-valve kink at Δp = 0 explains the native Jacobian variability and most
+of the startup retry work. Replacing all ten MSL check sites with Buildings 14
+`CheckValve` cuts idle callbacks ×7.4 and gives the first complete native
+source-to-line 20 s input/reference gate pass. A preregistered leakage/closing
+sensitivity is robust: all four variants pass. Closing pressure shifts the mix fill
+about 0.4 %. The PI adopted the candidate as the single-line default with the
+library defaults (`l` = 1e-3, `dpValve_closing` = 100 Pa) disclosed as library
+conventions, not measured values. This is a declared physics revision against the
+MSL baseline; legacy runs use `smooth_check=False` / `--msl-check`. Dual-line and
+preopen wrappers, residual stiffness, thermal/recipe/CIP and G0–G7 remain open.
 
 **Latest native line-control checkpoint:** [source-to-line integration and diagnosis](scenarios/WET_NATIVE_LINE_CONTROL_20261029_EN.md).
 Original hardware/controller separation passes all 1,927 parameter / 120 state

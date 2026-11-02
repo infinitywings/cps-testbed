@@ -434,3 +434,39 @@ Every variant passes the gate's own checks:
   leakage, which matters less;
 - the remaining stiffness (default mean step about 59 µs over 20 s);
 - every whole-testbed gate (G0–G7).
+
+## Default adoption (2 November 2026)
+
+The PI chose to adopt the candidate with the 100 Pa default and to disclose the
+library defaults (reply: "Adopt 100 Pa, disclosed").
+
+**What changed.**
+- `sim/materialflow/line_channels.py`: `source_line_spec(smooth_check=None)` now
+  resolves the single default line to `CPSWetSmoothCheck.FeedLineInput`.
+  `smooth_check=False` selects the legacy `CPSNativeLine.FeedLineInput`.
+- The default spec and hardware tables are identical to those in the plan of the
+  passing gate run `line_pilot_v1`. Read channels are identical to the legacy
+  model.
+- `setup/run_native_line_pilot.py` and `setup/probe_native_branch_counters.py`
+  accept `--msl-check` for the legacy line; `--smooth-check` is still accepted
+  and now explicit.
+- The frozen-baseline diagnostics are pinned to `smooth_check=False`:
+  `probe_native_jacobians.py`, `probe_native_rhs_repeat.py` and
+  `probe_native_alias_reads.py`.
+
+**What did not change.**
+- No Modelica source changed. `CPSNativeLine.FeedLineInput` keeps its
+  generated-model identity, and `CPSWetSmoothCheck.mo` stays `a727d7e0…`.
+- The dual-line and preopen wrappers keep the MSL checks. The candidate is
+  scoped to one line.
+- The builder profile `line-input` still names the legacy class; the adopted
+  default builds with `smoothcheck-line-input`.
+
+**Disclosure.**
+- The default line is a declared physics revision against the MSL baseline.
+  Over 0–2.5 s it differs by 5.6e-5 kg, 5.8 J and 29 Pa.
+- Leakage `l = 1e-3` and `dpValve_closing = 100 Pa` (`dpValve_nominal/2`) are
+  Buildings library defaults, not measured or supplier values.
+- Closing pressure is the parameter that matters. ±50 Pa shifts the `mix1` fill
+  by about 0.37 %. A future measured value requires a new model identity and a
+  rerun of the 20 s gate.

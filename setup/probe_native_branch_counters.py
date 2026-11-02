@@ -34,7 +34,8 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--build',type=Path,required=True);p.add_argument('--input-bridge',type=Path,required=True)
     p.add_argument('--output',type=Path,required=True);p.add_argument('--smooth-check',action='store_true')
     p.add_argument('--smooth-check-variant',choices=SMOOTH_CHECK_VARIANTS)
-    a=p.parse_args();out=a.output.resolve();a.smooth_check=a.smooth_check_variant or a.smooth_check
+    p.add_argument('--msl-check',action='store_true')
+    a=p.parse_args();out=a.output.resolve();a.smooth_check=a.smooth_check_variant or (True if a.smooth_check else False if a.msl_check else None)
     if not out.is_relative_to(ROOT/'outputs') or out.exists():raise ValueError('Fresh scoped diagnostic required')
     model=json.loads((a.build/'manifest.json').read_text())['model']
     index={v.get('name'):int(v.get('classIndex')) for v in ET.parse(a.build/'runtime'/(model+'_init.xml')).getroot().find('ModelVariables') if v.get('classType')=='rSta'}
