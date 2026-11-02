@@ -64,6 +64,19 @@ line 1's feeds by 33 % through the shared headers. The pilot takes 717 s of
 wall time. A wet-plant 3D build generated from the compiled model, plus
 recorded-state replay videos, now make every line component visible
 ([visual note](scenarios/WETPLANT_VISUAL_20261102_EN.md)).
+The [jacketed-reactor thermal gate](scenarios/WET_NATIVE_THERMAL_B1_20261102_EN.md)
+(B1) couples each reactor to the legacy hot (9 kW) and cold (3 kW) utilities.
+It failed twice as preregistered:
+- **v3, IF97 utility water.** The utility loop's water mass drifted by
+  2e-5 kg, which explains a 5.9 J energy residual.
+- **v4, constant-property utility water** (a declared revision). It closes the
+  balances exactly (0 kg / 1.8e-4 J) and matches the reference to 1.3e-5 K,
+  and it is 5× cheaper. It fails only on BOOL-INIT: the stock OPC UA runtime
+  publishes a stale `temperatureHigh = True` at t = 0 until the first solver
+  step.
+
+BOOL-INIT stays open. From C2 on, a prospective rule applies: controllers
+never act at t = 0, and audits report t = 0 Boolean mismatches separately.
 
 **Latest native line-control checkpoint:** [source-to-line integration and diagnosis](scenarios/WET_NATIVE_LINE_CONTROL_20261029_EN.md).
 Original hardware/controller separation passes all 1,927 parameter / 120 state

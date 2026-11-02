@@ -108,3 +108,61 @@ with temperature states. This is the existing, never-evaluated
 
 v4 also checks whether the t = 0 Boolean artifact persists, and measures the
 switching cost again.
+
+## B1 v4 result: FAIL on the t = 0 Boolean only
+
+The v4 preregistration is RKA `jrn_01M6F5YXVAX9QQ4HZ9J91Y0CPE`; the readback
+is `thermal_gate_audit_v4/readback.json` (`66df43d8…`). v4 uses the
+constant-property utility water with temperature states. Its build, pilot and
+reference all completed.
+
+| Criterion | v3 (IF97 utility) | v4 (constant-property utility) |
+|---|---:|---:|
+| Utility water balance | 2.1e-5 kg (fail) | **0 kg** |
+| Declared energy balance | 5.86 J (fail) | **1.8e-4 J** |
+| Process mass balance | 9.3e-10 kg | 1.1e-9 kg |
+| Reference temperature max | 1.5e-5 K | 1.3e-5 K |
+| Reference energy / pressure / flow | 0.25 J / 0.062 Pa / 6.9e-8 kg/s | 0.25 J / 0.092 Pa / 9.0e-8 kg/s |
+| Heated / cooled | +23.42 / −14.08 K | +23.45 / −14.10 K |
+| Contact law max relative error | 3.2e-16 | 2.7e-16 |
+| Transport and temperature-high at t = 0 | fail | **fail (same artifact)** |
+| Pilot wall | 1,255 s | **242 s** |
+| Each utility switching window | ≈ 550 s | ≈ 78 s |
+| Quiet operation, wall per simulated second | 0.18 s | 0.10 s |
+
+- **Physics.** The revision closes the utility balances exactly and leaves
+  the process result essentially unchanged: reactor heating differs by
+  0.03 K.
+- **What the revision gives up.** Utility thermal expansion and pressure
+  acoustics are omitted.
+
+## Open I/O-path defect BOOL-INIT
+
+Two diagnostic probes, run in `bool_probe_v1` and `bool_probe_v2` (no step,
+no write), show the following:
+- The OpenModelica 1.27.1 embedded server publishes
+  `line[1].temperatureHigh = True` at t = 0 in every thermal build, and keeps
+  it on re-read after 2 s, until the first solver step. All other protection
+  Booleans are correct.
+- The native t = 0 output row and every row from 0.1 s on are correct.
+- Giving the reactor medium temperature an explicit 25 °C start does not
+  change the published value, which refutes the start-value hypothesis. The
+  probe model change was reverted.
+- The bridge forwards initialization to the stock `libomopcua`, so the stale
+  initial publication of this discrete value is upstream of the project code.
+
+**Prospective rule (declared before any C-phase data).**
+- Controllers never act on the t = 0 snapshot. The recipe runner's first scan
+  is at 0.1 s.
+- From C2 on, audits compare discrete channels at t = 0 separately. A t = 0
+  Boolean mismatch is reported as a BOOL-INIT occurrence; it is not counted as
+  a transport failure.
+- Continuous channels keep the full t = 0 transport check.
+- B1 v3 and v4 remain failed. This rule does not change their verdicts.
+
+## Status
+
+The jacketed-reactor hardware passes every physical, balance, reference and
+contact-law criterion in v4. The B1 gate as preregistered is failed because of
+BOOL-INIT, which stays open until it is fixed upstream or worked around in
+the bridge.
