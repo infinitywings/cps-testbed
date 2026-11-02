@@ -21,15 +21,18 @@ def main():
         'preopen-source-reference':'CPSNativeLine.PreopenSourceReference',
         'smoothcheck-line-input':'CPSWetSmoothCheck.FeedLineInput','smoothcheck-line-reference':'CPSWetSmoothCheck.FeedLineReference',
         'smoothcheck-dual-line-input':'CPSWetSmoothCheckDual.FeedLineInput','smoothcheck-dual-line-reference':'CPSWetSmoothCheckDual.FeedLineReference',
+        'transfer-line-input':'CPSWetSmoothCheck.FeedLineInput','transfer-line-reference':'CPSWetTransferGate.ColdTransferReference',
         **{f'smoothcheck-{v.lower()}-line-{k}':f'CPSWetSmoothCheckSensitivity.{v}.FeedLine{m}'
             for v in ['LeakLow','LeakHigh','CloseLow','CloseHigh'] for k,m in [('input','Input'),('reference','Reference')]}}
     p=argparse.ArgumentParser();p.add_argument('--profile',choices=list(names),required=True)
     p.add_argument('--output',type=Path,required=True);p.add_argument('--wall-seconds',type=int,default=180)
     p.add_argument('--tolerance',type=float,choices=[1e-9,1e-10],default=1e-10);a=p.parse_args()
-    if a.tolerance!=1e-10 and a.profile not in ['legacy-line-reference','line-input','line-reference','preopen-line-input','preopen-line-reference'] and not a.profile.startswith('smoothcheck-'):
+    if a.tolerance!=1e-10 and a.profile not in ['legacy-line-reference','line-input','line-reference','preopen-line-input','preopen-line-reference'] and not a.profile.startswith(('smoothcheck-','transfer-')):
         raise ValueError('Baseline tolerance control requires a declared line profile')
+    # The cold-transfer gate (40 s schedule) needs a longer build horizon and wall budget; all other profiles keep 20 s / 300 s.
+    transfer=a.profile.startswith('transfer-');seconds=40 if transfer else 20
     out=a.output.resolve();receipt=out.with_name(out.name+'_bounded_receipt.json')
-    if not out.is_relative_to(ROOT/'outputs') or out.exists() or receipt.exists() or not 30<=a.wall_seconds<=300:raise ValueError('Fresh bounded output required')
+    if not out.is_relative_to(ROOT/'outputs') or out.exists() or receipt.exists() or not 30<=a.wall_seconds<=(900 if transfer else 300):raise ValueError('Fresh bounded output required')
     model=names[a.profile]
     installed=json.loads((ROOT/'outputs/modelica_dependencies/buildings_14_0_0/install_verified.json').read_text())
     package=Path(installed['package_path'])
@@ -40,14 +43,16 @@ def main():
         'models/materialflow/CPSWetProduction.mo','models/materialflow/CPSWetBuildings.mo','models/materialflow/CPSNativeIO.mo']
     if 'line-' in a.profile or model.startswith('CPSNativeLine.'):
         sources+=['models/materialflow/CPSWetDiagnostics.mo','models/materialflow/CPSNativeLine.mo']
-    if model.startswith('CPSWetSmoothCheck'):
+    if model.startswith(('CPSWetSmoothCheck','CPSWetTransferGate.')):
         sources+=['models/materialflow/CPSWetSmoothCheck.mo']
     if model.startswith('CPSWetSmoothCheckSensitivity.'):
         sources+=['models/materialflow/CPSWetSmoothCheckSensitivity.mo']
     if model.startswith('CPSWetSmoothCheckDual.'):
         sources+=['models/materialflow/CPSWetSmoothCheckDual.mo']
+    if model.startswith('CPSWetTransferGate.'):
+        sources+=['models/materialflow/CPSWetTransferGate.mo']
     command=[sys.executable,str(ROOT/'setup/build_processnet.py'),'--output',str(out),'--model',model,
-        '--seconds','20','--tolerance',str(a.tolerance),'--extra-library',str(package)]
+        '--seconds',str(seconds),'--tolerance',str(a.tolerance),'--extra-library',str(package)]
     command+=['--simulate'] if a.profile.endswith('reference') else ['--build-native']
     hashes={}
     for name in sources:
@@ -61,7 +66,7 @@ def main():
         group=os.getpgid(process.pid)
         if group!=process.pid or os.getsid(process.pid)!=process.pid:process.terminate();raise RuntimeError('Owned compiler group not established')
         record={'status':'running','command':command,'pid':process.pid,'process_group':group,'source_sha256':hashes,
-            'model':model,'wall_limit_s':a.wall_seconds,'scope':'native input fixture build/reference only','whole_testbed_qualified':False}
+            'model':model,'horizon_s':seconds,'wall_limit_s':a.wall_seconds,'scope':'native input fixture build/reference only','whole_testbed_qualified':False}
         receipt.write_text(json.dumps(record,indent=2)+'\n');expired=False
         try:code=process.wait(timeout=a.wall_seconds)
         except subprocess.TimeoutExpired:

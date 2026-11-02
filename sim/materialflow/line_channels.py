@@ -4,6 +4,23 @@ LINE_STOCKS=('mix1','mix2','recirculation','circulation','equalizer','waterFeed'
     'toReactor','toBuffer','toReceiver','reactor','buffer','receiver','suction')
 LINE_COMMANDS=('water_inlet','stock_inlet','recirculate','to_reactor','to_buffer','to_receiver')
 SMOOTH_CHECK_VARIANTS=('LeakLow','LeakHigh','CloseLow','CloseHigh')
+# Fixed command schedules: (tick of 0.1 s, payload updates); '{i}' expands to every line index.
+SOURCE_LINE_SCHEDULE=((10,{'water_pump':.8,'stock_pump':.8}),(20,{'line{i}_water_inlet':1.}),(100,{'line{i}_stock_inlet':1.}))
+COLD_TRANSFER_SCHEDULE=SOURCE_LINE_SCHEDULE+((200,{'line{i}_recirculate':1.}),(220,{'line{i}_to_reactor':1.}),
+    (240,{'line{i}_to_buffer':1.}),(260,{'line{i}_to_receiver':1.}))
+SCHEDULES={'source-line':(20.,SOURCE_LINE_SCHEDULE),'cold-transfer':(40.,COLD_TRANSFER_SCHEDULE)}
+
+
+def schedule_updates(name,n_lines=1):
+    """Horizon in seconds and {tick: payload updates} with line indices expanded."""
+    horizon,steps=SCHEDULES[name]
+    return horizon,{tick:{k.format(i=i):v for k,v in updates.items() for i in range(1,n_lines+1)} for tick,updates in steps}
+
+
+def transfer_channels(n_lines=1):
+    """Extra physical reads for the cold-transfer gate: vessel levels and the recirculation pump flow."""
+    return [f'line[{i}].{n}' for i in range(1,n_lines+1) for n in
+        ['mix1.level','mix2.level','reactor.level','buffer.level','receiver.level','recirculation.dischargeCheck.m_flow']]
 
 
 def source_line_spec(n_lines=1,preopen=False,smooth_check=None):

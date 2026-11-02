@@ -7,7 +7,7 @@ import math
 import io
 from pathlib import Path
 
-from sim.materialflow.line_channels import source_line_spec
+from sim.materialflow.line_channels import SCHEDULES,schedule_updates,source_line_spec,transfer_channels
 
 
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -27,14 +27,47 @@ def indexed(rows,last=True):
     return result
 
 
+def transfer_checks(live,spec,lines):
+    """Movement through recirculation and the three transfers, and row-wise consistency of the local protection switches."""
+    gains={};violations=[];trips={}
+    for i in lines:
+        prefix=f'line[{i}].';flow=prefix+'recirculation.dischargeCheck.m_flow'
+        gains[prefix+'recirculation_integrated_kg']=sum((a[flow]+b[flow])/2*(b['time']-a['time']) for a,b in zip(live,live[1:]))
+        for n in ['toReactor','toBuffer','toReceiver']:
+            for f in ['transferredMass','transferredTracer']:gains[prefix+n+'.'+f]=live[-1][prefix+n+'.'+f]-live[0][prefix+n+'.'+f]
+        command=[spec['receipt'][f'line{i}_{n}'] for n in ['water_inlet','stock_inlet','recirculate','to_reactor','to_buffer','to_receiver']]
+        for row in live:
+            level={n:row[prefix+n+'.level'] for n in ['mix1','mix2','reactor','buffer','receiver']}
+            expected={'inletHigh':level['mix1']>.85 or level['mix2']>.85,'recirculationLow':level['mix1']<.015,'reactorHigh':level['reactor']>.85,
+                'bufferHigh':level['buffer']>.68,'receiverHigh':level['receiver']>.85}
+            switch={n:row[prefix+n] for n in [*expected,'temperatureHigh']}
+            for n,v in switch.items():
+                if v:trips[prefix+n]=trips.get(prefix+n,0)+1
+            block=[switch['inletHigh'],switch['inletHigh'],switch['recirculationLow'],switch['reactorHigh'] or level['mix2']<.015,
+                switch['bufferHigh'] or level['reactor']<.015 or switch['temperatureHigh'],switch['receiverHigh'] or level['buffer']<.015]
+            for n,v in expected.items():
+                if switch[n]!=v:violations.append({'time_s':row['time'],'switch':prefix+n,'reported':switch[n],'from_level':v})
+            for j in range(6):
+                want=0. if block[j] else row[command[j]]
+                if row[prefix+f'effective[{j+1}]']!=want:violations.append({'time_s':row['time'],'effective':j+1,'reported':row[prefix+f'effective[{j+1}]'],'expected':want})
+    movement=all(gains[f'line[{i}].recirculation_integrated_kg']>.05 and all(gains[f'line[{i}].{n}.transferredMass']>.05 for n in ['toReactor','toBuffer','toReceiver'])
+        and gains[f'line[{i}].toReactor.transferredTracer']>1e-10 for i in lines)
+    return {'gains':gains,'movement_passed':movement,'protection_violations':violations[:50],'protection_violation_count':len(violations),
+        'protection_logic_passed':not violations,'protection_trip_rows':trips,
+        'final_levels_m':{k:live[-1][k] for k in live[-1] if k.endswith('.level')}}
+
+
 def main():
     p=argparse.ArgumentParser();p.add_argument('--case',type=Path,required=True);p.add_argument('--reference',type=Path)
-    p.add_argument('--lines',type=int,choices=[1,2],default=1)
+    p.add_argument('--lines',type=int,choices=[1,2],default=1);p.add_argument('--schedule',choices=list(SCHEDULES),default='source-line')
     p.add_argument('--output',type=Path,required=True);a=p.parse_args();out=a.output;out.mkdir(parents=True,exist_ok=False)
     reader=Path(__file__).read_bytes();(out/'executed_reader.py').write_bytes(reader)
     paths=[a.case/'result.json',a.case/'owner/native_res.csv',a.case/'owner/io_events.jsonl']
     result=json.loads(paths[0].read_text());native=load(paths[1]);first=indexed(native,last=False);last=indexed(native)
-    spec,hardware=source_line_spec(a.lines);lines=range(1,a.lines+1);fields=spec['read_channels'];diagnostic=result.get('diagnostic_completed') is True
+    spec,hardware=source_line_spec(a.lines);lines=range(1,a.lines+1);transfer=a.schedule=='cold-transfer'
+    if transfer:spec['read_channels']+=transfer_channels(a.lines)
+    horizon,updates=schedule_updates(a.schedule,a.lines);ticks=round(horizon*10)
+    fields=spec['read_channels'];diagnostic=result.get('diagnostic_completed') is True
     if diagnostic:live=[result['snapshot']]
     else:paths.append(a.case/'line_res.csv');live=load(paths[-1])
     hashes={str(path):sha(path) for path in paths}
@@ -67,19 +100,25 @@ def main():
                 'energy_J':[n+'.energy' for n in hardware['nodes']]+[n+'.work' for n in hardware['pumps']]+
                     [n+'.mechanicalExchange' for n in hardware['nodes'] if n not in hardware['pumps']],
                 'pressure_Pa':['water.pressure','stock.pressure'],
-                'flow_kg_s':[f'line[{i}].{n}.massFlow' for i in lines for n in ['waterFeed','stockFeed','toReactor','toBuffer','toReceiver']]}
+                'flow_kg_s':[f'line[{i}].{n}.massFlow' for i in lines for n in ['waterFeed','stockFeed','toReactor','toBuffer','toReceiver']]+
+                    ([f'line[{i}].recirculation.dischargeCheck.m_flow' for i in lines] if transfer else [])}
             for key,field in [('mass_kg','transferredMass'),('tracer_kg','transferredTracer'),('energy_J','transferredEnthalpy')]:
                 metrics[key]+=[f'line[{i}].{n}.{field}' for i in lines for n in ['waterFeed','stockFeed','toReactor','toBuffer','toReceiver']]
-            common=set(range(201))&ref.keys()&last.keys()
+            common=set(range(ticks+1))&ref.keys()&last.keys()
             comparisons={key:max(abs(last[t][name]-ref[t][name]) for t in common for name in names) for key,names in metrics.items()} if common else None
             limits={'mass_kg':1e-5,'tracer_kg':1e-10,'energy_J':5,'pressure_Pa':5,'flow_kg_s':1e-4}
-            reference_ok=len(common)==201 and all(comparisons[k]<=v for k,v in limits.items()) and sha(path)==manifest['artifact_sha256']
-    full=(result.get('producer_completed') is True and result.get('native_process_exit_code')==0 and len(live)==201 and
-        abs(live[-1]['time']-20)<1e-8)
+            if transfer:
+                # Live rows at a schedule tick are read before staging, so command vectors are compared off those ticks.
+                applied=[spec['receipt'][k] for k in spec['receipt'] if k not in ('epoch','time','reject_count')]
+                comparisons['applied_max_abs']=max(abs(last[t][n]-ref[t][n]) for t in common-set(updates) for n in applied) if common else None
+                comparisons['level_m_report_only']=max(abs(last[t][n]-ref[t][n]) for t in common for n in transfer_channels(a.lines) if n.endswith('level'))
+            reference_ok=len(common)==ticks+1 and (not transfer or comparisons['applied_max_abs']==0) and all(comparisons[k]<=v for k,v in limits.items()) and sha(path)==manifest['artifact_sha256']
+    full=(result.get('producer_completed') is True and result.get('native_process_exit_code')==0 and len(live)==ticks+1 and
+        abs(live[-1]['time']-horizon)<1e-8)
     receipts=result.get('transactions',{})
-    receipt_ok=len(receipts)==3 and all(t['status']=='consumed' and t['payload_matches'] and
+    receipt_ok=len(receipts)==len(updates) and all(t['status']=='consumed' and t['payload_matches'] and
         abs(t['receipt']['consumed_at_s']-tick*.1)<1e-8 and abs(t['first_receipt_observation_s']-(tick+1)*.1)<1e-8
-        for tick,t in zip([10,20,100],receipts.values()))
+        for tick,t in zip(sorted(updates),receipts.values()))
     gains={}
     if live:
         # Single-line keys stay unprefixed; dual-line keys carry the line index.
@@ -87,6 +126,9 @@ def main():
             for i in lines for feed in ['waterFeed','stockFeed'] for field in ['transferredMass','transferredTracer']}
     movement_ok=bool(gains) and all(gains[k+'waterFeed_transferredMass']>1e-4 and gains[k+'stockFeed_transferredMass']>1e-4 and
         gains[k+'stockFeed_transferredTracer']>1e-9 for k in (['']if a.lines==1 else [f'line{i}_' for i in lines]))
+    transfer_report={}
+    if transfer and live:
+        transfer_report=transfer_checks(live,spec,lines)
     unchanged=all(sha(Path(k))==v for k,v in hashes.items())
     report={'readback_checks_passed':all(transport.values()),'readback_checks':transport,'observed_rows':len(live),
         'public_native_mismatches':mismatches,'native_csv_complete_rows':len(native),
@@ -98,6 +140,12 @@ def main():
         'full_physical_endpoints':result.get('physical_endpoints') if full else None,'reference_maxima':comparisons,
         'scope':'Read-binding and cold source/line prefix only unless complete201time/reference gates pass; not recipe/thermal/convergence/factory admission',
         'whole_testbed_qualified':False,'input_sha256':hashes,'inputs_unchanged':unchanged}
+    if transfer:
+        report['cold_transfer']=transfer_report
+        report['cold_transfer_gate_passed']=bool(report['source_line_input_gate_passed'] and transfer_report['movement_passed'] and
+            transfer_report['protection_logic_passed'])
+        report['scope']=('Cold active-transfer gate of the adopted single line (40 s, seven commands); not thermal, recipe, CIP, '
+            'protection-trip or factory admission')
     (out/'readback.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n');print(json.dumps(report,indent=2))
     raise SystemExit(0 if report['readback_checks_passed'] and primary else 1)
 

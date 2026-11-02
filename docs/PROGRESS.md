@@ -35,8 +35,15 @@ was then tested. A preregistered DASSL order cap of 2 halves the wall time
 ringing difference after valve openings. It is rejected and the defaults are
 unchanged. The PI accepted the current cost (about 99 s single / 146 s dual per
 20 s gate); the steady-state-momentum option stays documented but untested.
-The preopen wrapper, asymmetric commands, thermal/recipe/CIP and G0–G7 remain
-open.
+The preregistered [cold active-transfer gate](scenarios/WET_NATIVE_TRANSFER_GATE_20261102_EN.md)
+passes on the single default line. It runs 40 s with seven commands (the 20 s
+schedule, then recirculation, mix→reactor, reactor→buffer and buffer→receiver):
+401 rows, 7/7 receipts, reference maxima 3.3e-8 kg / 3.5e-3 J / 0.05 Pa /
+6.3e-7 kg/s, 0.98 / 0.71 / 0.63 kg moved through the three transfers, and 0
+protection-logic violations (no trip occurred). Its 0–20 s prefix is
+bit-identical to the 20 s gate, and the pilot wall time is 104 s. Closing
+commands, protection-trip response, thermal/recipe/CIP, the dual line, the
+preopen wrapper and G0–G7 remain open.
 
 **Latest native line-control checkpoint:** [source-to-line integration and diagnosis](scenarios/WET_NATIVE_LINE_CONTROL_20261029_EN.md).
 Original hardware/controller separation passes all 1,927 parameter / 120 state
