@@ -100,3 +100,55 @@ controller revision; the plant and the frozen audit are unchanged.
   discharge.
 - The hold is split-range: hot jacket below sp − 0.5 K, cold jacket above
   sp + 0.5 K, both closed within ±0.25 K.
+
+## C2 v3 result: PASS
+
+The audit readback is `r1_audit_v3/readback.json` (`a11e20fd…`). This is the
+first complete closed-loop synthetic production batch on the native wet line.
+The controller acts only on public instruments and only through native
+transactions.
+
+| Phase (controller log) | Start |
+|---|---:|
+| water | 2.0 s |
+| stock (measured mix ≥ 14 kg) | 114.1 s |
+| mix (measured mix ≥ 20 kg) | 174.9 s |
+| transfer (\|f1 − f2\| ≤ 3e-8 after 164 s of mixing) | 338.9 s |
+| heat (mix heel < 1.8 kg) | 642.5 s |
+| hold (53.5 °C anticipation point) | 1,117.7 s |
+| cool (180.1 s within ±1 K) | 1,311.0 s |
+| release (≤ 36 °C) | 1,820.9 s |
+| done (reactor heel ≤ 1 kg) | 2,166.6 s |
+
+| Criterion (from physical truth) | Result |
+|---|---|
+| Stock share, metered | 0.325 (12.45 kg water, 6.00 kg stock); pass |
+| True reactor temperature within 55 ± 1 °C during the hold | 181.0 s; pass. Maximum 55.50 °C, no overshoot |
+| True reactor temperature at release start | 35.97 °C; pass |
+| Delivered reactor → buffer | 18.29 kg; pass |
+| temperatureHigh after t = 0 | never |
+| Transport | pass; BOOL-INIT at t = 0 reported per the declared rule |
+| Controller transactions | 26/26 consumed on their tick |
+| Balances: process / tracer / utility water / energy | 5.8e-9 kg / 1.4e-14 kg / 0 / 0.14 J |
+| Replay reference | mass 3.4e-7 kg, tracer 1.6e-13 kg, energy 0.22 J, pressure 0.11 Pa, flow 9.7e-7 kg/s, temperature 3.8e-7 K; commands identical |
+| Protection logic | 0 violations |
+
+**Split-range hold in action.**
+- 1,117.7 s: heating stops at the 53.5 °C anticipation point, and the jacket
+  discharge carries the reactor to 55.5 °C.
+- 1,200.8 s: the cold jacket trims.
+- 1,230.2 s: the hot jacket reopens.
+- During release, the buffer discharges to the receiver from 1,835.4 s, once
+  it holds at least 2 kg.
+
+**Cost.**
+- The run took 564 s of wall time for 2,196.6 simulated seconds (1,090,971
+  steps); the replay reference took 408 s.
+- A complete 36-minute batch therefore simulates in under 10 minutes.
+
+**Scope.**
+- One synthetic R1 batch on one line.
+- Not covered: CIP, repeated batches, R2, the dual line on shared utilities,
+  filling, external PLC/ROS2, and G0–G7 admission.
+- Open issues: BOOL-INIT, STAG-OPEN, and the missing ambient heat loss of the
+  process vessels.

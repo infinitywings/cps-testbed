@@ -77,6 +77,24 @@ It failed twice as preregistered:
 
 BOOL-INIT stays open. From C2 on, a prospective rule applies: controllers
 never act at t = 0, and audits report t = 0 Boolean mismatches separately.
+**First closed-loop production batch:**
+[C2](scenarios/WET_NATIVE_RECIPE_C2_20261102_EN.md). A replaceable recipe
+soft-PLC reads only public instruments and acts only through native
+transactions. It ran the synthetic R1 batch end to end on the jacketed line:
+charge, mix, transfer, heat, a 180 s hold at 55 ± 1 °C, cool to 36 °C, and
+release of 18.3 kg to the buffer, in 2,167 s. The run passed against an
+offline replay of its own 26 commands (3.8e-7 K, 3.4e-7 kg, 0.22 J) with
+balances closed.
+
+It took three versions:
+- **v1** exposed a G0 design flaw: a 0.4 m gravity drop cannot deliver the
+  batch. The mixing deck was raised to a 1.0 m drop.
+- **v2** qualified the closed-loop I/O path, but the hold overshot because of
+  jacket thermal storage.
+- **v3** added heat anticipation and split-range hold, and passed.
+
+Open issues: STAG-OPEN (an open line at stagnation is numerically fragile)
+and the process vessels' missing ambient heat loss.
 
 **Latest native line-control checkpoint:** [source-to-line integration and diagnosis](scenarios/WET_NATIVE_LINE_CONTROL_20261029_EN.md).
 Original hardware/controller separation passes all 1,927 parameter / 120 state
