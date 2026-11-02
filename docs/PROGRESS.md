@@ -54,6 +54,16 @@ after each cut is 3.2e-4 kg/s, above the 1e-4 bound. The cause is the
 declared τ = 0.2 s valve actuator, which needs about 1.2 s; the 1 s window was
 a preregistration error. The result stays failed, and trip response is
 retested on fresh data in A2.
+The preregistered [asymmetric dual-line gate](scenarios/WET_NATIVE_DUAL_ASYM_GATE_20261102_EN.md)
+(A2, 100 s, 19 commands, two lines on shared supplies) **passes**. All four
+driven low-level trips (45.9, 60.3, 64.6 and 79.5 s) cut, latch and stop flow
+(≤ 2.5e-6 kg/s by the 2 s window fixed in advance from the actuator). All eight
+closures pass. Reference maxima are 1.1e-6 kg / 0.11 J / 0.058 Pa /
+1.4e-6 kg/s, with 0 protection-logic violations. Opening line 2's inlets cuts
+line 1's feeds by 33 % through the shared headers. The pilot takes 717 s of
+wall time. A wet-plant 3D build generated from the compiled model, plus
+recorded-state replay videos, now make every line component visible
+([visual note](scenarios/WETPLANT_VISUAL_20261102_EN.md)).
 
 **Latest native line-control checkpoint:** [source-to-line integration and diagnosis](scenarios/WET_NATIVE_LINE_CONTROL_20261029_EN.md).
 Original hardware/controller separation passes all 1,927 parameter / 120 state
