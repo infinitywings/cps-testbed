@@ -2,6 +2,9 @@
 
 Prepared inlet, native motor control and finite commissioning orders remain
 explicit boundaries; this driver cannot qualify the full factory by itself.
+A plan with a 'native_line' section replaces the prepared-inlet dosing FMU by the
+native production-and-filling plant (plan F2): the fillers then dose actual product
+from the wet line's receiver, admitted by a passed F1 native filling audit.
 """
 import argparse
 from dataclasses import asdict,replace
@@ -23,6 +26,7 @@ from sim.materialflow.dry_chain import BeltDrive,DryChainController,ZoneReading,
 from sim.materialflow.transfers import PhysicalCustody
 from sim.materialflow.filling import Contents,FillerControl,FillerReading,body_properties,protect_feed
 from sim.materialflow.wet_bridge import WetBridge
+from sim.materialflow.native_line_bridge import NativeLineBridge
 from sim.materialflow.capping import CapControl
 from sim.materialflow.weighing import WeighControl,WeighReading
 from sim.materialflow.handling import HandlingControl,HandlingDryChain
@@ -42,6 +46,7 @@ parser.add_argument('--robot-path-gate',type=Path,help='Source-matched independe
 parser.add_argument('--plan',type=Path,default=ROOT/'configs/design/robot_packaging_commissioning_v2.json')
 parser.add_argument('--wet-gate',type=Path,default=ROOT/'outputs/materialflow_filling_20261026/wet_coupling_v10/result.json')
 parser.add_argument('--inlet-gate',type=Path,default=ROOT/'outputs/materialflow_filling_20261026/wet_dilution_v10/result.json')
+parser.add_argument('--native-line-gate',type=Path,help='Passed F1 native filling audit readback; required by a native_line plan')
 parser.add_argument('--unload-profile',type=Path,default=ROOT/'configs/design/robot_unloading_v2.json')
 parser.add_argument('--order-count',type=int,default=2)
 parser.add_argument('--maximum-sim-s',type=float,default=900.)
@@ -99,17 +104,30 @@ if (type(start_tick) is not int or type(end_tick) is not int or not 0<=start_tic
         or start_tick%scan_ticks or end_tick%scan_ticks or fault_lane not in plan['lanes']
         or not 0<=plan['command_override_value']<=1):raise ValueError('Invalid exact-clock valve replacement profile')
 sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+native_line='native_line' in plan
+if native_line:
+    # F2 admission: the same native plant build must have passed the preregistered F1 audit with today's sources.
+    if args.native_line_gate is None:raise ValueError('A native_line plan requires the passed F1 native filling audit')
+    line_gate=json.loads(args.native_line_gate.read_text())
+    if line_gate.get('filling_gate_passed') is not True or not line_gate.get('inputs_unchanged'):raise ValueError('F1 native filling audit has not passed')
+    f1_case=next(Path(k).parent for k in line_gate['input_sha256'] if k.endswith('result.json'))
+    f1_case=f1_case if f1_case.is_absolute() else ROOT/f1_case;f1_plan=json.loads((f1_case/'plan.json').read_text())
+    if not f1_plan['build'].replace('\\','/').endswith(plan['native_line']['build']):raise ValueError('Native plant build differs from the F1-qualified build')
+    for name in ('sim/materialflow/line_channels.py','sim/materialflow/recipe_plc.py','sim/processnet/native_io.py'):
+        if f1_plan['source_sha256'][name]!=sha(ROOT/name):raise ValueError('Native line source changed since F1: '+name)
+    built=json.loads((ROOT/(plan['native_line']['build']+'_bounded_receipt.json')).read_text())
+    if built['source_sha256']['models/materialflow/CPSWetThermal.mo']!=sha(ROOT/'models/materialflow/CPSWetThermal.mo'):raise ValueError('Plant model changed since the F1 build')
 wet_gate=json.loads(args.wet_gate.read_text())
 qualified_path=args.wet_gate.parent/wet_gate.get('plan_snapshot','filling_commissioning_v1.json.snapshot');qualified=json.loads(qualified_path.read_text())
 wet_keys=['fmu_sha256','initial_accepted_buffer_kg_per_lane','mass_residual_tolerance_kg','tracer_residual_tolerance_kg',
           'energy_residual_tolerance_J','fmi_reference_steps_s','fmi_reference_step_difference_kg',
           'fmi_reference_open_interval_s','fmi_reference_end_s','minimum_tail_after_close_kg','coupling_period_s']
-if (not wet_gate['passed'] or wet_gate['plan_sha256']!=sha(qualified_path)
+if not native_line and (not wet_gate['passed'] or wet_gate['plan_sha256']!=sha(qualified_path)
         or any(plan[k]!=qualified[k] for k in wet_keys)):raise ValueError('Matching predeclared wet component checks must pass first')
-if plan['coupling_period_s'] not in [r['dt_s'] for r in wet_gate['runs']]:raise ValueError('Actual wet coupling interval was not checked')
+if not native_line and plan['coupling_period_s'] not in [r['dt_s'] for r in wet_gate['runs']]:raise ValueError('Actual wet coupling interval was not checked')
 inlet_gate=json.loads(args.inlet_gate.read_text())
 inlet_qualified_path=args.inlet_gate.parent/inlet_gate['plan_snapshot'];inlet_qualified=json.loads(inlet_qualified_path.read_text())
-if (not inlet_gate['passed'] or inlet_gate.get('input_profile')!='finite_carrier_dilution5..10s'
+if not native_line and (not inlet_gate['passed'] or inlet_gate.get('input_profile')!='finite_carrier_dilution5..10s'
         or inlet_gate['plan_sha256']!=sha(inlet_qualified_path) or any(plan[k]!=inlet_qualified[k] for k in wet_keys)):
     raise ValueError('Conservative finite-inlet tracer-dilution check must pass first')
 cap_gate_path=ROOT/plan['capper_validation'];cap_gate=json.loads(cap_gate_path.read_text())
@@ -126,11 +144,12 @@ for lane,offset in [('A',0.),('B',0.),('B',.0025)]:
         raise ValueError('Capper mirror/source-tolerance condition not qualified: '+str((lane,offset)))
 for name in ('sim/materialflow/capping.py','sim/materialflow/native_capping.py',plan['package_profile'],plan['capper_plan']):
     if cap_gate['runs'][0]['source_sha256'][name]!=sha(ROOT/name):raise ValueError('Capper reference source/profile changed: '+name)
+wet_sources=([ROOT/'sim/materialflow/native_line_bridge.py',ROOT/'sim/materialflow/native_line_worker.py',ROOT/'sim/processnet/native_io.py',
+    ROOT/'sim/materialflow/line_channels.py',ROOT/'sim/materialflow/recipe_plc.py',ROOT/'models/materialflow/CPSWetThermal.mo'] if native_line else
+    [ROOT/'sim/materialflow/wet_bridge.py',ROOT/'sim/materialflow/wet_worker.py',ROOT/'sim/processnet/model_exchange.py',ROOT/'sim/processnet/fmi.py',
+    ROOT/'sim/processnet/state_domains.py',ROOT/'setup/check_filling_wet.py',ROOT/plan.get('modelica_source','models/materialflow/CPSDosing.mo')])
 sources=[Path(__file__),ROOT/'sim/materialflow/dry_chain.py',ROOT/'sim/materialflow/transfers.py',
-    ROOT/'sim/materialflow/filling.py',ROOT/'sim/materialflow/wet_bridge.py',ROOT/'sim/materialflow/wet_worker.py',
-    ROOT/'sim/processnet/model_exchange.py',ROOT/'sim/processnet/fmi.py',ROOT/'sim/processnet/bridge.py',ROOT/'sim/processnet/state_domains.py',
-    ROOT/'setup/check_filling_wet.py',
-    ROOT/plan.get('modelica_source','models/materialflow/CPSDosing.mo'),design_path,plan_path,package_path,cap_plan_path,
+    ROOT/'sim/materialflow/filling.py',ROOT/'sim/processnet/bridge.py',*wet_sources,design_path,plan_path,package_path,cap_plan_path,
     ROOT/'sim/materialflow/native_capping.py',ROOT/'sim/materialflow/capping.py',ROOT/'sim/materialflow/weighing.py']
 sources += [transfer_path,arm_path,grip_path,ROOT/arm_plan['robot_spec'],ROOT/'sim/materialflow/handling.py',ROOT/'sim/materialflow/handling_observer.py',
     ROOT/'sim/materialflow/native_robot_loading.py',ROOT/'sim/materialflow/native_body_gripper.py',ROOT/'sim/robotcell/kinematics.py',ROOT/'setup/audit_capping.py']
@@ -149,11 +168,13 @@ manifest={'case':args.case,'scope':plan['scope'],'source_sha256':{p.relative_to(
     'post_start_payload_pose_velocity_assignments':0,
     'mass_properties':'shell plus actual received liquid; quasi-static liquid block, no resolved slosh/jet',
     'centering_fixture':plan['centering_fixture'],'weight_instrument':plan['weight_instrument'],
-    'wet_coupling':'0.1s held-input FMI interval then actual geometric receiving and mass-property update; force sensor reflects previous interval',
-    'fmu_sha256':plan['fmu_sha256'],'package':package,'capper_plan':cap_plan,
+    'wet_coupling':('0.1 s native transaction tick of the production-and-filling plant (one clock, recorded join offset) then actual geometric receiving and mass-property update; force sensor reflects previous interval'
+        if native_line else '0.1s held-input FMI interval then actual geometric receiving and mass-property update; force sensor reflects previous interval'),
+    'fmu_sha256':None if native_line else plan['fmu_sha256'],'native_line':plan.get('native_line'),'package':package,'capper_plan':cap_plan,
     'model_lineage':'fresh coupled robot/PICK support/dogleg tool geometry; previous packaging and solid/unloaded precursors retain their own versions and scope'}
-manifest['wet_component_readback_sha256']=sha(args.wet_gate)
-manifest['wet_inlet_readback_sha256']=sha(args.inlet_gate)
+manifest['wet_component_readback_sha256']=None if native_line else sha(args.wet_gate)
+manifest['wet_inlet_readback_sha256']=None if native_line else sha(args.inlet_gate)
+manifest['native_line_readback_sha256']=sha(args.native_line_gate) if native_line else None
 manifest['capper_reference_readback_sha256']=sha(cap_gate_path)
 
 
@@ -324,7 +345,7 @@ def main():
         handling_observer=HandlingObserver(observer,{**transfer_plan,'_gripper_geometry':grip_plan},package)
         outbound_observer=ReceivingObserver(observer,transfer_plan,package,outbound_plan,grip_plan)
         for item,path in zip(item_ids,body_paths):observer.admit(item,path,initial[item],now=0)
-        wet=WetBridge(plan,args.output);write('wet_initial.json',wet.initial);wet_previous=wet.initial
+        wet=(NativeLineBridge if native_line else WetBridge)(plan,args.output);write('wet_initial.json',wet.initial);wet_previous=wet.initial
         contents=Contents(item_ids,plan['cavity_volume_m3']*min(wet.initial[L]['nozzleDensity'] for L in plan['lanes']),
             numerical_packet_limits=plan['numerical_packet_limits_kg_kg_J'],numerical_total_limits=plan['numerical_total_limits_kg_kg_J'])
         fillers={L:FillerControl(plan) for L in plan['lanes']};feed_commands={'A':0.,'B':0.}
