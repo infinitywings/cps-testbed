@@ -43,6 +43,7 @@ async def probe(build,bridge,out,txs,horizon_s,captures,progress,steady_local=Fa
         stream=(out/'line_res.csv').open('x',newline='',buffering=1)
         writer=csv.DictWriter(stream,fieldnames=spec['read_channels']);writer.writeheader()
         writer.writerow({k:owner.snapshot[k] for k in spec['read_channels']})
+        if 0 in txs:await owner.stage(*txs[0])
         for tick in range(1,round(horizon_s*10)+1):
             row=await owner.advance_to(tick*.1);writer.writerow({k:row[k] for k in spec['read_channels']})
             if tick in txs:await owner.stage(*txs[tick])
@@ -60,13 +61,16 @@ def main():
     p.add_argument('--horizon-s',type=float,required=True);p.add_argument('--capture',type=float,action='append',required=True)
     p.add_argument('--wall-s',type=float,required=True)
     p.add_argument('--steady-local',nargs='?',const='SL',default=False,choices=['SL','SL2'],help='build is a steady-local revision of the case plant')
+    p.add_argument('--worker-timing',action='store_true',help='case is a native_line_worker run: transaction N was staged after step N-1')
     a=p.parse_args();out=a.output.resolve()
     if not out.is_relative_to(ROOT/'outputs') or out.exists():raise ValueError('Fresh scoped diagnostic required')
     spec,_=thermal_line_spec(1,cip=True,filling=True,steady_local=a.steady_local)
     if json.loads((a.build/'manifest.json').read_text())['model']!=spec['model']:raise ValueError('Probe is scoped to the single filling line')
-    case_build=Path(json.loads((a.case/'plan.json').read_text())['build']).resolve()
-    if bool(a.steady_local)==(case_build==a.build.resolve()):raise ValueError('Same build for a plain replay; a different (steady-local) build only with --steady-local')
-    txs={k:v for k,v in transactions(a.case,spec).items() if k<=round(a.horizon_s*10)}
+    case_plan=json.loads((a.case/'plan.json').read_text());case_build=Path(case_plan['build']).resolve()
+    if case_build==a.build.resolve():
+        if a.steady_local!=case_plan.get('steady_local',False):raise ValueError('A plain replay keeps the case plant identity')
+    elif not a.steady_local:raise ValueError('A different build only as a steady-local revision of the case plant')
+    txs={k-a.worker_timing:v for k,v in transactions(a.case,spec).items() if k-a.worker_timing<=round(a.horizon_s*10)}
     out.mkdir(parents=True,exist_ok=False);sources={}
     for name in ['setup/probe_native_filling_stiffness.py','sim/processnet/native_io.py','sim/processnet/native_input_bridge.c',
             'sim/materialflow/line_channels.py']:
@@ -74,7 +78,7 @@ def main():
         sources[name]=hashlib.sha256(raw).hexdigest()
     events=a.case/'owner/io_events.jsonl'
     (out/'plan.json').write_text(json.dumps({'case':str(a.case),'case_io_events_sha256':sha(events),'build':str(a.build.resolve()),
-        'bridge':str(a.input_bridge.resolve()),'steady_local':a.steady_local,'case_build':str(case_build),'source_sha256':sources,'capture_times_s':a.capture,'horizon_s':a.horizon_s,'wall_limit_s':a.wall_s,
+        'bridge':str(a.input_bridge.resolve()),'steady_local':a.steady_local,'worker_timing':a.worker_timing,'case_build':str(case_build),'source_sha256':sources,'capture_times_s':a.capture,'horizon_s':a.horizon_s,'wall_limit_s':a.wall_s,
         'replayed_transactions':len(txs),'commanded_inputs':'the case\'s recorded native transactions on their recorded ticks; no controller',
         'tolerance':'build default','no_added_evaluations_or_state_writes':True,
         'scope':'Actual DASSL iteration Jacobians (finite-difference trial matrices) and solver counters; not validated physical poles',

@@ -126,6 +126,8 @@
     "maximum_join_s": 3000.0,
     "join_wall_timeout_s": 5400,
     "basis": "Plan F2 on the SLM-1 plant (CPSWetThermal.FillingLineInputSL, steady-state momentum in the water/stock suction pipes and headers and the line suction, circulation and equalizer pipes), adopted by the PI with its admission S2 deviation disclosed (transient mix1/mix2 redistribution up to 0.017 kg, sum preserved): the A/B fillers dose actual R1 product from the native receiver (lanes A/B = line[1] heads fillA/fillB); admitted only by a passed F1 v4 audit of the same build (filling_sl_build_v2, rebuilt from the current model source; differs from v1 only in GUID, timestamp and paths). v1 (original plant, F1 censored by FILL-STIFF) and the SLM-1b variant (F1 v3 failed conservation) are retained.",
-    "steady_local": "SL"
+    "steady_local": "SL",
+    "step_wall_timeout_s": 900,
+    "step_wall_timeout_basis": "F2 v1 was censored by the 120 s native step timeout; its headless replay (outputs/materialflow_native_cycle_20261103/stall_probe_v1) shows the SLM-1 solver needs 42.7 s and 330.3 s for single 0.1 s steps after transfer start while conserving mass (mixing-section residual 1.0e-7 kg). 900 s bounds one slow step without changing physics, controls or the plan wall limit."
   }
 }

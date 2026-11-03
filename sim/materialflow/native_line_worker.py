@@ -36,7 +36,7 @@ class NativeLine:
         self.cfg=cfg;self.dt=.1;self.out=Path(cfg['output']);self.out.mkdir(parents=True,exist_ok=False)
         self.spec,self.hw=thermal_line_spec(1,cip=True,filling=True,steady_local=cfg.get('steady_local',False))
         self.public=list(dict.fromkeys(self.hw['public_controller_channels']+['hot.reservoirTemperature','cold.reservoirTemperature']))  # setup/run_native_recipe.public_channels
-        self.owner=NativeIOOwner(Path(cfg['build']),self.out/'owner',self.spec,input_bridge=Path(cfg['input_bridge']),request_timeout=120)
+        self.owner=NativeIOOwner(Path(cfg['build']),self.out/'owner',self.spec,input_bridge=Path(cfg['input_bridge']),request_timeout=cfg.get('step_wall_timeout_s',120))
         self.plc=RecipePLC([(cfg['program'],cfg['start_s'])]);self.payload={k:0. for k in self.spec['payload']};self.tick=0
         await self.owner.open()
         self.stream=(self.out/'line_res.csv').open('x',newline='',buffering=1)
@@ -56,11 +56,13 @@ class NativeLine:
             and self.row['line[1].measuredReceiverMass']>=self.cfg['join_receiver_kg'])
 
     async def advance(self,fill=None):
-        self.tick+=1;t=self.tick*self.dt;seen={k:self.row[k] for k in self.public}
-        cmd=self.plc.scan(t,seen,self.payload);cmd=dict(self.payload if cmd is None else cmd)
+        # Scan at the time of the observed row and apply from it, as setup/run_native_recipe does (F1-qualified timing).
+        seen={k:self.row[k] for k in self.public}
+        cmd=self.plc.scan(self.tick*self.dt,seen,self.payload) if self.tick else None;cmd=dict(self.payload if cmd is None else cmd)
         if fill is not None:cmd.update({f'line1_fill_{v}':float(fill[L]) for L,v in LANES.items()})
         if cmd!=self.payload:self.payload=cmd;await self.owner.stage(f'native-line-{self.tick}',dict(cmd))
-        row=await self.owner.advance_to(t);self.row={k:row[k] for k in self.spec['read_channels']};self.writer.writerow(self.row)
+        self.tick+=1;row=await self.owner.advance_to(self.tick*self.dt)
+        self.row={k:row[k] for k in self.spec['read_channels']};self.writer.writerow(self.row)
 
     def totals(self,r):
         hw=self.hw;m=sum(r[x+'.mass'] for x in hw['nodes']);tr=sum(r[x+'.tracerMass'] for x in hw['nodes'])
