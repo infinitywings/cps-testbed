@@ -1,4 +1,4 @@
-# Steady-state local momentum revisions SLM-1 / SLM-1b and F1 v3 — 3 November 2026
+# Steady-state local momentum revisions SLM-1 / SLM-1b, F1 v3 and F1 v4 — 3 November 2026
 
 The [FILL-STIFF probe](WET_NATIVE_FILLING_F1_20261103_EN.md#fill-stiff-replay-probe)
 traced the censored F1 v2 run to a near-undamped 6.37 kHz acoustic pair in the
@@ -124,17 +124,60 @@ SLM-1, which removes that inertance too, conserves better than the original.
 **Lesson.** The admission S2 had no conservation criterion. Any further
 admission must include the section balances.
 
-## Status and decision needed
+## PI decision: SLM-1 adopted
 
-- F1 is still not passed, so F2 (the Isaac cycle) is not admitted.
-- Prepared and uncommitted: plan
-  `configs/design/robot_packaging_native_line_v2.json` (SLM-1b build). Both
-  robot preflight gates still match today's sources.
-- Options for the PI:
-  - (a) adopt SLM-1, with its S2 transient mix1/mix2 redistribution
-    (0.017 kg for ~20 s, sum unchanged) disclosed, then rerun F1 v3 on it;
-  - (b) a further declared variant, for example SLM-1b with extensive tank
-    states.
+The PI was offered (a) adopting SLM-1 with its S2 deviation disclosed, or
+(b) a further variant, and replied "Adopt SLM-1". RKA
+`jrn_01M6HCNTY9PCYYH1WX6Q4N8TEN` records the decision and preregisters F1 v4.
+
+**Disclosed deviation.** After the transfer starts, mix1/mix2 differ from the
+original model by up to 0.017 kg for about 20 s; their sum is unchanged.
+
+**Rebuild.** `filling_sl_build_v1` was compiled before SLM-1b was added to
+`CPSWetThermal.mo`, so the F2 plant-source check would reject it.
+`filling_sl_build_v2` is the same model compiled from today's source. Its
+runtime differs only in the GUID, the generation time and the output paths
+(68 bytes of the executable). The compiler warnings are identical apart from
+paths.
+
+## F1 v4 on SLM-1: gate PASS
+
+RKA finding `jrn_01M6HD1W784B3V1QXKM60SKCDP`. Readback
+`filling_audit_v4/readback.json` (`a104319b…`). The frozen reader (bytes
+`77366e51…`, the same as F1 v3) ran on the unchanged run.
+
+| Criterion | Result |
+|---|---|
+| Complete, transport, receipts | yes; 2,790.5 s in **213 wall-s**; 46 transactions; native exit 0 |
+| R1 | hold 181.0 s; release 35.97 °C; 18.28 kg delivered; share 0.3285 vs planned 0.3330 — pass |
+| Protection | 0 violations (BOOL-INIT t = 0 `receiverHigh`, commands 0) — pass |
+| Packages | 18 of ≥ 15, all pass: 0.9998–1.0028 kg; unattributed 5.0e-7 kg — pass |
+| Balances | mass 3.6e-9 kg; tracer 1.1e-13 kg; energy 0.039 J — pass |
+| Replay reference | mass 4.8e-7 kg; tracer 3.8e-13 kg; energy 0.20 J; pressure 0.018 Pa; flow 6.5e-7 kg/s; temperature 2.3e-6 K — pass |
+
+**Mixing-section balance (report only).** The same calculation that gives
++1.3e-4 kg at 2,400 s for F1 v3 gives a worst-case residual of 1.0e-7 kg
+for F1 v4.
+
+## Audit file repair
+
+The F1 filler commit `f5e413b` replaced `setup/audit_native_filling.py`, the
+Isaac-side filling reconstruction that `audit_native_packaging.py` and
+`audit_robot_cycle.py` import, with the headless F1 audit. The cycle audit
+could therefore not run. No earlier readback was affected.
+
+The repair (RKA `jrn_01M6HCYWQTVMF75A6NEHYR81RM`, commit `423a418`):
+- The original is restored byte-exactly (`df5a7bc9…`, the auditor hash in the
+  qualified 27 October cycle readback).
+- The F1 audit is kept, byte-identical, as
+  [`setup/audit_native_line_filling.py`](../../setup/audit_native_line_filling.py).
+
+## Status
+
+- F2 is preregistered (RKA `jrn_01M6HD1WRXTYX1GNJZVW0XY0X1`) with plan
+  `configs/design/robot_packaging_native_line_v2.json`. The plan uses the
+  `filling_sl_build_v2` build and `steady_local` `SL`.
+- Both robot preflight gates match today's sources.
 
 ## Scope
 

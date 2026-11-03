@@ -131,8 +131,8 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
-**[SLM-1 / SLM-1b steady-state local momentum and F1 v3](scenarios/WET_NATIVE_SLM1_20261103_EN.md):
-FILL-STIFF removed; F1 v3 gate FAIL on conservation; PI decision pending.**
+**[SLM-1 / SLM-1b steady-state local momentum, F1 v3 and F1 v4](scenarios/WET_NATIVE_SLM1_20261103_EN.md):
+FILL-STIFF removed; F1 v3 gate FAIL on conservation; SLM-1 adopted; F1 v4 PASS.**
 - **Revisions.** After FILL-STIFF the PI chose the declared steady-state
   momentum revision. Two new model identities were preregistered in turn.
 - **SLM-1** (all short local pipes steady) is fast (205 wall-s for the 2,620 s
@@ -145,8 +145,14 @@ FILL-STIFF removed; F1 v3 gate FAIL on conservation; PI decision pending.**
   reference by 7e-4 kg. The drift sits entirely in the mixing tanks: an almost
   undamped 5 Hz tank–equalizer mode with level states. The admission check
   lacked a conservation criterion.
-- **Decision needed:** adopt SLM-1 with its deviation disclosed, or try a
-  further variant. F2 waits on F1.
+- **SLM-1 adopted** by the PI with its S2 deviation disclosed; rebuilt from
+  the current source as `filling_sl_build_v2`.
+- **F1 v4 on SLM-1 passes every frozen criterion:** 2,790.5 s in 213 wall-s;
+  mass 3.6e-9 kg, energy 0.039 J, replay reference 4.8e-7 kg; R1 and all 18
+  packages pass. F2 is admitted.
+- **Audit repair.** The F1 commit had overwritten `setup/audit_native_filling.py`,
+  which the Isaac cycle audit imports. It is restored byte-exactly; the F1
+  audit is now `setup/audit_native_line_filling.py`, unchanged.
 
 **[F1 native production with gravity filling](scenarios/WET_NATIVE_FILLING_F1_20261103_EN.md):
 v1 FAIL, v2 CENSORED (gate FAIL), FILL-STIFF diagnosed.** Two gravity dosing
