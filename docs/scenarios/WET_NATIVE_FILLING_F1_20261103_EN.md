@@ -17,7 +17,7 @@ production. Evidence is in `outputs/wet_native_filling_20261103/`.
   runs index → wait → fill → tail per lane. It opens a head on an empty package
   and closes it at 0.99 kg reported; the head's integrated transfer over the
   fill window is the package content.
-- **Audit.** [`setup/audit_native_filling.py`](../../setup/audit_native_filling.py)
+- **Audit.** [`setup/audit_native_line_filling.py`](../../setup/audit_native_line_filling.py)
   checks:
   - conservation including the packaged mass;
   - the replay reference;
