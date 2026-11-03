@@ -155,7 +155,7 @@ def main():
         sc.render.ffmpeg.constant_rate_factor='HIGH';sc.render.filepath=str(out/'replay.mp4')
     except (AttributeError,TypeError):
         sc.render.image_settings.file_format='PNG';sc.render.filepath=str(out/'frames'/'f_')
-    (out/'replay_manifest.json').write_text(json.dumps({'case':str(case),'rows':len(rows),'fps':sc.render.fps,'seconds_per_frame':.1,
+    (out/'replay_manifest.json').write_text(json.dumps({'case':str(case),'rows':len(rows),'fps':sc.render.fps,'seconds_per_frame':.1*stride,'stride':stride,
         'captions':caption,'blend':bpy.data.filepath,'mapping':__doc__},indent=2)+'\n')
     if a.get('preview-frame'):
         try:sc.render.image_settings.media_type='IMAGE'
