@@ -33,7 +33,7 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--case',type=Path,required=True);p.add_argument('--reference',type=Path,required=True)
     p.add_argument('--output',type=Path,required=True);a=p.parse_args()
     out=a.output;out.mkdir(parents=True,exist_ok=False);(out/'executed_reader.py').write_bytes(Path(__file__).read_bytes())
-    plan=json.loads((a.case/'plan.json').read_text());n=plan['n_lines'];lines=range(1,n+1);spec,hw=thermal_line_spec(n,cip=True,filling=True)
+    plan=json.loads((a.case/'plan.json').read_text());n=plan['n_lines'];lines=range(1,n+1);spec,hw=thermal_line_spec(n,cip=True,filling=True,steady_local=plan.get('steady_local',False))
     paths=[a.case/'result.json',a.case/'line_res.csv',a.case/'owner/native_res.csv']
     result=json.loads(paths[0].read_text());live=load(paths[1]);native=indexed(load(paths[2]),last=False)
     manifest=json.loads((a.reference/'manifest.json').read_text());refpath=a.reference/manifest['artifact'];paths.append(refpath)

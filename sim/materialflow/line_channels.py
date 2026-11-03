@@ -87,10 +87,14 @@ FILL_LANES=('a','b')
 FILL_FIELDS=('massFlow','transferredMass','transferredTracer','transferredEnthalpy')
 
 
-def thermal_line_spec(n_lines=1,cip=False,filling=False):
+def thermal_line_spec(n_lines=1,cip=False,filling=False,steady_local=False):
     """Native I/O contract of CPSWetThermal.ThermalLineInput (cip: ProductionLineInput with the reactor drain to waste;
-    filling: FillingLineInput, which adds the two receiver dosing heads per line on top of cip)."""
+    filling: FillingLineInput, which adds the two receiver dosing heads per line on top of cip; steady_local: a steady-state
+    local momentum revision of the filling plant, True or 'SL' for SLM-1 and 'SL2' for SLM-1b, same contract under its own
+    model identity)."""
     if filling and not cip:raise ValueError('The filling plant includes the CIP route')
+    if steady_local not in (False,True,'SL','SL2'):raise ValueError('Unknown steady-local revision')
+    if steady_local and (not filling or n_lines!=1):raise ValueError('SLM-1 is declared for the single filling line only')
     spec,hardware=source_line_spec(n_lines)
     names=list(spec['payload'])+list(UTILITY_COMMANDS)+[f'line{i}_{n}' for i in range(1,n_lines+1) for n in ['hot_jacket','cold_jacket']]
     if cip:names+=[f'line{i}_to_waste' for i in range(1,n_lines+1)]
@@ -111,6 +115,7 @@ def thermal_line_spec(n_lines=1,cip=False,filling=False):
         reads+=[f'line[{i}].{n}' for i in range(1,n_lines+1) for n in ['waste.level','wasteHigh','effectiveWaste']]
     if filling:
         spec['model']='CPSWetThermal.FillingLineInput' if n_lines==1 else 'CPSWetThermal.DualFillingLineInput'
+        if steady_local:spec['model']+='SL' if steady_local is True else steady_local
         heads=[f'line[{i}].fill{L.upper()}' for i in range(1,n_lines+1) for L in FILL_LANES];hardware['nodes']=tuple(hardware['nodes'])+tuple(heads)
         reads+=[f'{n}.{f}' for n in heads for f in ['mass','tracerMass','energy','mechanicalExchange',*FILL_FIELDS,'drive.position']]
         reads+=[f'line[{i}].{n}' for i in range(1,n_lines+1) for n in ['receiverLow','effectiveFillA','effectiveFillB','productDensity']]

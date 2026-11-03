@@ -131,6 +131,23 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**[SLM-1 / SLM-1b steady-state local momentum and F1 v3](scenarios/WET_NATIVE_SLM1_20261103_EN.md):
+FILL-STIFF removed; F1 v3 gate FAIL on conservation; PI decision pending.**
+- **Revisions.** After FILL-STIFF the PI chose the declared steady-state
+  momentum revision. Two new model identities were preregistered in turn.
+- **SLM-1** (all short local pipes steady) is fast (205 wall-s for the 2,620 s
+  replay) and conserves mass, but fails slow equivalence on one channel. It
+  removes the physical mix1/mix2 U-tube inertance: 0.017 kg redistribution for
+  ~20 s, sum unchanged.
+- **SLM-1b** (suction and headers only) passes admission. F1 v3 on it completed
+  in 703 wall-s with R1 and all 18 packages passing.
+- **F1 v3 fails conservation.** Mass is off by 2.1e-4 kg and the replay
+  reference by 7e-4 kg. The drift sits entirely in the mixing tanks: an almost
+  undamped 5 Hz tank–equalizer mode with level states. The admission check
+  lacked a conservation criterion.
+- **Decision needed:** adopt SLM-1 with its deviation disclosed, or try a
+  further variant. F2 waits on F1.
+
 **[F1 native production with gravity filling](scenarios/WET_NATIVE_FILLING_F1_20261103_EN.md):
 v1 FAIL, v2 CENSORED (gate FAIL), FILL-STIFF diagnosed.** Two gravity dosing
 heads inside the native plant fill virtual 1 kg packages.

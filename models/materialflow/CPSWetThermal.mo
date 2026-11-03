@@ -162,6 +162,34 @@ package CPSWetThermal "Jacketed reactors on finite hot/cold utility circuits ove
     extends FillingLineInput(nLines=2);
   end DualFillingLineInput;
 
+  model FillingLineInputSL
+    "Declared revision SLM-1 (3 November 2026, after FILL-STIFF): FillingLineInput with steady-state momentum in the short
+     unvalved local pipes, i.e. the supply suction and header pipes and the line suction, circulation and equalizer. Their
+     mass, trace and energy storage and the medium compliance are kept; only the pipe inertance, which forms the near-undamped
+     250 Hz-6.4 kHz acoustic pairs, is removed. Valved metered pipes, dosing heads, instruments and the I/O contract are unchanged."
+    extends FillingLineInput(
+      water(suction(stored(pipe(momentumDynamics=Modelica.Fluid.Types.Dynamics.SteadyState))),
+        header(pipe(momentumDynamics=Modelica.Fluid.Types.Dynamics.SteadyState))),
+      stock(suction(stored(pipe(momentumDynamics=Modelica.Fluid.Types.Dynamics.SteadyState))),
+        header(pipe(momentumDynamics=Modelica.Fluid.Types.Dynamics.SteadyState))),
+      line(each suction(stored(pipe(momentumDynamics=Modelica.Fluid.Types.Dynamics.SteadyState))),
+        each circulation(pipe(momentumDynamics=Modelica.Fluid.Types.Dynamics.SteadyState)),
+        each equalizer(pipe(momentumDynamics=Modelica.Fluid.Types.Dynamics.SteadyState))));
+  end FillingLineInputSL;
+
+  model FillingLineInputSL2
+    "Declared revision SLM-1b (3 November 2026, after SLM-1 failed its slow-equivalence admission): steady-state momentum only
+     in the suction pipes (water/stock supply and line[1]) and the supply headers. The circulation and equalizer pipes keep their
+     inertance, which with the two mixing-tank free surfaces forms the slow (about 0.1 Hz) mix1-mix2 level oscillation that
+     SLM-1 removed. Everything else as FillingLineInput."
+    extends FillingLineInput(
+      water(suction(stored(pipe(momentumDynamics=Modelica.Fluid.Types.Dynamics.SteadyState))),
+        header(pipe(momentumDynamics=Modelica.Fluid.Types.Dynamics.SteadyState))),
+      stock(suction(stored(pipe(momentumDynamics=Modelica.Fluid.Types.Dynamics.SteadyState))),
+        header(pipe(momentumDynamics=Modelica.Fluid.Types.Dynamics.SteadyState))),
+      line(each suction(stored(pipe(momentumDynamics=Modelica.Fluid.Types.Dynamics.SteadyState)))));
+  end FillingLineInputSL2;
+
   model HeatGateInput
     "B1 fixture: single line with a 15 kg reactor charge at 25 C; feeds idle, so only the thermal path acts"
     extends ThermalLineInput(nLines=1,reactorInitialMass=15);

@@ -28,6 +28,7 @@ def main():
         'recipe-line-input':'CPSWetThermal.ThermalLineInput','recipe-dual-input':'CPSWetThermal.DualThermalLineInput','replay-reference':None,
         'production-line-input':'CPSWetThermal.ProductionLineInput','production-dual-input':'CPSWetThermal.DualProductionLineInput',
         'filling-line-input':'CPSWetThermal.FillingLineInput','filling-dual-input':'CPSWetThermal.DualFillingLineInput',
+        'filling-sl-line-input':'CPSWetThermal.FillingLineInputSL','filling-sl2-line-input':'CPSWetThermal.FillingLineInputSL2',
         **{f'smoothcheck-{v.lower()}-line-{k}':f'CPSWetSmoothCheckSensitivity.{v}.FeedLine{m}'
             for v in ['LeakLow','LeakHigh','CloseLow','CloseHigh'] for k,m in [('input','Input'),('reference','Reference')]}}
     p=argparse.ArgumentParser();p.add_argument('--profile',choices=list(names),required=True)

@@ -25,7 +25,8 @@ class NativeLineBridge(ProcessBridge):
             finally:self.responses.put(EOFError('Native line owner closed'))
         self.reader=threading.Thread(target=reader,daemon=True);self.reader.start()
         payload={'build':linux_path(root/cfg['build']),'input_bridge':linux_path(root/cfg['input_bridge']),'output':linux_path(output/'native_line'),
-            'program':cfg['program'],'start_s':cfg['start_s'],'join_receiver_kg':cfg['join_receiver_kg'],'maximum_join_s':cfg['maximum_join_s']}
+            'program':cfg['program'],'start_s':cfg['start_s'],'join_receiver_kg':cfg['join_receiver_kg'],'maximum_join_s':cfg['maximum_join_s'],
+            'steady_local':cfg.get('steady_local',False)}
         try:self.initial=self.call('initialize',payload,timeout=cfg['join_wall_timeout_s'])
         except BaseException:self.abort();raise
 

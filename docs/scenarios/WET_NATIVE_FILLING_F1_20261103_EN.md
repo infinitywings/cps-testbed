@@ -178,5 +178,6 @@ Preregistration RKA `jrn_01M6G9JNZEZT7EW6KPV58YQKZH`; finding `jrn_01M6GBJNP3R75
 - One line, R1 only, headless virtual 1 kg packages.
 - Not covered: the Isaac discrete chain (F2), external PLC/ROS2, or G0–G7
   admission.
+- FILL-STIFF follow-up: [SLM-1 / SLM-1b revisions and F1 v3](WET_NATIVE_SLM1_20261103_EN.md).
 - Open issues: FILL-STIFF, DUAL-CIP-STIFF, BOOL-INIT, STAG-OPEN, and the
   missing ambient heat loss of the process vessels.

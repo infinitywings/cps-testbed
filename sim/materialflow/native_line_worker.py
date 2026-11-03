@@ -34,7 +34,7 @@ FIELDS=('bufferMass','hoseMass','cupMass','storedMass','storedTracer','storedEne
 class NativeLine:
     async def open(self,cfg):
         self.cfg=cfg;self.dt=.1;self.out=Path(cfg['output']);self.out.mkdir(parents=True,exist_ok=False)
-        self.spec,self.hw=thermal_line_spec(1,cip=True,filling=True)
+        self.spec,self.hw=thermal_line_spec(1,cip=True,filling=True,steady_local=cfg.get('steady_local',False))
         self.public=list(dict.fromkeys(self.hw['public_controller_channels']+['hot.reservoirTemperature','cold.reservoirTemperature']))  # setup/run_native_recipe.public_channels
         self.owner=NativeIOOwner(Path(cfg['build']),self.out/'owner',self.spec,input_bridge=Path(cfg['input_bridge']),request_timeout=120)
         self.plc=RecipePLC([(cfg['program'],cfg['start_s'])]);self.payload={k:0. for k in self.spec['payload']};self.tick=0
