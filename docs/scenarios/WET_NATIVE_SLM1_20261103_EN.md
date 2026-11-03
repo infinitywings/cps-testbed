@@ -56,8 +56,10 @@ RKA finding `jrn_01M6GWME1XA0M3EZ0Z3ERCNJR8`; readback `admission_v1/readback.js
   had needed 1,959 s to reach only 2,452 s. Mean tick wall: 0.0066 s quiet,
   0.0101 s slow (ratio 1.5), 0.0096 s for 2,405–2,620 s.
 - **S2 fails on one channel.** `line[1].mix2.mass` differs by up to 0.0172 kg
-  at 358 s, with mix1 at −0.014 kg on the same tick. Their sum stays within
-  0.0032 kg. The excursion exceeds 0.01 kg on 0.44 % of ticks, all between 3.5
+  at 358 s, with mix1 at −0.014 kg on the same tick; their sum there is
+  0.0032 kg. (Correction, 3 November: an earlier version said the sum stays
+  within 0.0032 kg throughout. Over all ticks its worst value is 0.0037 kg, at
+  175.5 s. See [SLM-STALL](WET_NATIVE_SLMSTALL_20261103_EN.md#correction).) The excursion exceeds 0.01 kg on 0.44 % of ticks, all between 3.5
   and 362 s, mostly in the ~20 s after the transfer starts (pump off). Every
   other S2 channel passes.
 - **Cause.** The equalizer and the recirculation path, together with the two

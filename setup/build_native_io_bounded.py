@@ -29,6 +29,8 @@ def main():
         'production-line-input':'CPSWetThermal.ProductionLineInput','production-dual-input':'CPSWetThermal.DualProductionLineInput',
         'filling-line-input':'CPSWetThermal.FillingLineInput','filling-dual-input':'CPSWetThermal.DualFillingLineInput',
         'filling-sl-line-input':'CPSWetThermal.FillingLineInputSL','filling-sl2-line-input':'CPSWetThermal.FillingLineInputSL2',
+        'filling-slc-line-input':'CPSWetThermalSLM.FillingLineInputSLC','filling-sld-line-input':'CPSWetThermalSLM.FillingLineInputSLD',
+        'filling-sls-line-input':'CPSWetThermalSLM.FillingLineInputSLS','filling-slt-line-input':'CPSWetThermalSLM.FillingLineInputSLT',
         **{f'smoothcheck-{v.lower()}-line-{k}':f'CPSWetSmoothCheckSensitivity.{v}.FeedLine{m}'
             for v in ['LeakLow','LeakHigh','CloseLow','CloseHigh'] for k,m in [('input','Input'),('reference','Reference')]}}
     p=argparse.ArgumentParser();p.add_argument('--profile',choices=list(names),required=True)
@@ -38,7 +40,10 @@ def main():
     p.add_argument('--seconds',type=int,help='recipe-*/replay-reference horizon');p.add_argument('--replay-source',type=Path)
     p.add_argument('--replay-model');p.add_argument('--replay-lines',type=int,choices=[1,2],default=1)
     p.add_argument('--replay-cip',action='store_true',help='replayed plant is a ProductionLineInput')
-    p.add_argument('--replay-filling',action='store_true',help='replayed plant is a FillingLineInput');a=p.parse_args()
+    p.add_argument('--replay-filling',action='store_true',help='replayed plant is a FillingLineInput')
+    p.add_argument('--diagnostic-filter',help='diagnostic only: extra result-file regex on top of the I/O contract channels')
+    p.add_argument('--simulation-flags',default='',help='diagnostic only: OpenModelica runtime flags for a --simulate reference');a=p.parse_args()
+    if (a.diagnostic_filter or a.simulation_flags) and a.profile!='replay-reference':raise ValueError('Diagnostic output options are for replay references only')
     # The cold-transfer (40 s), close-trip (80 s) and asymmetric dual (100 s) gates need longer horizons and wall budgets;
     # all other profiles keep 20 s / 300 s.
     horizons={'transfer-':40,'trip-':80,'asym-':100,'thermal-':700,'recipe-':a.seconds,'replay-':a.seconds,'production-':a.seconds,'filling-':a.seconds}
@@ -60,14 +65,16 @@ def main():
         'models/materialflow/CPSWetProduction.mo','models/materialflow/CPSWetBuildings.mo','models/materialflow/CPSNativeIO.mo']
     if 'line-' in a.profile or a.profile.startswith(('recipe-','replay-','production-','filling-')) or model.startswith('CPSNativeLine.'):
         sources+=['models/materialflow/CPSWetDiagnostics.mo','models/materialflow/CPSNativeLine.mo']
-    if model.startswith(('CPSWetSmoothCheck','CPSWetTransferGate.','CPSWetThermal.')) or a.profile=='replay-reference':
+    if model.startswith(('CPSWetSmoothCheck','CPSWetTransferGate.','CPSWetThermal')) or a.profile=='replay-reference':
         sources+=['models/materialflow/CPSWetSmoothCheck.mo']
     if model.startswith('CPSWetSmoothCheckSensitivity.'):
         sources+=['models/materialflow/CPSWetSmoothCheckSensitivity.mo']
     if model.startswith('CPSWetSmoothCheckDual.'):
         sources+=['models/materialflow/CPSWetSmoothCheckDual.mo']
-    if model.startswith('CPSWetThermal.') or a.profile=='replay-reference':
+    if model.startswith('CPSWetThermal') or a.profile=='replay-reference':
         sources+=['models/materialflow/CPSWetThermal.mo']
+    if model.startswith('CPSWetThermalSLM.') or (a.profile=='replay-reference' and 'CPSWetThermalSLM.' in a.replay_source.read_text()):
+        sources+=['models/materialflow/CPSWetSmoothFriction.mo','models/materialflow/CPSWetThermalSLM.mo']
     if a.profile=='replay-reference':sources+=[str(a.replay_source.resolve().relative_to(ROOT))]
     if model.startswith('CPSWetTransferGate.'):
         sources+=['models/materialflow/CPSWetTransferGate.mo']+(['models/materialflow/CPSWetSmoothCheckDual.mo'] if 'Dual' in model else [])
@@ -82,7 +89,8 @@ def main():
             filling=a.profile.startswith('filling-') or a.replay_filling)
         keep=sorted(set(spec['read_channels'])|{v['node'] for v in spec['payload'].values()}|{spec['epoch'],spec['commit']})
         prefix=r'plant\.' if a.profile=='replay-reference' else ''
-        command+=['--variable-filter','time|'+'|'.join(prefix+re.escape(n) for n in keep if n!='time')]
+        command+=['--variable-filter','time|'+'|'.join(prefix+re.escape(n) for n in keep if n!='time')+('|'+a.diagnostic_filter if a.diagnostic_filter else '')]
+    if a.simulation_flags:command+=['--simulation-flags='+a.simulation_flags]
     hashes={}
     for name in sources:
         hashes[name]=hashlib.sha256((ROOT/name).read_bytes()).hexdigest();command+=['--extra-source',str(ROOT/name)]

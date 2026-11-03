@@ -60,8 +60,9 @@ def main():
     p.add_argument('--input-bridge',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
     p.add_argument('--horizon-s',type=float,required=True);p.add_argument('--capture',type=float,action='append',required=True)
     p.add_argument('--wall-s',type=float,required=True)
-    p.add_argument('--steady-local',nargs='?',const='SL',default=False,choices=['SL','SL2'],help='build is a steady-local revision of the case plant')
+    p.add_argument('--steady-local',nargs='?',const='SL',default=False,choices=['SL','SL2','SLC','SLD','SLS','SLT'],help='build is a steady-local revision of the case plant')
     p.add_argument('--worker-timing',action='store_true',help='case is a native_line_worker run: transaction N was staged after step N-1')
+    p.add_argument('--tick-shift',type=int,default=0,help='robustness diagnostic: stage every transaction after the first this many ticks later (negative: earlier)')
     a=p.parse_args();out=a.output.resolve()
     if not out.is_relative_to(ROOT/'outputs') or out.exists():raise ValueError('Fresh scoped diagnostic required')
     spec,_=thermal_line_spec(1,cip=True,filling=True,steady_local=a.steady_local)
@@ -70,7 +71,12 @@ def main():
     if case_build==a.build.resolve():
         if a.steady_local!=case_plan.get('steady_local',False):raise ValueError('A plain replay keeps the case plant identity')
     elif not a.steady_local:raise ValueError('A different build only as a steady-local revision of the case plant')
-    txs={k-a.worker_timing:v for k,v in transactions(a.case,spec).items() if k-a.worker_timing<=round(a.horizon_s*10)}
+    # --tick-shift moves every transaction after the case's first (supply start-up) by the same number of ticks.
+    recorded=transactions(a.case,spec);first=min(recorded);horizon=round(a.horizon_s*10)
+    moved={(k if k==first else k+a.tick_shift)-a.worker_timing:v for k,v in recorded.items()}
+    if len(moved)!=len(recorded) or min(moved)<0 or sorted(moved)!=[(k if k==first else k+a.tick_shift)-a.worker_timing for k in sorted(recorded)]:
+        raise ValueError('Shift reorders transactions or moves one before t = 0')
+    txs={k:v for k,v in moved.items() if k<=horizon}
     out.mkdir(parents=True,exist_ok=False);sources={}
     for name in ['setup/probe_native_filling_stiffness.py','sim/processnet/native_io.py','sim/processnet/native_input_bridge.c',
             'sim/materialflow/line_channels.py']:
@@ -78,7 +84,7 @@ def main():
         sources[name]=hashlib.sha256(raw).hexdigest()
     events=a.case/'owner/io_events.jsonl'
     (out/'plan.json').write_text(json.dumps({'case':str(a.case),'case_io_events_sha256':sha(events),'build':str(a.build.resolve()),
-        'bridge':str(a.input_bridge.resolve()),'steady_local':a.steady_local,'worker_timing':a.worker_timing,'case_build':str(case_build),'source_sha256':sources,'capture_times_s':a.capture,'horizon_s':a.horizon_s,'wall_limit_s':a.wall_s,
+        'bridge':str(a.input_bridge.resolve()),'steady_local':a.steady_local,'worker_timing':a.worker_timing,'tick_shift':a.tick_shift,'case_build':str(case_build),'source_sha256':sources,'capture_times_s':a.capture,'horizon_s':a.horizon_s,'wall_limit_s':a.wall_s,
         'replayed_transactions':len(txs),'commanded_inputs':'the case\'s recorded native transactions on their recorded ticks; no controller',
         'tolerance':'build default','no_added_evaluations_or_state_writes':True,
         'scope':'Actual DASSL iteration Jacobians (finite-difference trial matrices) and solver counters; not validated physical poles',

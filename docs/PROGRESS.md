@@ -131,6 +131,21 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**[SLM-STALL diagnosis and smooth-friction candidates](scenarios/WET_NATIVE_SLMSTALL_20261103_EN.md):
+cause found; no candidate adopted yet.**
+- **Cause.** A C1 joint at Re 4,000 in MSL `WallFriction.Detailed`. Through
+  SLM-1's steady line suction pipe it acts directly on the stiff pump-volume
+  pressure. On SLM-1, 3 of 7 timing-shifted histories stall.
+- **Failed candidates.**
+  - SLM-1c (inertance kept): mixing drift.
+  - SLM-1d (extensive tank states): new stalls.
+  - SLM-2 (fixed-λ smooth friction): supply flows shifted.
+- **SLM-2b** keeps Detailed's branches with a C∞ transition. It passes the
+  shift matrix (slowest step 0.63 s), cost and conservation (1.0e-7 kg).
+  - It misses only the mix1+mix2 sum bound: 0.0038 kg against 0.0032.
+  - That bound was my transcription error; SLM-1's own worst is 0.0037 kg.
+  - PI decision pending.
+
 **[F2 Isaac A/B cycle on the native plant](scenarios/NATIVE_CYCLE_F2_20261103_EN.md):
 v1 FAIL (native join censored), v2 PASS.** The A/B fillers dose actual R1
 product from the native SLM-1 plant on one clock.

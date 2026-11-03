@@ -75,7 +75,7 @@ def main():
     p.add_argument('--output',type=Path,required=True);p.add_argument('--line',action='append',required=True,help='PROGRAM@start_s per line, e.g. R1,CIP,R2@2')
     p.add_argument('--cip',action='store_true',help='plant has the CIP drain-to-waste route (ProductionLineInput)')
     p.add_argument('--filling',action='store_true',help='plant has the receiver dosing heads (FillingLineInput); needs --cip')
-    p.add_argument('--steady-local',nargs='?',const='SL',default=False,choices=['SL','SL2'],help='plant is a steady-local revision (SL: SLM-1, SL2: SLM-1b); needs --filling')
+    p.add_argument('--steady-local',nargs='?',const='SL',default=False,choices=['SL','SL2','SLC','SLD','SLS','SLT'],help='plant is a steady-local revision (SL: SLM-1, SL2: SLM-1b); needs --filling')
     p.add_argument('--horizon',type=float,required=True);p.add_argument('--tail',type=float,default=30.);p.add_argument('--wall-seconds',type=int,default=7200)
     a=p.parse_args();out=a.output.resolve();receipt=out.with_name(out.name+'_bounded_receipt.json')
     if not out.is_relative_to(ROOT/'outputs') or out.exists() or receipt.exists() or not 30<=a.wall_seconds<=7200:raise ValueError('Fresh bounded output required')
