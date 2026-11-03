@@ -93,6 +93,10 @@ readback is `production_audit_v1/readback.json` (`d33334a4…`).
   replay reference took 1,544 s.
 - **Visual replay.**
   `outputs/wetplant_visual_20261102/replay_production_d2v1/replay.mp4`.
+  It has 2,652 frames, one per 2 s simulated (stride 20). At 25 fps that is
+  50× real time, about 106 s of video. The earlier C2 and B1 replay
+  manifests mis-stated their stride. They were corrected afterwards from
+  their row counts (8 and 5), and the renderer now records the stride.
 
 ## Prospective revisions for D3 (declared before any D3 data)
 
