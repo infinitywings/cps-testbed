@@ -43,6 +43,10 @@ def main():
         line['pipes']['suction']={'length_m':num(q+'suction.stored.length'),'diameter_m':num(q+'suction.stored.diameter'),'rise_m':num(q+'suction.stored.rise'),'metered':False}
         line['recirculation_pump']={'nominal_volume_flow_m3_s':num(q+'recirculation.nominalVolumeFlow'),'shutoff_head_m':num(q+'recirculation.shutoffHead'),
             'fluid_volume_m3':num(q+'recirculation.mover.vol.V')}
+        if q+'waste.crossArea' in values:
+            # ProductionLine: reactor bottom drain to a finite waste tank (CIP rinse route).
+            line['vessels']['waste']={'cross_area_m2':num(q+'waste.crossArea'),'height_m':num(q+'waste.height'),'initial_mass_kg':opt(q+'waste.initialMass')}
+            line['pipes']['toWaste']={'length_m':num(q+'toWaste.retained.length'),'diameter_m':num(q+'toWaste.diameter'),'rise_m':num(q+'toWaste.rise'),'metered':True}
         geometry['line'][str(i)]=line
     if 'hot.reservoir.crossArea' in values:
         # Legacy CPSProcess.ThermalCircuit utilities (CPSWetThermal): closed water loops; their pipes declare no elevation change.

@@ -174,6 +174,13 @@ def main():
             vessel(f'{pre}/{vessel_name}',center,spec,floor)
             pipe(f'{pre}/{pipe_name}',wall_port(prev_center,prev_r,prev_floor,center),wall_port(center,r,floor,prev_center),p[pipe_name],valve=True)
             prev_center,prev_r,prev_floor=center,r,floor
+            if vessel_name=='reactor':reactor_at=(center,r,floor)
+        if 'waste' in line['vessels']:
+            # CIP drain: from the reactor bottom to the waste tank, set off to the side away from the buffer cascade.
+            (rc,rr,rf),spec=reactor_at,line['vessels']['waste'];w=math.sqrt(spec['cross_area_m2']/math.pi);pw=p['toWaste']
+            run=math.sqrt(pw['length_m']**2-pw['rise_m']**2);wf=rf+pw['rise_m'];wc=(rc[0],rc[1]-(rr+run+w))
+            vessel(f'{pre}/waste',wc,spec,wf)
+            pipe(f'{pre}/toWaste',wall_port(rc,rr,rf,wc),wall_port(wc,w,wf,rc),pw,valve=True)
 
     if 'utilities' in geometry:
         # Utility skids stand at the reactor floor level (0.8 m) because the legacy utility pipes declare zero rise.

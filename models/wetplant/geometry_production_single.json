@@ -1,0 +1,200 @@
+{
+  "source_build": "C:\\Users\\missi\\OneDrive\\Desktop\\workspace\\CPS\\outputs\\wet_native_cip_20261103\\compile_probe_v1",
+  "source_xml": "CPSWetThermal.ProductionLineInput_init.xml",
+  "source_xml_sha256": "b6ff8f372392b7e87e1950b4ec4cc957b9af15f561ef535a64612032d511b279",
+  "lines": [
+    1
+  ],
+  "supplies": {
+    "water": {
+      "raw": {
+        "cross_area_m2": 0.2,
+        "height_m": 1.2,
+        "initial_mass_kg": 150.0
+      },
+      "suction": {
+        "length_m": 0.15,
+        "diameter_m": 0.012
+      },
+      "pump": {
+        "nominal_volume_flow_m3_s": 0.00012,
+        "shutoff_head_m": 3.0,
+        "fluid_volume_m3": 0.0005
+      },
+      "header": {
+        "length_m": 1.0,
+        "diameter_m": 0.015,
+        "rise_m": 0.0
+      },
+      "bypass": {
+        "length_m": 0.5,
+        "diameter_m": 0.006,
+        "rise_m": 0.0
+      }
+    },
+    "stock": {
+      "raw": {
+        "cross_area_m2": 0.15,
+        "height_m": 1.2,
+        "initial_mass_kg": 100.0
+      },
+      "suction": {
+        "length_m": 0.15,
+        "diameter_m": 0.012
+      },
+      "pump": {
+        "nominal_volume_flow_m3_s": 0.00012,
+        "shutoff_head_m": 3.0,
+        "fluid_volume_m3": 0.0005
+      },
+      "header": {
+        "length_m": 1.0,
+        "diameter_m": 0.015,
+        "rise_m": 0.0
+      },
+      "bypass": {
+        "length_m": 0.5,
+        "diameter_m": 0.006,
+        "rise_m": 0.0
+      }
+    }
+  },
+  "line": {
+    "1": {
+      "vessels": {
+        "mix1": {
+          "cross_area_m2": 0.015,
+          "height_m": 1.0,
+          "initial_mass_kg": 0.5
+        },
+        "mix2": {
+          "cross_area_m2": 0.015,
+          "height_m": 1.0,
+          "initial_mass_kg": 0.5
+        },
+        "reactor": {
+          "cross_area_m2": 0.03,
+          "height_m": 1.0,
+          "initial_mass_kg": null
+        },
+        "buffer": {
+          "cross_area_m2": 0.03,
+          "height_m": 0.8,
+          "initial_mass_kg": 1.0
+        },
+        "receiver": {
+          "cross_area_m2": 0.05,
+          "height_m": 1.0,
+          "initial_mass_kg": 1.0
+        },
+        "waste": {
+          "cross_area_m2": 0.05,
+          "height_m": 1.0,
+          "initial_mass_kg": 0.5
+        }
+      },
+      "pipes": {
+        "waterFeed": {
+          "length_m": 0.5,
+          "diameter_m": 0.008,
+          "rise_m": -0.4,
+          "metered": true
+        },
+        "stockFeed": {
+          "length_m": 0.5,
+          "diameter_m": 0.008,
+          "rise_m": -0.4,
+          "metered": true
+        },
+        "toReactor": {
+          "length_m": 1.1,
+          "diameter_m": 0.008,
+          "rise_m": -1.0,
+          "metered": true
+        },
+        "toBuffer": {
+          "length_m": 0.5,
+          "diameter_m": 0.008,
+          "rise_m": -0.4,
+          "metered": true
+        },
+        "toReceiver": {
+          "length_m": 0.5,
+          "diameter_m": 0.008,
+          "rise_m": -0.4,
+          "metered": true
+        },
+        "circulation": {
+          "length_m": 0.5,
+          "diameter_m": 0.012,
+          "rise_m": 0.0,
+          "metered": false
+        },
+        "equalizer": {
+          "length_m": 0.3,
+          "diameter_m": 0.012,
+          "rise_m": 0.0,
+          "metered": false
+        },
+        "suction": {
+          "length_m": 0.15,
+          "diameter_m": 0.012,
+          "rise_m": 0.0,
+          "metered": false
+        },
+        "toWaste": {
+          "length_m": 0.5,
+          "diameter_m": 0.008,
+          "rise_m": -0.4,
+          "metered": true
+        }
+      },
+      "recirculation_pump": {
+        "nominal_volume_flow_m3_s": 8e-05,
+        "shutoff_head_m": 0.6,
+        "fluid_volume_m3": 0.0005
+      }
+    }
+  },
+  "utilities": {
+    "hot": {
+      "reservoir": {
+        "cross_area_m2": 0.1,
+        "height_m": 1.5,
+        "initial_mass_kg": 40.0
+      },
+      "maximum_power_W": 9000.0,
+      "supply": {
+        "length_m": 3.0,
+        "diameter_m": 0.03,
+        "rise_m": 0.0
+      },
+      "returns": {
+        "length_m": 4.0,
+        "diameter_m": 0.02,
+        "rise_m": 0.0
+      },
+      "jacket_volume_m3": 0.0005
+    },
+    "cold": {
+      "reservoir": {
+        "cross_area_m2": 0.1,
+        "height_m": 1.5,
+        "initial_mass_kg": 30.0
+      },
+      "maximum_power_W": 3000.0,
+      "supply": {
+        "length_m": 3.0,
+        "diameter_m": 0.03,
+        "rise_m": 0.0
+      },
+      "returns": {
+        "length_m": 4.0,
+        "diameter_m": 0.02,
+        "rise_m": 0.0
+      },
+      "jacket_volume_m3": 0.0005
+    }
+  },
+  "jacket_height_m": 0.8
+}

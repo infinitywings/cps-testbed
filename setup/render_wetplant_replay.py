@@ -58,7 +58,7 @@ def main():
     if 'spec' in plan:receipt=plan['spec']['receipt']
     else:
         from sim.materialflow.line_channels import thermal_line_spec
-        receipt=thermal_line_spec(plan['n_lines'])[0]['receipt']
+        receipt=thermal_line_spec(plan['n_lines'],cip=plan.get('cip',False))[0]['receipt']
     lines=sorted({int(k.split('/')[0][4:]) for k in layout['vessels'] if k.startswith('line')})
     events={int(k):v for k,v in plan.get('schedule_updates',{}).items()}
     sc=bpy.context.scene;sc.frame_start=0;sc.frame_end=len(rows)-1;sc.render.fps=int(a['fps'])
@@ -70,7 +70,7 @@ def main():
         part=key.split('/');name=part[-1]
         if part[0].startswith('line'):
             q=f'line[{part[0][4:]}].'
-            if name in VALVED:return row[q+name+'.massFlow']
+            if name in VALVED or name=='toWaste':return row[q+name+'.massFlow']
             if name in ('suction','circulation'):return row.get(q+'recirculation.dischargeCheck.m_flow')
             return None
         if name=='header':return sum(row[f'line[{i}].{part[0]}Feed.massFlow'] for i in lines)
@@ -100,8 +100,10 @@ def main():
             arrow=bpy.data.objects[key+'/Arrow'];s=.3+.9*ratio if ratio>2e-3 else 1e-3;arrow.scale=(s,s,s*(1 if (q or 0)>=0 else -1))
             arrow.keyframe_insert('scale',frame=f)
             if key in layout['valves']:
-                i=int(key[4]);j=VALVED[key.split('/')[1]];eff=row[f'line[{i}].effective[{j}]']
-                applied=row[receipt[f'line{i}_{LINE_COMMANDS[j-1]}']]
+                i=int(key[4])
+                if key.endswith('toWaste'):eff=row[f'line[{i}].effectiveWaste'];applied=row[receipt[f'line{i}_to_waste']]
+                else:
+                    j=VALVED[key.split('/')[1]];eff=row[f'line[{i}].effective[{j}]'];applied=row[receipt[f'line{i}_{LINE_COMMANDS[j-1]}']]
                 color=GREEN if eff>.5 else AMBER if applied>.5 else RED
                 if color==AMBER and key not in trip_seen:trip_seen.add(key);caption.append((t,f'PROTECTION: {key.split("/")[0]} {key.split("/")[1]} cut by local low-level switch'))
                 set_color(bpy.data.objects[key+'/Valve'].active_material,color,emission=1.5,frame=f)
