@@ -1,6 +1,6 @@
 # Progress log
 
-Last updated 2026-11-02. Current branch: `codex/native-factory-loop`; private GitHub
+Last updated 2026-11-03. Current branch: `codex/native-factory-loop`; private GitHub
 remote: `infinitywings/cps-testbed`. The whole-factory goal remains active and
 incomplete. The current status and scope are in
 [the 29 October coordinate diagnosis](scenarios/WET_COORDINATE_REPAIR_20261029_EN.md)
@@ -130,6 +130,26 @@ R1 → CIP → R2 in 5,274 s with no state reset.
   - The discharge stall test runs only with the reactor → buffer transfer
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
+
+**[F1 native production with gravity filling](scenarios/WET_NATIVE_FILLING_F1_20261103_EN.md):
+v1 FAIL, v2 CENSORED (gate FAIL), FILL-STIFF diagnosed.** Two gravity dosing
+heads inside the native plant fill virtual 1 kg packages.
+- **v1** completed with 18 packages (0.999–1.001 kg, conservation 1.8e-8 kg).
+  Packages 1–7 were diluted to a share of 0.135–0.266 by the buffer/receiver
+  water heels.
+- **Declared for v2.** Downstream-heel-aware batch planning, a batch-complete
+  filling start, and package-level share judgement.
+- **v2** used its 7,200 s wall budget at 2,621.6 s simulated with 12
+  packages, so the gate fails on its preregistered rule. Every finished package
+  passes: 1.0006–1.0028 kg; share 0.284, then 0.2945. The revision works.
+- **FILL-STIFF.** After a simultaneous A/B close the run stayed at about
+  30 wall-s per simulated second. A preregistered replay probe of the exact
+  recorded transactions reproduces it (tick wall ×430). The cause is
+  accuracy-limited DASSL steps of about 2.5e-5 s resolving the line suction
+  pipe's 6.37 kHz acoustic pair (damping ratio 7.5e-6), re-excited by every
+  transaction restart. This is the documented undamped-mode family, now
+  persistent. It blocks F2 under the accepted defaults; a remedy needs a PI
+  decision.
 
 **[Design drawing set CPS-WL-DWG rev A](drawings/README.md).** Nine A3
 sheets generated from the model's own parameters and the 3D layout:
