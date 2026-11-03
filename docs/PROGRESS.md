@@ -110,6 +110,27 @@ replay reference with exact balances.
 - **From D2 on.** Product quality is judged by tracer truth, and the
   controller charges with the heel in mind.
 
+**[D2 repeated production with CIP](scenarios/WET_NATIVE_PRODUCTION_D2_20261103_EN.md):
+production outcome passes, gate FAILS on one t = 0 row.** One line runs
+R1 → CIP → R2 in 5,274 s with no state reset.
+- **Each step passes on physical truth.**
+  - R1: share 0.296, 181 s hold, release at 36 °C, 18.3 kg delivered.
+  - CIP: rinse at 45 °C for 60 s, reactor heel at 2.1 % of R1's fraction,
+    12.6 kg drained to waste.
+  - R2: share 0.595, 241 s hold, 15.9 kg delivered.
+
+  Heel-aware charging works. Carry-over into R2 is 0.05 %.
+- **The run itself is sound.** 76/76 transactions and exact balances; the
+  replay reference agrees to within 6.5e-6 K.
+- **The failure.** The single protection violation is a BOOL-INIT stale
+  `receiverHigh` at t = 0. The frozen audit did not apply the BOOL-INIT rule
+  to the protection check.
+- **Declared for D3.**
+  - BOOL-INIT exclusion in the protection check.
+  - The discharge stall test runs only with the reactor → buffer transfer
+    closed; it gave three false stalls.
+  - The receiver holds about two batches per line.
+
 **Latest native line-control checkpoint:** [source-to-line integration and diagnosis](scenarios/WET_NATIVE_LINE_CONTROL_20261029_EN.md).
 Original hardware/controller separation passes all 1,927 parameter / 120 state
 identity checks and the complete 20 s idle/native-reference comparison. New one/
