@@ -102,7 +102,10 @@ class RecipePLC:
         elif d['open']:
             if b<.5:d['open']=False
             elif t-d['mark'][0]>=DISCHARGE_STALL_S:
-                if d['mark'][1]-b<.02:d.update(open=False,stalled_at=b);L.log.append({'time_s':round(t,1),'line':i,'event':'DISCHARGE STALLED','buffer_kg':round(b,3)})
+                # Declared revision after D2 v1 (three false stalls in R2's release): while the reactor still feeds the
+                # buffer, a buffer that does not fall is net filling, not gravity-equalised; restart the window instead.
+                if cmd.get(f'line{i}_to_buffer'):d['mark']=(t,b)
+                elif d['mark'][1]-b<.02:d.update(open=False,stalled_at=b);L.log.append({'time_s':round(t,1),'line':i,'event':'DISCHARGE STALLED','buffer_kg':round(b,3)})
                 else:d['mark']=(t,b)
         cmd[f'line{i}_to_receiver']=1. if d['open'] else 0.
 

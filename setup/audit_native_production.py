@@ -64,6 +64,12 @@ def main():
     receipt_ok=bool(tx) and all(t['status']=='consumed' and t['payload_matches'] and abs(t['receipt']['consumed_at_s']-t['prepared_at_s'])<1e-8
         and abs(t['first_receipt_observation_s']-t['prepared_at_s']-.1)<1e-8 for t in tx)
     protection=transfer_checks(live,spec,lines);waste_violations=0
+    # Declared after D2 v1, before any D3 data: the BOOL-INIT rule also covers the protection consistency check. Switch
+    # rows at t = 0 are reported separately, provided every command is 0 there (so no stale switch can block anything).
+    t0_switch=[v for v in protection['protection_violations'] if v['time_s']==0 and 'switch' in v]
+    commands_zero_t0=all(live[0][c]==0 for k,c in spec['receipt'].items() if k not in ('epoch','time','reject_count'))
+    if commands_zero_t0:protection['protection_violation_count']-=len(t0_switch)  # t = 0 rows come first; at most 5 per line
+    protection['protection_logic_passed']=protection['protection_violation_count']==0
     for i in lines:
         q=f'line[{i}].'
         for r in live:
@@ -112,7 +118,8 @@ def main():
         and waste_violations==0 and production_ok and unchanged)
     report={'production_gate_passed':passed,'complete':full,'transport':transport,'bool_init_t0_mismatches':bool_init,'receipts_passed':receipt_ok,
         'transactions':len(tx),'balances':balances,'balances_passed':balances_ok,'reference_maxima':maxima,'reference_passed':reference_ok,
-        'protection_violations':protection['protection_violation_count'],'waste_protection_violations':waste_violations,
+        'protection_violations':protection['protection_violation_count'],'protection_t0_bool_init':t0_switch,'commands_zero_t0':commands_zero_t0,
+        'waste_protection_violations':waste_violations,
         'protection_trip_rows':protection['protection_trip_rows'],'production_outcome':outcome,'production_outcome_passed':production_ok,
         'run_end_s':live[-1]['time'],
         'scope':'Repeated synthetic production with water/thermal CIP on the native jacketed line; not filling, PLC/ROS2 or G0-G7 admission',
