@@ -120,6 +120,48 @@ package CPSWetThermal "Jacketed reactors on finite hot/cold utility circuits ove
     extends ProductionLineInput(nLines=2);
   end DualProductionLineInput;
 
+  model FillingLine
+    "ProductionLine plus two gravity dosing heads (lanes A and B) on the product receiver (plan F1). Each head is a
+     dosing valve, a retained hose dropping fillDrop and a smooth check, open to the package (atmosphere). A package's
+     contents are the integrated transfer of its head over its fill window. Local protection: a head is closed while
+     the receiver is at its low switch."
+    extends ProductionLine(receiver(nPorts=3));
+    parameter Real fillDrop(unit="m")=.6 "Receiver floor above the nozzle outlet (elevated product receiver, gravity filler)";
+    parameter Real fillFlow(unit="kg/s")=.02 "Dosing valve nominal flow at 4 kPa; about 0.03 kg/s at the working head";
+    input Real fillCommandA "Lane A dosing valve";
+    input Real fillCommandB "Lane B dosing valve";
+    PipeModel fillA(nominalFlow=fillFlow,rise=-fillDrop,retained(length=fillDrop+.1),initialOutletPressure=100000,
+      useExtensiveStates=false,solveEquilibriumInitial=true);
+    PipeModel fillB(nominalFlow=fillFlow,rise=-fillDrop,retained(length=fillDrop+.1),initialOutletPressure=100000,
+      useExtensiveStates=false,solveEquilibriumInitial=true);
+    Modelica.Fluid.Sources.Boundary_pT nozzle[2](redeclare each package Medium=CPSWetProduction.Medium,
+      each p=100000,each T=298.15,each C={0},each nPorts=1) "Open nozzles discharging into the package below";
+    output Boolean receiverLow=receiver.level<.015;
+    output Real effectiveFillA=if enableProtection and receiverLow then 0 else fillCommandA;
+    output Real effectiveFillB=if enableProtection and receiverLow then 0 else fillCommandB;
+    output Real measuredReceiverMass(start=1,fixed=true) "Public receiver load cell, 0.2 s first order";
+    output Real productDensity=receiver.stock.medium.d;
+  equation
+    connect(receiver.ports[2],fillA.inlet);connect(fillA.outlet,nozzle[1].ports[1]);
+    connect(receiver.ports[3],fillB.inlet);connect(fillB.outlet,nozzle[2].ports[1]);
+    fillA.command=effectiveFillA;fillB.command=effectiveFillB;
+    der(measuredReceiverMass)=(receiver.mass-measuredReceiverMass)/.2;
+  end FillingLine;
+
+  model FillingLineInput
+    "Production line(s) with two dosing heads each; command layout = ProductionLineInput plus fill_a per line, then fill_b per line"
+    extends ProductionLineInput(nExtra=3,redeclare model LineModel=FillingLine);
+  equation
+    for i in 1:nLines loop
+      line[i].fillCommandA=latch.applied[2+6*nLines+4+2*nLines+nLines+i];
+      line[i].fillCommandB=latch.applied[2+6*nLines+4+2*nLines+2*nLines+i];
+    end for;
+  end FillingLineInput;
+
+  model DualFillingLineInput
+    extends FillingLineInput(nLines=2);
+  end DualFillingLineInput;
+
   model HeatGateInput
     "B1 fixture: single line with a 15 kg reactor charge at 25 C; feeds idle, so only the thermal path acts"
     extends ThermalLineInput(nLines=1,reactorInitialMass=15);

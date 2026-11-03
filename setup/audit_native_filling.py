@@ -1,236 +1,158 @@
-"""Reconstruct native filling from saved wet counters, poses and mass readback.
+"""Independent audit of a native production-and-filling run (plan F1) against the replay of its own consumed commands.
 
-No simulator or commissioning completion flag can substitute for this check.
-This component audit does not qualify upstream production, closure or robotics.
+Packages are judged from recorded physical truth: each package's contents are the integrated transfer of its dosing
+head (mass, tracer, enthalpy) over its fill window, not the sequencer's reported totaliser reading. Conservation is
+closed over the plant plus everything that left through the nozzles. Recipe steps are judged as in the D2/D3 audit.
+Discrete channels at t = 0 follow the BOOL-INIT rule, including in the protection check (declared before D3).
 """
 import argparse
-import gzip
 import hashlib
-import itertools
 import json
 import math
 from pathlib import Path
-from sim.materialflow.transfers import PhysicalCustody
+
+from setup.audit_native_line_readback import indexed,load,transfer_checks
+from sim.materialflow.fill_sequencer import TARGET_KG
+from sim.materialflow.line_channels import thermal_line_spec
+from sim.materialflow.recipe_plc import CIP_CIRCULATE_S,CIP_TEMPERATURE_K,RECIPES
+
+LIMITS={'mass_kg':1e-5,'tracer_kg':1e-10,'energy_J':5,'pressure_Pa':5,'flow_kg_s':1e-4,'temperature_K':.05}
+STOCK_FRACTION=2e-6
+CLEAN_LIMIT=.10
+PACKAGE_TOLERANCE_KG=.02  # configs/design/robot_packaging_commissioning_v2.json accepted_contents_error_kg
+SHARE_TOLERANCE=.03
+MIN_PACKAGES=15
+UNATTRIBUTED_LIMIT_KG=1e-4
+HEADS=('A','B')
 
 
-def load(p):return json.loads(p.read_text(encoding='utf-8'))
-def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
-
-
-def local_point(point,body):
-    w,x,y,z=body['orientation_wxyz'];delta=[a-b for a,b in zip(point,body['position_world_m'])]
-    r=[[1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y)],
-       [2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x)],
-       [2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)]]
-    return [sum(r[j][i]*delta[j] for j in range(3)) for i in range(3)]
-
-
-def expected_properties(size,wall,tare,liquid,density):
-    x,y,z=size;t=wall
-    parts=[([x,y,t],[0,0,-z/2+t/2])]
-    for s in (-1,1):parts += [([t,y,z-t],[s*(x-t)/2,0,t/2]),([x-2*t,t,z-t],[0,s*(y-t)/2,t/2])]
-    volume=sum(math.prod(s) for s,_ in parts)
-    weighted=[(tare*math.prod(s)/volume,s,p) for s,p in parts]
-    h=liquid/(density*(x-2*t)*(y-2*t))
-    if liquid:weighted.append((liquid,[x-2*t,y-2*t,h],[0,0,-z/2+t+h/2]))
-    m=tare+liquid;c=[sum(v*p[i] for v,_,p in weighted)/m for i in range(3)]
-    inertia=[sum(v*((s[(i+1)%3]**2+s[(i+2)%3]**2)/12+sum((p[j]-c[j])**2 for j in range(3) if j!=i)) for v,s,p in weighted) for i in range(3)]
-    return m,c,[inertia[0],0.,0.,0.,inertia[1],0.,0.,0.,inertia[2]]
-
-
-def world_bounds(body,size):
-    w,x,y,z=body['orientation_wxyz'];p=body['position_world_m']
-    r=[[1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y)],
-       [2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x)],
-       [2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)]]
-    points=[[p[i]+sum(r[i][j]*c[j] for j in range(3)) for i in range(3)] for c in itertools.product(*[(-a/2,a/2) for a in size])]
-    return [min(c[i] for c in points) for i in range(3)],[max(c[i] for c in points) for i in range(3)]
-
-
-def audit(folder,*,packaging=False,robot_loading=False,robot_cycle=False,minimum_fills_per_lane=2):
-    if robot_loading and not packaging:raise ValueError('Robot loading audit requires explicit packaging scope')
-    if robot_cycle and not (robot_loading and packaging):raise ValueError('Cycle audit requires the complete packaging/robot scope')
-    if type(minimum_fills_per_lane) is not int or minimum_fills_per_lane<1:raise ValueError('Positive declared fill count required')
-    m=load(folder/'manifest.json');result=load(folder/'result.json');initial=load(folder/'wet_initial.json');p=m['plan']
-    if robot_cycle and not m.get('continuous_same_body_cycle_requested'):raise ValueError('Explicit native cycle manifest required')
-    ids=list(m['initial_locations']);size=m['body_size_m'];t=p['body_wall_m'];tare=m['body_tare_kg']
-    body={i:[0.,0.,0.] for i in ids};tray=[0.,0.,0.];floor=[0.,0.,0.];numeric=[0.,0.,0.]
-    capacity=p['cavity_volume_m3']*min(initial[L]['nozzleDensity'] for L in p['lanes'])
-    previous_wet=initial;previous=None;samples=0;max_balance=[0.,0.,0.];max_properties=[0.,0.,0.]
-    max_ledger_error=[0.,0.,0.];max_step=0.;max_nonhandling_step=0.;captured=[];all_motion=True;all_commands=True;has_override=False
-    sampled_overlap=False;max_bounds_error=0.;max_weight_instrument_error=0.;support_history=[]
-    normal_groups=('support_forces_N','mechanism_contact_forces_N')+(('handling_contact_forces_N',) if robot_loading else ())
-    with gzip.open(folder/'trace.jsonl.gz','rt') as stream:
-        for line in stream:
-            row=json.loads(line);samples+=1
-            if set(row['items'])!=set(ids):raise ValueError('Body identity changed')
-            if abs(row['sim_s']-row['wet']['time'])>1e-7 or row['tick']!=60*samples:raise ValueError('Physical/wet/control clocks disagree')
-            if previous and abs(row['sim_s']-previous['sim_s']-.1)>1e-7:raise ValueError('Control scan discontinuity')
-            for L in p['lanes']:
-                raw=[row['wet'][L][k]-previous_wet[L][k] for k in ('outletMass','outletTracer','outletEnergy')]
-                tip=list(row['mechanism_positions_m']['Nozzle_'+L]);tip[2]-=.02;receiver=None
-                for item,v in row['items'].items():
-                    point=local_point(tip,v);q=v['orientation_wxyz']
-                    if abs(point[0])<(size[0]-2*t)/2-.004 and abs(point[1])<(size[1]-2*t)/2-.004 and size[2]/2<=point[2]<size[2]/2+.15 and 1-2*(q[1]**2+q[2]**2)>.999:
-                        if receiver:raise ValueError('Ambiguous actual receiving opening')
-                        receiver=item
-                if any(v<0 for v in raw):
-                    if any(abs(v)>limit for v,limit in zip(raw,p['numerical_packet_limits_kg_kg_J'])):raise ValueError('Unbounded signed counter correction')
-                    numeric=[a+b for a,b in zip(numeric,raw)]
-                else:
-                    remaining=raw
-                    if receiver:
-                        fraction=min(1.,max(0.,capacity-body[receiver][0])/raw[0]) if raw[0] else 0.
-                        accepted=[fraction*v for v in raw];body[receiver]=[a+b for a,b in zip(body[receiver],accepted)]
-                        remaining=[a-b for a,b in zip(raw,accepted)]
-                        if raw[0]>1e-6:captured.append((row['tick'],receiver))
-                    f=min(1.,max(0.,1.-tray[0])/remaining[0]) if remaining[0] else 0.
-                    caught=[f*v for v in remaining];tray=[a+b for a,b in zip(tray,caught)]
-                    floor=[a+b-c for a,b,c in zip(floor,remaining,caught)]
-                si=row['station_images'][L];cmd=row['station_commands'][L]
-                if si['item_id']:
-                    item=row['items'][si['item_id']]
-                    reaction=sum(f[2] for group in normal_groups+('friction_forces_N',) for f in item[group].values())
-                    max_weight_instrument_error=max(max_weight_instrument_error,abs(si['load_kg']-(reaction/9.81-tare)))
-                protected=float(bool(cmd['valve'] and si['item_id'] and si['indexed'] and si['stopped'] and si['clamp_closed'] and si['nozzle_down'] and si['load_kg']<1.1))
-                override=m['case']=='no_container_override' and p.get('command_override_start_tick',1200)<=row['tick']<p.get('command_override_end_tick',3600)
-                expected=float(p.get('command_override_value',1.)) if override and L==p.get('command_override_lane','A') else protected
-                all_commands &= row['feed_commands_next'][L]==expected
-                has_override |= override and L==p.get('command_override_lane','A') and expected!=protected
-            saved=row['contents']
-            for j in range(3):
-                errors=[abs(saved['items'][i][j]-body[i][j]) for i in ids]+[abs(saved[k][j]-v[j]) for k,v in [('tray',tray),('floor',floor),('numerical_roundoff',numeric)]]
-                max_ledger_error[j]=max(max_ledger_error[j],*errors)
-                total=sum(v[j] for v in body.values())+tray[j]+floor[j]+numeric[j]
-                stock,inlet,extra=[('storedMass','inletMass',None),('storedTracer','inletTracer',None),('storedEnergy','inletEnergy','mechanicalExchange')][j]
-                residual=total+sum(row['wet'][L][stock]-row['wet'][L][inlet]-initial[L][stock]-(row['wet'][L][extra] if extra else 0) for L in p['lanes'])
-                max_balance[j]=max(max_balance[j],abs(residual))
-            boxes={};support_history.append({})
-            for k,item in enumerate(ids):
-                density=row['wet'][item[0]]['nozzleDensity'];mass,com,inertia=expected_properties(size,t,tare,body[item][0],density)
-                max_properties[0]=max(max_properties[0],abs(row['body_masses_kg'][k]-mass))
-                max_properties[1]=max(max_properties[1],*[abs(a-b) for a,b in zip(row['body_com_m'][k],com)])
-                max_properties[2]=max(max_properties[2],*[abs(a-b) for a,b in zip(row['body_inertias_kg_m2'][k],inertia)])
-                if previous:
-                    delta=math.dist(row['items'][item]['position_world_m'],previous['items'][item]['position_world_m']);max_step=max(max_step,delta)
-                    owners=[v.get('physical_owners',{}).get(item,'') for v in (previous,row)]
-                    robot_leg=robot_loading and any(o in ('ROBOT','Q502') or o.startswith('transit:physical_robot_') for o in owners)
-                    if not robot_leg:max_nonhandling_step=max(max_nonhandling_step,delta)
-                all_motion &= row['items'][item]['aabb_min_cell_m'][2]>=.12-.005 and row['items'][item]['body_path']=='/World/Bodies/'+item
-                boxes[item]=world_bounds(row['items'][item],size)
-                max_bounds_error=max(max_bounds_error,*[abs(a-b) for a,b in zip(boxes[item][0]+boxes[item][1],row['items'][item]['aabb_min_world_m']+row['items'][item]['aabb_max_world_m'])])
-                support_history[-1][item]=sum(f[2] for group in normal_groups+('friction_forces_N',) for f in row['items'][item][group].values())
-            for a,b in itertools.combinations(ids,2):
-                alo,ahi=boxes[a];blo,bhi=boxes[b]
-                sampled_overlap |= min(min(ahi[i],bhi[i])-max(alo[i],blo[i]) for i in range(3))>.005
-            previous=row;previous_wet=row['wet']
-    events=load(folder/'filler_events.json');transport=load(folder/'controller_events.json')
-    txs=load(folder/'physical_transfers.json');zones={z['id']:z for z in m['zones']};offset=[0,0,.68]
-    observers={'native.pose_contact','native.robot_contact'} if robot_loading else {'native.pose_contact'}
-    outbound={};outbound_paths={}
-    if robot_cycle:
-        observers.add('native.outbound_contact');op=m['outbound_plan']
-        lengths=op['internal_zone_lengths_m']+[op['zone_length_m']]*(1+op['external_storage_slots_per_route'])
-        for route,datum in op['routes'].items():
-            start=op['entry_y0_m'];path=[]
-            for index,length in enumerate(lengths):
-                name=f'{route}_{index:02d}';path.append(name)
-                outbound[name]={'route':route,'x':datum['world_x_m'],'y0':start,'y1':start+length}
-                start+=length
-            outbound_paths[route]=path
-    custody=PhysicalCustody(set(m['initial_locations'].values()),observers)
-    for item,source in m['initial_locations'].items():custody.admit(item,'/World/Bodies/'+item,source,now=0)
-    witness_ok=True;ordered=[]
-    for tid,tx in txs.items():
-        dry=tx['sender'] in zones and tx['receiver'] in zones
-        if not dry and not robot_loading:raise ValueError('Undeclared non-dry transfer')
-        if dry:
-            path=m['lane_paths'][tx['item_id'][0]];witness_ok &= path.index(tx['receiver'])==path.index(tx['sender'])+1
-        else:
-            allowed=(tx['sender']=='PICK_'+tx['item_id'][0] and tx['receiver']=='ROBOT') or (tx['sender']=='ROBOT' and tx['receiver']=='Q502')
-            if robot_cycle:
-                allowed |= (tx['sender']=='Q502' and tx['receiver']=='ROBOT') or (tx['sender']=='ROBOT' and tx['receiver'] in {v[0] for v in outbound_paths.values()})
-                if tx['sender'] in outbound and tx['receiver'] in outbound:
-                    path=outbound_paths[outbound[tx['sender']]['route']]
-                    allowed |= tx['receiver'] in path and path.index(tx['receiver'])==path.index(tx['sender'])+1
-            witness_ok &= allowed
-        w=tx['departure_witness'];lo,hi=world_bounds(w,size)
-        if dry:witness_ok &= lo[0]-offset[0]<zones[tx['sender']]['outlet_x']
-        if robot_cycle and tx['sender'] in outbound:witness_ok &= hi[1]>outbound[tx['sender']]['y1']
-        ordered.append((tx['departed_tick'],0,tid,tx,w))
-        if tx['received_tick'] is not None:
-            w=tx['arrival_witness'];lo,hi=world_bounds(w,size)
-            if dry:
-                z=zones[tx['receiver']]
-                witness_ok &= (hi[0]<z['inlet_x'] and lo[0]>z['outlet_x'] and lo[1]>=z['y']-z['width']/2
-                    and hi[1]<=z['y']+z['width']/2 and abs(lo[2]-offset[2]-z['deck_z'])<.005
-                    and w['support_forces_N'].get(z['id'],[0,0,0])[2]>.25*tare*9.81)
-            elif robot_cycle and tx['receiver'] in outbound:
-                z=outbound[tx['receiver']]
-                witness_ok &= (lo[0]>=z['x']-op['transport_width_m']/2 and hi[0]<=z['x']+op['transport_width_m']/2
-                    and lo[1]>z['y0'] and hi[1]<z['y1'] and abs(lo[2]-op['deck_z_m'])<.005)
-            ordered.append((tx['received_tick'],1,tid,tx,w))
-    for tick,kind,tid,tx,w in sorted(ordered):
-        if kind:custody.observe_arrival(tid,w,now=tick)
-        else:custody.observe_departure(tid,tx['item_id'],tx['sender'],tx['receiver'],w,now=tick)
-    completed=[item for L,f in result['fillers'].items() for item in f['completed']]
-    checks={'no_native_failure':not(folder/'failure.json').exists(),
-        'source_bytes_unchanged':all(sha(folder/'source'/name)==digest for name,digest in m['source_sha256'].items()),
-        'same_persistent_bodies':samples>0 and result['body_count']==len(ids),
-        'physical_witness_geometry_and_custody_replay':witness_ok and custody.items==result['physical_items'],
-        'physical_ledger_reconstructed':all(v<tol for v,tol in zip(max_ledger_error,[1e-9,1e-14,1e-4])),
-        'global_conservation':all(v<tol for v,tol in zip(max_balance,[p['mass_residual_tolerance_kg'],p['tracer_residual_tolerance_kg'],p['energy_residual_tolerance_J']])),
-        'bounded_separate_numeric_account':all(abs(v)<=lim for v,lim in zip(numeric,p['numerical_total_limits_kg_kg_J'])),
-        'actual_mass_com_inertia_readback':all(v<tol for v,tol in zip(max_properties,[1e-6,1e-6,1e-7])),
-        'no_payload_reset_or_sampled_fall':all_motion and max_step<.012 and result['maximum_mass_mirror_pose_change_m']<1e-6,
-        'quaternion_bounds_reconstructed':max_bounds_error<2e-6,
-        'weight_instrument_uses_full_contact_wrench':max_weight_instrument_error<1e-9,
-        'declared_control_and_override_surface':all_commands and (has_override if m['case']=='no_container_override' else not has_override),
-        'two_actual_fills_per_lane':all(len(result['fillers'][L]['completed'])>=minimum_fills_per_lane for L in p['lanes']) and all(abs(body[i][0]-p['target_contents_kg'])<=p['accepted_contents_error_kg'] for i in completed),
-        'actual_body_received_outlet':set(completed)<=set(i for _,i in captured),
-        'mechanisms_cleared_after_fill':packaging or all(previous['station_images'][L]['nozzle_up'] and previous['station_images'][L]['clamp_open'] for L in p['lanes']),
-        'no_unsealed_CAP_release':packaging or not any(e['event']=='transfer_released' and e['sender'].startswith('CAP_') for e in transport),
-        'no_sampled_body_overlap':not sampled_overlap and not result['falls'] and not result['overlaps'],
-        'reported_endpoint':result['component_expectation_met'] is True and result['full_stability_s']>=p['endpoint_stability_s']-1e-7,
-        'not_whole_factory_qualification':result['whole_testbed_qualified'] is False and
-            (m['whole_testbed_qualified'] is False if robot_cycle else
-             m['production_or_robot_export_performed'] is False if packaging else m['actual_closure_or_production_performed'] is False)}
-    if packaging:
-        # The packaging auditor must supply its own per-release control and
-        # physical-closure checks. Default filling-only acceptance is unchanged.
-        del checks['mechanisms_cleared_after_fill'];del checks['no_unsealed_CAP_release']
-    if robot_loading:
-        # High-speed robot continuity and non-dry witness geometry are required
-        # in the caller's independent per-physics audit. Default old gates stay
-        # unchanged; do not mislabel a macro-rate conveyor bound as that audit.
-        del checks['no_payload_reset_or_sampled_fall']
-        checks['no_mass_mirror_pose_change_or_sampled_fall']=all_motion and result['maximum_mass_mirror_pose_change_m']<1e-6
-        checks['nonhandling_macro_motion_bound']=max_nonhandling_step<.012
-        checks['dry_geometry_and_all_custody_replay']=checks.pop('physical_witness_geometry_and_custody_replay')
-    if minimum_fills_per_lane!=2:checks['declared_actual_fills_per_lane']=checks.pop('two_actual_fills_per_lane')
-    if m['case']=='no_container_override':
-        checks['absent_container_override_spills']=tray[0]+floor[0]>.05
-        actual_ticks=[e['tick'] for e in load(folder/'command_override_events.json')]
-        checks['exact_predeclared_override_interval']=actual_ticks==list(range(p.get('command_override_start_tick',1200),p.get('command_override_end_tick',3600),round(p['control_period_s']*600)))
-    loads={i:{'mean_last_second_vertical_N':sum(v[i] for v in support_history[-10:])/min(10,len(support_history)),
-        'expected_weight_N':(tare+body[i][0])*9.81} for i in completed}
-    checks['final_filled_bodies_supported']=all(v['mean_last_second_vertical_N']>.25*v['expected_weight_N'] for v in loads.values())
-    return {'case':m['case'],'passed':all(checks.values()),'checks':checks,'samples':samples,'final_sim_s':previous['sim_s'],
-        'maximum_balance_kg_kg_J':max_balance,'maximum_ledger_reconstruction_error_kg_kg_J':max_ledger_error,
-        'maximum_mass_com_inertia_error':max_properties,'numerical_account_kg_kg_J':numeric,
-        'completed_contents_kg':{i:body[i][0] for i in completed},'spill_kg':tray[0]+floor[0],
-        'final_load_path_readback':loads,'maximum_bounds_reconstruction_error_m':max_bounds_error,'maximum_weight_instrument_error_kg':max_weight_instrument_error,
-        'maximum_nonhandling_macro_step_m':max_nonhandling_step,'source_sha256':m['source_sha256'],'whole_testbed_qualified':False}
+def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('folders',nargs='+',type=Path);p.add_argument('--output',required=True,type=Path);a=p.parse_args();runs=[]
-    for folder in a.folders:
-        try:runs.append(audit(folder))
-        except Exception as exc:runs.append({'folder':str(folder),'passed':False,'error':repr(exc)})
-    same=all(r.get('source_sha256')==runs[0].get('source_sha256') for r in runs)
-    report={'runs':runs,'matched_source_identity':same,'passed':same and all(r['passed'] for r in runs),'whole_testbed_qualified':False}
-    a.output.write_text(json.dumps(report,indent=2,allow_nan=False));print(json.dumps(report,indent=2));raise SystemExit(0 if report['passed'] else 1)
+    p=argparse.ArgumentParser();p.add_argument('--case',type=Path,required=True);p.add_argument('--reference',type=Path,required=True)
+    p.add_argument('--output',type=Path,required=True);a=p.parse_args()
+    out=a.output;out.mkdir(parents=True,exist_ok=False);(out/'executed_reader.py').write_bytes(Path(__file__).read_bytes())
+    plan=json.loads((a.case/'plan.json').read_text());n=plan['n_lines'];lines=range(1,n+1);spec,hw=thermal_line_spec(n,cip=True,filling=True)
+    paths=[a.case/'result.json',a.case/'line_res.csv',a.case/'owner/native_res.csv']
+    result=json.loads(paths[0].read_text());live=load(paths[1]);native=indexed(load(paths[2]),last=False)
+    manifest=json.loads((a.reference/'manifest.json').read_text());refpath=a.reference/manifest['artifact'];paths.append(refpath)
+    hashes={str(x):sha(x) for x in paths}
+    ref=indexed([{(k.removeprefix('plant.') if k!='time' else k):v for k,v in r.items() if k=='time' or k.startswith('plant.')} for r in load(refpath)])
+    fields=spec['read_channels'];discrete={k for k in fields if isinstance(live[1][k],bool)}
+    same=lambda r,k:math.isclose(r[k],native[round(r['time']*10)][k],rel_tol=1e-12,abs_tol=1e-12)
+    transport={'finite':all(math.isfinite(r[k]) for r in live for k in fields),'no_timestamp_relabel':all(abs(r['time']-i*.1)<1e-8 for i,r in enumerate(live)),
+        'public_native_same_phase':all(round(r['time']*10) in native and all(same(r,k) for k in fields if not (r['time']==0 and k in discrete)) for r in live)}
+    bool_init=[k for k in discrete if not same(live[0],k)]
+    heads=[f'line[{i}].fill{L}' for i in lines for L in HEADS]
+    def totals(r):
+        m=sum(r[x+'.mass'] for x in hw['nodes'])+sum(r[h+'.transferredMass'] for h in heads)
+        tr=sum(r[x+'.tracerMass'] for x in hw['nodes'])+sum(r[h+'.transferredTracer'] for h in heads)
+        e=sum(r[x+'.energy'] for x in hw['nodes'])+sum(r[c+'.storedEnergy'] for c in ['hot','cold'])+sum(r[h+'.transferredEnthalpy'] for h in heads)
+        w=sum(r[x+'.work'] for x in hw['pumps'])+sum(r[x+'.mechanicalExchange'] for x in hw['nodes'] if x not in hw['pumps'])
+        w+=sum(r[c+'.'+f] for c in ['hot','cold'] for f in ['sourceHeat','pumpWork','ambientHeat','mechanicalExchange'])
+        return m,tr,e-w,r['hot.waterMass']+r['cold.waterMass']
+    first=totals(live[0]);res=[max(abs(totals(r)[k]-first[k]) for r in live) for k in range(4)]
+    balances={'process_plus_packaged_mass_kg':res[0],'tracer_kg':res[1],'declared_energy_J':res[2],'utility_water_kg':res[3]}
+    balances_ok=res[0]<=1e-5 and res[1]<=1e-10 and res[2]<=5 and res[3]<=1e-5
+    flows=[f'line[{i}].{x}.massFlow' for i in lines for x in ['waterFeed','stockFeed','toReactor','toBuffer','toReceiver','toWaste','fillA','fillB']]
+    metrics={'mass_kg':[x+'.mass' for x in hw['nodes']]+['hot.waterMass','cold.waterMass']+[f.replace('massFlow','transferredMass') for f in flows],
+        'tracer_kg':[x+'.tracerMass' for x in hw['nodes']]+[f.replace('massFlow','transferredTracer') for f in flows],
+        'energy_J':[x+'.energy' for x in hw['nodes']]+[f'{c}.{f}' for c in ['hot','cold'] for f in ['storedEnergy','sourceHeat','ambientHeat','pumpWork','mechanicalExchange']]
+            +[h+'.transferredEnthalpy' for h in heads],
+        'pressure_Pa':['water.pressure','stock.pressure'],
+        'flow_kg_s':flows+[f'line[{i}].recirculation.dischargeCheck.m_flow' for i in lines]+[f'{c}.branchFlow[{i}]' for c in ['hot','cold'] for i in lines],
+        'temperature_K':[f'reactorTemperature[{i}]' for i in lines]+['hot.reservoirTemperature','cold.reservoirTemperature']}
+    last=indexed(live);common=set(last)&set(ref);ticks=round(live[-1]['time']*10)
+    maxima={k:max(abs(last[t][x]-ref[t][x]) for t in common for x in names) for k,names in metrics.items()}
+    staged={round(t['receipt']['consumed_at_s']*10) for t in result['transactions'].values()}
+    applied=[v for k,v in spec['receipt'].items() if k not in ('epoch','time','reject_count')]
+    maxima['applied_max_abs']=max(abs(last[t][x]-ref[t][x]) for t in common-staged for x in applied)
+    reference_ok=len(common)==ticks+1 and maxima['applied_max_abs']==0 and all(maxima[k]<=v for k,v in LIMITS.items()) and sha(refpath)==manifest['artifact_sha256']
+    tx=sorted(result['transactions'].values(),key=lambda t:t['epoch'])
+    receipt_ok=bool(tx) and all(t['status']=='consumed' and t['payload_matches'] and abs(t['receipt']['consumed_at_s']-t['prepared_at_s'])<1e-8
+        and abs(t['first_receipt_observation_s']-t['prepared_at_s']-.1)<1e-8 for t in tx)
+    protection=transfer_checks(live,spec,lines)
+    t0_switch=[v for v in protection['protection_violations'] if v['time_s']==0 and 'switch' in v]
+    commands_zero_t0=all(live[0][c]==0 for c in applied)
+    if commands_zero_t0:protection['protection_violation_count']-=len(t0_switch)
+    waste_violations=fill_violations=0
+    for i in lines:
+        q=f'line[{i}].'
+        for r in live:
+            want=0. if (r[q+'wasteHigh'] or r[q+'reactor.level']<.015) else r[spec['receipt'][f'line{i}_to_waste']]
+            waste_violations+=r[q+'effectiveWaste']!=want or r[q+'wasteHigh']!=(r[q+'waste.level']>.85)
+            fill_violations+=r[q+'receiverLow']!=(r[q+'receiver.level']<.015)
+            for L in HEADS:
+                want=0. if r[q+'receiverLow'] else r[spec['receipt'][f'line{i}_fill_{L.lower()}']]
+                fill_violations+=r[q+f'effectiveFill{L}']!=want
+    protection_ok=protection['protection_violation_count']==0 and waste_violations==0 and fill_violations==0
+    at=lambda s:min(live,key=lambda r:abs(r['time']-s))
+    # Recipe/CIP steps from physical truth (D2 criteria).
+    log=result.get('controller_log',[]);outcome={};released={}
+    for i in lines:
+        q=f'line[{i}].';program=plan['lines'][i-1]['program'].split(',');entries=[e for e in log if e.get('line')==i and 'to' in e];steps=[];prev_fraction=None
+        for k,name in enumerate(program):
+            ev={e['to']:e['time_s'] for e in entries if e['step']==k};start=min(ev.values()) if ev else math.inf
+            nxt=[e['time_s'] for e in entries if e['step']==k+1];end=min(nxt) if nxt else live[-1]['time']
+            window=[r for r in live if start<=r['time']<=end];o={'step':k,'name':name,'start_s':start,'end_s':end,'phase_times_s':ev}
+            if not window:o['passed']=False;steps.append(o);continue
+            if name in RECIPES:
+                rc=RECIPES[name];hold=[r for r in window if ev.get('hold',math.inf)<=r['time']<ev.get('cool',math.inf)]
+                inband=.1*sum(abs(r[f'reactorTemperature[{i}]']-rc['setpoint_K'])<=1. for r in hold)
+                rel=next((r for r in window if r['time']>=ev.get('release',math.inf)),None)
+                dm=window[-1][q+'toBuffer.transferredMass']-window[0][q+'toBuffer.transferredMass']
+                dt=window[-1][q+'toBuffer.transferredTracer']-window[0][q+'toBuffer.transferredTracer']
+                share=dt/dm/STOCK_FRACTION if dm>0 else None;prev_fraction=dt/dm if dm>0 else prev_fraction
+                if 'release' in ev:released.setdefault(i,[]).append((ev['release'],name))
+                o.update(released='release' in ev,true_in_band_hold_s=inband,hold_ok=inband>=rc['hold_s'],
+                    release_true_C=None if rel is None else rel[f'reactorTemperature[{i}]']-273.15,
+                    release_ok=rel is not None and rel[f'reactorTemperature[{i}]']<=rc['release_K']+.5,delivered_kg=dm,delivered_ok=dm>=15.,
+                    product_stock_share=share,share_ok=share is not None and abs(share-rc['stock_share'])<=SHARE_TOLERANCE)
+                o['passed']=all(o[x] for x in ['released','hold_ok','release_ok','delivered_ok','share_ok'])
+            else:
+                circ=[r for r in window if ev.get('cip_circulate',math.inf)<=r['time']<ev.get('cip_circulate',math.inf)+CIP_CIRCULATE_S]
+                hot_s=.1*sum(r[f'reactorTemperature[{i}]']>=CIP_TEMPERATURE_K for r in circ);fin=window[-1];heel=fin[q+'reactor.tracerMass']/fin[q+'reactor.mass']
+                drained=window[-1][q+'toWaste.transferredMass']-window[0][q+'toWaste.transferredMass']
+                o.update(rinse_hot_s=hot_s,rinse_hot_ok=hot_s>=CIP_CIRCULATE_S-.5,reactor_heel_fraction=heel,
+                    clean_ok=bool(prev_fraction) and heel<=CLEAN_LIMIT*prev_fraction,drained_to_waste_kg=drained,drain_ok=drained>=10.)
+                o['passed']=all(o[x] for x in ['rinse_hot_ok','clean_ok','drain_ok'])
+            steps.append(o)
+        outcome[i]={'steps':steps,'program_completed':any(e['to']=='done' for e in entries),'waste_high_ever':any(r[q+'wasteHigh'] for r in live),
+            'receiver_high_after_t0':any(r[q+'receiverHigh'] for r in live[1:]),'temperature_high_after_t0':any(r[q+'temperatureHigh'] for r in live[1:])}
+    recipes_ok=all(o['program_completed'] and all(s['passed'] for s in o['steps']) and not o['waste_high_ever']
+        and not o['receiver_high_after_t0'] and not o['temperature_high_after_t0'] for o in outcome.values())
+    # Packages from physical truth over each recorded fill window.
+    packages=[];attributed={h:0. for h in heads}
+    for pk in result.get('packages',[]):
+        h=f"line[{pk['line']}].fill{pk['lane']}";s,e=at(pk['start_s']),at(pk['done_s'])
+        dm=e[h+'.transferredMass']-s[h+'.transferredMass'];dtr=e[h+'.transferredTracer']-s[h+'.transferredTracer'];dh=e[h+'.transferredEnthalpy']-s[h+'.transferredEnthalpy']
+        attributed[h]+=dm;product=[nm for t,nm in released.get(pk['line'],[]) if t<=pk['start_s']]
+        target=RECIPES[product[-1]]['stock_share'] if product else None;share=dtr/dm/STOCK_FRACTION if dm>0 else None
+        rec={**pk,'true_kg':dm,'true_tracer_kg':dtr,'true_enthalpy_J':dh,'specific_enthalpy_J_kg':dh/dm if dm>0 else None,
+            'reported_minus_true_kg':pk['reported_kg']-dm,'product':product[-1] if product else None,'stock_share':share,
+            'mass_ok':abs(dm-TARGET_KG)<=PACKAGE_TOLERANCE_KG,'share_ok':share is not None and target is not None and abs(share-target)<=SHARE_TOLERANCE,
+            'accepted':not pk['rejected']}
+        rec['passed']=rec['mass_ok'] and rec['share_ok'] and rec['accepted'];packages.append(rec)
+    total={h:live[-1][h+'.transferredMass'] for h in heads};unattributed={h:total[h]-attributed[h] for h in heads}
+    packages_ok=len(packages)>=MIN_PACKAGES and all(r['passed'] for r in packages) and all(abs(v)<=UNATTRIBUTED_LIMIT_KG for v in unattributed.values())
+    full=result.get('producer_completed') is True and result.get('native_process_exit_code')==0
+    unchanged=all(sha(Path(k))==v for k,v in hashes.items())
+    passed=bool(full and all(transport.values()) and receipt_ok and balances_ok and reference_ok and protection_ok and recipes_ok and packages_ok and unchanged)
+    masses=[r['true_kg'] for r in packages]
+    report={'filling_gate_passed':passed,'complete':full,'transport':transport,'bool_init_t0_mismatches':bool_init,'receipts_passed':receipt_ok,
+        'transactions':len(tx),'balances':balances,'balances_passed':balances_ok,'reference_maxima':maxima,'reference_passed':reference_ok,
+        'protection_violations':protection['protection_violation_count'],'protection_t0_bool_init':t0_switch,'commands_zero_t0':commands_zero_t0,
+        'waste_protection_violations':waste_violations,'filling_protection_violations':fill_violations,'protection_passed':protection_ok,
+        'recipe_outcome':outcome,'recipe_outcome_passed':recipes_ok,
+        'package_count':len(packages),'package_true_kg_min_max':[min(masses),max(masses)] if masses else None,
+        'unattributed_head_transfer_kg':unattributed,'packages_passed':packages_ok,'packages':packages,
+        'receiver_final_kg':{i:live[-1][f'line[{i}].receiver.mass'] for i in lines},'buffer_final_kg':{i:live[-1][f'line[{i}].buffer.mass'] for i in lines},
+        'run_end_s':live[-1]['time'],
+        'scope':'Native production plus gravity dosing into virtual 1 kg packages (headless F1); not the Isaac discrete chain, PLC/ROS2 or G0-G7 admission',
+        'whole_testbed_qualified':False,'input_sha256':hashes,'inputs_unchanged':unchanged}
+    (out/'readback.json').write_text(json.dumps(report,indent=2,allow_nan=False,default=str)+'\n')
+    print(json.dumps({k:v for k,v in report.items() if k not in ('input_sha256','packages','recipe_outcome')},indent=2,default=str))
 
 
 if __name__=='__main__':main()

@@ -83,11 +83,18 @@ UTILITY_COMMANDS=('hot_source','hot_pump','cold_source','cold_pump')
 UTILITY_FIELDS=('waterMass','storedEnergy','reservoirTemperature','sourceHeat','ambientHeat','pumpWork','mechanicalExchange')
 
 
-def thermal_line_spec(n_lines=1,cip=False):
-    """Native I/O contract of CPSWetThermal.ThermalLineInput (cip: ProductionLineInput with the reactor drain to waste)."""
+FILL_LANES=('a','b')
+FILL_FIELDS=('massFlow','transferredMass','transferredTracer','transferredEnthalpy')
+
+
+def thermal_line_spec(n_lines=1,cip=False,filling=False):
+    """Native I/O contract of CPSWetThermal.ThermalLineInput (cip: ProductionLineInput with the reactor drain to waste;
+    filling: FillingLineInput, which adds the two receiver dosing heads per line on top of cip)."""
+    if filling and not cip:raise ValueError('The filling plant includes the CIP route')
     spec,hardware=source_line_spec(n_lines)
     names=list(spec['payload'])+list(UTILITY_COMMANDS)+[f'line{i}_{n}' for i in range(1,n_lines+1) for n in ['hot_jacket','cold_jacket']]
     if cip:names+=[f'line{i}_to_waste' for i in range(1,n_lines+1)]
+    if filling:names+=[f'line{i}_fill_{L}' for L in FILL_LANES for i in range(1,n_lines+1)]
     spec['payload']={name:{'node':f'requested[{k}]','minimum':0.,'maximum':1.} for k,name in enumerate(names,1)}
     spec['receipt']={'epoch':'consumedEpoch','time':'consumedAt','reject_count':'rejectedCommits',**{name:f'applied[{k}]' for k,name in enumerate(names,1)}}
     reads=[f'{c}.{f}' for c in ['hot','cold'] for f in UTILITY_FIELDS]
@@ -102,6 +109,13 @@ def thermal_line_spec(n_lines=1,cip=False):
         reads+=[f'{n}.{f}' for n in extra for f in ['mass','tracerMass','energy','mechanicalExchange']]
         reads+=[f'line[{i}].toWaste.{f}' for i in range(1,n_lines+1) for f in ['massFlow','transferredMass','transferredTracer','transferredEnthalpy']]
         reads+=[f'line[{i}].{n}' for i in range(1,n_lines+1) for n in ['waste.level','wasteHigh','effectiveWaste']]
+    if filling:
+        spec['model']='CPSWetThermal.FillingLineInput' if n_lines==1 else 'CPSWetThermal.DualFillingLineInput'
+        heads=[f'line[{i}].fill{L.upper()}' for i in range(1,n_lines+1) for L in FILL_LANES];hardware['nodes']=tuple(hardware['nodes'])+tuple(heads)
+        reads+=[f'{n}.{f}' for n in heads for f in ['mass','tracerMass','energy','mechanicalExchange',*FILL_FIELDS,'drive.position']]
+        reads+=[f'line[{i}].{n}' for i in range(1,n_lines+1) for n in ['receiverLow','effectiveFillA','effectiveFillB','productDensity']]
+        public=[f'line[{i}].measuredReceiverMass' for i in range(1,n_lines+1)]+[f'{n}.transferredMass' for n in heads]
+        reads+=[c for c in public if c not in reads];hardware['public_controller_channels']+=public
     spec['read_channels']=[c for c in spec['read_channels'] if not c.startswith('applied[')]+reads+[v for k,v in spec['receipt'].items() if k not in ('epoch','time','reject_count')]
     hardware['public_controller_channels']+=[f'measuredReactorTemperature[{i}]' for i in range(1,n_lines+1)]
     return spec,hardware

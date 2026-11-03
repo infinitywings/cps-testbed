@@ -27,6 +27,7 @@ def main():
         'thermal-line-input':'CPSWetThermal.HeatGateInput','thermal-line-reference':'CPSWetThermal.HeatGateReference',
         'recipe-line-input':'CPSWetThermal.ThermalLineInput','recipe-dual-input':'CPSWetThermal.DualThermalLineInput','replay-reference':None,
         'production-line-input':'CPSWetThermal.ProductionLineInput','production-dual-input':'CPSWetThermal.DualProductionLineInput',
+        'filling-line-input':'CPSWetThermal.FillingLineInput','filling-dual-input':'CPSWetThermal.DualFillingLineInput',
         **{f'smoothcheck-{v.lower()}-line-{k}':f'CPSWetSmoothCheckSensitivity.{v}.FeedLine{m}'
             for v in ['LeakLow','LeakHigh','CloseLow','CloseHigh'] for k,m in [('input','Input'),('reference','Reference')]}}
     p=argparse.ArgumentParser();p.add_argument('--profile',choices=list(names),required=True)
@@ -35,11 +36,12 @@ def main():
     # Closed-loop runs: their horizon is declared per run, and the reference is a generated replay of their transactions.
     p.add_argument('--seconds',type=int,help='recipe-*/replay-reference horizon');p.add_argument('--replay-source',type=Path)
     p.add_argument('--replay-model');p.add_argument('--replay-lines',type=int,choices=[1,2],default=1)
-    p.add_argument('--replay-cip',action='store_true',help='replayed plant is a ProductionLineInput');a=p.parse_args()
+    p.add_argument('--replay-cip',action='store_true',help='replayed plant is a ProductionLineInput')
+    p.add_argument('--replay-filling',action='store_true',help='replayed plant is a FillingLineInput');a=p.parse_args()
     # The cold-transfer (40 s), close-trip (80 s) and asymmetric dual (100 s) gates need longer horizons and wall budgets;
     # all other profiles keep 20 s / 300 s.
-    horizons={'transfer-':40,'trip-':80,'asym-':100,'thermal-':700,'recipe-':a.seconds,'replay-':a.seconds,'production-':a.seconds}
-    if a.profile.startswith(('recipe-','replay-','production-')) and not (a.seconds and 30<=a.seconds<=7200):raise ValueError('Declared recipe horizon required')
+    horizons={'transfer-':40,'trip-':80,'asym-':100,'thermal-':700,'recipe-':a.seconds,'replay-':a.seconds,'production-':a.seconds,'filling-':a.seconds}
+    if a.profile.startswith(('recipe-','replay-','production-','filling-')) and not (a.seconds and 30<=a.seconds<=7200):raise ValueError('Declared recipe horizon required')
     if (a.profile=='replay-reference')!=bool(a.replay_source and a.replay_model):raise ValueError('Replay source and model go with replay-reference only')
     transfer=a.profile.startswith(tuple(horizons))
     seconds=next((v for k,v in horizons.items() if a.profile.startswith(k)),20)
@@ -55,7 +57,7 @@ def main():
     sources=['models/materialflow/CPSWetMaterial.mo','models/materialflow/vendor/CPSTraceVessels.mo',
         'models/materialflow/vendor/CPSTraceMachines.mo','models/materialflow/CPSWetPump.mo',
         'models/materialflow/CPSWetProduction.mo','models/materialflow/CPSWetBuildings.mo','models/materialflow/CPSNativeIO.mo']
-    if 'line-' in a.profile or a.profile.startswith(('recipe-','replay-','production-')) or model.startswith('CPSNativeLine.'):
+    if 'line-' in a.profile or a.profile.startswith(('recipe-','replay-','production-','filling-')) or model.startswith('CPSNativeLine.'):
         sources+=['models/materialflow/CPSWetDiagnostics.mo','models/materialflow/CPSNativeLine.mo']
     if model.startswith(('CPSWetSmoothCheck','CPSWetTransferGate.','CPSWetThermal.')) or a.profile=='replay-reference':
         sources+=['models/materialflow/CPSWetSmoothCheck.mo']
@@ -71,11 +73,12 @@ def main():
     command=[sys.executable,str(ROOT/'setup/build_processnet.py'),'--output',str(out),'--model',model,
         '--seconds',str(seconds),'--tolerance',str(a.tolerance),'--extra-library',str(package)]
     command+=['--simulate'] if a.profile.endswith('reference') else ['--build-native']
-    if a.profile.startswith(('recipe-','replay-','production-')):
+    if a.profile.startswith(('recipe-','replay-','production-','filling-')):
         # Long closed-loop horizons: keep only the I/O contract's channels in the result files (exact-name regex).
         import re
         from sim.materialflow.line_channels import thermal_line_spec
-        spec,_=thermal_line_spec(2 if 'dual' in a.profile or a.replay_lines==2 else 1,cip=a.profile.startswith('production-') or a.replay_cip)
+        spec,_=thermal_line_spec(2 if 'dual' in a.profile or a.replay_lines==2 else 1,cip=a.profile.startswith(('production-','filling-')) or a.replay_cip or a.replay_filling,
+            filling=a.profile.startswith('filling-') or a.replay_filling)
         keep=sorted(set(spec['read_channels'])|{v['node'] for v in spec['payload'].values()}|{spec['epoch'],spec['commit']})
         prefix=r'plant\.' if a.profile=='replay-reference' else ''
         command+=['--variable-filter','time|'+'|'.join(prefix+re.escape(n) for n in keep if n!='time')]

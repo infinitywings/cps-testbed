@@ -12,6 +12,8 @@ from pathlib import Path
 import time
 import traceback
 
+from sim.materialflow import fill_sequencer
+from sim.materialflow.fill_sequencer import FillSequencer
 from sim.materialflow.line_channels import thermal_line_spec
 from sim.materialflow.recipe_plc import RECIPES,RecipePLC
 from sim.processnet.native_io import NativeIOOwner
@@ -19,9 +21,10 @@ from sim.processnet.native_io import NativeIOOwner
 ROOT=Path(__file__).resolve().parents[1]
 
 
-def public_channels(n_lines):
+def public_channels(n_lines,filling=False):
     names=[f'line[{i}].{n}' for i in range(1,n_lines+1) for n in
-        ['measuredMixMass','measuredReactorMass','measuredBufferMass','measuredFraction1','measuredFraction2']]
+        ['measuredMixMass','measuredReactorMass','measuredBufferMass','measuredFraction1','measuredFraction2']+
+        (['measuredReceiverMass','fillA.transferredMass','fillB.transferredMass'] if filling else [])]
     return names+[f'measuredReactorTemperature[{i}]' for i in range(1,n_lines+1)]+['hot.reservoirTemperature','cold.reservoirTemperature']
 
 
@@ -29,10 +32,11 @@ PARTIAL={}  # survives an exception or wall timeout so the controller log and tr
 
 
 async def run(build,bridge,out,plan,timeout=120):
-    n=plan['n_lines'];spec,_=thermal_line_spec(n,cip=plan.get('cip',False));public=public_channels(n)
+    n=plan['n_lines'];filling=plan.get('filling',False);spec,_=thermal_line_spec(n,cip=plan.get('cip',False),filling=filling);public=public_channels(n,filling)
     owner=NativeIOOwner(build,out/'owner',spec,input_bridge=bridge,request_timeout=timeout)
     plc=RecipePLC([(r['program'],r['start_s']) for r in plan['lines']]);payload={k:0. for k in spec['payload']}
-    PARTIAL.update(owner=owner,plc=plc)
+    fillers=[FillSequencer(i) for i in range(1,n+1)] if filling else []
+    PARTIAL.update(owner=owner,plc=plc,fillers=fillers)
     result={'producer_completed':False,'physical_endpoints':None,'whole_testbed_qualified':False}
     try:
         await owner.open()
@@ -41,15 +45,23 @@ async def run(build,bridge,out,plan,timeout=120):
             writer.writerow({k:owner.snapshot[k] for k in spec['read_channels']});done_at=None
             for tick in range(1,round(plan['horizon_s']*10)+1):
                 row=await owner.advance_to(tick*.1);writer.writerow({k:row[k] for k in spec['read_channels']})
-                nxt=plc.scan(tick*.1,{k:row[k] for k in public},payload)
+                seen={k:row[k] for k in public};nxt=plc.scan(tick*.1,seen,payload)
+                if fillers:
+                    cmd=dict(payload if nxt is None else nxt)
+                    for f in fillers:f.scan(tick*.1,seen,cmd)
+                    nxt=cmd if cmd!=payload else None
                 if nxt is not None:payload=nxt;await owner.stage(f'recipe-{tick}',dict(payload))
-                if done_at is None and all(L.phase=='done' for L in plc.lines):done_at=tick*.1
-                if tick%10==0:(out/'progress.json').write_text(json.dumps({'tick':tick,'sim_s':row['time'],'phases':[L.phase for L in plc.lines]})+'\n')
+                drained=all(f.idle() and not plc.discharge[f.line]['open'] and seen[f'line[{f.line}].measuredReceiverMass']<
+                    fill_sequencer.RECEIVER_LOW_KG+fill_sequencer.TARGET_KG+fill_sequencer.START_MARGIN_KG for f in fillers)
+                if done_at is None and all(L.phase=='done' for L in plc.lines) and drained:done_at=tick*.1
+                if tick%10==0:(out/'progress.json').write_text(json.dumps({'tick':tick,'sim_s':row['time'],'phases':[L.phase for L in plc.lines],
+                    'packages':sum(len(f.packages) for f in fillers)})+'\n')
                 if done_at is not None and tick*.1>=done_at+plan['tail_s']:break
         result.update(producer_completed=True,physical_endpoints={'time_s':owner.snapshot['time']},transactions=owner.transactions,
             native_requests=owner.native_requests,all_lines_done_s=done_at)
     finally:
         result['controller_log']=[e for L in plc.lines for e in L.log]
+        if fillers:result.update(packages=[p for f in fillers for p in f.packages],filler_log=[e for f in fillers for e in f.log])
         result['accepted']={L.line:L.accepted for L in plc.lines};result['final_phases']={L.line:L.phase for L in plc.lines}
         await owner.close(graceful=result['producer_completed'])
     result['native_process_exit_code']=owner.process.returncode
@@ -60,18 +72,20 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--build',type=Path,required=True);p.add_argument('--input-bridge',type=Path,required=True)
     p.add_argument('--output',type=Path,required=True);p.add_argument('--line',action='append',required=True,help='PROGRAM@start_s per line, e.g. R1,CIP,R2@2')
     p.add_argument('--cip',action='store_true',help='plant has the CIP drain-to-waste route (ProductionLineInput)')
+    p.add_argument('--filling',action='store_true',help='plant has the receiver dosing heads (FillingLineInput); needs --cip')
     p.add_argument('--horizon',type=float,required=True);p.add_argument('--tail',type=float,default=30.);p.add_argument('--wall-seconds',type=int,default=7200)
     a=p.parse_args();out=a.output.resolve();receipt=out.with_name(out.name+'_bounded_receipt.json')
     if not out.is_relative_to(ROOT/'outputs') or out.exists() or receipt.exists() or not 30<=a.wall_seconds<=7200:raise ValueError('Fresh bounded output required')
     lines=[{'program':s.split('@')[0],'start_s':float(s.split('@')[1])} for s in a.line]
     steps={x for L in lines for x in L['program'].split(',')}
     if not steps<=set(RECIPES)|({'CIP'} if a.cip else set()) or len(lines) not in (1,2):raise ValueError('One or two lines with known program steps required')
+    if a.filling and not a.cip:raise ValueError('The filling plant includes the CIP route')
     out.mkdir(parents=True,exist_ok=False);sources={}
-    for name in ['setup/run_native_recipe.py','sim/materialflow/recipe_plc.py','sim/materialflow/line_channels.py','sim/processnet/native_io.py']:
+    for name in ['setup/run_native_recipe.py','sim/materialflow/recipe_plc.py','sim/materialflow/fill_sequencer.py','sim/materialflow/line_channels.py','sim/processnet/native_io.py']:
         data=(ROOT/name).read_bytes();sources[name]=hashlib.sha256(data).hexdigest();target=out/'source'/name
         target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(data)
-    plan={'n_lines':len(lines),'lines':lines,'cip':a.cip,'recipes':{k:RECIPES[k] for k in sorted(steps) if k in RECIPES},'horizon_s':a.horizon,'tail_s':a.tail,
-        'build':str(a.build.resolve()),'input_bridge':str(a.input_bridge.resolve()),'public_controller_channels':public_channels(len(lines)),
+    plan={'n_lines':len(lines),'lines':lines,'cip':a.cip,'filling':a.filling,'recipes':{k:RECIPES[k] for k in sorted(steps) if k in RECIPES},'horizon_s':a.horizon,'tail_s':a.tail,
+        'build':str(a.build.resolve()),'input_bridge':str(a.input_bridge.resolve()),'public_controller_channels':public_channels(len(lines),a.filling),
         'wall_limit_s':a.wall_seconds,'source_sha256':sources,'scope':'Closed-loop recipe run on the native thermal line; not factory admission',
         'whole_testbed_qualified':False}
     (out/'plan.json').write_text(json.dumps(plan,indent=2)+'\n');started=time.monotonic()
@@ -82,7 +96,8 @@ def main():
         if PARTIAL:
             owner,plc=PARTIAL['owner'],PARTIAL['plc']
             result.update(transactions=owner.transactions,last_observed_time_s=owner.snapshot.get('time'),native_process_exit_code=owner.process.returncode if owner.process else None,
-                controller_log=[e for L in plc.lines for e in L.log],final_phases={L.line:L.phase for L in plc.lines},accepted={L.line:L.accepted for L in plc.lines})
+                controller_log=[e for L in plc.lines for e in L.log],packages=[p for f in PARTIAL['fillers'] for p in f.packages],
+                filler_log=[e for f in PARTIAL['fillers'] for e in f.log],final_phases={L.line:L.phase for L in plc.lines},accepted={L.line:L.accepted for L in plc.lines})
         traceback.print_exc()
     record.update(status='wall_budget_exhausted' if result.get('error','').startswith('TimeoutError') else 'terminal',wall_s=time.monotonic()-started)
     receipt.write_text(json.dumps(record,indent=2)+'\n');result['wall_s']=record['wall_s']
