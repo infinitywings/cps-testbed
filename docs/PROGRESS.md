@@ -131,6 +131,16 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**[Design drawing set CPS-WL-DWG rev A](drawings/README.md).** Nine A3
+sheets generated from the model's own parameters and the 3D layout:
+- whole-testbed block flow diagram and status, including the robot cell;
+- process and utility P&IDs;
+- general arrangement at 1:25;
+- equipment and piping schedule;
+- I/O, interlock and set-point list;
+- control architecture;
+- the packaging and robot cell, which is not yet coupled (phase F).
+
 **Latest native line-control checkpoint:** [source-to-line integration and diagnosis](scenarios/WET_NATIVE_LINE_CONTROL_20261029_EN.md).
 Original hardware/controller separation passes all 1,927 parameter / 120 state
 identity checks and the complete 20 s idle/native-reference comparison. New one/

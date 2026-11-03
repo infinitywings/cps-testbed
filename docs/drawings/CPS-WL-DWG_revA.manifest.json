@@ -1,0 +1,25 @@
+{
+  "id": "CPS-WL-DWG",
+  "rev": "A",
+  "date": "2026-11-02",
+  "geometry": "models/wetplant/geometry_production_single.json",
+  "geometry_sha": "258395f5af6f8200e681eb8714914231ce524ed81312648296239c8bc78cfc39",
+  "layout": "outputs/wetplant_visual_20261102/build_production_single_v1/layout.json",
+  "layout_sha": "711b41c017628a3b5c4bc34c194d6c611396709c165e769a9c27f1731d34e07d",
+  "xml_sha": "b6ff8f372392b7e87e1950b4ec4cc957b9af15f561ef535a64612032d511b279",
+  "generator_sha": "985d1608139511641835dc12faff44fba7ec7571aefd113543b6fcdde5ffc8ee",
+  "channels_sha": "db5fa55cd03a98d5bef454e144806ce8e9d144ed0a3f4898ce7dcad1c5ec514a",
+  "plc_sha": "0068d808ad3a986f994f8fd15aa89e34c3d60b637e6d79085b1c94e037f8fe77",
+  "sheets": [
+    "Drawing index and status legend",
+    "Block flow diagram and status",
+    "P&ID \u2014 process line",
+    "P&ID \u2014 utilities and jackets",
+    "General arrangement",
+    "Equipment and piping schedule",
+    "I/O list, interlocks, set points",
+    "Control and simulation architecture",
+    "Packaging and robot cell"
+  ],
+  "pdf": "CPS-WL-DWG_revA.pdf"
+}
