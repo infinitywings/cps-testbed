@@ -132,7 +132,7 @@ R1 → CIP → R2 in 5,274 s with no state reset.
   - The receiver holds about two batches per line.
 
 **[SLM-STALL diagnosis and smooth-friction candidates](scenarios/WET_NATIVE_SLMSTALL_20261103_EN.md):
-cause found; no candidate adopted yet.**
+cause found and fixed; SLM-2b adopted; F1 v5 and F2 v3 PASS.**
 - **Cause.** A C1 joint at Re 4,000 in MSL `WallFriction.Detailed`. Through
   SLM-1's steady line suction pipe it acts directly on the stiff pump-volume
   pressure. On SLM-1, 3 of 7 timing-shifted histories stall.
@@ -144,7 +144,12 @@ cause found; no candidate adopted yet.**
   shift matrix (slowest step 0.63 s), cost and conservation (1.0e-7 kg).
   - It misses only the mix1+mix2 sum bound: 0.0038 kg against 0.0032.
   - That bound was my transcription error; SLM-1's own worst is 0.0037 kg.
-  - PI decision pending.
+  - The PI adopted SLM-2b with that deviation disclosed.
+- **F1 v5 on SLM-2b passes:** 228 wall-s, slowest step 0.61 s, mass 8.7e-9 kg.
+- **F2 v3 on SLM-2b passes** the frozen cycle audit (28/28) and the recording
+  audit.
+  - Exports at 345.01 s and 489.36 s; Q502 retention 1.85–2.02 N.
+  - [Video](evidence/native-line-cycle-slm2b-20261103/native_line_AB_cycle_EN.mp4).
 
 **[F2 Isaac A/B cycle on the native plant](scenarios/NATIVE_CYCLE_F2_20261103_EN.md):
 v1 FAIL (native join censored), v2 PASS.** The A/B fillers dose actual R1

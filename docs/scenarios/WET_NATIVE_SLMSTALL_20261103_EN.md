@@ -126,8 +126,18 @@ SLM-1 report sentence is corrected.
 The preregistered intent was to stay within SLM-1's maxima. Against 0.00369 kg,
 SLM-2b exceeds the bound by 1.0e-4 kg.
 
+## Adoption
+
+The PI replied "Adopt SLM-2b" (RKA `jrn_01M6HRYVN8RJRZRF6ASYJ223NJ`). The
+disclosed deviation is the mixing-tank sum, 0.0038 kg against SLM-1's
+0.0037 kg.
+- F1 v5 on SLM-2b passes the frozen F1 reader.
+- F2 v3 passes both frozen audits.
+
+Details are in the [F2 report](NATIVE_CYCLE_F2_20261103_EN.md#f2-v3-on-the-adopted-slm-2b-plant-pass).
+
 ## Scope
 
-- Diagnostics and admission probes only; no gate run on any candidate.
-- F1 on SLM-2b and the F2 rerun are not done.
+- SLM-1c, SLM-1d and SLM-2 have diagnostics and admission probes only.
+- Earlier single- and dual-line gates are not re-qualified on SLM-2b.
 - No whole-testbed claim.

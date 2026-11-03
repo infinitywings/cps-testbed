@@ -135,12 +135,68 @@ native plant passes both frozen audits.**
 The prepared-inlet cycle of 27 October ran 502.8 s, with exports at 357.45 s
 and 501.78 s. This cycle exports each order about 12 s earlier.
 
+## F2 v3 on the adopted SLM-2b plant: PASS
+
+The SLM-STALL work replaced the plant
+([report](WET_NATIVE_SLMSTALL_20261103_EN.md)). The PI chose to adopt SLM-2b
+(reply "Adopt SLM-2b", RKA `jrn_01M6HRYVN8RJRZRF6ASYJ223NJ`), disclosing its
+mixing-tank sum deviation of 0.0038 kg against SLM-1's 0.0037 kg.
+
+**F1 v5** (RKA `jrn_01M6HSBJBWVCCE1JZ92EJT6NYP`; readback
+`outputs/wet_native_slmstall_20261103/filling_audit_v5/readback.json`,
+`4a2c5604…`) passes the frozen F1 reader:
+- 2,790.5 s simulated in 228 wall-s; the slowest native step took 0.61 s, at
+  start-up;
+- mass 8.7e-9 kg, energy 0.15 J; replay reference 2.8e-7 kg;
+- R1 and all 18 packages pass.
+
+**F2 v3** (preregistration `jrn_01M6HSBK1B00GEFW4WDF6QC9W1`; plan
+[`robot_packaging_native_line_v3.json`](../../configs/design/robot_packaging_native_line_v3.json))
+is v2 with only the `native_line` build and `steady_local` changed. Output
+`cycle_v3`.
+
+[English-narrated recording](../evidence/native-line-cycle-slm2b-20261103/native_line_AB_cycle_EN.mp4)
+([transcript](../evidence/native-line-cycle-slm2b-20261103/narration_en.md)):
+2,452 native frames at 5× playback, then a 10.16 s labelled freeze; 108.2 s
+in total. The renderer
+[`setup/render_native_line_cycle_video.py`](../../setup/render_native_line_cycle_video.py)
+now takes the serving order, times and ranges from the frozen readbacks.
+
+![Actual Q502 retention test of B000 on SLM-2b](../evidence/native-line-cycle-slm2b-20261103/actual_q502_frame.png)
+
+### Run
+
+- **Native join.** At 2,369.7 s, with 19.80 kg in the receiver.
+- **Isaac.** Then 490.4 s on the shared clock (4,904 scans); exit 0.
+- **Native plant after the join.** The slowest step took 0.27 s.
+
+### Audit results
+
+| Criterion | Result |
+|---|---|
+| Cycle audit, frozen (`084c7b1d…`) | **PASS**: 28/28 checks; snapshot unchanged |
+| Exports | B000 at 345.01 s and A000 at 489.36 s; no missing handoff |
+| Q502 retention | B 1.851–2.023 N, A 1.852–2.022 N |
+| Filling reconstruction | spill 8.5e-13 kg; weight-instrument error 0 |
+| Process balances | 2.6e-10 kg; 2.2e-16 kg tracer; 1.0e-4 J |
+| Robot FK discrepancy | 9.7 µm / 25.8 µrad |
+| Recording audit, frozen (`44d6f5dc…`) | **PASS**: 2,452 frames, 0.1–490.3 s |
+
+### Serving order and package contents
+
+- **Order.** B000 was served first this time. Each lane's first package
+  closes at the same time (85.2 s), so the shared robot's choice differs from
+  F2 v2 only through contact-level timing.
+  - Robot-cell stage times are mirror images of F2 v2 to within 0.2 s.
+- **Package contents (report only).** 1.0036–1.0055 kg, identical per lane
+  position to F2 v2. Each lane's sum, 4.0188134 kg, equals that head's
+  transfer.
+
 ## Scope
 
 - Finite commissioning of two orders.
-- Disclosed: the SLM-1 S2 deviation and the open SLM-STALL issue.
+- Disclosed: the adopted SLM-2b plant's mixing-tank deviation. SLM-STALL is fixed in SLM-2b; F2 v2 ran on SLM-1.
 - Not claimed: the reject path, recovery, PLC/ROS2, capacity, or G0–G7.
 - Next steps are in plan F3: settle the load-path configuration conflict and
   add crash/restart reservation reconciliation. A reject path with supported
-  reject receiving is still part of F2's scope. SLM-STALL should be addressed
-  before long or perturbed campaigns.
+  reject receiving is still part of F2's scope.
