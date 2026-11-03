@@ -48,7 +48,9 @@ async def run(build,bridge,out,plan,timeout=120):
                 seen={k:row[k] for k in public};nxt=plc.scan(tick*.1,seen,payload)
                 if fillers:
                     cmd=dict(payload if nxt is None else nxt)
-                    for f in fillers:f.scan(tick*.1,seen,cmd)
+                    # Declared revision after F1 v1: a batch goes to filling only once all of it is in the receiver
+                    # (programme step released and the buffer discharge closed).
+                    for f in fillers:f.scan(tick*.1,seen,cmd,production_open=plc.lines[f.line-1].phase=='done' and not plc.discharge[f.line]['open'])
                     nxt=cmd if cmd!=payload else None
                 if nxt is not None:payload=nxt;await owner.stage(f'recipe-{tick}',dict(payload))
                 drained=all(f.idle() and not plc.discharge[f.line]['open'] and seen[f'line[{f.line}].measuredReceiverMass']<

@@ -47,6 +47,7 @@ class LineRecipe:
     since: float=0.
     hold_s: float=0.
     heel_share: float=0.  # controller's assumption about the heel composition (water before the first batch)
+    downstream_share: float=0.  # filling plants: assumed composition of the buffer + receiver heel (not cleaned by CIP)
     stock_target: float=0.
     rinse: int=0
     rinse_start_kg: float=0.
@@ -126,7 +127,16 @@ class RecipePLC:
         if L.phase=='wait' and t>=L.start_s:
             # Heel-aware charging: the reactor heel (public mass) and the mix-tank heel join the batch; their composition
             # is assumed to be the previous product (water before the first batch or after CIP).
-            L.stock_target=min(max(r['stock_share']*(r['batch_kg']+reactor)-L.heel_share*(mix+reactor),0.),r['batch_kg']-mix)
+            share=r['stock_share']
+            if f'line[{i}].measuredReceiverMass' in row:
+                # Declared revision after F1 v1 (start-up packages diluted by the 2 kg buffer/receiver water heels): in a
+                # filling plant the package is the quality point, so the batch is planned to bring the downstream heel to
+                # the recipe share: s_b = s + (s - s_heel) * D / B, D = public buffer + receiver mass, B = delivered batch.
+                D=buffer+row[f'line[{i}].measuredReceiverMass'];B=r['batch_kg']+reactor-TRANSFER_HEEL_KG-RELEASE_HEEL_KG
+                share=r['stock_share']+(r['stock_share']-L.downstream_share)*D/B
+                L.log.append({'time_s':round(t,1),'line':i,'step':L.step,'event':'charge_plan','planned_batch_share':share,
+                    'downstream_heel_kg':D,'assumed_downstream_share':L.downstream_share,'delivered_batch_kg':B})
+            L.stock_target=min(max(share*(r['batch_kg']+reactor)-L.heel_share*(mix+reactor),0.),r['batch_kg']-mix)
             L.enter('water',t,f'start; mix heel {mix:.3f} kg, reactor heel {reactor:.3f} kg, assumed heel share {L.heel_share:.3f}, stock target {L.stock_target:.3f} kg')
         water_target=r['batch_kg']-L.stock_target
         if L.phase=='water' and mix>=water_target:L.enter('stock',t,f'measured mix {mix:.3f} kg >= {water_target:.3f}')
@@ -140,7 +150,7 @@ class RecipePLC:
             if L.hold_s>=r['hold_s']:L.enter('cool',t,f'held {L.hold_s:.1f} s within +-1 K');L.accepted[L.step]=True
         if L.phase=='cool' and T<=r['release_K']:L.enter('release',t,f'reactor {T-273.15:.2f} C <= release')
         if L.phase=='release' and reactor<=RELEASE_HEEL_KG:
-            L.heel_share=r['stock_share'];self.next_step(L,t,f'measured reactor {reactor:.3f} kg <= heel; {L.recipe} released')
+            L.heel_share=L.downstream_share=r['stock_share'];self.next_step(L,t,f'measured reactor {reactor:.3f} kg <= heel; {L.recipe} released')
             return self.step_line(L,t,row,cmd)
         ph=L.phase;on={}
         if ph=='water':on['water_inlet']=1

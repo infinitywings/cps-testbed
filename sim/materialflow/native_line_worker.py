@@ -35,7 +35,7 @@ class NativeLine:
     async def open(self,cfg):
         self.cfg=cfg;self.dt=.1;self.out=Path(cfg['output']);self.out.mkdir(parents=True,exist_ok=False)
         self.spec,self.hw=thermal_line_spec(1,cip=True,filling=True)
-        self.public=self.hw['public_controller_channels']
+        self.public=list(dict.fromkeys(self.hw['public_controller_channels']+['hot.reservoirTemperature','cold.reservoirTemperature']))  # setup/run_native_recipe.public_channels
         self.owner=NativeIOOwner(Path(cfg['build']),self.out/'owner',self.spec,input_bridge=Path(cfg['input_bridge']),request_timeout=120)
         self.plc=RecipePLC([(cfg['program'],cfg['start_s'])]);self.payload={k:0. for k in self.spec['payload']};self.tick=0
         await self.owner.open()
@@ -51,7 +51,9 @@ class NativeLine:
         return self.read()
 
     def joinable(self):
-        return (self.plc.lines[0].phase in ('release','done') and self.row['line[1].measuredReceiverMass']>=self.cfg['join_receiver_kg'])
+        # Same batch-complete rule as F1 v2: join once the batch is released and the buffer discharge has closed.
+        return (self.plc.lines[0].phase=='done' and not self.plc.discharge[1]['open']
+            and self.row['line[1].measuredReceiverMass']>=self.cfg['join_receiver_kg'])
 
     async def advance(self,fill=None):
         self.tick+=1;t=self.tick*self.dt;seen={k:self.row[k] for k in self.public}

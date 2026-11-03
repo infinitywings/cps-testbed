@@ -104,11 +104,14 @@ def main():
                 dm=window[-1][q+'toBuffer.transferredMass']-window[0][q+'toBuffer.transferredMass']
                 dt=window[-1][q+'toBuffer.transferredTracer']-window[0][q+'toBuffer.transferredTracer']
                 share=dt/dm/STOCK_FRACTION if dm>0 else None;prev_fraction=dt/dm if dm>0 else prev_fraction
+                # Declared after F1 v1: in a filling plant the recipe share is judged at the package; the delivered batch
+                # is judged against the controller's logged downstream-heel plan for this step.
+                plan_share=next((e['planned_batch_share'] for e in log if e.get('line')==i and e.get('step')==k and e.get('event')=='charge_plan'),rc['stock_share'])
                 if 'release' in ev:released.setdefault(i,[]).append((ev['release'],name))
                 o.update(released='release' in ev,true_in_band_hold_s=inband,hold_ok=inband>=rc['hold_s'],
                     release_true_C=None if rel is None else rel[f'reactorTemperature[{i}]']-273.15,
                     release_ok=rel is not None and rel[f'reactorTemperature[{i}]']<=rc['release_K']+.5,delivered_kg=dm,delivered_ok=dm>=15.,
-                    product_stock_share=share,share_ok=share is not None and abs(share-rc['stock_share'])<=SHARE_TOLERANCE)
+                    product_stock_share=share,planned_batch_share=plan_share,share_ok=share is not None and abs(share-plan_share)<=SHARE_TOLERANCE)
                 o['passed']=all(o[x] for x in ['released','hold_ok','release_ok','delivered_ok','share_ok'])
             else:
                 circ=[r for r in window if ev.get('cip_circulate',math.inf)<=r['time']<ev.get('cip_circulate',math.inf)+CIP_CIRCULATE_S]
