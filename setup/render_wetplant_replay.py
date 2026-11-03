@@ -150,7 +150,7 @@ def main():
         bpy.ops.object.camera_add(location=(tx+1.25,ty-1.35,tz+.95));fc=bpy.context.object;fc.name='FillerCamera';fc.data.lens=30
         tr=fc.constraints.new('TRACK_TO');tr.target=target;tr.track_axis='TRACK_NEGATIVE_Z';tr.up_axis='UP_Y';sc.camera=fc
     cam=sc.camera;bpy.ops.object.text_add();hud=bpy.context.object;hud.name='HUD';hud.parent=cam
-    k=22/cam.data.lens;hud.location=(-.78*k,.4*k,-1.2);hud.data.size=.024*k  # keep the HUD inside the frame at any lens;hud.data.materials.append(bpy.data.materials.get('Label'))
+    k=22/cam.data.lens;hud.location=(-.78*k,.4*k,-1.2);hud.data.size=.024*k;hud.data.materials.append(bpy.data.materials.get('Label'))
     white=bpy.data.materials.new('HUDMat');white.use_nodes=True;b=next(n for n in white.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
     b.inputs['Base Color'].default_value=(1,1,1,1);b.inputs['Emission Color'].default_value=(1,1,1,1);b.inputs['Emission Strength'].default_value=2.
     hud.data.materials[0]=white
