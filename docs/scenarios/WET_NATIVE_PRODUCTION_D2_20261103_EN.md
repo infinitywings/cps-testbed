@@ -146,9 +146,25 @@ needs a solver-statistics or Jacobian diagnosis of that window before a dual
 CIP rerun. The single line ran the same programme at 0.5 wall-s per simulated
 second (D2).
 
-**Partial audit.** The replay reference of the partial run is report-only.
-If the offline solve also slows down in the same window, the cause is the
-physics or numerics, not the native I/O path.
+**Partial audit (report only).** The frozen audit cannot serialise a censored
+run, because steps that never started have an infinite start time. It was
+therefore run unchanged through a wrapper that writes infinity as a string.
+The readback is `production_dual_audit_v2_partial_reportonly/`.
+
+| Item | Result |
+|---|---|
+| Line 1 R1 | stock share **0.295**; hold 181.0 s in band; 18.26 kg delivered; passes |
+| Line 2 R2 | stock share **0.592**; hold 241.0 s in band; 16.29 kg delivered; passes |
+| CIP steps | not complete (censored) |
+| Balances | 1.3e-8 kg / 6.6e-14 kg / 0.06 J / 0 utility water |
+| Replay reference | 3.8e-7 kg, 5.5e-13 kg, 0.11 J, 0.12 Pa, 1.5e-6 kg/s, 1.8e-6 K; commands identical |
+| Protection | 0 violations; 0 waste violations |
+
+- **Heel-aware charging on the dual line.** It removes the C3 share failure:
+  0.592 for R2, against 0.657 metered in C3.
+- **The offline reference is just as slow.** It needed 5,099 s of wall time
+  for 3,037 simulated seconds, so DUAL-CIP-STIFF lies in the plant numerics,
+  not in the native I/O path.
 
 ## Scope
 
