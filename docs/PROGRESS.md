@@ -131,6 +131,26 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**[F2 Isaac A/B cycle on the native plant](scenarios/NATIVE_CYCLE_F2_20261103_EN.md):
+v1 FAIL (native join censored), v2 PASS.** The A/B fillers dose actual R1
+product from the native SLM-1 plant on one clock.
+- **v1** stopped during the native fast-forward. Two 0.1 s steps after the
+  transfer starts needed 42.7 s and 330 s; the step timeout was 120 s.
+  - A headless replay reproduces this deterministically, with mass
+    conserved. Open issue SLM-STALL.
+  - Cause of the different history: the worker applied PLC commands 0.1 s
+    earlier than the F1 runner.
+- **Repairs.** The worker now uses F1's timing and reproduces F1 v4's
+  pre-join history exactly. The step timeout is a declared plan value of
+  900 s.
+- **v2 passes** the frozen cycle audit (28/28) and the recording audit.
+  - A000 and B000 are exported at 345.19 s and 489.47 s.
+  - Q502 retention: 1.85–2.02 N.
+  - Balances: 1.5e-10 kg.
+  - Packages hold 1.0036–1.0055 kg of native product.
+  - [Narrated video](evidence/native-line-cycle-20261103/native_line_AB_cycle_EN.mp4).
+- **Not claimed:** the reject path, recovery, PLC/ROS2, capacity, or G0–G7.
+
 **[SLM-1 / SLM-1b steady-state local momentum, F1 v3 and F1 v4](scenarios/WET_NATIVE_SLM1_20261103_EN.md):
 FILL-STIFF removed; F1 v3 gate FAIL on conservation; SLM-1 adopted; F1 v4 PASS.**
 - **Revisions.** After FILL-STIFF the PI chose the declared steady-state

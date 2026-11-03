@@ -1,0 +1,72 @@
+{
+  "scope": "Actual independently qualified F2 v2 footage (A/B cycle dosing native-plant product), not whole-factory qualification or an attack case",
+  "video": "native_line_AB_cycle_EN.mp4",
+  "sha256": "f69e00ec3798d858b1b4a92fd7303e16b84ab097623a4e9b6581f3bcaaba021a",
+  "bytes": 3962829,
+  "native_frame_count": 2453,
+  "video_fps": 25,
+  "playback_speed": 5,
+  "source_first_sim_s": 0.10000000000000003,
+  "source_last_sim_s": 490.5,
+  "native_video_duration_s": 98.12,
+  "labelled_freeze_duration_s": 9.24,
+  "total_video_duration_s": 107.36,
+  "decoded_video_frames": 2684,
+  "audit_sha256": "0240eab4ac52cc8d86801d0112dd37b7d3998ca662ce19ef43812eacf81251b4",
+  "recording_audit_sha256": "d4536d91049f82eb92a94157a1da91141ad999df5250f0e77d23a6095b356dc4",
+  "recording_index_sha256": "0739a34df900fea5bfbb0e5db371f2db28847d8cf124735d2840f03702dfa8fb",
+  "renderer_source_sha256": "940e206d7b5ada00120f6ffd224de3f437263201de888b83f75287be8b70fd06",
+  "ASS_helper_sha256": "56142eb3159778dea851e60af64f72a4c7a7a9fb8ab756f31fddf8b890b5cb19",
+  "ffmpeg_sha256": "147e53811f492781a9287656c2c3dbd3791b8cce1a5a7e532b0931eee50b4d20",
+  "speech_host": "C:\\Users\\missi\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\native\\powershell\\pwsh.exe",
+  "narration_voice": "Microsoft Zira Desktop en-US, locally synthesized narration",
+  "narration": [
+    {
+      "start_s": 0.0,
+      "duration_s": 10.987210884353741,
+      "text": "This is actual Isaac Sim footage at five times simulation speed. Both filling lines now dose real product from the native OpenModelica plant, which made the R one batch before this cycle began."
+    },
+    {
+      "start_s": 13.0,
+      "duration_s": 13.906938775510204,
+      "text": "Upstream, the native plant mixed water and stock, heated, held and cooled the batch, and released it to the receiver. The cycle joined when the receiver held nineteen point eight kilograms. Plant and robots then share one clock."
+    },
+    {
+      "start_s": 27.156938775510206,
+      "duration_s": 11.456961451247166,
+      "text": "Each gravity head fills an original container to about one kilogram from the receiver. The package contents equal the plant's integrated head transfer. Lids are then fed, closed and gross weight checked."
+    },
+    {
+      "start_s": 38.86390022675737,
+      "duration_s": 9.182630385487528,
+      "text": "The robot grips container A zero zero zero by its body, lifts it through physical contact, and places the same body and lid on the Q five zero two support."
+    },
+    {
+      "start_s": 48.2965306122449,
+      "duration_s": 8.41764172335601,
+      "text": "The fixture applies a measured lid retention pull near two newtons for one second. This is a contact retention check, not a seal or leak test."
+    },
+    {
+      "start_s": 57.0,
+      "duration_s": 11.632018140589569,
+      "text": "The robot retrieves the original assembly, rotates it ninety degrees, and lowers it onto the good receiving conveyor. Container A crosses the supported export boundary at three hundred forty five seconds."
+    },
+    {
+      "start_s": 70.0,
+      "duration_s": 6.683265306122449,
+      "text": "Container B follows the same loading, inspection and unloading chain. No actor is replaced or removed."
+    },
+    {
+      "start_s": 80.0,
+      "duration_s": 8.472834467120181,
+      "text": "Frozen independent readers passed all twenty eight cycle checks and the recording clock. The process mass balance closes within a fraction of a microgram."
+    },
+    {
+      "start_s": 92.0,
+      "duration_s": 14.831791383219954,
+      "text": "This qualifies a two order commissioning segment fed by the native plant, not the whole factory. Reject handling, recovery, external P L C and R O S two control, and sustained operation remain required. No attack was applied."
+    }
+  ],
+  "scene_replay_or_generated_trajectories": false,
+  "whole_testbed_qualified": false
+}

@@ -64,13 +64,83 @@ Preregistration RKA `jrn_01M6HD1WRXTYX1GNJZVW0XY0X1`; finding
   - The mixing-section residual trajectory is identical to F1 v4 (worst
     1.0162053e-7 kg).
 
-## F2 v2
+## F2 v2: PASS
 
-Preregistration RKA `jrn_01M6HE45C6ZF0FTK24JYEK9ZWB`. It keeps the F1 v1
-protocol and criteria; only the two declared repairs differ. Output
-`cycle_v2`.
+Preregistration RKA `jrn_01M6HE45C6ZF0FTK24JYEK9ZWB`; finding
+`jrn_01M6HJ1Z5WBJHQPCYWZTXBBEN0`. F2 v2 keeps the F2 v1 protocol and
+criteria; only the two declared repairs differ. Output `cycle_v2`.
+
+**The first Isaac A/B fill-to-export cycle dosing actual R1 product from the
+native plant passes both frozen audits.**
+
+[English-narrated native recording](../evidence/native-line-cycle-20261103/native_line_AB_cycle_EN.mp4)
+([transcript](../evidence/native-line-cycle-20261103/narration_en.md)).
+- All 2,453 native 1280×720 frames at 5× playback, then a labelled 9.24 s
+  final-frame freeze; 107.4 s in total.
+- No attack; no generated or replayed scene.
+- The Isaac scene shows the downstream cell. The native plant has no 3D
+  geometry in this episode; its tanks appear only in the separate Blender
+  wet-plant replay ([`setup/render_wetplant_replay.py`](../../setup/render_wetplant_replay.py)).
+
+![Actual Q502 retention test of A000](../evidence/native-line-cycle-20261103/actual_q502_frame.png)
+
+### Run
+
+- **Native join.** At native 2,369.7 s, with 19.80 kg in the receiver after R1
+  released. This is identical to the headless join check.
+- **Isaac.** Then 490.5 s on the shared clock: 4,905 macro scans and 58,860
+  physics frames; exit 0.
+- **Native plant after the join.** Every one of the 4,905 steps returned; the
+  slowest took 0.275 s. No step exceeded 120 s, so SLM-STALL did not occur. The
+  native process exited with code 0.
+
+### Audit results
+
+| Criterion | Result |
+|---|---|
+| Cycle audit, frozen (`cycle_readback.json`, `0240eab4…`) | **PASS**: 28/28 checks; snapshot unchanged |
+| Exports | A000 and B000 physically supported across the export plane; no missing robot handoff |
+| Q502 retention | A 1.853–2.022 N, B 1.854–2.019 N for 1 s (criterion 2.0 ± 0.15 N) |
+| Filling reconstruction (restored reader `df5a7bc9`) | spill 2.0e-13 kg; weight-instrument error 0 |
+| Process balances | 1.5e-10 kg; 6.2e-14 kg tracer; 1.5e-4 J |
+| Robot FK discrepancy | 9.6 µm / 25.7 µrad |
+| Recording audit, frozen (`recording_readback.json`, `d4536d91…`) | **PASS**: 2,453 frames, 0.1–490.5 s every 0.2 s |
+
+### Event-derived stage times (s)
+
+| Event | A000 | B000 |
+|---|---:|---:|
+| PICK departure | 178.95 | 323.20 |
+| Q502 supported receipt | 200.45 | 344.70 |
+| Retention hold | 230.20–231.20 | 374.45–375.45 |
+| Q502 departure | 263.29 | 407.54 |
+| Supported outbound entry | 290.10 | 434.35 |
+| Supported external export | 345.19 | 489.47 |
+
+### Package contents (report only)
+
+- Contents come from the native receiver.
+  - A000/B000: 1.004411 kg.
+  - A001/B001: 1.005542 kg.
+  - A002/B002: 1.005300 kg.
+  - A003/B003: 1.003560 kg.
+- Lanes A and B are mirror-identical.
+- Each lane's sum, 4.0188125 kg, equals that head's integrated transfer to
+  within 1e-13 kg.
+- Other bodies remain finite work in progress when the two-order objective
+  ends.
+
+### Comparison with the 27 October cycle
+
+The prepared-inlet cycle of 27 October ran 502.8 s, with exports at 357.45 s
+and 501.78 s. This cycle exports each order about 12 s earlier.
 
 ## Scope
 
 - Finite commissioning of two orders.
+- Disclosed: the SLM-1 S2 deviation and the open SLM-STALL issue.
 - Not claimed: the reject path, recovery, PLC/ROS2, capacity, or G0–G7.
+- Next steps are in plan F3: settle the load-path configuration conflict and
+  add crash/restart reservation reconciliation. A reject path with supported
+  reject receiving is still part of F2's scope. SLM-STALL should be addressed
+  before long or perturbed campaigns.
