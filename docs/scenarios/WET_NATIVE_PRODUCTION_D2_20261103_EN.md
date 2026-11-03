@@ -110,6 +110,46 @@ readback is `production_audit_v1/readback.json` (`d33334a4…`).
 - D2 v1 keeps its verdict. Its production outcome is evidence for repeated
   production with CIP on one line, not a formal gate pass.
 
+## D3: dual-line production with CIP — CENSORED
+
+Preregistration RKA `jrn_01M6FH5B2ZJNE1NPK2DYZTTPGV`.
+
+**v1 was refused before any simulation.** The builder caps declared horizons
+at 7,200 s, and the launch asked for 8,000 s (RKA
+`jrn_01M6FH6JHCM131DA1R2MS124W9`). v2 is the same plan with a 7,200 s
+horizon.
+
+**v2 is censored by the wall budget** (RKA
+`jrn_01M6FRTZ2CJ0TVFZBAF0ED3NWA`). The run used its full 7,200 s of wall
+time and stopped at 3,036.2 s simulated. No program completed. This is
+censoring: it is neither a pass nor a physics verdict.
+
+Progress up to that point:
+- **Line 1:** R1 done at 2,589.9 s. The hot CIP rinse circulated from 2,832
+  to 2,892 s and was drained, and rinse 2 was charged.
+- **Line 2:** R2 done at 2,777.7 s, and rinse 1 reached 45 °C at 3,020 s.
+- **Transactions:** 45 consumed.
+
+**Wall profile.** Measured from `io_events.jsonl`:
+- **Normal:** quiet windows cost about 8 wall-s per 100 simulated seconds, and
+  event windows 54–654 s.
+- **Slow regime:** from about 2,900 s a persistent stiff regime set in at
+  about 45 wall-s per simulated second; 2,900–3,000 s alone took 3,284 s. It
+  persisted across several command changes.
+- **What coincided with it:** line 2's hot jacket branch carried 0.336 kg/s,
+  while line 1's closed hot branch decayed through near-zero flows
+  (1.7e-47 → 2.6e-160 kg/s). The native log shows min/max warnings on
+  `hot.branchFlow[1]` near −8e-95.
+
+**Open issue.** This is logged as **DUAL-CIP-STIFF**, related to STAG-OPEN. It
+needs a solver-statistics or Jacobian diagnosis of that window before a dual
+CIP rerun. The single line ran the same programme at 0.5 wall-s per simulated
+second (D2).
+
+**Partial audit.** The replay reference of the partial run is report-only.
+If the offline solve also slows down in the same window, the cause is the
+physics or numerics, not the native I/O path.
+
 ## Scope
 
 - One line; synthetic R1/R2; water/thermal CIP.
