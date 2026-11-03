@@ -8,6 +8,23 @@ package CPSWetThermal "Jacketed reactors on finite hot/cold utility circuits ove
     connect(reactorHeat,reactor.heatPort);
   end JacketedLine;
 
+  model ProductionLine
+    "JacketedLine plus a metered bottom drain from the reactor to a finite per-line waste tank (CIP rinse route).
+     The drain has its own local protection: closed while the waste tank is high or the reactor is at its low switch."
+    extends JacketedLine(reactor(nPorts=3));
+    input Real wasteCommand "Reactor -> waste drain";
+    PipeModel toWaste(initialOutletPressure=100000+9.81*(.5/.05-CPSWetProduction.Medium.density(
+        CPSWetProduction.Medium.setState_pTX(100000,298.15))*.005),
+      useExtensiveStates=false,solveEquilibriumInitial=true);
+    CPSWetProduction.Inventory waste(nPorts=1,initialMass=.5,crossArea=.05,height=1,useExtensiveStates=false,stock(use_Re=true))
+      "Finite rinse/waste receiver, 50 L; floor one 0.4 m drain drop below the reactor";
+    output Boolean wasteHigh=waste.level>.85;
+    output Real effectiveWaste=if enableProtection and (wasteHigh or reactor.level<.015) then 0 else wasteCommand;
+  equation
+    connect(reactor.ports[3],toWaste.inlet);connect(toWaste.outlet,waste.ports[1]);
+    toWaste.command=effectiveWaste;
+  end ProductionLine;
+
   model ThermalLineInput
     "CPSWetSmoothCheck.FeedLineInput hydraulics plus the legacy CPSProcess.ThermalCircuit hot and cold utilities.
      Each reactor heat port is the exposed load of one hot and one cold jacket branch (metal wall + wetted contact).
@@ -20,6 +37,8 @@ package CPSWetThermal "Jacketed reactors on finite hot/cold utility circuits ove
     // deck stands 1.0 m above the reactor floor, 0.15 m above its 0.85 m high-level switch, so gravity delivers the batch.
     parameter Real transferDrop(unit="m")=1.0 "Mix-tank floor above reactor floor";
     parameter Real transferLength(unit="m")=1.1 "mix -> reactor pipe length (horizontal run about 0.46 m)";
+    parameter Integer nExtra=0 "Extra per-line commands appended after the jacket valves (ProductionLineInput: 1)";
+    replaceable model LineModel=JacketedLine constrainedby JacketedLine;
     inner Modelica.Fluid.System system(p_ambient=100000,T_ambient=298.15,g=9.81,
       m_flow_small=1e-7,massDynamics=Modelica.Fluid.Types.Dynamics.FixedInitial,
       energyDynamics=Modelica.Fluid.Types.Dynamics.FixedInitial);
@@ -29,7 +48,7 @@ package CPSWetThermal "Jacketed reactors on finite hot/cold utility circuits ove
     CPSWetProduction.SharedSupply stock(redeclare model PumpModel=CPSWetSmoothCheck.PTPump,
       redeclare model PipeModel=CPSWetSmoothCheck.MeteredPipe,
       initialMass=100,area=.15,initialFraction=2e-6,useSuction=true,useExtensiveStates=false,raw(stock(use_Re=true)));
-    JacketedLine line[nLines](redeclare each model PumpModel=CPSWetSmoothCheck.PTPump,
+    LineModel line[nLines](redeclare each model PumpModel=CPSWetSmoothCheck.PTPump,
       redeclare each model PipeModel=CPSWetSmoothCheck.MeteredPipe,
       each reactor(initialMass=reactorInitialMass,initialTemperature=reactorInitialTemperature),
       each measuredReactorMass(start=reactorInitialMass),
@@ -47,12 +66,12 @@ package CPSWetThermal "Jacketed reactors on finite hot/cold utility circuits ove
     // Unused utility branches: their exposed load side needs a defined temperature; wetted fraction 0 keeps the heat at 0.
     Modelica.Thermal.HeatTransfer.Sources.FixedTemperature idleHot[3](each T=298.15),idleCold[3](each T=298.15);
     // Commands: 2 supply pumps, 6 per line, then hot source/pump, cold source/pump, then hot and cold jacket valves per line.
-    input Real requested[2+6*nLines+4+2*nLines](each start=0);
+    input Real requested[2+6*nLines+4+2*nLines+nExtra*nLines](each start=0);
     input Real requestedEpoch(start=0);
     input Boolean commitRequest(start=false);
-    CPSNativeLine.CommandLatch latch(n=2+6*nLines+4+2*nLines);
+    CPSNativeLine.CommandLatch latch(n=2+6*nLines+4+2*nLines+nExtra*nLines);
     output Real consumedEpoch=latch.consumedEpoch,consumedAt=latch.consumedAt;
-    output Real applied[2+6*nLines+4+2*nLines]=latch.applied;
+    output Real applied[2+6*nLines+4+2*nLines+nExtra*nLines]=latch.applied;
     output Real rejectedCommits=latch.rejectedCommits;
     output Real reactorTemperature[nLines]=line.reactor.temperature;
     output Real measuredReactorTemperature[nLines](each start=reactorInitialTemperature,each fixed=true)
@@ -87,6 +106,19 @@ package CPSWetThermal "Jacketed reactors on finite hot/cold utility circuits ove
     "Both lines jacketed on the same hot/cold utilities"
     extends ThermalLineInput(nLines=2);
   end DualThermalLineInput;
+
+  model ProductionLineInput
+    "Thermal line(s) with the CIP drain-to-waste route; command layout = ThermalLineInput plus one to_waste per line"
+    extends ThermalLineInput(nExtra=1,redeclare model LineModel=ProductionLine);
+  equation
+    for i in 1:nLines loop
+      line[i].wasteCommand=latch.applied[2+6*nLines+4+2*nLines+i];
+    end for;
+  end ProductionLineInput;
+
+  model DualProductionLineInput
+    extends ProductionLineInput(nLines=2);
+  end DualProductionLineInput;
 
   model HeatGateInput
     "B1 fixture: single line with a 15 kg reactor charge at 25 C; feeds idle, so only the thermal path acts"

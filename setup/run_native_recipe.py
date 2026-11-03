@@ -29,9 +29,9 @@ PARTIAL={}  # survives an exception or wall timeout so the controller log and tr
 
 
 async def run(build,bridge,out,plan,timeout=120):
-    n=plan['n_lines'];spec,_=thermal_line_spec(n);public=public_channels(n)
+    n=plan['n_lines'];spec,_=thermal_line_spec(n,cip=plan.get('cip',False));public=public_channels(n)
     owner=NativeIOOwner(build,out/'owner',spec,input_bridge=bridge,request_timeout=timeout)
-    plc=RecipePLC([(r['recipe'],r['start_s']) for r in plan['lines']]);payload={k:0. for k in spec['payload']}
+    plc=RecipePLC([(r['program'],r['start_s']) for r in plan['lines']]);payload={k:0. for k in spec['payload']}
     PARTIAL.update(owner=owner,plc=plc)
     result={'producer_completed':False,'physical_endpoints':None,'whole_testbed_qualified':False}
     try:
@@ -58,17 +58,19 @@ async def run(build,bridge,out,plan,timeout=120):
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--build',type=Path,required=True);p.add_argument('--input-bridge',type=Path,required=True)
-    p.add_argument('--output',type=Path,required=True);p.add_argument('--line',action='append',required=True,help='RECIPE@start_s, one per line')
+    p.add_argument('--output',type=Path,required=True);p.add_argument('--line',action='append',required=True,help='PROGRAM@start_s per line, e.g. R1,CIP,R2@2')
+    p.add_argument('--cip',action='store_true',help='plant has the CIP drain-to-waste route (ProductionLineInput)')
     p.add_argument('--horizon',type=float,required=True);p.add_argument('--tail',type=float,default=30.);p.add_argument('--wall-seconds',type=int,default=7200)
     a=p.parse_args();out=a.output.resolve();receipt=out.with_name(out.name+'_bounded_receipt.json')
     if not out.is_relative_to(ROOT/'outputs') or out.exists() or receipt.exists() or not 30<=a.wall_seconds<=7200:raise ValueError('Fresh bounded output required')
-    lines=[{'recipe':s.split('@')[0],'start_s':float(s.split('@')[1])} for s in a.line]
-    if any(L['recipe'] not in RECIPES for L in lines) or len(lines) not in (1,2):raise ValueError('One or two lines with known recipes required')
+    lines=[{'program':s.split('@')[0],'start_s':float(s.split('@')[1])} for s in a.line]
+    steps={x for L in lines for x in L['program'].split(',')}
+    if not steps<=set(RECIPES)|({'CIP'} if a.cip else set()) or len(lines) not in (1,2):raise ValueError('One or two lines with known program steps required')
     out.mkdir(parents=True,exist_ok=False);sources={}
     for name in ['setup/run_native_recipe.py','sim/materialflow/recipe_plc.py','sim/materialflow/line_channels.py','sim/processnet/native_io.py']:
         data=(ROOT/name).read_bytes();sources[name]=hashlib.sha256(data).hexdigest();target=out/'source'/name
         target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(data)
-    plan={'n_lines':len(lines),'lines':lines,'recipes':{L['recipe']:RECIPES[L['recipe']] for L in lines},'horizon_s':a.horizon,'tail_s':a.tail,
+    plan={'n_lines':len(lines),'lines':lines,'cip':a.cip,'recipes':{k:RECIPES[k] for k in sorted(steps) if k in RECIPES},'horizon_s':a.horizon,'tail_s':a.tail,
         'build':str(a.build.resolve()),'input_bridge':str(a.input_bridge.resolve()),'public_controller_channels':public_channels(len(lines)),
         'wall_limit_s':a.wall_seconds,'source_sha256':sources,'scope':'Closed-loop recipe run on the native thermal line; not factory admission',
         'whole_testbed_qualified':False}

@@ -17,7 +17,7 @@ def main():
     p.add_argument('--plant',default='CPSWetThermal.ThermalLineInput');p.add_argument('--output',type=Path,required=True);a=p.parse_args()
     result=json.loads((a.case/'result.json').read_text());plan=json.loads((a.case/'plan.json').read_text())
     from sim.materialflow.line_channels import thermal_line_spec
-    names=list(thermal_line_spec(plan['n_lines'])[0]['payload'])
+    names=list(thermal_line_spec(plan['n_lines'],cip=plan.get('cip',False))[0]['payload'])
     tx=sorted(result['transactions'].values(),key=lambda t:t['epoch'])
     if [t['epoch'] for t in tx]!=list(range(1,len(tx)+1)) or any(t['status']!='consumed' for t in tx):raise ValueError('Transactions must be consumed and contiguous')
     times=[t['receipt']['consumed_at_s'] for t in tx]
