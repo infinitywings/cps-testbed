@@ -95,6 +95,20 @@ It took three versions:
 
 Open issues: STAG-OPEN (an open line at stagnation is numerically fragile)
 and the process vessels' missing ambient heat loss.
+**C3 dual-line staggered R1/R2 on shared supplies and utilities: one
+criterion fails.** Both lines complete, with in-band holds of 181 s and 241 s,
+release at 36 °C, and 18.3 kg and 16.3 kg delivered. The run passes its
+replay reference with exact balances.
+- **Contention is causal.** Line 1's water feed falls by 39 % while line 2
+  charges. The 9 kW heater runs flat out, the hot reservoir sags to 69.4 °C,
+  and line 1 heats 17 % slower.
+- **The failure.** Line 2's metered stock share was 0.657. The controller
+  counts the mix-tank heel as part of the batch, while the audit counts only
+  the feeds.
+- **The real composition.** Tracer truth shows the product diluted by the
+  1 kg reactor heel: 0.28 and 0.56 instead of 0.30 and 0.60.
+- **From D2 on.** Product quality is judged by tracer truth, and the
+  controller charges with the heel in mind.
 
 **Latest native line-control checkpoint:** [source-to-line integration and diagnosis](scenarios/WET_NATIVE_LINE_CONTROL_20261029_EN.md).
 Original hardware/controller separation passes all 1,927 parameter / 120 state

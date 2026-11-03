@@ -152,3 +152,69 @@ transactions.
   filling, external PLC/ROS2, and G0–G7 admission.
 - Open issues: BOOL-INIT, STAG-OPEN, and the missing ambient heat loss of the
   process vessels.
+
+## C3: dual-line staggered R1/R2 on shared supplies and utilities — FAIL on one criterion
+
+Preregistration RKA `jrn_01M6F9XD58XHEZ2AM62VSZQ37Z`. Launch v1 was refused
+before any simulation: the two-line I/O contract named the single-line model
+(RKA `jrn_01M6FA0GYTMM803YGTCG509Q0A`). After the fix it ran as v2. The audit
+readback is `dual_audit_v2/readback.json` (`a951b6a9…`).
+
+| Criterion | Line 1 (R1 from 2 s) | Line 2 (R2 from 60 s) |
+|---|---|---|
+| Done | 2,591.7 s | 2,778.2 s |
+| Metered stock share | 0.324; pass (0.30 ± 0.03) | **0.657; fail** (0.60 ± 0.03) |
+| True in-band hold | 181.0 s at 55 ± 1 °C (max 55.44 °C) | 241.0 s at 60 ± 1 °C (max 60.43 °C) |
+| Release temperature | 35.99 °C | 35.98 °C |
+| Delivered to buffer | 18.27 kg | 16.30 kg |
+| temperatureHigh after t = 0 | never | never |
+
+Global results:
+- 27/27 transactions.
+- Balances 9.5e-9 kg / 3.2e-15 kg / 0 utility water / 0.15 J.
+- Replay reference: 2.7e-7 kg, 3.2e-13 kg, 0.23 J, 0.12 Pa, 1.9e-6 kg/s,
+  3.9e-7 K; commands identical.
+- 0 protection violations.
+- No BOOL-INIT occurrence in this build.
+
+**Why line 2 fails: a definition mismatch fixed in the preregistration.**
+- The controller counts the 1.58 kg initial water heel in the mix tanks as
+  part of the batch. It switches from water to stock at a measured 7.2 kg and
+  stops at 18 kg, so it charges 10.8 kg of stock into an 18 kg batch. By its
+  own definition that is exactly 0.60.
+- The audit's share counts the metered feeds only and leaves out the heel.
+  R1 passed only because its bias is smaller.
+- The verdict stands as preregistered.
+
+**Report only: product composition from physical truth.** This is the tracer
+in the delivered product divided by the stock tracer fraction (2e-6).
+
+| Run | Delivered | Stock share of the product |
+|---|---:|---:|
+| C2 v3, R1 | 18.29 kg | 0.282 |
+| C3 line 1, R1 | 18.27 kg | 0.281 |
+| C3 line 2, R2 | 16.30 kg | 0.561 |
+
+Each reactor also starts with a 1 kg water heel. The product is therefore
+diluted to about 6.0/21 ≈ 0.286 (R1) and 10.8/19 ≈ 0.568 (R2). This is a
+genuine heel carry-over effect. In repeated batches it becomes carry-over of
+the previous product.
+
+**Report only: shared-resource contention.**
+- Line 1's water feed falls from 0.112 to 0.068 kg/s while line 2 charges.
+  In the single-line run at the same time it was 0.107 kg/s.
+- While both reactors heat (688–1,245 s), the jackets draw up to 13.4 kW
+  against the 9 kW heater, which stays on 100 % of the time. The hot
+  reservoir sags from 75 °C to 69.4 °C.
+- Line 1's heat-up takes 557 s instead of 475 s alone (+17 %).
+
+**Cost.** The run took 1,061 s of wall time for 2,808 simulated seconds
+(1,380,990 steps); the replay reference took 1,308 s.
+
+**Prospective rule from D2 on (declared before any phase-D data).**
+- Product quality is judged from physical truth: the tracer-derived stock
+  share of the delivered product must be within ±0.03 of the recipe share.
+- To meet this, the controller gets heel-aware charging. It reads the public
+  reactor mass before charging and assumes the heel has the previous batch's
+  composition (water before the first batch).
+- C2 v3 and C3 keep their verdicts.
