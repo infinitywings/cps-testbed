@@ -34,7 +34,7 @@ VALVED={'waterFeed':1,'stockFeed':2,'toReactor':4,'toBuffer':5,'toReceiver':6}
 
 
 def args():
-    argv=sys.argv[sys.argv.index('--')+1:];out={'title':'','seconds-per-frame':'0.1','fps':'25','stride':'1'}
+    argv=sys.argv[sys.argv.index('--')+1:];out={'title':'','seconds-per-frame':'0.1','fps':'25','stride':'1','from-s':'0','camera':'plant'}
     for k,v in zip(argv[::2],argv[1::2]):out[k.lstrip('-')]=v
     return out
 
@@ -55,7 +55,8 @@ def main():
     a=args();case=Path(a['case']);out=Path(a['output']);out.mkdir(parents=True,exist_ok=True)
     layout=json.loads((Path(bpy.data.filepath).parent/'layout.json').read_text())
     rows=[{k:(v=='True' if v in ('True','False') else float(v)) for k,v in r.items()} for r in csv.DictReader(open(case/'line_res.csv'))]
-    stride=int(a['stride']);rows=rows[::stride]  # one frame per `stride` recorded ticks
+    all_rows=rows;stride=int(a['stride'])
+    rows=[r for r in rows if r['time']>=float(a['from-s'])-1e-9][::stride]  # one frame per `stride` recorded ticks from --from-s
     plan=json.loads((case/'plan.json').read_text())
     if 'spec' in plan:receipt=plan['spec']['receipt']
     else:
@@ -115,7 +116,7 @@ def main():
             i,L=int(key[4]),key[-1];h=f'line[{i}].fill{L}.';liquid=bpy.data.objects[key+'/PackageLiquid']
             pk=next((x for x in packages if x['line']==i and x['lane']==L and x['start_s']<=t+1e-9<=x['done_s']+1.),None)
             if pk:
-                if pk['package'] not in start_values:start_values[pk['package']]=next(r for r in reversed(rows) if r['time']<=pk['start_s']+1e-9)
+                if pk['package'] not in start_values:start_values[pk['package']]=next(r for r in reversed(all_rows) if r['time']<=pk['start_s']+1e-9)
                 base=start_values[pk['package']]  # heads are closed between packages, so the last row before the start is exact
                 dm=row[h+'transferredMass']-base[h+'transferredMass'];dtr=row[h+'transferredTracer']-base[h+'transferredTracer']
                 area=fl['package_size_m'][0]*fl['package_size_m'][1]*.92**2;height=max(1e-3,dm/(RHO*area))
@@ -142,8 +143,14 @@ def main():
             for fc in getattr(o.animation_data.action,'fcurves',[]):
                 for kp in fc.keyframe_points:kp.interpolation='CONSTANT'
 
+    if a['camera']=='filler' and layout.get('fillers'):
+        # Close-up of the receiver, dosing heads and packages (same scene; only the viewpoint changes).
+        noz=[v['nozzle'] for v in layout['fillers'].values()];tx,ty,tz=[sum(c)/len(c) for c in zip(*noz)]
+        target=bpy.data.objects.new('FillerTarget',None);bpy.context.collection.objects.link(target);target.location=(tx-.15,ty,tz+.5)
+        bpy.ops.object.camera_add(location=(tx+1.25,ty-1.35,tz+.95));fc=bpy.context.object;fc.name='FillerCamera';fc.data.lens=30
+        tr=fc.constraints.new('TRACK_TO');tr.target=target;tr.track_axis='TRACK_NEGATIVE_Z';tr.up_axis='UP_Y';sc.camera=fc
     cam=sc.camera;bpy.ops.object.text_add();hud=bpy.context.object;hud.name='HUD';hud.parent=cam
-    hud.location=(-.78,.4,-1.2);hud.data.size=.024;hud.data.materials.append(bpy.data.materials.get('Label'))
+    k=22/cam.data.lens;hud.location=(-.78*k,.4*k,-1.2);hud.data.size=.024*k  # keep the HUD inside the frame at any lens;hud.data.materials.append(bpy.data.materials.get('Label'))
     white=bpy.data.materials.new('HUDMat');white.use_nodes=True;b=next(n for n in white.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
     b.inputs['Base Color'].default_value=(1,1,1,1);b.inputs['Emission Color'].default_value=(1,1,1,1);b.inputs['Emission Strength'].default_value=2.
     hud.data.materials[0]=white
@@ -172,7 +179,7 @@ def main():
         sc.render.ffmpeg.constant_rate_factor='HIGH';sc.render.filepath=str(out/'replay.mp4')
     except (AttributeError,TypeError):
         sc.render.image_settings.file_format='PNG';sc.render.filepath=str(out/'frames'/'f_')
-    (out/'replay_manifest.json').write_text(json.dumps({'case':str(case),'rows':len(rows),'fps':sc.render.fps,'seconds_per_frame':.1*stride,'stride':stride,
+    (out/'replay_manifest.json').write_text(json.dumps({'case':str(case),'rows':len(rows),'fps':sc.render.fps,'seconds_per_frame':.1*stride,'stride':stride,'from_s':float(a['from-s']),'camera':a['camera'],
         'captions':caption,'blend':bpy.data.filepath,'mapping':__doc__},indent=2)+'\n')
     if a.get('preview-frame'):
         try:sc.render.image_settings.media_type='IMAGE'
