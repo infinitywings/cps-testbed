@@ -11,6 +11,8 @@ One rendered frame per recorded 0.1 s tick. Mapped from the recording (line_res.
   valve colour          = green open / red closed from the effective command; amber when the remote command is 1 but the
                           local protection switch holds it at 0
   pump rotor            = display rotation proportional to speed (1 rev per simulated second at full speed), not true rpm
+  package under a nozzle = the head's integrated transfer since that package's recorded fill start (result.json packages),
+                          coloured by its delivered tracer fraction; shown from fill start until the package is released
 The free surface is a flat level, not resolved slosh or jet flow.
 """
 import csv
@@ -58,26 +60,27 @@ def main():
     if 'spec' in plan:receipt=plan['spec']['receipt']
     else:
         from sim.materialflow.line_channels import thermal_line_spec
-        receipt=thermal_line_spec(plan['n_lines'],cip=plan.get('cip',False))[0]['receipt']
+        receipt=thermal_line_spec(plan['n_lines'],cip=plan.get('cip',False),filling=plan.get('filling',False))[0]['receipt']
+    result_path=case/'result.json';packages=json.loads(result_path.read_text()).get('packages',[]) if result_path.exists() else []
     lines=sorted({int(k.split('/')[0][4:]) for k in layout['vessels'] if k.startswith('line')})
     events={int(k):v for k,v in plan.get('schedule_updates',{}).items()}
     sc=bpy.context.scene;sc.frame_start=0;sc.frame_end=len(rows)-1;sc.render.fps=int(a['fps'])
     nominal={k:(v.get('nominal_flow_kg_s') or .06) for k,v in layout['pipes'].items()}
     for k in layout['pipes']:
-        nominal[k]=.08 if k.endswith(('waterFeed','stockFeed')) else .2 if k.endswith('header') else 8e-5*RHO if k.endswith(('suction','circulation')) and k.startswith('line') else .06
+        nominal[k]=.08 if k.endswith(('waterFeed','stockFeed')) else .03 if k.endswith(('fillA','fillB')) else .2 if k.endswith('header') else 8e-5*RHO if k.endswith(('suction','circulation')) and k.startswith('line') else .06
 
     def flow_of(key,row):
         part=key.split('/');name=part[-1]
         if part[0].startswith('line'):
             q=f'line[{part[0][4:]}].'
-            if name in VALVED or name=='toWaste':return row[q+name+'.massFlow']
+            if name in VALVED or name in ('toWaste','fillA','fillB'):return row[q+name+'.massFlow']
             if name in ('suction','circulation'):return row.get(q+'recirculation.dischargeCheck.m_flow')
             return None
         if name=='header':return sum(row[f'line[{i}].{part[0]}Feed.massFlow'] for i in lines)
         if part[0] in ('hot','cold') and name[:-1] in ('supply','return'):return row.get(f'{part[0]}.branchFlow[{name[-1]}]')
         return None
 
-    angle={k:0. for k in layout['pumps']};trip_seen=set();caption=[]
+    angle={k:0. for k in layout['pumps']};trip_seen=set();caption=[];start_values={}
     for f,row in enumerate(rows):
         t=row['time']
         for key,v in layout['vessels'].items():
@@ -102,11 +105,23 @@ def main():
             if key in layout['valves']:
                 i=int(key[4])
                 if key.endswith('toWaste'):eff=row[f'line[{i}].effectiveWaste'];applied=row[receipt[f'line{i}_to_waste']]
+                elif key.endswith(('fillA','fillB')):L=key[-1];eff=row[f'line[{i}].effectiveFill{L}'];applied=row[receipt[f'line{i}_fill_{L.lower()}']]
                 else:
                     j=VALVED[key.split('/')[1]];eff=row[f'line[{i}].effective[{j}]'];applied=row[receipt[f'line{i}_{LINE_COMMANDS[j-1]}']]
                 color=GREEN if eff>.5 else AMBER if applied>.5 else RED
                 if color==AMBER and key not in trip_seen:trip_seen.add(key);caption.append((t,f'PROTECTION: {key.split("/")[0]} {key.split("/")[1]} cut by local low-level switch'))
                 set_color(bpy.data.objects[key+'/Valve'].active_material,color,emission=1.5,frame=f)
+        for key,fl in layout.get('fillers',{}).items():
+            i,L=int(key[4]),key[-1];h=f'line[{i}].fill{L}.';liquid=bpy.data.objects[key+'/PackageLiquid']
+            pk=next((x for x in packages if x['line']==i and x['lane']==L and x['start_s']<=t+1e-9<=x['done_s']+1.),None)
+            if pk:
+                if pk['package'] not in start_values:start_values[pk['package']]=next(r for r in reversed(rows) if r['time']<=pk['start_s']+1e-9)
+                base=start_values[pk['package']]  # heads are closed between packages, so the last row before the start is exact
+                dm=row[h+'transferredMass']-base[h+'transferredMass'];dtr=row[h+'transferredTracer']-base[h+'transferredTracer']
+                area=fl['package_size_m'][0]*fl['package_size_m'][1]*.92**2;height=max(1e-3,dm/(RHO*area))
+                set_color(liquid.active_material,mix(WATER,STOCK,min(1.,dtr/dm/STOCK_FRACTION) if dm>1e-6 else 0.),emission=.3,frame=f)
+            else:height=1e-3
+            liquid.scale.z=height;liquid.keyframe_insert('scale',index=2,frame=f)
         for i in lines:
             for c,full in (('hot',5000.),('cold',-3000.)):
                 o=bpy.data.objects.get(f'line{i}/{c}Jacket')
@@ -139,6 +154,8 @@ def main():
         recent=[c for tt,c in caption if tt<=t+1e-9][-4:]
         temps=[f'reactor {j}: {row[f"reactorTemperature[{j}]"]-273.15:5.1f} C' for j in lines if f'reactorTemperature[{j}]' in row]
         if 'hot.reservoirTemperature' in row:temps+=[f'hot utility {row["hot.reservoirTemperature"]-273.15:4.1f} C',f'cold utility {row["cold.reservoirTemperature"]-273.15:4.1f} C']
+        done=[x for x in packages if x['done_s']<=t+1e-9]
+        if packages:temps.append(f'packages filled: {len(done)}'+(f' (last {done[-1]["package"]}: {done[-1]["reported_kg"]:.3f} kg)' if done else ''))
         hud.data.body=chr(10).join([title,f't = {t:6.1f} s   (replay of the recorded native run)','   '.join(temps),*recent])
     bpy.app.handlers.frame_change_pre.append(update)
     for eng in ('BLENDER_EEVEE','BLENDER_EEVEE_NEXT'):

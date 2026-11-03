@@ -47,6 +47,11 @@ def main():
             # ProductionLine: reactor bottom drain to a finite waste tank (CIP rinse route).
             line['vessels']['waste']={'cross_area_m2':num(q+'waste.crossArea'),'height_m':num(q+'waste.height'),'initial_mass_kg':opt(q+'waste.initialMass')}
             line['pipes']['toWaste']={'length_m':num(q+'toWaste.retained.length'),'diameter_m':num(q+'toWaste.diameter'),'rise_m':num(q+'toWaste.rise'),'metered':True}
+        if q+'fillDrop' in values:
+            # FillingLine: two gravity dosing heads from the elevated product receiver down to open nozzles (plan F1).
+            for h in ('fillA','fillB'):
+                line['pipes'][h]={'length_m':num(q+h+'.retained.length'),'diameter_m':num(q+h+'.diameter'),'rise_m':num(q+h+'.rise'),'metered':True}
+            line['fill_drop_m']=num(q+'fillDrop');line['fill_nominal_flow_kg_s']=num(q+'fillFlow')
         geometry['line'][str(i)]=line
     if 'hot.reservoir.crossArea' in values:
         # Legacy CPSProcess.ThermalCircuit utilities (CPSWetThermal): closed water loops; their pipes declare no elevation change.

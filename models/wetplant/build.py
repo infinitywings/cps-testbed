@@ -18,6 +18,8 @@ from mathutils import Vector
 PORT_Z=.005  # vessel port height above the vessel floor, CPSWetProduction.Inventory portsData
 WALL=.003  # visual pipe wall added to the declared inner radius
 SUPPORT_TOP={'raw':1.6,'mix1':1.2,'mix2':1.2,'reactor':.8,'buffer':.4,'receiver':0.}
+NOZZLE_Z=.3  # filling plants only: nozzle outlet above the floor (a display choice; the model fixes only the 0.6 m drop)
+PACKAGE=(.16,.12,.08)  # configs/robot/native_factory_v1.json package_size_m, for the display package under each nozzle
 
 
 def args():
@@ -86,8 +88,10 @@ MATS={}
 def main():
     geometry_path,out=args();geometry=json.loads(geometry_path.read_text());out.mkdir(parents=True,exist_ok=True)
     # Support heights follow the model's declared pipe rises: receiver on the floor, each vessel one transfer drop higher.
-    pipes=geometry['line'][str(geometry['lines'][0])]['pipes'];SUPPORT_TOP['receiver']=0.
-    SUPPORT_TOP['buffer']=-pipes['toReceiver']['rise_m'];SUPPORT_TOP['reactor']=SUPPORT_TOP['buffer']-pipes['toBuffer']['rise_m']
+    first=geometry['line'][str(geometry['lines'][0])];pipes=first['pipes']
+    # A filling plant raises the whole cascade so the dosing heads drop their declared fillDrop to nozzles at NOZZLE_Z.
+    SUPPORT_TOP['receiver']=NOZZLE_Z-pipes['fillA']['rise_m'] if 'fillA' in pipes else 0.
+    SUPPORT_TOP['buffer']=SUPPORT_TOP['receiver']-pipes['toReceiver']['rise_m'];SUPPORT_TOP['reactor']=SUPPORT_TOP['buffer']-pipes['toBuffer']['rise_m']
     SUPPORT_TOP['mix1']=SUPPORT_TOP['mix2']=SUPPORT_TOP['reactor']-pipes['toReactor']['rise_m'];SUPPORT_TOP['raw']=SUPPORT_TOP['mix1']-pipes['waterFeed']['rise_m']
     bpy.ops.wm.read_factory_settings(use_empty=True)
     MATS.update(shell=material('VesselShell',(.75,.85,.92),alpha=.12,roughness=.05),steel=material('Steel',(.55,.57,.6),metallic=.9,roughness=.35),
@@ -181,6 +185,24 @@ def main():
             run=math.sqrt(pw['length_m']**2-pw['rise_m']**2);wf=rf+pw['rise_m'];wc=(rc[0],rc[1]-(rr+run+w))
             vessel(f'{pre}/waste',wc,spec,wf)
             pipe(f'{pre}/toWaste',wall_port(rc,rr,rf,wc),wall_port(wc,w,wf,rc),pw,valve=True)
+        if 'fillA' in p:
+            # Gravity filler: two dosing heads from the elevated receiver down to open nozzles over a filler table.
+            (vc,vr,vf)=prev_center,prev_r,prev_floor;table=MATS.setdefault('table',material('FillerTable',(.3,.32,.35),metallic=.5))
+            record.setdefault('fillers',{})
+            for k,(h,dy) in enumerate((('fillA',.13),('fillB',-.13))):
+                ph=p[h];nz=(vc[0]+sx*(vr+.3),vc[1]+dy,vf+PORT_Z+ph['rise_m'])
+                pipe(f'{pre}/{h}',wall_port(vc,vr,vf,(nz[0],nz[1])),nz,ph,valve=True)
+                bpy.ops.mesh.primitive_cone_add(vertices=24,radius1=.006,radius2=.014,depth=.04,location=(nz[0],nz[1],nz[2]-.02))
+                bpy.context.object.name=f'{pre}/{h}/Nozzle';bpy.context.object.data.materials.append(MATS['steel'])
+                top=nz[2]-.06;pc=(nz[0],nz[1],top-PACKAGE[2]/2)
+                box(f'{pre}/{h}/Package',pc,PACKAGE,material(f'{pre}/{h}/PackageMat',(.95,.8,.2),alpha=.35,roughness=.3))
+                liquid=box(f'{pre}/{h}/PackageLiquid',(pc[0],pc[1],top-PACKAGE[2]),(PACKAGE[0]*.92,PACKAGE[1]*.92,1.),
+                    material(f'{pre}/{h}/PackageLiquidMat',(.85,.45,.05),alpha=.9,emission=(.85,.45,.05)))
+                liquid.data.transform(__import__('mathutils').Matrix.Translation((0,0,.5)));liquid.scale=(PACKAGE[0]*.92,PACKAGE[1]*.92,1e-3)
+                label(f'{pre}/{h}/Label','lane '+h[-1],(nz[0],nz[1]-.1,nz[2]+.05),size=.03)
+                record['fillers'][f'{pre}/{h}']={'nozzle':list(nz),'package_center':list(pc),'package_size_m':list(PACKAGE),'package_floor_z':top-PACKAGE[2]}
+            box(f'{pre}/FillerTable',(vc[0]+sx*(vr+.3),vc[1],top-PACKAGE[2]-.02),(.3,.5,.04),table)
+            cylinder(f'{pre}/FillerTableLeg',(vc[0]+sx*(vr+.3),vc[1],0),.02,top-PACKAGE[2]-.04,MATS['steel'],vertices=12)
 
     if 'utilities' in geometry:
         # Utility skids stand at the reactor floor level (0.8 m) because the legacy utility pipes declare zero rise.
