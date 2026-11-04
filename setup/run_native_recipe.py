@@ -45,16 +45,23 @@ async def run(build,bridge,out,plan,timeout=120):
             writer.writerow({k:owner.snapshot[k] for k in spec['read_channels']});done_at=None
             for tick in range(1,round(plan['horizon_s']*10)+1):
                 row=await owner.advance_to(tick*.1);writer.writerow({k:row[k] for k in spec['read_channels']})
-                seen={k:row[k] for k in public};nxt=plc.scan(tick*.1,seen,payload)
+                seen={k:row[k] for k in public}
+                line_drained=lambda f:(f.idle() and not plc.discharge[f.line]['open'] and seen[f'line[{f.line}].measuredReceiverMass']<
+                    fill_sequencer.RECEIVER_LOW_KG+fill_sequencer.TARGET_KG+fill_sequencer.START_MARGIN_KG)
+                # Declared revision before RQ1 (per-batch filling): a line's next batch waits until its released batch is filled.
+                for f in fillers:plc.downstream_hold[f.line]=plc.lines[f.line-1].released>0 and not line_drained(f)
+                nxt=plc.scan(tick*.1,seen,payload)
                 if fillers:
                     cmd=dict(payload if nxt is None else nxt)
-                    # Declared revision after F1 v1: a batch goes to filling only once all of it is in the receiver
-                    # (programme step released and the buffer discharge closed).
-                    for f in fillers:f.scan(tick*.1,seen,cmd,production_open=plc.lines[f.line-1].phase=='done' and not plc.discharge[f.line]['open'])
+                    # Declared revision after F1 v1: a batch goes to filling only once all of it is in the receiver (a batch
+                    # released and the buffer discharge closed). Before RQ1 this holds per batch, not only after the
+                    # programme; for a single-batch programme the two rules coincide.
+                    for f in fillers:
+                        L=plc.lines[f.line-1]
+                        f.scan(tick*.1,seen,cmd,production_open=L.released>0 and L.phase!='release' and not plc.discharge[f.line]['open'])
                     nxt=cmd if cmd!=payload else None
                 if nxt is not None:payload=nxt;await owner.stage(f'recipe-{tick}',dict(payload))
-                drained=all(f.idle() and not plc.discharge[f.line]['open'] and seen[f'line[{f.line}].measuredReceiverMass']<
-                    fill_sequencer.RECEIVER_LOW_KG+fill_sequencer.TARGET_KG+fill_sequencer.START_MARGIN_KG for f in fillers)
+                drained=all(line_drained(f) for f in fillers)
                 if done_at is None and all(L.phase=='done' for L in plc.lines) and drained:done_at=tick*.1
                 if tick%10==0:(out/'progress.json').write_text(json.dumps({'tick':tick,'sim_s':row['time'],'phases':[L.phase for L in plc.lines],
                     'packages':sum(len(f.packages) for f in fillers)})+'\n')

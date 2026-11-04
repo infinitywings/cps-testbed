@@ -31,6 +31,7 @@ def main():
         'filling-sl-line-input':'CPSWetThermal.FillingLineInputSL','filling-sl2-line-input':'CPSWetThermal.FillingLineInputSL2',
         'filling-slc-line-input':'CPSWetThermalSLM.FillingLineInputSLC','filling-sld-line-input':'CPSWetThermalSLM.FillingLineInputSLD',
         'filling-sls-line-input':'CPSWetThermalSLM.FillingLineInputSLS','filling-slt-line-input':'CPSWetThermalSLM.FillingLineInputSLT',
+        'filling-slt-dual-input':'CPSWetThermalSLMDual.DualFillingLineInputSLT',
         **{f'smoothcheck-{v.lower()}-line-{k}':f'CPSWetSmoothCheckSensitivity.{v}.FeedLine{m}'
             for v in ['LeakLow','LeakHigh','CloseLow','CloseHigh'] for k,m in [('input','Input'),('reference','Reference')]}}
     p=argparse.ArgumentParser();p.add_argument('--profile',choices=list(names),required=True)
@@ -73,8 +74,10 @@ def main():
         sources+=['models/materialflow/CPSWetSmoothCheckDual.mo']
     if model.startswith('CPSWetThermal') or a.profile=='replay-reference':
         sources+=['models/materialflow/CPSWetThermal.mo']
-    if model.startswith('CPSWetThermalSLM.') or (a.profile=='replay-reference' and 'CPSWetThermalSLM.' in a.replay_source.read_text()):
+    if model.startswith(('CPSWetThermalSLM.','CPSWetThermalSLMDual.')) or (a.profile=='replay-reference' and 'CPSWetThermalSLM' in a.replay_source.read_text()):
         sources+=['models/materialflow/CPSWetSmoothFriction.mo','models/materialflow/CPSWetThermalSLM.mo']
+    if model.startswith('CPSWetThermalSLMDual.') or (a.profile=='replay-reference' and 'CPSWetThermalSLMDual.' in a.replay_source.read_text()):
+        sources+=['models/materialflow/CPSWetThermalSLMDual.mo']
     if a.profile=='replay-reference':sources+=[str(a.replay_source.resolve().relative_to(ROOT))]
     if model.startswith('CPSWetTransferGate.'):
         sources+=['models/materialflow/CPSWetTransferGate.mo']+(['models/materialflow/CPSWetSmoothCheckDual.mo'] if 'Dual' in model else [])

@@ -51,6 +51,7 @@ class LineRecipe:
     stock_target: float=0.
     rinse: int=0
     rinse_start_kg: float=0.
+    released: int=0  # recipe batches released to the buffer so far
     accepted: dict=field(default_factory=dict)
     log: list=field(default_factory=list)
     mark: tuple=(0.,0.)
@@ -69,6 +70,8 @@ class RecipePLC:
     def __init__(self,lines):
         self.lines=[LineRecipe(i,(p.split(',') if isinstance(p,str) else list(p)),s) for i,(p,s) in enumerate(lines,1)]
         self.discharge={L.line:{'open':False,'mark':(0.,0.),'stalled_at':None} for L in self.lines}
+        # Filling plants: the runner holds a line's next recipe batch while its previous batch is still being filled.
+        self.downstream_hold={L.line:False for L in self.lines}
 
     @property
     def finished(self):return all(L.recipe is None for L in self.lines)
@@ -124,7 +127,9 @@ class RecipePLC:
         if L.recipe is None:return self.set_line(L,cmd)
         if L.recipe=='CIP':return self.step_cip(L,t,mix,reactor,T,cmd)
         r=RECIPES[L.recipe]
-        if L.phase=='wait' and t>=L.start_s:
+        # Declared revision before RQ1 (per-batch filling): a later batch is charged only once the previous one has been
+        # filled down to the receiver heel, so its downstream-heel plan reads a settled buffer + receiver inventory.
+        if L.phase=='wait' and t>=L.start_s and not self.downstream_hold[i]:
             # Heel-aware charging: the reactor heel (public mass) and the mix-tank heel join the batch; their composition
             # is assumed to be the previous product (water before the first batch or after CIP).
             share=r['stock_share']
@@ -150,7 +155,7 @@ class RecipePLC:
             if L.hold_s>=r['hold_s']:L.enter('cool',t,f'held {L.hold_s:.1f} s within +-1 K');L.accepted[L.step]=True
         if L.phase=='cool' and T<=r['release_K']:L.enter('release',t,f'reactor {T-273.15:.2f} C <= release')
         if L.phase=='release' and reactor<=RELEASE_HEEL_KG:
-            L.heel_share=L.downstream_share=r['stock_share'];self.next_step(L,t,f'measured reactor {reactor:.3f} kg <= heel; {L.recipe} released')
+            L.heel_share=L.downstream_share=r['stock_share'];L.released+=1;self.next_step(L,t,f'measured reactor {reactor:.3f} kg <= heel; {L.recipe} released')
             return self.step_line(L,t,row,cmd)
         ph=L.phase;on={}
         if ph=='water':on['water_inlet']=1
