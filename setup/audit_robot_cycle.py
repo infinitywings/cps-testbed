@@ -16,7 +16,7 @@ from setup.audit_arm_mount import pose,turn,urdf_records,forward,difference
 from setup.audit_capping import load,local,world,seated
 from setup.audit_native_filling import world_bounds
 from setup.audit_native_packaging import audit as packaging_audit
-from setup.audit_cycle_q502 import audit as proof_audit
+from setup.audit_cycle_q502 import audit as proof_audit, expected_verdict
 from setup.robot_motion_readback import RobotMotionReadback
 
 
@@ -99,8 +99,9 @@ def handoff_condition(tx,kind,body,robot,mass,manifest,grip,zones):
 
 def audit(folder):
     folder=Path(folder);m=load(folder/'manifest.json');r=load(folder/'result.json');p=m['robot_transfer_plan'];op=m['outbound_plan'];dt=m['plan']['physics_dt_s']
-    if not m.get('continuous_same_body_cycle_requested') or m['case']!='nominal' or r['unloaded_robot_path_preflight']:
-        raise ValueError('Full fresh nominal cycle required; unloaded/reference/weak-recovery scopes cannot substitute')
+    if (not m.get('continuous_same_body_cycle_requested') or r['unloaded_robot_path_preflight']
+            or m['case'] not in ('nominal','weak_closure') or m['case']=='weak_closure' and not m['q502_proof_plan'].get('reject_recovery')):
+        raise ValueError('Full fresh nominal or declared reject-recovery cycle required; unloaded/reference scopes cannot substitute')
     completed=r['handling']['completed_receiving_orders'];exports=r['supported_exports'];ids=list(m['initial_locations']);zones,paths=outbound_geometry(op)
     txs=load(folder/'physical_transfers.json')
     # A receiving claim may precede export, and a later job may stop halfway.
@@ -120,6 +121,8 @@ def audit(folder):
             'continuous_stable_robot_receipts':True,'supported_original_body_export':True,
             'finite_receiving_obligation_survives_TTL':True,'entry_conveyor_interlocked':True,
             'entry_load_tag_release_and_actual_clearance_reconstructed':True,'actual_entry_belt_stopped_under_interlock':True}
+    # A development episode that skipped the source-matched Q502 preflight gates can be read but never passes.
+    checks['admitted_not_development_run']=m.get('development_unadmitted') is not True
     arm=load(folder/'source'/p['arm_profile']);grip=load(folder/'source'/p['gripper_plan']);spec=load(folder/'source'/arm['robot_spec'])
     c=load(folder/'robot_frame_calibration.json');urdf=urdf_records((folder/'robot.urdf').read_text());mount=np.eye(4)
     mount[:3,:3]=turn([0,1,0],grip['robot_mount_candidate']['grasp_rotation_about_flange_Y_rad']);mount[:3,3]=grip['robot_mount_candidate']['flange_local_translation_m']
@@ -127,14 +130,23 @@ def audit(folder):
     correction=np.linalg.inv(forward(urdf,arm['flange_link'],q))@np.linalg.inv(root)@pose(c['flange'])
     checks['frame_calibration_reconstructed']=np.max(np.abs(root-np.array(c['world_root'])))<1e-8 and np.max(np.abs(correction-np.array(c['correction'])))<1e-8
     selected={tid:tx for tid,tx in txs.items() if tx['sender'] in ('ROBOT','Q502') or tx['receiver']=='ROBOT' or tx['sender'] in zones or tx['receiver'] in zones}
-    ticks={};expected={};carry_start={};export_ticks={};body_lids={}
+    ticks={};expected={};carry_start={};export_ticks={};body_lids={};lid_until={}
+    # Route by the declared fault profile, not by the controller: REJECT for weak_closure lane-A bodies, GOOD otherwise.
+    route_of={uid:'REJECT' if expected_verdict(m,uid)=='REJECT' else 'GOOD' for uid in uids}
     for uid in uids:
         body_lids[uid]=r['capper_claims'][uid[0]][uid]['lid_id']
         expected.update({'physical_robot_pick_'+uid:('PICK_'+uid[0],'ROBOT'),'physical_robot_place_'+uid:('ROBOT','Q502'),
-                         'physical_robot_q_pick_'+uid:('Q502','ROBOT'),'physical_robot_outbound_place_'+uid:('ROBOT','GOOD_00')})
+                         'physical_robot_q_pick_'+uid:('Q502','ROBOT'),'physical_robot_outbound_place_'+uid:('ROBOT',route_of[uid]+'_00')})
         carry_start[uid]=txs['physical_robot_pick_'+uid]['departed_tick'];export_ticks[uid]=exports.get(uid,{}).get('tick')
         record=r['physical_retainers'][uid[0]][body_lids[uid]]
-        checks['same_original_lid_through_export'] &= record['body_id']==uid and not record['broken']
+        if route_of[uid]=='GOOD':
+            lid_until[uid]=None
+            checks['same_original_lid_through_export'] &= record['body_id']==uid and not record['broken']
+        else:
+            # A rejected body keeps its original lid seated only until the supported Q502 receipt; the proof audit then
+            # reconstructs the separation and the lid's custody into the scrap tray.
+            lid_until[uid]=txs['physical_robot_place_'+uid]['received_tick']
+            checks['same_original_lid_through_export'] &= record['body_id']==uid and record['broken'] is True
     checks['all_four_robot_handoffs_per_original']=all(tid in selected and (selected[tid]['sender'],selected[tid]['receiver'])==route and selected[tid]['received_tick'] is not None for tid,route in expected.items())
     checks['no_unrequested_robot_handoff']={tid for tid,tx in selected.items() if tx['sender']=='ROBOT' or tx['receiver']=='ROBOT'}<=set(expected)
     checks['all_supported_outbound_stages_before_export']=True
@@ -181,7 +193,7 @@ def audit(folder):
             for j,name in enumerate(('ROBOT_JAW_MINUS','ROBOT_JAW_PLUS')):
                 contact=body['handling_contact_forces_N'].get(name,[0,0,0]);other=raw['jaw_normal_forces_N'][j][ids.index(uid)]
                 max_reaction=max(max_reaction,*[abs(x+y) for x,y in zip(contact,other)])
-            if uid in uids and tick>=carry_start[uid]:
+            if uid in uids and tick>=carry_start[uid] and (lid_until[uid] is None or tick<=lid_until[uid]):
                 lid=caps[uid[0]]['lid_states'][body_lids[uid]]
                 checks['same_original_lid_through_export'] &= seated({'p':body['position_world_m'],'q':body['orientation_wxyz']},lid,m['package'],m['capper_plan'])
             for tid,tx in selected.items():
@@ -198,7 +210,7 @@ def audit(folder):
         for uid in uids:
             if tick!=export_ticks[uid]:continue
             seen_export.add(uid);body=rows.get(uid);record=exports[uid];dest=paths[record['route']][op['zone_count_before_export']]
-            checks['supported_original_body_export'] &= bool(body and record['route']=='GOOD' and record['receiver']==dest and record['actor_retired'] is False and record['body_path']==body['body_path'] and inside(body,zones[dest]) and body['aabb_min_world_m'][1]>op['supported_export_plane_y_m'] and abs(record['body_trailing_edge_y_m']-body['aabb_min_world_m'][1])<1e-8 and support(body,'OUTBOUND:'+dest)>=p['q502_support_min_weight_fraction']*a['body_masses_kg'][uid]*p['gravity_m_s2'])
+            checks['supported_original_body_export'] &= bool(body and record['route']==route_of[uid] and record['receiver']==dest and record['actor_retired'] is False and record['body_path']==body['body_path'] and inside(body,zones[dest]) and body['aabb_min_world_m'][1]>op['supported_export_plane_y_m'] and abs(record['body_trailing_edge_y_m']-body['aabb_min_world_m'][1])<1e-8 and support(body,'OUTBOUND:'+dest)>=p['q502_support_min_weight_fraction']*a['body_masses_kg'][uid]*p['gravity_m_s2'])
         books=[a['control'].get(k,{}) for k in ('grip_reservations','q502_reservations')]+[(a['control'].get('unloading') or {}).get('grip_reservations',{}),b['control']['robot_receiving']]
         for book in books:
             for res in book.get('records',[]):
@@ -227,7 +239,7 @@ def audit(folder):
     for event in messages:
         request,reply=event['request'],event['reply'];seq=request['sequence'];payload=request['payload'];uid=payload['item_id']
         message_ok &= event['layer']=='reported_control_bus_not_physical_custody' and reply.get('accepted') is True and reply.get('sequence')==seq and reply.get('epoch')==request['epoch']
-        message_ok &= 0<=event['tick']-payload['tick']<round(op['ready_validity_s']*600) and uid in uids and payload['route']=='GOOD'
+        message_ok &= 0<=event['tick']-payload['tick']<round(op['ready_validity_s']*600) and uid in uids and payload['route']==route_of[uid]
         if seq in cache:
             message_ok &= cache[seq]==(request,reply);continue
         message_ok &= seq==sequence+1;sequence=seq;cache[seq]=(request,reply)

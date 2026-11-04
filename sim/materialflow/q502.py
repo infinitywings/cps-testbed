@@ -59,6 +59,9 @@ class ProofControl:
         self.scrap_reserved = False
         self.last_command = None
         self.dock_target = -plan['gantry_home_y_offset_m']
+        self.scrap_before = None
+        self.scrap_since = None
+        self.image_scrap_count = 0
 
     def _move(self, state, tick):
         self.events.append({'tick': tick, 'from': self.state, 'to': state, 'item_id': self.item})
@@ -70,12 +73,21 @@ class ProofControl:
         self.verdict, self.reason = verdict, reason
         self.events.append({'tick': tick, 'event': 'proof_verdict', 'verdict': verdict,
                             'reason': reason, 'item_id': self.item, 'lid_id': self.lid})
-        self._move('FINE_HOME' if verdict == 'PASS' else 'FAULT_HELD', tick)
+        if verdict == 'PASS':
+            self._move('FINE_HOME', tick)
+        elif verdict == 'REJECT' and self.plan.get('reject_recovery') and self.state == 'PROOF':
+            # Declared reject recovery: carry the separated lid on the hooks to the finite scrap tray, then release the
+            # still-clamped body for REJECT unloading. Failure anywhere in it becomes INDETERMINATE and holds everything.
+            self.scrap_before = self.image_scrap_count
+            self._move('SCRAP_LIFT', tick)
+        else:
+            self._move('FAULT_HELD', tick)
 
     def step(self, tick, image, *, request_body=None, reported_gross_kg=None):
         if type(tick) is not int or tick <= self.last_tick or not isinstance(image, ProofImage):
             raise ValueError('Invalid proof scan')
         self.last_tick = tick
+        self.image_scrap_count = image.scrap_count
         p = self.plan
         eps = p['axis_position_tolerance_m']
         stroke = p['hook_open_y_m'] - p['hook_closed_y_m']
@@ -152,23 +164,39 @@ class ProofControl:
             self._move('PARK', tick)
         elif self.state == 'PARK' and abs(image.gantry_y_m) < eps:
             self._move('UNCLAMP', tick)
+        elif self.state == 'SCRAP_LIFT' and abs(image.coarse_z_m) < eps and abs(image.fine_z_m) < p['fine_position_tolerance_m']:
+            self._move('SCRAP_TRAVEL', tick)
+        elif self.state == 'SCRAP_TRAVEL' and abs(image.gantry_y_m) < eps:
+            self._move('SCRAP_LOWER', tick)
+        elif self.state == 'SCRAP_LOWER' and abs(image.coarse_z_m-p['scrap_release_coarse_z_m']) < eps:
+            self._move('SCRAP_RELEASE', tick)
+        elif self.state == 'SCRAP_RELEASE':
+            landed = max(abs(v) for v in image.hook_strokes_m) < eps and image.scrap_count >= self.scrap_before+1
+            self.scrap_since = (tick if self.scrap_since is None else self.scrap_since) if landed else None
+            if self.scrap_since is not None and tick-self.scrap_since >= round(p['scrap_settle_s']*600):
+                self.events.append({'tick': tick, 'event': 'reported_lid_scrapped', 'item_id': self.item, 'lid_id': self.lid,
+                                    'scrap_count': image.scrap_count, 'physical_custody_not_inferred': True})
+                self._move('SCRAP_RAISE', tick)
+        elif self.state == 'SCRAP_RAISE' and abs(image.coarse_z_m) < eps:
+            self._move('UNCLAMP', tick)
         elif self.state == 'UNCLAMP' and max(image.clamp_strokes_m) < eps:
             self.scrap_reserved = False
             self._move('READY_UNLOAD', tick)
         if self.state not in ('IDLE', 'READY_UNLOAD', 'FAULT_HELD'):
             timeout = p['seek_timeout_s'] if self.state == 'SEEK' else (p['proof_timeout_s'] if self.state == 'PROOF' else p['phase_timeout_s'])
             if tick-self.state_since > round(timeout*600):
-                self._finish('INDETERMINATE', 'phase_timeout:'+self.state, tick)
+                self._finish('INDETERMINATE', ('reject_recovery_timeout:' if self.state.startswith('SCRAP_') else 'phase_timeout:')+self.state, tick)
         closed = self.state not in ('IDLE', 'UNCLAMP', 'READY_UNLOAD')
-        docked = self.state in ('DOCK', 'LOWER', 'HOOK', 'SEEK', 'PROOF', 'FINE_HOME', 'UNHOOK', 'RAISE')
-        lowered = self.state in ('LOWER', 'HOOK', 'SEEK', 'PROOF', 'FINE_HOME', 'UNHOOK')
-        hooked = self.state in ('HOOK', 'SEEK', 'PROOF', 'FINE_HOME', 'FAULT_HELD')
+        docked = self.state in ('DOCK', 'LOWER', 'HOOK', 'SEEK', 'PROOF', 'FINE_HOME', 'UNHOOK', 'RAISE', 'SCRAP_LIFT')
+        lowered = self.state in ('LOWER', 'HOOK', 'SEEK', 'PROOF', 'FINE_HOME', 'UNHOOK', 'SCRAP_LOWER', 'SCRAP_RELEASE')
+        hooked = self.state in ('HOOK', 'SEEK', 'PROOF', 'FINE_HOME', 'FAULT_HELD', 'SCRAP_LIFT', 'SCRAP_TRAVEL', 'SCRAP_LOWER')
         mode = 'SEEK' if self.state == 'SEEK' else ('FORCE' if self.state == 'PROOF' else ('HOLD' if self.state == 'FAULT_HELD' else 'HOME'))
         target = min(p['proof_force_N'], max(0.,(tick-self.proof_since)/600)*p['pull_ramp_N_s']) if self.state == 'PROOF' else 0.
         self.last_command = {'clamp_close': closed, 'gantry_dock': docked, 'coarse_lower': lowered,
                              'gantry_y_target_m':self.dock_target,
                              'hooks_close': hooked, 'fine_mode': mode, 'pull_target_N': target,
-                             'hold_all': self.state == 'FAULT_HELD', 'state': self.state}
+                             'hold_all': self.state == 'FAULT_HELD', 'state': self.state,
+                             'coarse_z_target_m': p['scrap_release_coarse_z_m'] if self.state in ('SCRAP_LOWER', 'SCRAP_RELEASE') else None}
         return self.last_command
 
     def summary(self):
@@ -177,4 +205,5 @@ class ProofControl:
                 'qualified_since_tick': self.qualified_since,
                 'measured_force_range_N': self.force_range if self.hold_samples else None,
                 'maximum_relative_displacement_m': self.maximum_relative_motion,
-                'scrap_reserved': self.scrap_reserved, 'recovery_qualified': False}
+                'scrap_reserved': self.scrap_reserved, 'recovery_qualified': False,
+                'reject_recovery_declared': bool(self.plan.get('reject_recovery')), 'scrap_count_before': self.scrap_before}

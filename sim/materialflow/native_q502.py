@@ -304,6 +304,10 @@ class ProofScene:
         p=self.plan
         goals={'GantryY':c.get('gantry_y_target_m',-p['gantry_home_y_offset_m']) if c['gantry_dock'] else 0.,
                'CoarseZ':(p['probe_lower_z_m']-p['probe_home_z_m'])*c['coarse_lower'],'FineZ':0.}
+        if c['coarse_lower'] and c.get('coarse_z_target_m') is not None:
+            # Declared partial lowering (reject recovery above the scrap tray); bounded by the physical coarse travel.
+            if not p['probe_lower_z_m']-p['probe_home_z_m']<=c['coarse_z_target_m']<=0.:raise ValueError('Public coarse target outside physical travel')
+            goals['CoarseZ']=c['coarse_z_target_m']
         if not -p['gantry_home_y_offset_m']-p.get('gantry_alignment_limit_m',0.)<=goals['GantryY']<=0.:
             raise ValueError('Public gantry target outside physical travel')
         for sign,suffix in [(-1,'Minus'),(1,'Plus')]:
@@ -322,6 +326,12 @@ class ProofScene:
             if self.current:
                 fine_axis['target_m']=self.current['encoders_m']['FineZ']
                 self.force_contact_position=fine_axis['target_m']
+                # Author the new target too (in force mode the per-axis loop below skips FineZ).
+                fine_axis['target_attr'].Set(fine_axis['target_m'])
+            # Drive attribute changes take effect one physics step later, but apply_forces acts at once: on the switching
+            # frame the old position spring still holds the head, so the explicit force waits one frame. Applying both
+            # gave the one-frame 2.85-2.93 N lid impulse at SEEK->PROOF in F2 v2/v3 and dev_v2/v3.
+            self.explicit_force_wait=selected!='POSITION'
             stiffness=(p['proof_spring_stiffness_N_m'] if impedance else (0. if force_mode else p['position_stiffness_N_m']))
             damping=(p['proof_spring_damping_N_s_m'] if impedance else (0. if force_mode else p['position_damping_N_s_m']))
             limit=p['maximum_net_actuator_pull_N'] if impedance else fine_axis['force_limit_N']
@@ -339,7 +349,9 @@ class ProofScene:
             else:a['target_m']+=max(-a['speed_m_s']*dt,min(a['speed_m_s']*dt,goals[key]-a['target_m']))
             a['target_attr'].Set(a['target_m'])
         self.last_fine_force=0.
-        if force_mode:
+        if force_mode and getattr(self,'explicit_force_wait',False):
+            self.explicit_force_wait=False
+        elif force_mode:
             current=self.current or {'lid_pull_N':0.,'fine_velocity_m_s':0.}
             requested=0. if impedance else c['pull_target_N']+p['force_feedback_gain']*(c['pull_target_N']-current['lid_pull_N'])-p['force_velocity_damping_N_s_m']*current['fine_velocity_m_s']
             net=max(-1.,min(p['maximum_net_actuator_pull_N'],requested))

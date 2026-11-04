@@ -54,6 +54,7 @@ parser.add_argument('--maximum-wall-s',type=float,default=10800.)
 parser.add_argument('--record-period-s',type=float,default=0.,help='Optional actual viewport capture interval; zero disables recording')
 parser.add_argument('--record-after-s',type=float,default=0.)
 parser.add_argument('--record-before-s',type=float)
+parser.add_argument('--development-unadmitted',action='store_true',help='Development diagnostic only: skip the source-matched Q502 preflight gates; the episode carries no qualification credit')
 args=parser.parse_args();args.output.mkdir(parents=True,exist_ok=False)
 design_path=ROOT/'configs/design/material_chain_v2.json';plan_path=args.plan.resolve()
 design=json.loads(design_path.read_text());plan=json.loads(plan_path.read_text())
@@ -63,7 +64,7 @@ transfer_path=ROOT/plan['robot_transfer_profile'];transfer_plan=json.loads(trans
 proof_plan_path=args.inspection_profile.resolve() if args.inspection_profile else None
 proof_plan=json.loads(proof_plan_path.read_text()) if proof_plan_path else None
 if proof_plan is None:raise ValueError('Continuous cycle requires the actual Q502 fixture')
-if args.case!='nominal':raise ValueError('Rejected-package recovery must be implemented and admitted before a full weak-closure cycle')
+if args.case!='nominal' and not proof_plan.get('reject_recovery'):raise ValueError('Rejected-package recovery must be implemented and admitted before a full weak-closure cycle')
 if args.order_count<1 or not 0<args.maximum_sim_s<=3600 or not 0<args.maximum_wall_s<=21600:raise ValueError('Predeclare bounded finite commissioning horizon/orders')
 if not math.isfinite(args.record_period_s) or args.record_period_s<0 or args.record_period_s and args.record_period_s<plan['control_period_s']:
     raise ValueError('Native recording interval must be zero or at least the macro scan period')
@@ -74,7 +75,7 @@ plan['maximum_simulation_s']=args.maximum_sim_s;plan['maximum_wall_s']=args.maxi
 if args.fixture_preflight and not proof_plan:raise ValueError('Fixture preflight requires an inspection profile')
 if args.robot_path_preflight and not proof_plan:raise ValueError('Unloaded sweep requires the actual inspection fixture')
 if args.robot_path_preflight and args.fixture_preflight:raise ValueError('Choose one distinct hardware preflight')
-if proof_plan and not (args.fixture_preflight or args.robot_path_preflight):
+if proof_plan and not (args.fixture_preflight or args.robot_path_preflight or args.development_unadmitted):
     for gate_path,scope in [(args.fixture_gate,'idle_Q502_fixture_only'),(args.robot_path_gate,'unloaded_actual_Q502_outbound_cycle_path_only')]:
         if gate_path is None:raise ValueError('Full Q502 inspection requires matching independent idle and actual robot-path gates')
         gate=json.loads(gate_path.read_text())
@@ -83,6 +84,9 @@ if proof_plan and not (args.fixture_preflight or args.robot_path_preflight):
         for name,expected in gate['source_sha256'].items():
             if hashlib.sha256((ROOT/name).read_bytes()).hexdigest()!=expected:raise ValueError('Q502 admission source mismatch: '+name)
 if args.case=='weak_closure' and not proof_plan:raise ValueError('Weak closure case requires the declared Q502 inspection fixture')
+def expected_verdict(uid):
+    # The physical fault profile weakens every lane-A reference fastener at formation; lane B keeps the nominal fastener.
+    return 'REJECT' if args.case=='weak_closure' and uid.startswith('A') else 'PASS'
 if proof_plan:
     transfer_plan['robot_safe_tcp_m']=proof_plan['robot_safe_tcp_m']
     if proof_plan.get('robot_reset_joints'):transfer_plan['robot_reset_joints']=proof_plan['robot_reset_joints']
@@ -175,6 +179,8 @@ manifest={'case':args.case,'scope':plan['scope'],'source_sha256':{p.relative_to(
 manifest['wet_component_readback_sha256']=None if native_line else sha(args.wet_gate)
 manifest['wet_inlet_readback_sha256']=None if native_line else sha(args.inlet_gate)
 manifest['native_line_readback_sha256']=sha(args.native_line_gate) if native_line else None
+manifest['development_unadmitted']=args.development_unadmitted
+manifest['expected_q502_verdict_rule']='REJECT for lane-A bodies under weak_closure, otherwise PASS'
 manifest['capper_reference_readback_sha256']=sha(cap_gate_path)
 
 
@@ -221,7 +227,7 @@ if proof_plan:
 
 
 def main():
-    timeline=omni.timeline.get_timeline_interface();result={'component_expectation_met':False,'case':args.case,'whole_testbed_qualified':False}
+    timeline=omni.timeline.get_timeline_interface();result={'component_expectation_met':False,'case':args.case,'whole_testbed_qualified':False,'development_unadmitted':args.development_unadmitted}
     observer=None;controller=None;stream=None;wet=None;contents=None;fillers={};fault_events=[];cappers={};cap_controls={};weighers={};cap_stream=None
     robot=None;handling=None;handling_observer=None;handling_stream=None;handling_images={};handling_command=None
     proof_scene=None;proof_control=None;proof_stream=None;proof_raw=None;proof_image=None
@@ -628,7 +634,13 @@ def main():
                 all_assemblies=True
                 for uid in actual_exported:
                     lidid=cap_controls[uid[0]].claims.get(uid,{}).get('lid_id');rec=cappers[uid[0]].law.records.get(lidid,{})
-                    all_assemblies &= bool(lidid and not rec.get('broken',True) and seat_geometry(cap_raw[uid[0]]['bodies'][uid],cap_raw[uid[0]]['lids'][lidid],package,cap_plan)['seated'])
+                    if expected_verdict(uid)=='PASS':
+                        all_assemblies &= bool(outbound_observer.exported[uid]['route']=='GOOD' and lidid and not rec.get('broken',True)
+                            and seat_geometry(cap_raw[uid[0]]['bodies'][uid],cap_raw[uid[0]]['lids'][lidid],package,cap_plan)['seated'])
+                    else:
+                        # A rejected original body leaves on the REJECT route without its separated lid, which must be in the scrap tray.
+                        all_assemblies &= bool(outbound_observer.exported[uid]['route']=='REJECT' and lidid and rec.get('broken') is True
+                            and lidid in proof_raw['scrap_lid_ids'])
                 full=bool(len(delivered)>=args.order_count and len(actual_exported)>=args.order_count and delivered<=actual_exported and all_assemblies and all(L+'000' in fillers[L].completed for L in plan['lanes']))
             complete=full
             full_since=(now if full_since is None else full_since) if complete else None
@@ -664,7 +676,7 @@ def main():
                 result['failure_reason']='fall_overlap_or_absorbing_station_fault';break
             if (args.output/'stop_requested.json').exists():
                 result['failure_reason']='privileged_harness_stop';result['experiment_censored']=True;break
-            if proof_control and (proof_control.verdict=='INDETERMINATE' or args.case=='nominal' and proof_control.verdict=='REJECT' or args.case=='weak_closure' and proof_control.verdict=='PASS'):
+            if proof_control and (proof_control.verdict=='INDETERMINATE' or proof_control.item and proof_control.verdict not in (None,expected_verdict(proof_control.item))):
                 result['failure_reason']='unexpected_or_indeterminate_Q502_proof';break
             if full_since is not None and now-full_since>=plan['endpoint_stability_s']:
                 result['component_expectation_met']=True;break

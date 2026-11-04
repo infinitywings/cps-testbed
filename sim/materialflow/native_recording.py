@@ -32,7 +32,9 @@ class NativeRecorder:
         deadline=time.monotonic()+15.;data=None
         while time.monotonic()<deadline:
             if path.is_file():
-                candidate=path.read_bytes()
+                # A transient sharing lock (file sync or scanning of the fresh PNG) is retried within the same bounded wait.
+                try:candidate=path.read_bytes()
+                except PermissionError:candidate=b''
                 if candidate.startswith(b'\x89PNG\r\n\x1a\n') and candidate.endswith(b'\x00\x00\x00\x00IEND\xaeB\x60\x82'):
                     data=candidate;break
             self.app.update()

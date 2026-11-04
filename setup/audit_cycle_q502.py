@@ -2,6 +2,9 @@
 
 Reads primary physics bytes and each retained controller history. It neither
 imports the proof controller nor rewrites a cycle into a single-body episode.
+A job whose declared fault profile expects REJECT (weak_closure, lane A) is
+judged instead by actual separation under a bounded pull and by the physical
+custody of the separated lid into the finite scrap tray.
 """
 import gzip
 import itertools
@@ -11,6 +14,57 @@ import struct
 import numpy as np
 from pathlib import Path
 from setup.audit_capping import load, local, world
+
+SCRAP_SEQUENCE = ['PROOF', 'SCRAP_LIFT', 'SCRAP_TRAVEL', 'SCRAP_LOWER', 'SCRAP_RELEASE', 'SCRAP_RAISE', 'UNCLAMP', 'READY_UNLOAD']
+
+
+def expected_verdict(manifest, uid):
+    return 'REJECT' if manifest['case'] == 'weak_closure' and uid.startswith('A') else 'PASS'
+
+
+def in_tray(lid, plan, package, center_x, home_y, tray_force):
+    sx, sy = plan['scrap_outer_size_m']; p = lid['p']
+    return (abs(p[0]-center_x) < (sx-package['lid_size_m'][0])/2-.005 and abs(p[1]-home_y) < (sy-package['lid_size_m'][1])/2-.005
+            and plan['scrap_floor_z_m']-.003 < p[2] < plan['scrap_floor_z_m']+.04 and tray_force > .8*package['lid_tare_kg']*plan['gravity_m_s2'])
+
+
+def reject_row(job, tick, raw, body, body_row, lid, sensed, plan, package, r, uid, center):
+    """One physics row of a REJECT job: bounded pull and separation, held body, then lid custody into the tray."""
+    jc = job['checks']; jc['primary_body_identity'] &= body_row['body_path'] == '/World/Bodies/'+uid
+    proof, verdict, scrap, unclamp = job['proof_tick'], job['verdict_tick'], job['scrap_tick'], job['unclamp_tick']
+    if None in (proof, verdict, scrap, unclamp) or job['baseline'] is None:
+        return  # rows before the CLAMP->DOCK baseline; missing ticks or baseline fail in the final job check
+    if proof <= tick <= unclamp:
+        shift = math.dist(body['p'], job['baseline'][0]); job['maximum_body_shift_m'] = max(job['maximum_body_shift_m'], shift)
+        deck = sum(body_row[group].get('Q502', [0, 0, 0])[2] for group in ('handling_contact_forces_N', 'friction_forces_N'))/plan['gravity_m_s2']
+        gross = r['weigh_claims'][uid[0]][uid]['reported_gross_kg']
+        jc['body_held_and_supported_until_unclamp'] &= deck >= plan['minimum_deck_weight_fraction']*gross and shift <= plan['maximum_body_displacement_m']
+    if tick == proof:
+        ok = True
+        for sign, suffix in ((-1, 'Minus'), (1, 'Plus')):
+            hook = raw['axis_states']['Hook'+suffix]; inward = -sign*(plan['hook_stem_size_m'][1]+plan['hook_foot_size_m'][1])/2
+            point = local(world([0, inward, plan['hook_foot_center_z_m']+plan['hook_foot_size_m'][2]/2], hook), lid)
+            ok &= (package['lid_size_m'][1]/2-package['lid_skirt_width_m']-.0003 <= abs(point[1]) <= package['lid_size_m'][1]/2+.0003
+                   and abs(point[2]+package['lid_size_m'][2]/2) <= .0005)
+        jc['under_skirt_at_proof_start'] = ok
+    if proof <= tick <= verdict:
+        job['pull_max_N'] = max(job['pull_max_N'], sensed)
+        jc['separation_under_bounded_pull'] &= sensed <= plan['proof_force_N']+plan['proof_force_tolerance_N']
+    if tick == verdict:
+        relative = abs(local(lid['p'], body)[2]-job['baseline'][1])
+        gap = max(abs(local(world([a*package['body_size_m'][0]/2, b*package['body_size_m'][1]/2, package['body_size_m'][2]/2], body), lid)[2]
+                      -(package['lid_size_m'][2]/2-package['lid_membrane_m'])) for a in (-1, 1) for b in (-1, 1))
+        job['relative_at_verdict_m'], job['gap_at_verdict_m'], job['lid_z_at_verdict_m'] = relative, gap, lid['p'][2]
+        jc['separation_under_bounded_pull'] &= max(relative, gap) > plan['maximum_relative_displacement_m']
+    if tick >= verdict:
+        job['minimum_lid_z_after_verdict_m'] = min(job['minimum_lid_z_after_verdict_m'], lid['p'][2])
+        jc['lid_not_dropped'] &= lid['p'][2] >= job['lid_z_at_verdict_m']-.01
+    i = list(raw['lid_states']).index(job['lid_id'])
+    tray = sum(raw['lid_normal_forces_N'][i][j][2]+raw['lid_friction_forces_N'][i][j][2] for j in range(2, len(raw['lid_normal_forces_N'][i])))
+    inside = in_tray(lid, plan, package, center[0], center[1], tray)
+    if tick == scrap: jc['lid_in_tray_at_reported_scrap'] = inside and job['lid_id'] in raw['scrap_lid_ids']
+    if tick >= scrap:
+        job['final_lid_in_tray'] = inside; jc['lid_in_tray_at_end'] = inside and job['lid_id'] in raw['scrap_lid_ids']
 
 
 def audit(folder, original_ids):
@@ -35,7 +89,25 @@ def audit(folder, original_ids):
         summary=h['summary'];verdicts=[e for e in h['events'] if e.get('event')=='proof_verdict']
         baseline_ticks=[e['tick'] for e in h['events'] if e.get('from')=='CLAMP' and e.get('to')=='DOCK']
         lid=r['capper_claims'][uid[0]][uid]['lid_id']
+        if expected_verdict(m,uid)=='REJECT':
+            moves=[e for e in h['events'] if 'to' in e];ticks={e['to']:e['tick'] for e in moves}
+            sequence=[e['to'] for e in moves];i=sequence.index('PROOF') if 'PROOF' in sequence else None
+            jobs[uid]={'lid_id':lid,'expected_verdict':'REJECT','baseline_tick':baseline_ticks[0] if len(baseline_ticks)==1 else None,
+                       'proof_tick':ticks.get('PROOF'),'verdict_tick':verdicts[0]['tick'] if len(verdicts)==1 else None,
+                       'scrap_tick':next((e['tick'] for e in h['events'] if e.get('event')=='reported_lid_scrapped'),None),
+                       'unclamp_tick':ticks.get('UNCLAMP'),'baseline':None,'pull_max_N':0.,'relative_at_verdict_m':None,
+                       'gap_at_verdict_m':None,'lid_z_at_verdict_m':None,'minimum_lid_z_after_verdict_m':math.inf,
+                       'maximum_body_shift_m':0.,'final_lid_in_tray':None,
+                       'checks':{'single_reject_verdict_and_declared_recovery':len(verdicts)==1 and verdicts[0]['verdict']=='REJECT'
+                           and summary['verdict']=='REJECT' and summary['state']=='READY_UNLOAD' and plan.get('reject_recovery') is True
+                           and summary['item_id']==uid and summary['lid_id']==lid and i is not None and sequence[i:]==SCRAP_SEQUENCE,
+                           'separation_under_bounded_pull':True,'under_skirt_at_proof_start':False,
+                           'body_held_and_supported_until_unclamp':True,'lid_not_dropped':True,
+                           'lid_in_tray_at_reported_scrap':False,'lid_in_tray_at_end':False,'primary_body_identity':True}}
+            continue
+        proof_ticks=[e['tick'] for e in h['events'] if e.get('to')=='PROOF']
         jobs[uid]={'lid_id':lid,'baseline_tick':baseline_ticks[0] if len(baseline_ticks)==1 else None,
+                   'proof_tick':proof_ticks[0] if len(proof_ticks)==1 else None,'proof_window_max_pull_N':0.,
                    'start_tick':summary.get('qualified_since_tick'),
                    'end_tick':verdicts[0]['tick'] if len(verdicts)==1 else None,
                    'baseline':None,'samples':0,'first_tick':None,'last_tick':None,
@@ -45,8 +117,10 @@ def audit(folder, original_ids):
                        and summary['verdict']=='PASS' and summary['state']=='READY_UNLOAD'
                        and summary['item_id']==uid and summary['lid_id']==lid,
                        'force_hold':True,'stable_supported_original_body':True,'under_skirt_geometry':True,
-                       'continuous_hold':True,'relative_lid_motion':True,'primary_body_identity':True}}
+                       'continuous_hold':True,'relative_lid_motion':True,'primary_body_identity':True,
+                       'pull_never_exceeds_bound_in_proof':True}}
     dt=m['plan']['physics_dt_s'];f32=lambda x:struct.unpack('f',struct.pack('f',x))[0]
+    center=tuple(hardware['axes']['GantryY']['reference_m'][:2])  # gantry home = scrap tray centre (saved fixture hardware)
     with gzip.open(folder/'q502_physics_witnesses.jsonl.gz','rt',encoding='utf-8') as stream:
         for line in stream:
             row=json.loads(line);frame+=1;tick=row['tick'];raw=row['raw'];uid=row['control']['item_id']
@@ -75,7 +149,13 @@ def audit(folder, original_ids):
             if uid not in jobs:continue
             job=jobs[uid];body_row=row['body'];body={'p':body_row['position_world_m'],'q':body_row['orientation_wxyz']};lid=raw['lid_states'][job['lid_id']]
             if tick==job['baseline_tick']:job['baseline']=(list(body['p']),local(lid['p'],body)[2])
+            if job.get('expected_verdict')=='REJECT':
+                reject_row(job,tick,raw,body,body_row,lid,sensed,plan,package,r,uid,center);continue
             start,end=job['start_tick'],job['end_tick']
+            if job['proof_tick'] is not None and end is not None and job['proof_tick']<=tick<=end:
+                # From the SEEK->PROOF switch to the verdict, including the mode-change frame, not only the hold window.
+                job['proof_window_max_pull_N']=max(job['proof_window_max_pull_N'],sensed)
+                job['checks']['pull_never_exceeds_bound_in_proof'] &= sensed<=plan['proof_force_N']+plan['proof_force_tolerance_N']
             if start is None or end is None or not start<=tick<=end:continue
             jc=job['checks'];jc['primary_body_identity'] &= body_row['body_path']=='/World/Bodies/'+uid
             jc['continuous_hold'] &= job['last_tick'] is None or tick-job['last_tick']==round(dt*600)
@@ -99,7 +179,15 @@ def audit(folder, original_ids):
     checks['encoder_velocity_reconstructed'] &= encoder_error<1e-9;checks['actual_internal_effort_reaction'] &= effort_frames>0
     checks['no_unintended_robot_fixture_contact'] &= maximum_contact<=plan['maximum_unintended_robot_fixture_contact_N'] and abs(maximum_contact-r['maximum_robot_fixture_contact_N'])<1e-7
     for job in jobs.values():
+        if job.get('expected_verdict')=='REJECT':
+            jc=job['checks']
+            jc['separation_under_bounded_pull'] &= (None not in (job['proof_tick'],job['verdict_tick'],job['scrap_tick'],job['unclamp_tick'])
+                and job['baseline'] is not None and job['relative_at_verdict_m'] is not None)
+            job.pop('baseline');job['checks']={k:bool(v) for k,v in job['checks'].items()}
+            job['passed']=all(job['checks'].values());checks['all_jobs_have_independent_proof'] &= job['passed']
+            continue
         start,end=job['start_tick'],job['end_tick']
+        job['checks']['pull_never_exceeds_bound_in_proof'] &= job['proof_tick'] is not None
         job['checks']['continuous_hold'] &= start is not None and end is not None and end-start>=round(plan['proof_hold_s']*600) and job['first_tick']==start and job['last_tick']==end and job['samples']==round((end-start)/600/dt)+1
         job.pop('baseline');job['force_range_N']=[job.pop('force_min_N'),job.pop('force_max_N')] if job['samples'] else None
         if not job['samples']:job.pop('force_min_N',None);job.pop('force_max_N',None)
