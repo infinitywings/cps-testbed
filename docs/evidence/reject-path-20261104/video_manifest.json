@@ -1,0 +1,67 @@
+{
+  "scope": "Actual independently qualified F2-R v1 footage (A/B cycle dosing SLM-2b native-plant product), not whole-factory qualification or an attack case",
+  "video": "native_line_AB_cycle_EN.mp4",
+  "sha256": "232596a7e7ed70b4c6568652c5acf9b5647cbe6b2d3d90f3a3635663f2b00a28",
+  "bytes": 3996704,
+  "native_frame_count": 2508,
+  "video_fps": 25,
+  "playback_speed": 5,
+  "source_first_sim_s": 0.10000000000000003,
+  "source_last_sim_s": 501.5,
+  "native_video_duration_s": 100.32,
+  "labelled_freeze_duration_s": 9.2,
+  "total_video_duration_s": 109.52,
+  "decoded_video_frames": 2738,
+  "audit_sha256": "26bbb0cac0ee1ddb386077be98eb6329c32bf9f6129b52d91ea28787e68c1c74",
+  "recording_audit_sha256": "ad5ad915b4663d7cb541f95fcd97089b054c1722a50f9e025d24ee440f03d0b3",
+  "recording_index_sha256": "8d881303069dec22ad0818219a99809ef897d447e67ef2a21b3e25a26ea55d9b",
+  "renderer_source_sha256": "a3d4202c025f6ba60db2a31fd8fcfdb0acd385d63eaeba02dce50b5a0de12658",
+  "ASS_helper_sha256": "56142eb3159778dea851e60af64f72a4c7a7a9fb8ab756f31fddf8b890b5cb19",
+  "ffmpeg_sha256": "147e53811f492781a9287656c2c3dbd3791b8cce1a5a7e532b0931eee50b4d20",
+  "speech_host": "C:\\Users\\missi\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\native\\powershell\\pwsh.exe",
+  "narration_voice": "Microsoft Zira Desktop en-US, locally synthesized narration",
+  "narration": [
+    {
+      "start_s": 0.0,
+      "duration_s": 13.641632653061224,
+      "text": "This is actual Isaac Sim footage at five times simulation speed. Both lines dose real product from the native OpenModelica plant. On line A every lid fastener was deliberately weakened at formation, so its containers must be rejected."
+    },
+    {
+      "start_s": 14.0,
+      "duration_s": 13.39156462585034,
+      "text": "The native plant made and released the R one batch before this cycle. The cycle joined when the receiver held about 20 kilograms. Each gravity head fills an original container to about one kilogram, and lids are fed, closed and weighed."
+    },
+    {
+      "start_s": 35.0,
+      "duration_s": 9.772562358276645,
+      "text": "The robot loads container B zero zero zero onto the Q five zero two fixture. Its lid withstands a measured pull near two newtons for one second, so it passes."
+    },
+    {
+      "start_s": 50.0,
+      "duration_s": 8.607392290249432,
+      "text": "The robot returns B zero zero zero upright to the good receiving conveyor, and it crosses the supported export boundary at 345 seconds."
+    },
+    {
+      "start_s": 66.0,
+      "duration_s": 8.433151927437642,
+      "text": "Container A zero zero zero has a weakened fastener. During its pull test the lid separates below the two newton limit, so the fixture rejects it."
+    },
+    {
+      "start_s": 76.0,
+      "duration_s": 8.772698412698412,
+      "text": "The hooks carry the separated lid to the finite scrap tray, lower it and release it. The tray instrument must count the lid before the fixture unclamps the body."
+    },
+    {
+      "start_s": 85.02269841269842,
+      "duration_s": 7.027936507936508,
+      "text": "The robot moves the same lidless body to the reject conveyor, which exports it on the reject route at 501 seconds."
+    },
+    {
+      "start_s": 95.0,
+      "duration_s": 14.011700680272108,
+      "text": "Frozen independent readers reconstructed both proofs, the lid in the tray, both routes and the recording clock. This is a finite reject commissioning segment on the SLM-2b plant, not the whole factory. No attack was applied."
+    }
+  ],
+  "scene_replay_or_generated_trajectories": false,
+  "whole_testbed_qualified": false
+}

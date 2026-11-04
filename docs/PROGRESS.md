@@ -131,6 +131,20 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**[Reject path through Q502 (F2-R)](scenarios/NATIVE_REJECT_PATH_F2R_20261104_EN.md):
+gate run PASS.** Q502 v8 carries a separated lid to the scrap tray and releases the body for REJECT unloading.
+- **F2-R v1** (`weak_closure`: line-A fasteners 0.5 N; SLM-2b plant) passes the frozen cycle audit (29/29) and
+  the recording audit.
+  - B000 PASS, exported on the GOOD route at 345.16 s.
+  - A000 REJECT (separation at 1.18 N); its lid lands in the tray; the body is exported on the REJECT route at
+    500.58 s.
+  - [Video](evidence/reject-path-20261104/native_reject_cycle_EN.mp4).
+- **Pre-existing defect fixed.** A one-frame 2.85–2.93 N lid impulse occurred at Q502's SEEK→PROOF switch, also
+  in F2 v2/v3. Those runs are disclosed; their verdicts are not rewritten. The pull is now bounded by
+  2.15 N over the whole PROOF window.
+- **Kept:** four development runs (no credit) and fresh preflight gates.
+- **Not claimed:** other fault recovery, PLC/ROS2, capacity, or G0–G7.
+
 **[SLM-STALL diagnosis and smooth-friction candidates](scenarios/WET_NATIVE_SLMSTALL_20261103_EN.md):
 cause found and fixed; SLM-2b adopted; F1 v5 and F2 v3 PASS.**
 - **Cause.** A C1 joint at Re 4,000 in MSL `WallFriction.Detailed`. Through

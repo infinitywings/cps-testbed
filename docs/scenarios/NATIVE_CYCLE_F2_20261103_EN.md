@@ -7,6 +7,12 @@ receiver, not from a prepared inlet. The plant is the PI-adopted SLM-1
 [passed F1 v4 audit](WET_NATIVE_SLM1_20261103_EN.md#f1-v4-on-slm-1-gate-pass).
 Evidence is in `outputs/materialflow_native_cycle_20261103/`.
 
+> **Disclosure (4 November 2026).** The Q502 proofs of F2 v2 and F2 v3 contain a one-frame lid impulse of
+> 2.85–2.90 N at the SEEK→PROOF drive switch, a pre-existing defect found while adding the reject path. Their
+> recorded verdicts and hold-window passes stand, but for one frame the proofs exceeded the declared
+> 2.15 N bound; the stricter whole-window check introduced with the fix fails them retroactively. See
+> [the reject-path report](NATIVE_REJECT_PATH_F2R_20261104_EN.md#q502-mode-switch-impulse-pre-existing-defect-fixed).
+
 ## F2 v1: FAIL — native join censored by a step timeout
 
 Preregistration RKA `jrn_01M6HD1WRXTYX1GNJZVW0XY0X1`; finding
