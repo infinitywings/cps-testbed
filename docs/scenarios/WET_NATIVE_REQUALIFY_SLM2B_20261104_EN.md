@@ -5,7 +5,97 @@ The PI asked to re-qualify the earlier single-line and dual-line gates on SLM-2b
 was adopted for the single filling line only. Its F1 v5 and F2 v3 gates pass, but
 every earlier gate was run on a different model identity. Evidence is in
 `outputs/native_requalify_slm2b_20261104/`. Preregistration RKA
-`jrn_01M6M1KA7YCWCBRZVFYX0YXF5T`.
+`jrn_01M6M1KA7YCWCBRZVFYX0YXF5T`; finding `jrn_01M6M2XT0T2R078B4XESY1AE0N`. Portable copies of the
+plans, launchers, audit readbacks and controller regressions are in
+[`docs/evidence/requalify-slm2b-20261104/`](../evidence/requalify-slm2b-20261104/).
+
+**Result: RQ1 passes; RQ2 fails one criterion.**
+- **RQ1 (single line, R1 → CIP → R2 with filling)** passes the frozen F1
+  reader. This re-qualifies the D2 programme, the thermal holds and the
+  transfers on SLM-2b.
+- **RQ2 (dual line, C3 stagger with filling)** passes everything except 2 of
+  34 packages. The first R2 package on each of line 2's heads holds stock share
+  0.568, against a lower bound of 0.57. Each dosing hose starts primed with
+  35 g of water, and the whole slug goes into its first package.
+- Both runs are much cheaper than on the earlier identities (see below).
+
+## Results
+
+### RQ1 v1: PASS
+
+Run `rq1_run_v1`; audit readback `rq1_audit_v1/readback.json` (`ee318bf6…`).
+
+| Step | Window | Result (physical truth) |
+|---|---|---|
+| R1 | 2.0–2,165.9 s | hold 181.0 s in band; release 35.97 °C; 18.28 kg delivered; batch share 0.329 against the plan's 0.333 |
+| CIP | 2,165.9–2,977.1 s | rinse ≥ 45 °C for 60 s; reactor heel tracer fraction 0.0 at four decimals; 12.59 kg drained to waste |
+| R2 | 2,977.1–5,206.0 s | hold 241.0 s in band; release 35.97 °C; 15.87 kg delivered; batch share 0.637 against the plan's 0.643 |
+| Packages | 34 in total | R1: 18, share 0.285–0.295; R2: 16, share 0.583–0.594; 0.9994–1.0028 kg |
+
+| Criterion | Result |
+|---|---|
+| Completion; native exit 0 | yes; run end 5,734.7 s |
+| Transport and receipts | pass; 99 transactions; BOOL-INIT `receiverHigh` at t = 0 handled by the rule |
+| Balances | 2.5e-8 kg / 9.6e-14 kg / 0.40 J / 0 utility water |
+| Replay reference | 4.8e-7 kg, 3.9e-13 kg, 0.46 J, 0.0025 Pa, 1.3e-6 kg/s, 5.3e-6 K; applied commands identical |
+| Protection, waste, filling logic | 0 / 0 / 0 violations |
+| Unattributed head transfer | 9.5e-7 kg per head |
+
+Report only:
+- **Downstream hold before R2.** It lasted 0.1 s. R1's last package finished
+  at 2,760.5 s, before CIP ended at 2,977.1 s, so the hold never bound.
+- **R2's charge plan** read a 2.27 kg R1 heel at share 0.3 and planned 0.643.
+- **Cost.** 429 s of wall time for 5,735 simulated seconds, plus a 138 s
+  reference. D2 v1 needed 2,650 s for the same programme on its MSL-pipe
+  identity.
+
+### RQ2 v1: FAIL (2 packages)
+
+Run `rq2_run_v1`; audit readback `rq2_audit_v1/readback.json` (`e9e173bd…`).
+
+**Passed:**
+- completion and exit 0 (run end 3,308.0 s);
+- 63 receipts;
+- balances 5.7e-8 kg / 1.5e-13 kg / 0.92 J / 0;
+- replay reference within bounds (tracer 1.2e-12 kg, energy 0.61 J,
+  0.0024 Pa, 1.7e-6 kg/s, 8.8e-7 K);
+- 0 protection violations;
+- both recipes:
+  - line 1 R1: hold 181 s, release 35.99 °C, 18.26 kg, share 0.328 against 0.333;
+  - line 2 R2: hold 241 s, release 35.98 °C, 16.28 kg, share 0.665 against 0.674.
+
+**Packages.**
+- 32 of 34 pass: line 1 has 18 R1 packages; line 2 has 16 R2 packages, of
+  which 14 pass.
+- `L2A000` and `L2B000` (2,927.3–2,965.3 s) each hold 1.003 kg at share 0.568,
+  below the 0.57 bound.
+
+**Cause, read from recorded state.**
+- At their fill start the receiver held 17.8 kg at share 0.589.
+- Each head's hose held 0.0351 kg of its initial water (share 0).
+- 0.589 × (1 − 0.035) = 0.568, the measured package share.
+- After the first package the hoses hold product at 0.589.
+
+**Why the earlier gates did not show it.** The same slug dilutes every fresh
+line's first package by about 3.5 %.
+- For R1 that costs about 0.010 in share, inside the 0.03 tolerance:
+  RQ1's first R1 packages were at 0.285 (F1 v5's were not re-read here).
+- In RQ1, R2's hoses held R1 product, not water.
+- RQ2 is the first run where a 0.6-share product goes first through a
+  water-primed hose.
+- This is a filling start-up property, not an SLM-2b or dual-line effect.
+
+**Report only.**
+- **Contention.** Line 1's water feed falls from 0.112 kg/s (30–60 s, alone)
+  to 0.069 kg/s (70–100 s, while line 2 charges), −38 %. C3 measured −39 %.
+- **Cost.** 346 s of wall time for 3,308 simulated seconds, plus a 146 s
+  reference. C3 needed 1,061 s and 1,308 s.
+
+The preregistered verdict stands: **FAIL**. Fixing it needs a declared change
+and a fresh run. Options:
+- a start-up purge of each water-primed hose, with an audit that accepts
+  declared purge fills;
+- product-primed hoses at plant start.
 
 ## Earlier gates and what re-qualifies them
 

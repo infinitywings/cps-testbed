@@ -131,6 +131,23 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**[Re-qualification on SLM-2b (RQ1/RQ2)](scenarios/WET_NATIVE_REQUALIFY_SLM2B_20261104_EN.md):
+RQ1 PASS; RQ2 FAIL on 2 of 34 packages.**
+- **Declared first.**
+  - Per-batch filling: fill after each release; the next batch waits for the receiver heel.
+  - An open-loop controller regression: F1 v5 rows 46/46 identical; D2 v1 rows, HEAD = revised.
+  - A dual SLM-2b identity in its own file (`CPSWetThermalSLMDual`).
+- **RQ1** (single line, R1 → CIP → R2, 34 packages) passes the frozen F1 reader.
+  - Balances 2.5e-8 kg; replay 4.8e-7 kg.
+  - 429 wall-s, against D2 v1's 2,650 s.
+- **RQ2** (dual line, C3 stagger, filling) passes recipes, balances (5.7e-8 kg),
+  replay and protection.
+  - Line 1's feed falls 38 % while line 2 charges (C3: 39 %); 346 wall-s.
+  - It fails because `L2A000`/`L2B000` hold share 0.568 < 0.57. Each hose's
+    initial 35 g water slug goes into its first package; it is not an SLM-2b
+    effect.
+- **Not covered:** driven trips on SLM-2b, dual CIP (DUAL-CIP-STIFF), PLC/ROS2, G0–G7.
+
 **[Reject path through Q502 (F2-R)](scenarios/NATIVE_REJECT_PATH_F2R_20261104_EN.md):
 gate run PASS.** Q502 v8 carries a separated lid to the scrap tray and releases the body for REJECT unloading.
 - **F2-R v1** (`weak_closure`: line-A fasteners 0.5 N; SLM-2b plant) passes the frozen cycle audit (29/29) and

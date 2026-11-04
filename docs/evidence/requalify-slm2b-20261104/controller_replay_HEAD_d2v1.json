@@ -1,0 +1,56 @@
+{
+  "case": "C:\\Users\\missi\\OneDrive\\Desktop\\workspace\\CPS\\outputs\\wet_native_cip_20261103\\production_run_v1",
+  "recorded_transactions": 76,
+  "staged_transactions": 64,
+  "identical": false,
+  "first_difference_index": 24,
+  "staged_sha256": "4bc7a85c8b0296867921d4d301faa797a42f6519c55ed610857994d5b54b3b96",
+  "first_difference": {
+    "staged": [
+      19827,
+      {
+        "water_pump": 0.8,
+        "stock_pump": 0.8,
+        "line1_water_inlet": 0.0,
+        "line1_stock_inlet": 0.0,
+        "line1_recirculate": 0.0,
+        "line1_to_reactor": 0.0,
+        "line1_to_buffer": 1.0,
+        "line1_to_receiver": 1.0,
+        "hot_source": 0.0,
+        "hot_pump": 0.8,
+        "cold_source": 0.0,
+        "cold_pump": 0.8,
+        "line1_hot_jacket": 0.0,
+        "line1_cold_jacket": 0.0,
+        "line1_to_waste": 0.0
+      }
+    ],
+    "recorded": [
+      18954,
+      {
+        "water_pump": 0.8,
+        "stock_pump": 0.8,
+        "line1_water_inlet": 0.0,
+        "line1_stock_inlet": 0.0,
+        "line1_recirculate": 0.0,
+        "line1_to_reactor": 0.0,
+        "line1_to_buffer": 1.0,
+        "line1_to_receiver": 0.0,
+        "hot_source": 0.0,
+        "hot_pump": 0.8,
+        "cold_source": 1.0,
+        "cold_pump": 0.8,
+        "line1_hot_jacket": 0.0,
+        "line1_cold_jacket": 0.0,
+        "line1_to_waste": 0.0
+      }
+    ]
+  },
+  "sources_sha256": {
+    "setup/run_native_recipe.py": "5ef9c1369646daa3711ce6bda12cd1556f6151ec87de85d24aba79bd26b0feab",
+    "sim/materialflow/recipe_plc.py": "16fd28776f84664524a4b3dae346d7d432d5b2da7864ff253073d3f3f2bcb111",
+    "sim/materialflow/fill_sequencer.py": "d32507dae6edbe6f415b6c46c2e94dbf379f71686c17513d0a8c7e3eb9ae03cf"
+  },
+  "scope": "Open-loop controller regression on recorded public rows; no plant simulation"
+}
