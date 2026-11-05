@@ -5,7 +5,15 @@ identity `CPSWetThermal.DualProductionLineInput`, the dual programme D3 was
 censored by the wall budget. A persistent stiff regime (about 45 wall-s per
 simulated second) set in at about 2,900 s; this is open issue DUAL-CIP-STIFF
 ([D2/D3 report](WET_NATIVE_PRODUCTION_D2_20261103_EN.md)). Evidence is in
-`outputs/native_dualcip_slm2b_20261105/`. Preregistration RKA `jrn_01M6N6DXKWVR5B55DEC3W4P6DW`.
+`outputs/native_dualcip_slm2b_20261105/`. Preregistration RKA `jrn_01M6N6DXKWVR5B55DEC3W4P6DW`; finding `jrn_01M6N7PFXPXZZH0SX0CNJ3EF7D`. Portable copies
+are in [`docs/evidence/dualcip-slm2b-20261105/`](../evidence/dualcip-slm2b-20261105/).
+
+**Result: DC1 passes every preregistered criterion.** Both lines run
+R → CIP → R with filling on shared supplies and utilities: 68 packages, all
+four purges and every recipe and CIP step pass. The run took 723 s of wall
+time for 6,693 simulated seconds, with no stiff regime. **DUAL-CIP-STIFF does
+not occur on SLM-2b**; it stays recorded for the earlier identity.
+
 
 ## Diagnosis before the run (report only, not a gate)
 
@@ -82,6 +90,67 @@ when `filling_gate_passed` is true. That requires:
 count check now accepts any `slt-dual-` schedule, and `slt-close-trip` and
 `slt-dual-trip` are unchanged (13 and 21 epochs). No plant, controller or
 reader change.
+
+## Results: DC1 v1 PASS
+
+Run `dc1_run_v1`; audit readback `dc1_audit_v1/readback.json` (`79bf4e3c…`),
+written by the unchanged filling reader `a75ace16…`.
+
+| Criterion | Result |
+|---|---|
+| Completion; native exit 0 | yes; all lines done at 6,663.2 s, run end 6,693.2 s |
+| Transport and receipts | pass; 162 transactions; BOOL-INIT `line[2].temperatureHigh` at t = 0 handled by the rule |
+| Balances | 6.1e-8 kg / 1.9e-13 kg / 0.97 J / 0 utility water |
+| Replay reference | 7.6e-7 kg, 2.3e-12 kg, 0.52 J, 0.043 Pa, 3.1e-6 kg/s, 1.1e-5 K; applied commands identical |
+| Protection, waste, dosing-head logic | 0 / 0 / 0 violations |
+| Purges | 4 accepted, one per head before its first package: line 1 0.264 kg, line 2 0.261 kg |
+| Packages | 68 pass, 0.9989–1.0028 kg |
+| Unattributed head transfer | 1.0e-6 kg per head |
+
+| Line | Step | Window | Result (physical truth) |
+|---|---|---|---|
+| 1 | R1 | 2.0–2,584.8 s | hold 181 s; release 35.99 °C; 18.26 kg; share 0.328 against plan 0.333 |
+| 1 | CIP | 2,584.8–3,409.4 s | rinse ≥ 45 °C for 60 s; reactor heel fraction 1.4e-8; 12.58 kg to waste |
+| 1 | R2 | 3,409.4–5,971.4 s | hold 241 s; release 35.99 °C; 15.87 kg; share 0.627 against plan 0.633 |
+| 2 | R2 | 60.0–2,775.5 s | hold 241 s; release 35.98 °C; 16.28 kg; share 0.665 against plan 0.674 |
+| 2 | CIP | 2,775.5–3,604.8 s | rinse ≥ 45 °C for 60 s; reactor heel fraction 3.1e-8; 12.53 kg to waste |
+| 2 | R1 | 3,604.8–6,088.1 s | hold 181 s; release 35.99 °C; 17.86 kg; share 0.270 against plan 0.270 |
+
+| Line | Product | Packages | Share range | First package |
+|---|---|---:|---|---|
+| 1 | R1 | 18 | 0.2943 | `L1A000`/`L1B000` 0.2943 |
+| 1 | R2 | 16 | 0.5835–0.5940 | `L1A009`/`L1B009` 0.5835 |
+| 2 | R2 | 16 | 0.5891 | `L2A000`/`L2B000` 0.5891 |
+| 2 | R1 | 18 | 0.3017–0.3117 | `L2A008`/`L2B008` 0.3117 |
+
+### Report only
+
+- **DUAL-CIP-STIFF.** The run passed D3's onset window without slowing.
+  - 2,800–2,900 s cost 15.7 wall-s; 2,900–3,000 s cost 15.2 wall-s. In D3,
+    2,900–3,000 s alone took 3,284 s.
+  - The costliest 100 s window was 3,000–3,100 s, at 18.2 wall-s, while both
+    CIPs were running.
+  - Per 500 s, the wall cost ranged from 19 to 77 s.
+  - The offline reference took 274 s for 6,694 s; D3's took 5,099 s for 3,037 s.
+  - So the slow regime belonged to the earlier identity's line hydraulics.
+    The utility-branch fixture above had already excluded the closed hot valve.
+- **Changeover carry-over.** Each hose still holds 35 g of the previous product
+  when the second product starts (declared: no changeover purge).
+  - Line 1's first R2 packages: 0.5835, against 0.594 in the receiver.
+    Expected 0.594 × 0.965 + 0.294 × 0.035 = 0.5835.
+  - Line 2's first R1 packages: 0.3117, against 0.3017 in the receiver.
+    Expected 0.3017 × 0.965 + 0.589 × 0.035 = 0.3118.
+  - Both are within the ± 0.03 share tolerance.
+- **Heel-aware charging.** Line 2's R1 charge plan read the R2 heel and
+  planned 0.270; the delivered batch held 0.270. The packages then carried
+  0.302–0.312, within tolerance of the 0.3 target.
+- **Contention.** Line 1's water feed falls from 0.112 to 0.069 kg/s while
+  line 2 charges, −38 %, as in RQ2.
+- **Cost.**
+  - 723 s of wall time for the run (613 s of native stepping) plus a 274 s
+    reference.
+  - The plant build took 58 s.
+  - The run directory holds 3.8 GB of rows; it stays in `outputs/`.
 
 ## Scope
 

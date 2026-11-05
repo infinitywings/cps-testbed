@@ -131,6 +131,17 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**[Dual-line production with CIP on SLM-2b (DC1)](scenarios/WET_NATIVE_DUALCIP_SLM2B_20261105_EN.md):
+DC1 PASS; DUAL-CIP-STIFF does not occur on SLM-2b.**
+- A three-variant utility-branch fixture first rejected the closed-hot-valve hypothesis (no slow regime,
+  about 0.1 wall-s per simulated second).
+- DC1 reruns D3's programmes (line 1 R1 → CIP → R2, line 2 R2 → CIP → R1) on the dual SLM-2b plant, with
+  per-batch filling and the start-up purge, judged by the unchanged filling reader.
+  - It passes: 68 packages, 4 purges, all 6 recipe/CIP steps; balances 6.1e-8 kg.
+  - Cost: 723 wall-s for 6,693 simulated seconds (D3 was censored at 3,036 s after 7,200 wall-s).
+  - Changeover carry-over is within tolerance: first second-product packages 0.5835 and 0.3117.
+- **Not covered:** high-level and thermal trips, changeover purge, the Isaac discrete chain, PLC/ROS2, G0–G7.
+
 **[Driven low-level trips on SLM-2b (TR1/TR2)](scenarios/WET_NATIVE_TRIP_SLM2B_20261105_EN.md):
 TR1 and TR2 PASS.**
 - The A1/A2 programmes run unchanged on the filling SLT plant (single and dual identity), plus its own

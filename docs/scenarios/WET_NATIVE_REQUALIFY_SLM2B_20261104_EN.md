@@ -195,7 +195,7 @@ Report only:
 | C2 R1 batch | `CPSWetThermal.ThermalLineInput` | pass | F1 v5 already; RQ1 |
 | C3 dual R1/R2 staggered | `CPSWetThermal.DualThermalLineInput` | fail (share accounting) | RQ2 |
 | D2 R1 → CIP → R2 | `CPSWetThermal.ProductionLineInput` | outcome pass, gate fail (t = 0 row) | RQ1 |
-| D2 dual with CIP | `CPSWetThermal.DualProductionLineInput` | censored (DUAL-CIP-STIFF) | not attempted; DUAL-CIP-STIFF stays open |
+| D2 dual with CIP | `CPSWetThermal.DualProductionLineInput` | censored (DUAL-CIP-STIFF) | DC1 ([dual CIP on SLM-2b](WET_NATIVE_DUALCIP_SLM2B_20261105_EN.md), 5 November): passes; no stiff regime |
 
 Every earlier verdict stands for its own identity and is not rewritten.
 
