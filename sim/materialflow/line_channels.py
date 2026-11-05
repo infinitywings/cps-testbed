@@ -25,8 +25,26 @@ DUAL_ASYM_SCHEDULE=((10,{'water_pump':.8,'stock_pump':.8}),(20,{'line1_water_inl
 # chiller and cold jacket from 310 s. Supply pumps and line commands stay idle.
 THERMAL_HEAT_SCHEDULE=((10,{'hot_pump':.8,'cold_pump':.8}),(50,{'hot_source':1.,'line{i}_hot_jacket':1.}),
     (3050,{'hot_source':0.,'line{i}_hot_jacket':0.}),(3100,{'cold_source':1.,'line{i}_cold_jacket':1.}))
+
+
+def merged(*schedules):
+    """One update per tick; updates at the same tick are combined."""
+    ticks={}
+    for steps in schedules:
+        for tick,updates in steps:ticks.setdefault(tick,{}).update(updates)
+    return tuple(sorted(ticks.items()))
+
+
+# Driven-trip re-qualification on SLM-2b (declared 5 November 2026): the A1/A2 programmes unchanged on the filling plant,
+# plus the filling plant's own low-level cut-offs. The waste route opens with the mix->reactor close, so the reactor-low
+# switch also cuts reactor->waste; both dosing heads open after the buffer-low trip and stay commanded open, so the
+# receiver-low switch cuts both. Utilities, jackets and the thermal plant stay idle.
+SLT_CLOSE_TRIP_SCHEDULE=merged(CLOSE_TRIP_SCHEDULE,((300,{'line{i}_to_waste':1.}),(620,{'line{i}_fill_a':1.,'line{i}_fill_b':1.})))
+SLT_DUAL_TRIP_SCHEDULE=merged(DUAL_ASYM_SCHEDULE,((300,{'line1_to_waste':1.}),(450,{'line2_to_waste':1.}),
+    (620,{'line1_fill_a':1.,'line1_fill_b':1.}),(820,{'line2_fill_a':1.,'line2_fill_b':1.})))
 SCHEDULES={'source-line':(20.,SOURCE_LINE_SCHEDULE),'cold-transfer':(40.,COLD_TRANSFER_SCHEDULE),'close-trip':(80.,CLOSE_TRIP_SCHEDULE),
-    'dual-asym':(100.,DUAL_ASYM_SCHEDULE),'thermal-heat':(700.,THERMAL_HEAT_SCHEDULE)}
+    'dual-asym':(100.,DUAL_ASYM_SCHEDULE),'thermal-heat':(700.,THERMAL_HEAT_SCHEDULE),
+    'slt-close-trip':(130.,SLT_CLOSE_TRIP_SCHEDULE),'slt-dual-trip':(150.,SLT_DUAL_TRIP_SCHEDULE)}
 
 
 def schedule_updates(name,n_lines=1):

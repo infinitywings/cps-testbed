@@ -1,0 +1,170 @@
+{
+  "readback_checks_passed": true,
+  "readback_checks": {
+    "finite": true,
+    "public_native_same_phase": true,
+    "no_timestamp_relabel": true
+  },
+  "observed_rows": 1001,
+  "public_native_mismatches": [],
+  "native_csv_complete_rows": 1029,
+  "native_csv_incomplete_tail_bytes": 0,
+  "observed_end_s": 100.0,
+  "primary_prefix_balances_passed": true,
+  "maximum_prefix_M_T_E_residuals": [
+    4.69162841909565e-09,
+    8.028788137798282e-16,
+    0.0006934802856903843
+  ],
+  "source_line_input_gate_passed": true,
+  "actual_three_input_receipts_passed": true,
+  "measurable_water_stock_movement_passed": true,
+  "feed_gains": {
+    "line1_waterFeed_transferredMass": 2.8794013050489147,
+    "line1_waterFeed_transferredTracer": -1.8526437139807596e-15,
+    "line1_stockFeed_transferredMass": 1.9454114669759845,
+    "line1_stockFeed_transferredTracer": 3.840705902932384e-06,
+    "line2_waterFeed_transferredMass": 6.037570796956907,
+    "line2_waterFeed_transferredTracer": -3.812294182587587e-15,
+    "line2_stockFeed_transferredMass": 5.379043237268077,
+    "line2_stockFeed_transferredTracer": 1.0707969442132769e-05
+  },
+  "full_physical_endpoints": {
+    "time_s": 100.0
+  },
+  "reference_maxima": {
+    "mass_kg": 1.0837091899418283e-06,
+    "tracer_kg": 1.154660606663999e-12,
+    "energy_J": 0.11360215523745865,
+    "pressure_Pa": 0.05812936079746578,
+    "flow_kg_s": 1.4220218203866986e-06,
+    "applied_max_abs": 0.0,
+    "level_m_report_only": 7.246122313286918e-08
+  },
+  "scope": "Asymmetric dual-line gate on shared supplies (100 s, nineteen commands, four driven low-level trips); not thermal, recipe, CIP, high-level trips or factory admission",
+  "whole_testbed_qualified": false,
+  "input_sha256": {
+    "outputs\\wet_native_dualasym_20261102\\asym_pilot_v2\\result.json": "8606053ec9870843de159ed774815eba1be4a444d5c052d44d0ebcc2506608ca",
+    "outputs\\wet_native_dualasym_20261102\\asym_pilot_v2\\owner\\native_res.csv": "f605a22b31f462696cff3bf2f26e56860334e949a2514524185402d099e9baf8",
+    "outputs\\wet_native_dualasym_20261102\\asym_pilot_v2\\owner\\io_events.jsonl": "281c557affdf45d8558c9ed722d9842a2cf0900b635682fde5214489b29298fe",
+    "outputs\\wet_native_dualasym_20261102\\asym_pilot_v2\\line_res.csv": "544e380642045c28453d88166c9ffad0ac43e1e15e510c40c5f67370c6dc16e7",
+    "outputs\\wet_native_dualasym_20261102\\asym_dual_reference_v2\\CPSWetTransferGate.DualAsymReference_res.csv": "37114680a86720d315110f35c3882406e941c64b18705fc8d4374a1c58eedc36"
+  },
+  "inputs_unchanged": true,
+  "cold_transfer": {
+    "gains": {
+      "line[1].recirculation_integrated_kg": 2.0681206445344085,
+      "line[1].toReactor.transferredMass": 0.4136619422850939,
+      "line[1].toReactor.transferredTracer": 3.940309919849314e-07,
+      "line[1].toBuffer.transferredMass": 0.9764859603059369,
+      "line[1].toBuffer.transferredTracer": 2.555602784417559e-07,
+      "line[1].toReceiver.transferredMass": 1.5390945862939416,
+      "line[1].toReceiver.transferredTracer": 1.8019177802620367e-07,
+      "line[2].recirculation_integrated_kg": 4.355964160663708,
+      "line[2].toReactor.transferredMass": 0.9039695182874252,
+      "line[2].toReactor.transferredTracer": 8.699621847974437e-07,
+      "line[2].toBuffer.transferredMass": 1.4667895548176721,
+      "line[2].toBuffer.transferredTracer": 6.341609319447584e-07,
+      "line[2].toReceiver.transferredMass": 2.0292545976243153,
+      "line[2].toReceiver.transferredTracer": 4.744955533064439e-07
+    },
+    "movement_passed": true,
+    "protection_violations": [],
+    "protection_violation_count": 0,
+    "protection_logic_passed": true,
+    "protection_trip_rows": {},
+    "final_levels_m": {
+      "line[1].mix1.level": 0.18090842246590863,
+      "line[1].mix2.level": 0.18090350525060303,
+      "line[1].reactor.level": 0.014615689866057775,
+      "line[1].buffer.level": 0.014622891207893092,
+      "line[1].receiver.level": 0.05093228650352659,
+      "line[2].mix1.level": 0.3782378749910009,
+      "line[2].mix2.level": 0.3915454791105696,
+      "line[2].reactor.level": 0.014615826815825473,
+      "line[2].buffer.level": 0.014627695036799584,
+      "line[2].receiver.level": 0.06076452767267497
+    }
+  },
+  "close_trip": {
+    "closures": {
+      "line[1].to_reactor": {
+        "closed_at_s": 30.0,
+        "max_abs_flow_after_2s": 3.1682650686786993e-06,
+        "passed": true
+      },
+      "line[1].stock_inlet": {
+        "closed_at_s": 34.0,
+        "max_abs_flow_after_2s": 6.447613958450418e-06,
+        "passed": true
+      },
+      "line[1].water_inlet": {
+        "closed_at_s": 38.0,
+        "max_abs_flow_after_2s": 6.681753821241464e-06,
+        "passed": true
+      },
+      "line[1].recirculate": {
+        "closed_at_s": 42.0,
+        "max_abs_flow_after_2s": 3.3946906865031125e-05,
+        "passed": true
+      },
+      "line[2].to_reactor": {
+        "closed_at_s": 45.0,
+        "max_abs_flow_after_2s": 3.353955886147863e-06,
+        "passed": true
+      },
+      "line[2].water_inlet": {
+        "closed_at_s": 70.0,
+        "max_abs_flow_after_2s": 9.161087743999091e-06,
+        "passed": true
+      },
+      "line[2].stock_inlet": {
+        "closed_at_s": 70.0,
+        "max_abs_flow_after_2s": 8.718740688159722e-06,
+        "passed": true
+      },
+      "line[2].recirculate": {
+        "closed_at_s": 74.0,
+        "max_abs_flow_after_2s": 5.7485010377748515e-05,
+        "passed": true
+      }
+    },
+    "trips": {
+      "line[1].to_buffer": {
+        "tripped": true,
+        "first_cut_s": 45.9,
+        "level_at_cut_m": 0.0148715868234046,
+        "latched_to_horizon": true,
+        "max_abs_flow_after_2s": 1.6526193774662691e-06,
+        "passed": true
+      },
+      "line[1].to_receiver": {
+        "tripped": true,
+        "first_cut_s": 60.3,
+        "level_at_cut_m": 0.014997419330174714,
+        "latched_to_horizon": true,
+        "max_abs_flow_after_2s": 2.5439595444861803e-06,
+        "passed": true
+      },
+      "line[2].to_buffer": {
+        "tripped": true,
+        "first_cut_s": 64.6,
+        "level_at_cut_m": 0.014989182178625172,
+        "latched_to_horizon": true,
+        "max_abs_flow_after_2s": 2.531487036174869e-06,
+        "passed": true
+      },
+      "line[2].to_receiver": {
+        "tripped": true,
+        "first_cut_s": 79.5,
+        "level_at_cut_m": 0.014959723746366446,
+        "latched_to_horizon": true,
+        "max_abs_flow_after_2s": 2.193896685955252e-06,
+        "passed": true
+      }
+    },
+    "closures_passed": true,
+    "trips_passed": true
+  },
+  "dual_asym_gate_passed": true
+}
