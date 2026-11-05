@@ -1,0 +1,69 @@
+{
+  "n_lines": 2,
+  "lines": [
+    {
+      "program": "R1",
+      "start_s": 2.0
+    },
+    {
+      "program": "R2",
+      "start_s": 60.0
+    }
+  ],
+  "cip": true,
+  "filling": true,
+  "purge": true,
+  "steady_local": "SLT",
+  "recipes": {
+    "R1": {
+      "batch_kg": 20.0,
+      "stock_share": 0.3,
+      "setpoint_K": 328.15,
+      "hold_s": 180.0,
+      "release_K": 309.15
+    },
+    "R2": {
+      "batch_kg": 18.0,
+      "stock_share": 0.6,
+      "setpoint_K": 333.15,
+      "hold_s": 240.0,
+      "release_K": 309.15
+    }
+  },
+  "horizon_s": 5400.0,
+  "tail_s": 30.0,
+  "build": "/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/native_requalify_slm2b_20261104/rq2_build_v1",
+  "input_bridge": "/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_line_20261029/input_bridge_build_v4",
+  "public_controller_channels": [
+    "line[1].measuredMixMass",
+    "line[1].measuredReactorMass",
+    "line[1].measuredBufferMass",
+    "line[1].measuredFraction1",
+    "line[1].measuredFraction2",
+    "line[1].measuredReceiverMass",
+    "line[1].fillA.transferredMass",
+    "line[1].fillB.transferredMass",
+    "line[2].measuredMixMass",
+    "line[2].measuredReactorMass",
+    "line[2].measuredBufferMass",
+    "line[2].measuredFraction1",
+    "line[2].measuredFraction2",
+    "line[2].measuredReceiverMass",
+    "line[2].fillA.transferredMass",
+    "line[2].fillB.transferredMass",
+    "measuredReactorTemperature[1]",
+    "measuredReactorTemperature[2]",
+    "hot.reservoirTemperature",
+    "cold.reservoirTemperature"
+  ],
+  "wall_limit_s": 7200,
+  "source_sha256": {
+    "setup/run_native_recipe.py": "4d7cec5467f057a6848188d3827525197da859918653e64cfd96d83b76cff043",
+    "sim/materialflow/recipe_plc.py": "ca11e0acf7f4c1bac9c74fc56e27efbe4a4e990131582e0b4dce866def6d9b2d",
+    "sim/materialflow/fill_sequencer.py": "1c1fba793c715ea65a8a7c343b2543a617ab2e6f76e92f67a2229cb705844e7a",
+    "sim/materialflow/line_channels.py": "80e395b16bcf26e50f9c862733fff95003832d2033304d91d1d5d9bc7f0f6cbf",
+    "sim/processnet/native_io.py": "92f90848ed095b4be03ee26526973f7d8d374bb90e9a34eef02f9ee454b38fe7"
+  },
+  "scope": "Closed-loop recipe run on the native thermal line; not factory admission",
+  "whole_testbed_qualified": false
+}

@@ -6,7 +6,7 @@ was adopted for the single filling line only. Its F1 v5 and F2 v3 gates pass, bu
 every earlier gate was run on a different model identity. Evidence is in
 `outputs/native_requalify_slm2b_20261104/`. Preregistration RKA
 `jrn_01M6M1KA7YCWCBRZVFYX0YXF5T`; finding `jrn_01M6M2XT0T2R078B4XESY1AE0N`; RQ2 v2 preregistration
-`jrn_01M6MX05WBK1940F5SHJQ3BEBH`. Portable copies of the
+`jrn_01M6MX05WBK1940F5SHJQ3BEBH`, finding `jrn_01M6MXM7YH2ZFQ5T2DRMVZ75GY`. Portable copies of the
 plans, launchers, audit readbacks and controller regressions are in
 [`docs/evidence/requalify-slm2b-20261104/`](../evidence/requalify-slm2b-20261104/).
 
@@ -18,7 +18,9 @@ plans, launchers, audit readbacks and controller regressions are in
   34 packages. The first R2 package on each of line 2's heads holds stock share
   0.568, against a lower bound of 0.57. Each dosing hose starts primed with
   35 g of water, and the whole slug goes into its first package.
-- Both runs are much cheaper than on the earlier identities (see below).
+- **RQ2 v2 (RQ2 plus a declared start-up purge, revised reader)** passes. All
+  34 packages, the four first packages included, hold their receiver's share.
+- The runs are much cheaper than on the earlier identities (see below).
 
 ## Results
 
@@ -150,6 +152,37 @@ identical per line):
 - Verdict: the revised reader (`a75ace16…`); pass when `filling_gate_passed`.
 - Report only: purge shares, the first packages' shares against RQ2 v1, wall
   cost, and line 1's feed reduction.
+
+### RQ2 v2: PASS
+
+Run `rq2_run_v2`; audit readback `rq2_audit_v2/readback.json` (`e3f52eab…`),
+written by the revised reader `a75ace16…`.
+
+| Criterion | Result |
+|---|---|
+| Completion; native exit 0 | yes; run end 3,324.5 s (all lines done at 3,294.5 s) |
+| Transport and receipts | pass; 67 transactions; BOOL-INIT `line[2].temperatureHigh` at t = 0 handled by the rule |
+| Balances | 5.2e-8 kg / 1.3e-13 kg / 0.84 J / 0 utility water |
+| Replay reference | 4.4e-7 kg, 1.2e-12 kg, 0.54 J, 0.0024 Pa, 1.7e-6 kg/s, 8.8e-7 K; applied commands identical |
+| Protection, waste, filling logic | 0 / 0 / 0 violations |
+| Line 1 R1 | hold 181 s, release 35.99 °C, 18.26 kg, share 0.328 against 0.333 |
+| Line 2 R2 | hold 241 s, release 35.98 °C, 16.28 kg, share 0.665 against 0.674 |
+| Purges | 4 accepted, one per head, each before its head's first package: line 1 0.264 kg (2,787.7–2,799.1 s), line 2 0.261 kg (2,927.3–2,938.8 s) |
+| Packages | 34 pass, 0.9989–1.0028 kg; line 1: 18 at share 0.2943; line 2: 16 at share 0.5891 |
+| Unattributed head transfer | 5.6e-7 kg (line 1), 5.0e-7 kg (line 2) per head |
+
+Report only:
+- **Purge shares.** The purges carried share 0.255 (line 1) and 0.510
+  (line 2), i.e. the hose water plus product.
+- **First packages.** `L2A000`/`L2B000` hold 0.5891 (RQ2 v1: 0.5685);
+  `L1A000`/`L1B000` hold 0.2943 (RQ2 v1: 0.2840). Every package now carries
+  its receiver's share to four decimals.
+- **Package count** is unchanged at 34. The 1.04 kg of purges came out of
+  what RQ2 v1 left in the receivers as heel.
+- **Contention.** Line 1's water feed falls from 0.112 to 0.069 kg/s while
+  line 2 charges (−38 %, the same as RQ2 v1; C3: −39 %).
+- **Cost.** 374 s of wall time for 3,325 simulated seconds, plus a 141 s
+  reference. The plant build was reused from RQ2 v1.
 
 ## Earlier gates and what re-qualifies them
 

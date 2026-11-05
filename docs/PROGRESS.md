@@ -132,7 +132,7 @@ R1 → CIP → R2 in 5,274 s with no state reset.
   - The receiver holds about two batches per line.
 
 **[Re-qualification on SLM-2b (RQ1/RQ2)](scenarios/WET_NATIVE_REQUALIFY_SLM2B_20261104_EN.md):
-RQ1 PASS; RQ2 FAIL on 2 of 34 packages.**
+RQ1 PASS; RQ2 v1 FAIL on 2 of 34 packages; RQ2 v2 (declared start-up purge) PASS.**
 - **Declared first.**
   - Per-batch filling: fill after each release; the next batch waits for the receiver heel.
   - An open-loop controller regression: F1 v5 rows 46/46 identical; D2 v1 rows, HEAD = revised.
@@ -146,7 +146,14 @@ RQ1 PASS; RQ2 FAIL on 2 of 34 packages.**
   - It fails because `L2A000`/`L2B000` hold share 0.568 < 0.57. Each hose's
     initial 35 g water slug goes into its first package; it is not an SLM-2b
     effect.
-- **Not covered:** driven trips on SLM-2b, dual CIP (DUAL-CIP-STIFF), PLC/ROS2, G0–G7.
+- **RQ2 v2** adds a declared start-up purge (PI choice): each lane's first fill is a
+  0.25 kg purge, recorded apart from the packages, and the reader is revised
+  prospectively (`a75ace16…`) to require one purge per head before its first package.
+  - Purge-off controller and reader regressions on F1 v5, RQ1 v1 and RQ2 v1 are identical.
+  - It passes: 34 packages, every one at its receiver's share to four decimals
+    (`L2A000` 0.5891, against 0.5685 in v1); balances 5.2e-8 kg; 374 wall-s.
+- **Not covered:** driven trips on SLM-2b, dual CIP (DUAL-CIP-STIFF), product-changeover
+  purge, a purge cup in the F2 Isaac chain, PLC/ROS2, G0–G7.
 
 **[Reject path through Q502 (F2-R)](scenarios/NATIVE_REJECT_PATH_F2R_20261104_EN.md):
 gate run PASS.** Q502 v8 carries a separated lid to the scrap tray and releases the body for REJECT unloading.
