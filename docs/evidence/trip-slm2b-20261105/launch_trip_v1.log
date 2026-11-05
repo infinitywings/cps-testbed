@@ -1,0 +1,15 @@
+wsl: The wsl2.localhostForwarding setting has no effect when using mirrored networking mode
+wsl: An internal error occurred. 
+Error code: CreateInstance/CreateVm/ConfigureNetworking/0x8007054f
+wsl: Failed to configure network (networkingMode Mirrored), falling back to networkingMode None.
+== tr1 pilot 2026-11-05T05:59:07+00:00
+tr1 pilot exit 0
+== tr1 replay 2026-11-05T06:00:04+00:00
+== tr1 reference 2026-11-05T06:00:04+00:00
+tr1 reference exit 0
+== tr2 pilot 2026-11-05T06:01:32+00:00
+tr2 pilot exit 0
+== tr2 replay 2026-11-05T06:04:14+00:00
+== tr2 reference 2026-11-05T06:04:15+00:00
+tr2 reference exit 0
+== done 2026-11-05T06:07:25+00:00

@@ -131,6 +131,17 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**[Driven low-level trips on SLM-2b (TR1/TR2)](scenarios/WET_NATIVE_TRIP_SLM2B_20261105_EN.md):
+TR1 and TR2 PASS.**
+- The A1/A2 programmes run unchanged on the filling SLT plant (single and dual identity), plus its own
+  cut-offs: reactor-low on the waste route, receiver-low on both dosing heads.
+- New schedules `slt-close-trip`/`slt-dual-trip`, a pilot branch for the filling contract and a new reader
+  (`audit_native_trip_slt.py`, `95b426b7…`); the A2 readback reproduces with the revised schedule module.
+- All 15 trips (5 on TR1, 10 on TR2) cut, latch and leave ≤ 2.6e-6 kg/s from 2 s after the cut; balances
+  ≤ 5.4e-10 kg; replay within bounds; 0 protection violations.
+- Cost: TR1 56 + 87 wall-s, TR2 162 + 190 wall-s (A2: 717 + 1,395).
+- **Not covered:** high-level and thermal trips, dual CIP (DUAL-CIP-STIFF), PLC/ROS2, G0–G7.
+
 **[Re-qualification on SLM-2b (RQ1/RQ2)](scenarios/WET_NATIVE_REQUALIFY_SLM2B_20261104_EN.md):
 RQ1 PASS; RQ2 v1 FAIL on 2 of 34 packages; RQ2 v2 (declared start-up purge) PASS.**
 - **Declared first.**

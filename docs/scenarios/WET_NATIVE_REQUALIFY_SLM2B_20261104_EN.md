@@ -189,8 +189,8 @@ Report only:
 | Earlier gate | Model identity | Result then | Re-qualified by |
 |---|---|---|---|
 | A0 20 s input, A0 cold transfer | `CPSWetSmoothCheck.FeedLineInput` | pass | RQ1 (transfers, receipts, replay reference); the fixed schedules are not rerun |
-| A1 closing and driven trips | same | fail (1 s window) | not covered: no driven trip on SLM-2b |
-| A2 asymmetric dual, driven trips | `CPSWetSmoothCheckDual.FeedLineInput` | pass | RQ2 for shared-supply contention; driven trips not covered |
+| A1 closing and driven trips | same | fail (1 s window) | TR1 ([driven trips on SLM-2b](WET_NATIVE_TRIP_SLM2B_20261105_EN.md), 5 November) |
+| A2 asymmetric dual, driven trips | `CPSWetSmoothCheckDual.FeedLineInput` | pass | RQ2 for shared-supply contention; TR2 for the driven trips |
 | B1 jacketed thermal | `CPSWetThermal.HeatGateInput` | fail (BOOL-INIT) | RQ1 holds and release (BOOL-INIT rule applied since D3) |
 | C2 R1 batch | `CPSWetThermal.ThermalLineInput` | pass | F1 v5 already; RQ1 |
 | C3 dual R1/R2 staggered | `CPSWetThermal.DualThermalLineInput` | fail (share accounting) | RQ2 |
