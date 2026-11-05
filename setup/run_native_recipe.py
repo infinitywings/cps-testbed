@@ -35,7 +35,7 @@ async def run(build,bridge,out,plan,timeout=120):
     n=plan['n_lines'];filling=plan.get('filling',False);spec,_=thermal_line_spec(n,cip=plan.get('cip',False),filling=filling,steady_local=plan.get('steady_local',False));public=public_channels(n,filling)
     owner=NativeIOOwner(build,out/'owner',spec,input_bridge=bridge,request_timeout=timeout)
     plc=RecipePLC([(r['program'],r['start_s']) for r in plan['lines']]);payload={k:0. for k in spec['payload']}
-    fillers=[FillSequencer(i) for i in range(1,n+1)] if filling else []
+    fillers=[FillSequencer(i,purge=plan.get('purge',False)) for i in range(1,n+1)] if filling else []
     PARTIAL.update(owner=owner,plc=plc,fillers=fillers)
     result={'producer_completed':False,'physical_endpoints':None,'whole_testbed_qualified':False}
     try:
@@ -70,7 +70,7 @@ async def run(build,bridge,out,plan,timeout=120):
             native_requests=owner.native_requests,all_lines_done_s=done_at)
     finally:
         result['controller_log']=[e for L in plc.lines for e in L.log]
-        if fillers:result.update(packages=[p for f in fillers for p in f.packages],filler_log=[e for f in fillers for e in f.log])
+        if fillers:result.update(packages=[p for f in fillers for p in f.packages],purges=[p for f in fillers for p in f.purges],filler_log=[e for f in fillers for e in f.log])
         result['accepted']={L.line:L.accepted for L in plc.lines};result['final_phases']={L.line:L.phase for L in plc.lines}
         await owner.close(graceful=result['producer_completed'])
     result['native_process_exit_code']=owner.process.returncode
@@ -83,6 +83,7 @@ def main():
     p.add_argument('--cip',action='store_true',help='plant has the CIP drain-to-waste route (ProductionLineInput)')
     p.add_argument('--filling',action='store_true',help='plant has the receiver dosing heads (FillingLineInput); needs --cip')
     p.add_argument('--steady-local',nargs='?',const='SL',default=False,choices=['SL','SL2','SLC','SLD','SLS','SLT'],help='plant is a steady-local revision (SL: SLM-1, SL2: SLM-1b); needs --filling')
+    p.add_argument('--purge',action='store_true',help='declared start-up purge of each water-primed hose before its first package (RQ2 v2)')
     p.add_argument('--horizon',type=float,required=True);p.add_argument('--tail',type=float,default=30.);p.add_argument('--wall-seconds',type=int,default=7200)
     a=p.parse_args();out=a.output.resolve();receipt=out.with_name(out.name+'_bounded_receipt.json')
     if not out.is_relative_to(ROOT/'outputs') or out.exists() or receipt.exists() or not 30<=a.wall_seconds<=7200:raise ValueError('Fresh bounded output required')
@@ -91,11 +92,12 @@ def main():
     if not steps<=set(RECIPES)|({'CIP'} if a.cip else set()) or len(lines) not in (1,2):raise ValueError('One or two lines with known program steps required')
     if a.filling and not a.cip:raise ValueError('The filling plant includes the CIP route')
     if a.steady_local and not a.filling:raise ValueError('SLM-1 is declared for the filling plant only')
+    if a.purge and not a.filling:raise ValueError('The start-up purge is declared for the filling plant only')
     out.mkdir(parents=True,exist_ok=False);sources={}
     for name in ['setup/run_native_recipe.py','sim/materialflow/recipe_plc.py','sim/materialflow/fill_sequencer.py','sim/materialflow/line_channels.py','sim/processnet/native_io.py']:
         data=(ROOT/name).read_bytes();sources[name]=hashlib.sha256(data).hexdigest();target=out/'source'/name
         target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(data)
-    plan={'n_lines':len(lines),'lines':lines,'cip':a.cip,'filling':a.filling,'steady_local':a.steady_local,'recipes':{k:RECIPES[k] for k in sorted(steps) if k in RECIPES},'horizon_s':a.horizon,'tail_s':a.tail,
+    plan={'n_lines':len(lines),'lines':lines,'cip':a.cip,'filling':a.filling,'purge':a.purge,'steady_local':a.steady_local,'recipes':{k:RECIPES[k] for k in sorted(steps) if k in RECIPES},'horizon_s':a.horizon,'tail_s':a.tail,
         'build':str(a.build.resolve()),'input_bridge':str(a.input_bridge.resolve()),'public_controller_channels':public_channels(len(lines),a.filling),
         'wall_limit_s':a.wall_seconds,'source_sha256':sources,'scope':'Closed-loop recipe run on the native thermal line; not factory admission',
         'whole_testbed_qualified':False}
@@ -107,7 +109,7 @@ def main():
         if PARTIAL:
             owner,plc=PARTIAL['owner'],PARTIAL['plc']
             result.update(transactions=owner.transactions,last_observed_time_s=owner.snapshot.get('time'),native_process_exit_code=owner.process.returncode if owner.process else None,
-                controller_log=[e for L in plc.lines for e in L.log],packages=[p for f in PARTIAL['fillers'] for p in f.packages],
+                controller_log=[e for L in plc.lines for e in L.log],packages=[p for f in PARTIAL['fillers'] for p in f.packages],purges=[p for f in PARTIAL['fillers'] for p in f.purges],
                 filler_log=[e for f in PARTIAL['fillers'] for e in f.log],final_phases={L.line:L.phase for L in plc.lines},accepted={L.line:L.accepted for L in plc.lines})
         traceback.print_exc()
     record.update(status='wall_budget_exhausted' if result.get('error','').startswith('TimeoutError') else 'terminal',wall_s=time.monotonic()-started)

@@ -1,0 +1,15 @@
+{
+  "case": "outputs\\wet_native_slmstall_20261103\\filling_run_v5",
+  "recorded_transactions": 46,
+  "staged_transactions": 46,
+  "identical": true,
+  "first_difference_index": null,
+  "staged_sha256": "59de8b4bf9b0c05a6d4106e1411bab5f4d91ed17cf223637d8fba121e6d50697",
+  "first_difference": null,
+  "sources_sha256": {
+    "setup/run_native_recipe.py": "4d7cec5467f057a6848188d3827525197da859918653e64cfd96d83b76cff043",
+    "sim/materialflow/recipe_plc.py": "ca11e0acf7f4c1bac9c74fc56e27efbe4a4e990131582e0b4dce866def6d9b2d",
+    "sim/materialflow/fill_sequencer.py": "1c1fba793c715ea65a8a7c343b2543a617ab2e6f76e92f67a2229cb705844e7a"
+  },
+  "scope": "Open-loop controller regression on recorded public rows; no plant simulation"
+}

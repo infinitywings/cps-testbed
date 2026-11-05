@@ -5,7 +5,8 @@ The PI asked to re-qualify the earlier single-line and dual-line gates on SLM-2b
 was adopted for the single filling line only. Its F1 v5 and F2 v3 gates pass, but
 every earlier gate was run on a different model identity. Evidence is in
 `outputs/native_requalify_slm2b_20261104/`. Preregistration RKA
-`jrn_01M6M1KA7YCWCBRZVFYX0YXF5T`; finding `jrn_01M6M2XT0T2R078B4XESY1AE0N`. Portable copies of the
+`jrn_01M6M1KA7YCWCBRZVFYX0YXF5T`; finding `jrn_01M6M2XT0T2R078B4XESY1AE0N`; RQ2 v2 preregistration
+`jrn_01M6MX05WBK1940F5SHJQ3BEBH`. Portable copies of the
 plans, launchers, audit readbacks and controller regressions are in
 [`docs/evidence/requalify-slm2b-20261104/`](../evidence/requalify-slm2b-20261104/).
 
@@ -96,6 +97,59 @@ and a fresh run. Options:
 - a start-up purge of each water-primed hose, with an audit that accepts
   declared purge fills;
 - product-primed hoses at plant start.
+
+## RQ2 v2: declared start-up purge (preregistered after RQ2 v1)
+
+The PI chose the start-up purge (reply "就选1"). RQ2 v1's verdict stands; RQ2 v2
+is a fresh run with the change below, declared before any v2 data.
+
+**Washout, measured on RQ2 v1's recorded rows** (both heads of both lines,
+identical per line):
+
+| Transferred through a water-primed hose | 0.035 kg | 0.1 kg | 0.15 kg | 0.2 kg |
+|---|---|---|---|---|
+| Line 2 outflow share (receiver at 0.589) | 0.354 | 0.576 | 0.588 | 0.589 |
+| Line 1 outflow share (receiver at 0.294) | 0.180 | 0.288 | 0.294 | 0.294 |
+
+**Declared changes.**
+1. **Start-up purge** ([`fill_sequencer.py`](../../sim/materialflow/fill_sequencer.py),
+   opt-in `--purge` in [`run_native_recipe.py`](../../setup/run_native_recipe.py)).
+   - With the purge, each lane's first fill is a declared purge (`L{line}{lane}PURGE`)
+     into the nozzle's purge cup. It closes at a filtered 0.25 kg (`PURGE_KG`,
+     about 7 hose volumes), under the same receiver-mass start condition, stall
+     rule and settle time as a package.
+   - Purges are recorded in `result['purges']`, not as packages. Package numbering
+     is unchanged, so `L2A000` is still each lane's first package.
+   - Only the start-up purge is declared. A product changeover (R1 → R2 on one
+     line) is not purged; RQ1 showed that carry-over inside the share tolerance.
+   - The purge is virtual, like the packages. The F2 Isaac chain has no purge cup.
+2. **Prospective audit revision**
+   ([`audit_native_line_filling.py`](../../setup/audit_native_line_filling.py),
+   SHA-256 `a75ace16…`, replacing `77366e51…` for runs from RQ2 v2 on).
+   - A run whose plan declares the purge passes `packages_passed` only if every
+     head has exactly one accepted purge, it finishes before that head's first
+     package, and its true transfer is at least 0.25 − 0.02 kg.
+   - Purge transfer is attributed to its head (the unattributed limit stays
+     1e-4 kg) but is not a package. Packages are judged exactly as before.
+   - A run without the purge is read exactly as before. On F1 v5, RQ1 v1 and
+     RQ2 v1 the revised reader writes the same readback (the only difference is
+     the spelling of the input paths; the input hashes are identical).
+
+**Regressions before the run.**
+- The purge-off controller stages the recorded transactions identically on F1
+  v5 (46), RQ1 v1 (99) and RQ2 v1 (63).
+- A synthetic closed loop (two heads draining a 20 kg receiver at 0.03 kg/s)
+  purges 0.255 kg per head, starts both first packages 3 s after the purges, and
+  leaves the package masses unchanged.
+
+**Preregistered run.**
+- The plant build `rq2_build_v1` is reused (same identity and sources).
+- Programmes `R1@2` and `R2@60`, per-batch filling, `--purge`; horizon 5,400 s,
+  tail 30 s, 7,200 s wall budget per step.
+- Replay reference on `CPSWetThermalSLMDual.DualFillingLineInputSLT`.
+- Verdict: the revised reader (`a75ace16…`); pass when `filling_gate_passed`.
+- Report only: purge shares, the first packages' shares against RQ2 v1, wall
+  cost, and line 1's feed reduction.
 
 ## Earlier gates and what re-qualifies them
 

@@ -4,6 +4,9 @@ Packages are judged from recorded physical truth: each package's contents are th
 head (mass, tracer, enthalpy) over its fill window, not the sequencer's reported totaliser reading. Conservation is
 closed over the plant plus everything that left through the nozzles. Recipe steps are judged as in the D2/D3 audit.
 Discrete channels at t = 0 follow the BOOL-INIT rule, including in the protection check (declared before D3).
+Declared before RQ2 v2: a run with the start-up purge must show exactly one accepted purge per head, finished before that
+head's first package and at least PURGE_KG - PACKAGE_TOLERANCE_KG of true transfer; purge transfer is attributed but is
+not a package. A run without the purge is read exactly as before.
 """
 import argparse
 import hashlib
@@ -12,7 +15,7 @@ import math
 from pathlib import Path
 
 from setup.audit_native_line_readback import indexed,load,transfer_checks
-from sim.materialflow.fill_sequencer import TARGET_KG
+from sim.materialflow.fill_sequencer import PURGE_KG,TARGET_KG
 from sim.materialflow.line_channels import thermal_line_spec
 from sim.materialflow.recipe_plc import CIP_CIRCULATE_S,CIP_TEMPERATURE_K,RECIPES
 
@@ -137,8 +140,17 @@ def main():
             'mass_ok':abs(dm-TARGET_KG)<=PACKAGE_TOLERANCE_KG,'share_ok':share is not None and target is not None and abs(share-target)<=SHARE_TOLERANCE,
             'accepted':not pk['rejected']}
         rec['passed']=rec['mass_ok'] and rec['share_ok'] and rec['accepted'];packages.append(rec)
+    purges=[]
+    for pg in result.get('purges',[]):
+        h=f"line[{pg['line']}].fill{pg['lane']}";s,e=at(pg['start_s']),at(pg['done_s'])
+        dm=e[h+'.transferredMass']-s[h+'.transferredMass'];dtr=e[h+'.transferredTracer']-s[h+'.transferredTracer'];attributed[h]+=dm
+        first=min((r['start_s'] for r in packages if r['line']==pg['line'] and r['lane']==pg['lane']),default=math.inf)
+        purges.append({**pg,'true_kg':dm,'stock_share':dtr/dm/STOCK_FRACTION if dm>0 else None,'before_first_package':pg['done_s']<=first,
+            'mass_ok':dm>=PURGE_KG-PACKAGE_TOLERANCE_KG,'accepted':not pg['rejected']})
+    purge_declared=bool(plan.get('purge'));per_head={h:sum(f"line[{r['line']}].fill{r['lane']}"==h for r in purges) for h in heads}
+    purges_ok=(all(n==1 for n in per_head.values()) and all(r['before_first_package'] and r['mass_ok'] and r['accepted'] for r in purges)) if purge_declared else not purges
     total={h:live[-1][h+'.transferredMass'] for h in heads};unattributed={h:total[h]-attributed[h] for h in heads}
-    packages_ok=len(packages)>=MIN_PACKAGES and all(r['passed'] for r in packages) and all(abs(v)<=UNATTRIBUTED_LIMIT_KG for v in unattributed.values())
+    packages_ok=len(packages)>=MIN_PACKAGES and all(r['passed'] for r in packages) and all(abs(v)<=UNATTRIBUTED_LIMIT_KG for v in unattributed.values()) and purges_ok
     full=result.get('producer_completed') is True and result.get('native_process_exit_code')==0
     unchanged=all(sha(Path(k))==v for k,v in hashes.items())
     passed=bool(full and all(transport.values()) and receipt_ok and balances_ok and reference_ok and protection_ok and recipes_ok and packages_ok and unchanged)
@@ -150,6 +162,7 @@ def main():
         'recipe_outcome':outcome,'recipe_outcome_passed':recipes_ok,
         'package_count':len(packages),'package_true_kg_min_max':[min(masses),max(masses)] if masses else None,
         'unattributed_head_transfer_kg':unattributed,'packages_passed':packages_ok,'packages':packages,
+        **({'purge_declared':True,'purges_passed':purges_ok,'purges':purges} if purge_declared or purges else {}),
         'receiver_final_kg':{i:live[-1][f'line[{i}].receiver.mass'] for i in lines},'buffer_final_kg':{i:live[-1][f'line[{i}].buffer.mass'] for i in lines},
         'run_end_s':live[-1]['time'],
         'scope':'Native production plus gravity dosing into virtual 1 kg packages (headless F1); not the Isaac discrete chain, PLC/ROS2 or G0-G7 admission',
