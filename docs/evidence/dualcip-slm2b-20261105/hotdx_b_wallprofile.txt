@@ -1,0 +1,17 @@
+     0-    25 s  wall     65.5 s hotflow 3.36e-01 0.00e+00
+    25-    50 s  wall      3.7 s hotflow 3.36e-01 0.00e+00
+    50-    75 s  wall      2.5 s hotflow 3.36e-01 -1.11e-16
+    75-   100 s  wall      2.4 s hotflow 3.36e-01 0.00e+00
+   100-   125 s  wall     26.3 s hotflow 0.00e+00 0.00e+00
+   125-   150 s  wall      2.5 s hotflow 9.70e-41 0.00e+00
+   150-   175 s  wall      2.3 s hotflow 0.00e+00 0.00e+00
+   175-   200 s  wall      2.4 s hotflow 1.78e-74 0.00e+00
+   200-   225 s  wall      2.3 s hotflow 3.66e-89 0.00e+00
+   225-   250 s  wall      2.4 s hotflow 0.00e+00 0.00e+00
+   250-   275 s  wall      2.4 s hotflow 3.16e-113 0.00e+00
+   275-   300 s  wall      2.3 s hotflow 0.00e+00 0.00e+00
+   300-   325 s  wall     14.6 s hotflow 1.51e-150 0.00e+00
+   325-   350 s  wall      3.0 s hotflow 8.33e-165 0.00e+00
+   350-   375 s  wall      2.0 s hotflow 4.97e-176 0.00e+00
+   375-   400 s  wall      2.1 s hotflow 3.58e-183 0.00e+00
+total wall 139 for 400.0 s

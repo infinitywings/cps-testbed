@@ -67,7 +67,7 @@ def main():
         data=(ROOT/name).read_bytes();sources[name]=hashlib.sha256(data).hexdigest();target=out/'source'/name
         target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(data)
     spec,hardware=pilot_spec(a.lines,a.preopen,a.smooth_check,a.schedule);horizon,updates=schedule_updates(a.schedule,a.lines)
-    if a.schedule.startswith('slt-') and a.lines!={'slt-close-trip':1,'slt-dual-trip':2}[a.schedule]:raise ValueError('Schedule and line count disagree')
+    if a.schedule.startswith('slt-') and a.lines!=(2 if a.schedule.startswith('slt-dual') else 1):raise ValueError('Schedule and line count disagree')
     plan={**({'cip':True,'filling':True,'steady_local':'SLT'} if a.schedule.startswith('slt-') else {}),'schedule':a.schedule,'schedule_updates':{str(k):v for k,v in updates.items()},'n_lines':a.lines,'max_integration_order':a.max_integration_order,'build':str(a.build.resolve()),'input_bridge':str(a.input_bridge.resolve()),'spec':spec,'hardware':hardware,
         'compute_runtime':str(a.compute_runtime.resolve()) if a.compute_runtime else None,'loader_diagnostics':a.loader_diagnostics,
         'wall_limit_s':a.wall_seconds,'request_timeout_s':120,'source_sha256':sources,'horizon_s':horizon,

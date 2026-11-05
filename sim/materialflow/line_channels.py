@@ -42,9 +42,16 @@ def merged(*schedules):
 SLT_CLOSE_TRIP_SCHEDULE=merged(CLOSE_TRIP_SCHEDULE,((300,{'line{i}_to_waste':1.}),(620,{'line{i}_fill_a':1.,'line{i}_fill_b':1.})))
 SLT_DUAL_TRIP_SCHEDULE=merged(DUAL_ASYM_SCHEDULE,((300,{'line1_to_waste':1.}),(450,{'line2_to_waste':1.}),
     (620,{'line1_fill_a':1.,'line1_fill_b':1.}),(820,{'line2_fill_a':1.,'line2_fill_b':1.})))
+# DUAL-CIP-STIFF diagnosis (5 November 2026, diagnostic only, not gates): utility pumps on, supply idle. A opens and closes
+# line 1's hot jacket, then opens line 2's while line 1's closed valve decays; B omits line 2; C never opens line 1.
+HOTDX_BASE=((10,{'hot_pump':.8,'cold_pump':.8}),(100,{'hot_source':1.}),(3000,{'hot_source':0.}))
+HOTDX_A=merged(HOTDX_BASE,((100,{'line1_hot_jacket':1.}),(1000,{'line1_hot_jacket':0.}),(1500,{'line2_hot_jacket':1.})))
+HOTDX_B=merged(HOTDX_BASE,((100,{'line1_hot_jacket':1.}),(1000,{'line1_hot_jacket':0.})))
+HOTDX_C=merged(HOTDX_BASE,((1500,{'line2_hot_jacket':1.}),))
 SCHEDULES={'source-line':(20.,SOURCE_LINE_SCHEDULE),'cold-transfer':(40.,COLD_TRANSFER_SCHEDULE),'close-trip':(80.,CLOSE_TRIP_SCHEDULE),
     'dual-asym':(100.,DUAL_ASYM_SCHEDULE),'thermal-heat':(700.,THERMAL_HEAT_SCHEDULE),
-    'slt-close-trip':(130.,SLT_CLOSE_TRIP_SCHEDULE),'slt-dual-trip':(150.,SLT_DUAL_TRIP_SCHEDULE)}
+    'slt-close-trip':(130.,SLT_CLOSE_TRIP_SCHEDULE),'slt-dual-trip':(150.,SLT_DUAL_TRIP_SCHEDULE),
+    'slt-dual-hotdx-a':(400.,HOTDX_A),'slt-dual-hotdx-b':(400.,HOTDX_B),'slt-dual-hotdx-c':(400.,HOTDX_C)}
 
 
 def schedule_updates(name,n_lines=1):
