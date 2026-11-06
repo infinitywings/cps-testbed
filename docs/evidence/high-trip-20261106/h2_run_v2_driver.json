@@ -1,0 +1,142 @@
+{
+ "producer_completed": true,
+ "native_process_exit_code": 0,
+ "driver_log": [
+  {
+   "time_s": 0.1,
+   "stage": 1,
+   "name": "charge mix",
+   "open": {
+    "water_inlet": 1.0,
+    "stock_inlet": 1.0
+   },
+   "masses": {
+    "mix": 1.59009210585688,
+    "reactor": 1.0,
+    "buffer": 1.0,
+    "receiver": 1.0,
+    "waste": 0.5
+   },
+   "end_s": 86.7,
+   "reason": "until",
+   "stall_s": null,
+   "until_s": 86.7,
+   "masses_end": {
+    "mix": 20.01270518411284,
+    "reactor": 1.0,
+    "buffer": 1.0,
+    "receiver": 0.9999999999999999,
+    "waste": 0.5
+   }
+  },
+  {
+   "time_s": 86.7,
+   "stage": 2,
+   "name": "mix -> reactor",
+   "open": {
+    "to_reactor": 1.0
+   },
+   "masses": {
+    "mix": 20.01270518411284,
+    "reactor": 1.0,
+    "buffer": 1.0,
+    "receiver": 0.9999999999999999,
+    "waste": 0.5
+   },
+   "end_s": 391.5,
+   "reason": "until",
+   "stall_s": null,
+   "until_s": 391.5,
+   "masses_end": {
+    "mix": 1.7965531107130246,
+    "reactor": 19.315235919755196,
+    "buffer": 1.0,
+    "receiver": 0.9999999999999999,
+    "waste": 0.5
+   }
+  },
+  {
+   "time_s": 391.5,
+   "stage": 3,
+   "name": "heat",
+   "open": {
+    "hot_jacket": 1.0
+   },
+   "masses": {
+    "mix": 1.7965531107130246,
+    "reactor": 19.315235919755196,
+    "buffer": 1.0,
+    "receiver": 0.9999999999999999,
+    "waste": 0.5
+   },
+   "end_s": 1288.7,
+   "reason": "until",
+   "stall_s": null,
+   "until_s": 1288.7,
+   "masses_end": {
+    "mix": 1.7770531907765754,
+    "reactor": 19.334735863909547,
+    "buffer": 1.0,
+    "receiver": 0.9999999999999999,
+    "waste": 0.5
+   }
+  },
+  {
+   "time_s": 1288.7,
+   "stage": 4,
+   "name": "hot release attempt",
+   "open": {
+    "hot_jacket": 1.0,
+    "to_buffer": 0.1
+   },
+   "masses": {
+    "mix": 1.7770531907765754,
+    "reactor": 19.334735863909547,
+    "buffer": 1.0,
+    "receiver": 0.9999999999999999,
+    "waste": 0.5
+   },
+   "end_s": 1708.7,
+   "reason": "stall",
+   "stall_s": 1648.7,
+   "until_s": null,
+   "masses_end": {
+    "mix": 1.777053193068262,
+    "reactor": 16.211007555682528,
+    "buffer": 4.124018117438748,
+    "receiver": 0.9999999999999999,
+    "waste": 0.5
+   }
+  },
+  {
+   "time_s": 1708.7,
+   "stage": 5,
+   "name": "cool",
+   "open": {
+    "cold_jacket": 1.0,
+    "to_buffer": 0.1
+   },
+   "masses": {
+    "mix": 1.777053193068262,
+    "reactor": 16.211007555682528,
+    "buffer": 4.124018117438748,
+    "receiver": 0.9999999999999999,
+    "waste": 0.5
+   },
+   "end_s": 1730.6,
+   "reason": "until",
+   "stall_s": null,
+   "until_s": 1730.6000000000001,
+   "masses_end": {
+    "mix": 1.777053193033063,
+    "reactor": 16.160675043243188,
+    "buffer": 4.174348526998662,
+    "receiver": 0.9999999999999999,
+    "waste": 0.5
+   }
+  }
+ ],
+ "driver_events": [],
+ "driver_done_s": 1730.6000000000001,
+ "wall_s": 144.80166236499997
+}

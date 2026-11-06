@@ -131,6 +131,21 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**[Driven high-level and thermal trips on SLM-2b (plan H)](scenarios/WET_NATIVE_HIGH_TRIP_SLM2B_20261106_EN.md):
+v1 failed; declared v2 passes.**
+- A closed-loop test driver (`sim/materialflow/trip_driver.py`, public instruments only) drives every local high-level
+  switch with its vessel's outlets closed (bucket brigade), and the reactor temperature-high switch with a throttled hot release.
+- **v1 FAIL.** H1 was censored at the reused build's 7,200 s stop time. The overfill (peak tank level) and
+  recirculation-pump "closure" checks were wrongly specified: recirculation redistributes the mix pair after an inlet
+  cut, and a stopped pump passes gravity flow. H2 v1 failed only the pump check.
+- **v2 PASS.** H1 is split into H1a/H1b; overfill is bounded on the mass the cut valve admits; pump stops are reported only.
+  - All five high-level switches and the thermal switch were driven while flowing.
+  - All 47 cuts stopped (≤ 7.7e-6 kg/s from 2 s after the cut) and held, with no chatter.
+  - Each cut valve admitted ≤ 0.0009 m of equivalent level.
+- **Plant findings left open:** the mix-low cut chatters (its switch reads mix2 only); the recirculation pump does not isolate.
+- **Not covered:** dual-line high/thermal trips, high switches with a drawing outlet (a level hold without hysteresis),
+  PLC/ROS2, G0–G7.
+
 **[Wet-line control on an IEC 61131-3 PLC (plan P)](scenarios/WET_PLC_PHASE_20261105_EN.md):
 P passes; P1 v1 failed on its reader.**
 - The recipe/CIP controller, the dosing sequencer and the per-batch hold are ported to `plc/wet_line/WetLineControl.st`.

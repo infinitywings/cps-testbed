@@ -6,6 +6,23 @@ high-level switches and the reactor temperature-high switch had never been
 driven: every earlier run stayed below them. Plan H drives each of them on
 purpose. Evidence is in `outputs/native_trip_high_20261106/`. Preregistration RKA
 `jrn_01M6S4PVWPZR37DQCY49HWJMCF`.
+Finding RKA `jrn_01M6S6TVRN13VYE78CX3NSN2ZM`. Portable copies are in
+[`docs/evidence/high-trip-20261106/`](../evidence/high-trip-20261106/).
+
+**Result: v1 failed; the declared v2 passes on all three runs.**
+- H1 v1 was censored at the plant build's 7,200 s stop time. H1 v1 and H2 v1
+  also failed two checks that were wrongly specified: the peak-level overfill
+  and the recirculation-pump "closure". Both verdicts stand.
+- Under the declared v2, H1a, H1b and H2 pass every criterion.
+- Every high-level switch was driven: the inlet switch on both feeds, and the
+  reactor, buffer, waste and receiver switches. So was the reactor
+  temperature-high switch.
+- All 47 cut instances stopped their flow within 2 s, to at most 7.7e-6 kg/s.
+  Each held until its command was withdrawn or cooling released it. None
+  chattered.
+- Each cut valve admitted at most 0.0009 m of equivalent level.
+- Development also found that the mix-low cut chatters. That is a plant
+  property, left open.
 
 ## The plant's switches (unchanged, read from the model)
 
@@ -229,3 +246,69 @@ The v2 runs are fresh, on the same plant build, with the frozen sources below.
   `76aa83d0`, reader `74c62419`, launch `launch_h_v2.sh` `2beaa882`.
 - **Development smoke of reader v2 (H1 v1 data; not evidence):** still fails on
   completion. All 43 isolating closures pass, and every cut admits ≤ 0.0009 m.
+
+## v2 results: H1a, H1b and H2 PASS
+
+Reader v2 `74c62419`. Readbacks are under `h1a_audit_v2`, `h1b_audit_v2` and
+`h2_audit_v2` (`383aa034…`, `1aeebca2…`, `9e1bd672…`).
+
+| Criterion | H1a (`high-a`) | H1b (`high-b`) | H2 (`thermal`) |
+|---|---|---|---|
+| Completion | driver done 3,965.0 s, end 3,995.0 s | 5,108.3 s / 5,138.3 s | 1,730.6 s / 1,760.6 s |
+| Transport, receipts | pass; 23 transactions | pass; 27 | pass; 20 |
+| Balances (kg / kg / J / kg) | 2.0e-8 / 2.9e-13 / 0.18 / 0 | 1.7e-8 / 1.3e-13 / 0.24 / 0 | 2.0e-8 / 1.4e-13 / 0.38 / 0 |
+| Replay reference | 8.5e-7 kg, 1.6e-6 kg/s, 4.9e-8 K; commands identical | 9.8e-7 kg, 1.5e-6 kg/s; identical | 5.0e-7 kg, 1.4e-6 kg/s, 8.8e-7 K; identical |
+| Protection, temperature rows | 0 / 0 violations | 0 / 0 | 0 / 0 |
+| Valve closures | 26 pass | 31 pass | 4 pass |
+| Cut instances | 21, all pass | 25, all pass | 1, passes |
+
+**Driven cuts.** Every instance cut a flowing valve and ended by withdrawal,
+except the thermal cut, which ended by release on cooling.
+
+| Switch → valve | H1a | H1b | \|flow\| from 2 s after (max) | Admitted after cut (max, equivalent level) |
+|---|---:|---:|---:|---:|
+| `inletHigh` → water inlet | 7 | 7 | 7.7e-6 kg/s | 0.0009 m |
+| `inletHigh` → stock inlet | 7 | 7 | 7.3e-6 kg/s | 0.0009 m |
+| `reactorHigh` → mix → reactor | 5 | 6 | 3.9e-6 kg/s | 0.0006 m |
+| `bufferHigh` → reactor → buffer | 1 | 4 | 2.5e-6 kg/s | 0.0004 m |
+| `wasteHigh` → reactor → waste | 1 | – | 1.4e-6 kg/s | 0.0001 m |
+| `receiverHigh` → buffer → receiver | – | 1 | 1.4e-6 kg/s | 0.0001 m |
+
+- **Receiver-high.** It cut buffer → receiver at 5,082.8 s, with the receiver
+  at 0.85003 m and 0.030 kg/s flowing.
+- **Thermal (H2).**
+  - The release attempt opened at 1,288.7 s.
+  - `temperatureHigh` cut the flowing hot release (0.0083 kg/s) at 1,643.7 s,
+    with the reactor at 343.151 K.
+  - |flow| was 2.4e-7 kg/s from 2 s after the cut.
+  - Cooling began at 1,708.7 s, and the cut released at 1,724.2 s.
+  - 3.18 kg went to the buffer in all.
+
+### Report only
+
+- **Determinism.** H1a repeats H1 v1's first 3,965 s bitwise (identical
+  balances and cut values). H2 v2 repeats H2 v1. The v2 verdicts differ only
+  through the declared reader revision.
+- **Peak tank levels.** After an inlet-high cut, recirculation lifted mix2 up to
+  0.046 m (H1a) and 0.040 m (H1b) above the setpoint, at most 0.896 m against
+  its 1.0 m height. The other vessels peaked at most 0.0006 m above.
+- **Recirculation pump stops.** A stopped pump passed up to 0.018 kg/s mix1 →
+  mix2 while mix2 was drained.
+- **Thermal switch.** It only blocks the release. The jacket kept heating: the
+  reactor peaked at 343.83 K, and the hot reservoir at 349.21 K under its
+  thermostat. The cut released on cooling: the switch is a permissive, not a
+  latch.
+- **Cost.** 323, 415 and 145 wall-s for the runs, about 0.08 wall-s per
+  simulated second. H1 v1 took 507 wall-s.
+
+## Scope
+
+- Single SLM-2b filling line; deliberate test driver; every high-level switch
+  driven with its vessel's outlets closed.
+- **Not claimed:**
+  - dual-line high and thermal trips;
+  - high switches with a drawing outlet, where they act as an on/off level
+    hold without hysteresis;
+  - the mix-low chatter and the non-isolating recirculation pump, which are
+    plant findings left open;
+  - recipe, CIP, PLC/ROS2, G0–G7.
