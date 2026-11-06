@@ -1,0 +1,39 @@
+{
+  "trace_gate_passed": true,
+  "case": "outputs\\wet_plc_dev_20261105\\smoke_cl_rq1",
+  "ticks": 600,
+  "rows": 601,
+  "complete": true,
+  "chain_matches": true,
+  "protocol_violation_ticks": 0,
+  "input_image_mismatch_ticks": 0,
+  "transactions": 3,
+  "plc_command_changes": 3,
+  "command_correspondence": true,
+  "twin_mismatch_ticks": 0,
+  "issues": {
+    "protocol": [],
+    "input_image": [],
+    "commands": [],
+    "twin": []
+  },
+  "report_only": {
+    "plc": {
+      "exchanges": 600,
+      "polls": 3039,
+      "latency_ms": {
+        "median": 3.181035000011434,
+        "p99": 10.925366000037684,
+        "max": 11.218647999953646
+      },
+      "runtime_exit": 0
+    },
+    "twin_transactions_on_closed_loop_rows": 3
+  },
+  "inputs_sha256": {
+    "plan.json": "7ff6504e5f484aa0c257b25066e763f4c2f17465fb1317877af1c646296a6ff8",
+    "result.json": "7434d5f63e7d4e41c95b4047c8748f89bb5ae5db7d3a8e7839beaab2814c123e",
+    "plc_trace.jsonl": "e608cc7afa5b077440acd6a124f4f67de21be60e05b1d12628707048a9def1bc"
+  },
+  "scope": "PLC exchange trace, input image, command/transaction correspondence and reference-controller consistency"
+}

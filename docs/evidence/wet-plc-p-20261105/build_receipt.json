@@ -1,0 +1,37 @@
+{
+  "runtime_revision": "8d69d935a7915bef9b67bbea46cf87c68d112246",
+  "compiler_version": "0.7.0",
+  "compiler_revision": "fcccfbdf53704fad1f5e71dd2a05d440b9028b47",
+  "files": [
+    {
+      "path": "plc/wet_line/WetLineControl.st",
+      "sha256": "feaeeb0c03265583b837cc23b0fbee2799c90d455884bf721e82f93093c47db8",
+      "bytes": 27524
+    },
+    {
+      "path": "plc/wet_line/modbus_io.c",
+      "sha256": "0b8aab52cc644466de8b131da115dc56851ea42a40062d2aa5900dacd38f8736",
+      "bytes": 8583
+    },
+    {
+      "path": "external/openplc-runtime/build/plc_main",
+      "sha256": "2ad3997c890a8012d3c032defbfb12c0fa2537a41270a933f538f32fb7578079",
+      "bytes": 157920
+    },
+    {
+      "path": "outputs/wet_plc_p_20261105/plc_build_v1/build/libplc_wet.so",
+      "sha256": "8ebdd09b9d756c6f6f20b456e22f497c0936f297bc1ac220c722dd4ad69e12ba",
+      "bytes": 105760
+    },
+    {
+      "path": "outputs/wet_plc_p_20261105/plc_build_v1/build/cps_modbus.so",
+      "sha256": "d6b6f2974e379af9e4c47480afbbe01b6bd789a7d61f5094b046440b4e7b0b0d",
+      "bytes": 16984
+    },
+    {
+      "path": "outputs/wet_plc_p_20261105/plc_build_v1/generated/compile_receipt.json",
+      "sha256": "9127363c2a79ccee8481516ab92a5f5c44df7947e8972e11f217a3ec5f684fe2",
+      "bytes": 276
+    }
+  ]
+}

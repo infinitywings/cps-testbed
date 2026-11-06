@@ -1,0 +1,685 @@
+{
+  "p1_replay_passed": true,
+  "case": "outputs/native_requalify_slm2b_20261104/rq1_run_v1",
+  "ticks": 57347,
+  "development_limit": null,
+  "twin_raw_reproduces_recorded": true,
+  "recorded_transactions": 99,
+  "image_mismatch_ticks": 0,
+  "first_mismatches": [],
+  "record_mismatches": [],
+  "protocol_violations": [],
+  "safe_latch_test": {
+    "tick": 57358,
+    "safe_latched": 1,
+    "fault": 1,
+    "commands_closed": true,
+    "passed": true
+  },
+  "plc_packages": 34,
+  "plc_purges": 0,
+  "plc_transitions": 30,
+  "report_only": {
+    "quantized_twin_reproduces_recorded": true,
+    "quantized_twin_transactions": 99,
+    "exchange_latency_ms": {
+      "median": 9.840037999993001,
+      "p99": 10.678054000010206,
+      "max": 12.582955000027596
+    },
+    "polls_per_exchange": 12.130189896594416,
+    "wall_s": 580.696581085,
+    "runtime_exit": 0
+  },
+  "trace_sha256_chain": "eb240dc6c0111a78586c7e51c374171d28ad748d3f9029947e115ccf80c44e85",
+  "build_receipt": {
+    "runtime_revision": "8d69d935a7915bef9b67bbea46cf87c68d112246",
+    "compiler_version": "0.7.0",
+    "compiler_revision": "fcccfbdf53704fad1f5e71dd2a05d440b9028b47",
+    "files": [
+      {
+        "path": "plc/wet_line/WetLineControl.st",
+        "sha256": "feaeeb0c03265583b837cc23b0fbee2799c90d455884bf721e82f93093c47db8",
+        "bytes": 27524
+      },
+      {
+        "path": "plc/wet_line/modbus_io.c",
+        "sha256": "8ea66d6cfd13aff02249cf714decb648de82a480e71a301c7293725303b02e4c",
+        "bytes": 8428
+      },
+      {
+        "path": "external/openplc-runtime/build/plc_main",
+        "sha256": "2ad3997c890a8012d3c032defbfb12c0fa2537a41270a933f538f32fb7578079",
+        "bytes": 157920
+      },
+      {
+        "path": "outputs/wet_plc_dev_20261105/build/libplc_wet.so",
+        "sha256": "8ebdd09b9d756c6f6f20b456e22f497c0936f297bc1ac220c722dd4ad69e12ba",
+        "bytes": 105760
+      },
+      {
+        "path": "outputs/wet_plc_dev_20261105/build/cps_modbus.so",
+        "sha256": "ee3e1c710e811d804f6699f1c0fc3b7f03edf12a29ca554450c6d8cd192f4145",
+        "bytes": 16984
+      },
+      {
+        "path": "outputs/wet_plc_dev_20261105/generated/compile_receipt.json",
+        "sha256": "9127363c2a79ccee8481516ab92a5f5c44df7947e8972e11f217a3ec5f684fe2",
+        "bytes": 276
+      }
+    ]
+  },
+  "sources_sha256": {
+    "setup/check_wet_plc_replay.py": "1c4b0d45a29dadf0ccb570c3b0ad588985b731ae8146862bd5ee119a15c5396e",
+    "sim/materialflow/wet_plc.py": "5453d5122d269c4cd01625652aa4e7ca14205bf8c5a8115bc46f3fac37fbe748",
+    "sim/materialflow/recipe_plc.py": "ca11e0acf7f4c1bac9c74fc56e27efbe4a4e990131582e0b4dce866def6d9b2d",
+    "sim/materialflow/fill_sequencer.py": "1c1fba793c715ea65a8a7c343b2543a617ab2e6f76e92f67a2229cb705844e7a",
+    "setup/run_native_recipe.py": "4d7cec5467f057a6848188d3827525197da859918653e64cfd96d83b76cff043",
+    "plc/wet_line/WetLineControl.st": "feaeeb0c03265583b837cc23b0fbee2799c90d455884bf721e82f93093c47db8",
+    "plc/wet_line/modbus_io.c": "8ea66d6cfd13aff02249cf714decb648de82a480e71a301c7293725303b02e4c"
+  },
+  "plc_records": {
+    "controller_log": [
+      {
+        "time_s": 2.0,
+        "line": 1,
+        "step": 0,
+        "event": "charge_plan",
+        "planned_batch_share": 0.33296703296673513,
+        "downstream_heel_kg": 2.0,
+        "delivered_batch_kg": 18.199999999999818,
+        "source": "IEC"
+      },
+      {
+        "time_s": 2.0,
+        "line": 1,
+        "step": 0,
+        "program_step": "R1",
+        "from": "wait",
+        "to": "water",
+        "why": "IEC transition"
+      },
+      {
+        "time_s": 104.7,
+        "line": 1,
+        "step": 0,
+        "program_step": "R1",
+        "from": "water",
+        "to": "stock",
+        "why": "IEC transition"
+      },
+      {
+        "time_s": 175.5,
+        "line": 1,
+        "step": 0,
+        "program_step": "R1",
+        "from": "stock",
+        "to": "mix",
+        "why": "IEC transition"
+      },
+      {
+        "time_s": 338.2,
+        "line": 1,
+        "step": 0,
+        "program_step": "R1",
+        "from": "mix",
+        "to": "transfer",
+        "why": "IEC transition"
+      },
+      {
+        "time_s": 641.8,
+        "line": 1,
+        "step": 0,
+        "program_step": "R1",
+        "from": "transfer",
+        "to": "heat",
+        "why": "IEC transition"
+      },
+      {
+        "time_s": 1117.0,
+        "line": 1,
+        "step": 0,
+        "program_step": "R1",
+        "from": "heat",
+        "to": "hold",
+        "why": "IEC transition"
+      },
+      {
+        "time_s": 1310.3,
+        "line": 1,
+        "step": 0,
+        "program_step": "R1",
+        "from": "hold",
+        "to": "cool",
+        "why": "IEC transition"
+      },
+      {
+        "time_s": 1820.2,
+        "line": 1,
+        "step": 0,
+        "program_step": "R1",
+        "from": "cool",
+        "to": "release",
+        "why": "IEC transition"
+      },
+      {
+        "time_s": 2165.9,
+        "line": 1,
+        "step": 1,
+        "program_step": "CIP",
+        "from": "release",
+        "to": "wait",
+        "why": "IEC transition"
+      },
+      {
+        "time_s": 2165.9,
+        "line": 1,
+        "step": 1,
+        "program_step": "CIP",
+        "from": "wait",
+        "to": "cip_fill",
+        "why": "IEC transition"
+      },
+      {
+        "time_s": 2201.7,
+        "line": 1,
+        "step": 1,
+        "program_step": "CIP",
+        "from": "cip_fill",
+        "to": "cip_transfer",
+        "why": "IEC transition"
+      },
+      {
+        "time_s": 2265.7,
+        "line": 1,
+        "step": 1,
+        "program_step": "CIP",
+        "from": "cip_transfer",
+        "to": "cip_heat",
+        "why": "IEC transition"
+      },
+      {
+        "time_s": 2409.3,
+        "line": 1,
+        "step": 1,
+        "program_step": "CIP",
+        "from": "cip_heat",
+        "to": "cip_circulate",
+        "why": "IEC transition"
+      },
+      {
+        "time_s": 2469.3,
+        "line": 1,
+        "step": 1,
+        "program_step": "CIP",
+        "from": "cip_circulate",
+        "to": "cip_drain",
+        "why": "IEC transition"
+      },
+      {
+        "time_s": 2565.5,
+        "line": 1,
+        "step": 1,
+        "program_step": "CIP",
+        "from": "cip_drain",
+        "to": "cip_fill",
+        "why": "IEC transition"
+      },
+      {
+        "time_s": 2601.4,
+        "line": 1,
+        "step": 1,
+        "program_step": "CIP",
+        "from": "cip_fill",
+        "to": "cip_transfer",
+        "why": "IEC transition"
+      },
+      {
+        "time_s": 2664.8,
+        "line": 1,
+        "step": 1,
+        "program_step": "CIP",
+        "from": "cip_transfer",
+        "to": "cip_drain",
+        "why": "IEC transition"
+      },
+      {
+        "time_s": 2763.4,
+        "line": 1,
+        "step": 1,
+        "program_step": "CIP",
+        "from": "cip_drain",
+        "to": "cip_fill",
+        "why": "IEC transition"
+      },
+      {
+        "time_s": 2799.5,
+        "line": 1,
+        "step": 1,
+        "program_step": "CIP",
+        "from": "cip_fill",
+        "to": "cip_transfer",
+        "why": "IEC transition"
+      },
+      {
+        "time_s": 2862.9,
+        "line": 1,
+        "step": 1,
+        "program_step": "CIP",
+        "from": "cip_transfer",
+        "to": "cip_drain",
+        "why": "IEC transition"
+      },
+      {
+        "time_s": 2977.1,
+        "line": 1,
+        "step": 2,
+        "program_step": "R2",
+        "from": "cip_drain",
+        "to": "wait",
+        "why": "IEC transition"
+      },
+      {
+        "time_s": 2977.2,
+        "line": 1,
+        "step": 2,
+        "event": "charge_plan",
+        "planned_batch_share": 0.643108570208824,
+        "downstream_heel_kg": 2.2699657119519543,
+        "delivered_batch_kg": 15.797084205828469,
+        "source": "IEC"
+      },
+      {
+        "time_s": 2977.2,
+        "line": 1,
+        "step": 2,
+        "program_step": "R2",
+        "from": "wait",
+        "to": "water",
+        "why": "IEC transition"
+      },
+      {
+        "time_s": 3015.9,
+        "line": 1,
+        "step": 2,
+        "program_step": "R2",
+        "from": "water",
+        "to": "stock",
+        "why": "IEC transition"
+      },
+      {
+        "time_s": 3135.1,
+        "line": 1,
+        "step": 2,
+        "program_step": "R2",
+        "from": "stock",
+        "to": "mix",
+        "why": "IEC transition"
+      },
+      {
+        "time_s": 3255.1,
+        "line": 1,
+        "step": 2,
+        "program_step": "R2",
+        "from": "mix",
+        "to": "transfer",
+        "why": "IEC transition"
+      },
+      {
+        "time_s": 3519.5,
+        "line": 1,
+        "step": 2,
+        "program_step": "R2",
+        "from": "transfer",
+        "to": "heat",
+        "why": "IEC transition"
+      },
+      {
+        "time_s": 4079.0,
+        "line": 1,
+        "step": 2,
+        "program_step": "R2",
+        "from": "heat",
+        "to": "hold",
+        "why": "IEC transition"
+      },
+      {
+        "time_s": 4334.9,
+        "line": 1,
+        "step": 2,
+        "program_step": "R2",
+        "from": "hold",
+        "to": "cool",
+        "why": "IEC transition"
+      },
+      {
+        "time_s": 4903.1,
+        "line": 1,
+        "step": 2,
+        "program_step": "R2",
+        "from": "cool",
+        "to": "release",
+        "why": "IEC transition"
+      },
+      {
+        "time_s": 5206.0,
+        "line": 1,
+        "step": 3,
+        "program_step": null,
+        "from": "release",
+        "to": "done",
+        "why": "IEC transition"
+      }
+    ],
+    "packages": [
+      {
+        "package": "L1A000",
+        "line": 1,
+        "lane": "A",
+        "start_s": 2369.6,
+        "done_s": 2406.8,
+        "reported_kg": 1.001573077217472,
+        "rejected": false
+      },
+      {
+        "package": "L1B000",
+        "line": 1,
+        "lane": "B",
+        "start_s": 2369.6,
+        "done_s": 2406.8,
+        "reported_kg": 1.001573077217472,
+        "rejected": false
+      },
+      {
+        "package": "L1A001",
+        "line": 1,
+        "lane": "A",
+        "start_s": 2409.8,
+        "done_s": 2447.8,
+        "reported_kg": 1.0028261694251341,
+        "rejected": false
+      },
+      {
+        "package": "L1B001",
+        "line": 1,
+        "lane": "B",
+        "start_s": 2409.8,
+        "done_s": 2447.8,
+        "reported_kg": 1.0028261694251341,
+        "rejected": false
+      },
+      {
+        "package": "L1A002",
+        "line": 1,
+        "lane": "A",
+        "start_s": 2450.8,
+        "done_s": 2489.6,
+        "reported_kg": 1.002711137130973,
+        "rejected": false
+      },
+      {
+        "package": "L1B002",
+        "line": 1,
+        "lane": "B",
+        "start_s": 2450.8,
+        "done_s": 2489.6,
+        "reported_kg": 1.002711137130973,
+        "rejected": false
+      },
+      {
+        "package": "L1A003",
+        "line": 1,
+        "lane": "A",
+        "start_s": 2492.6,
+        "done_s": 2532.2,
+        "reported_kg": 1.0011017823380826,
+        "rejected": false
+      },
+      {
+        "package": "L1B003",
+        "line": 1,
+        "lane": "B",
+        "start_s": 2492.6,
+        "done_s": 2532.2,
+        "reported_kg": 1.0011017823380826,
+        "rejected": false
+      },
+      {
+        "package": "L1A004",
+        "line": 1,
+        "lane": "A",
+        "start_s": 2535.2,
+        "done_s": 2575.7,
+        "reported_kg": 1.0005515820685105,
+        "rejected": false
+      },
+      {
+        "package": "L1B004",
+        "line": 1,
+        "lane": "B",
+        "start_s": 2535.2,
+        "done_s": 2575.7,
+        "reported_kg": 1.0005515820685105,
+        "rejected": false
+      },
+      {
+        "package": "L1A005",
+        "line": 1,
+        "lane": "A",
+        "start_s": 2578.7,
+        "done_s": 2620.2,
+        "reported_kg": 1.0007615485274073,
+        "rejected": false
+      },
+      {
+        "package": "L1B005",
+        "line": 1,
+        "lane": "B",
+        "start_s": 2578.7,
+        "done_s": 2620.2,
+        "reported_kg": 1.0007615485274073,
+        "rejected": false
+      },
+      {
+        "package": "L1A006",
+        "line": 1,
+        "lane": "A",
+        "start_s": 2623.2,
+        "done_s": 2665.8,
+        "reported_kg": 1.001416795644218,
+        "rejected": false
+      },
+      {
+        "package": "L1B006",
+        "line": 1,
+        "lane": "B",
+        "start_s": 2623.2,
+        "done_s": 2665.8,
+        "reported_kg": 1.001416795644218,
+        "rejected": false
+      },
+      {
+        "package": "L1A007",
+        "line": 1,
+        "lane": "A",
+        "start_s": 2668.8,
+        "done_s": 2712.5,
+        "reported_kg": 0.9998064691562831,
+        "rejected": false
+      },
+      {
+        "package": "L1B007",
+        "line": 1,
+        "lane": "B",
+        "start_s": 2668.8,
+        "done_s": 2712.5,
+        "reported_kg": 0.9998064691562831,
+        "rejected": false
+      },
+      {
+        "package": "L1A008",
+        "line": 1,
+        "lane": "A",
+        "start_s": 2715.5,
+        "done_s": 2760.5,
+        "reported_kg": 1.000481924338601,
+        "rejected": false
+      },
+      {
+        "package": "L1B008",
+        "line": 1,
+        "lane": "B",
+        "start_s": 2715.5,
+        "done_s": 2760.5,
+        "reported_kg": 1.000481924338601,
+        "rejected": false
+      },
+      {
+        "package": "L1A009",
+        "line": 1,
+        "lane": "A",
+        "start_s": 5353.5,
+        "done_s": 5391.5,
+        "reported_kg": 1.0011769055681725,
+        "rejected": false
+      },
+      {
+        "package": "L1B009",
+        "line": 1,
+        "lane": "B",
+        "start_s": 5353.5,
+        "done_s": 5391.5,
+        "reported_kg": 1.0011769055681725,
+        "rejected": false
+      },
+      {
+        "package": "L1A010",
+        "line": 1,
+        "lane": "A",
+        "start_s": 5394.5,
+        "done_s": 5433.3,
+        "reported_kg": 1.0010210240734523,
+        "rejected": false
+      },
+      {
+        "package": "L1B010",
+        "line": 1,
+        "lane": "B",
+        "start_s": 5394.5,
+        "done_s": 5433.3,
+        "reported_kg": 1.0010210240734523,
+        "rejected": false
+      },
+      {
+        "package": "L1A011",
+        "line": 1,
+        "lane": "A",
+        "start_s": 5436.3,
+        "done_s": 5476.0,
+        "reported_kg": 1.0020265510747777,
+        "rejected": false
+      },
+      {
+        "package": "L1B011",
+        "line": 1,
+        "lane": "B",
+        "start_s": 5436.3,
+        "done_s": 5476.0,
+        "reported_kg": 1.0020265510747777,
+        "rejected": false
+      },
+      {
+        "package": "L1A012",
+        "line": 1,
+        "lane": "A",
+        "start_s": 5479.0,
+        "done_s": 5519.6,
+        "reported_kg": 1.0013101596950946,
+        "rejected": false
+      },
+      {
+        "package": "L1B012",
+        "line": 1,
+        "lane": "B",
+        "start_s": 5479.0,
+        "done_s": 5519.6,
+        "reported_kg": 1.0013101596941851,
+        "rejected": false
+      },
+      {
+        "package": "L1A013",
+        "line": 1,
+        "lane": "A",
+        "start_s": 5522.6,
+        "done_s": 5564.2,
+        "reported_kg": 1.0013446705670503,
+        "rejected": false
+      },
+      {
+        "package": "L1B013",
+        "line": 1,
+        "lane": "B",
+        "start_s": 5522.6,
+        "done_s": 5564.2,
+        "reported_kg": 1.0013446705661408,
+        "rejected": false
+      },
+      {
+        "package": "L1A014",
+        "line": 1,
+        "lane": "A",
+        "start_s": 5567.2,
+        "done_s": 5609.8,
+        "reported_kg": 0.9993705763499747,
+        "rejected": false
+      },
+      {
+        "package": "L1B014",
+        "line": 1,
+        "lane": "B",
+        "start_s": 5567.2,
+        "done_s": 5609.8,
+        "reported_kg": 0.9993705763490652,
+        "rejected": false
+      },
+      {
+        "package": "L1A015",
+        "line": 1,
+        "lane": "A",
+        "start_s": 5612.8,
+        "done_s": 5656.6,
+        "reported_kg": 1.0000851885051816,
+        "rejected": false
+      },
+      {
+        "package": "L1B015",
+        "line": 1,
+        "lane": "B",
+        "start_s": 5612.8,
+        "done_s": 5656.6,
+        "reported_kg": 1.0000851885051816,
+        "rejected": false
+      },
+      {
+        "package": "L1A016",
+        "line": 1,
+        "lane": "A",
+        "start_s": 5659.6,
+        "done_s": 5704.7,
+        "reported_kg": 1.00055668859477,
+        "rejected": false
+      },
+      {
+        "package": "L1B016",
+        "line": 1,
+        "lane": "B",
+        "start_s": 5659.6,
+        "done_s": 5704.7,
+        "reported_kg": 1.00055668859477,
+        "rejected": false
+      }
+    ],
+    "purges": []
+  },
+  "scope": "Open-loop differential replay of recorded public rows; no plant simulation; not closed-loop control"
+}
