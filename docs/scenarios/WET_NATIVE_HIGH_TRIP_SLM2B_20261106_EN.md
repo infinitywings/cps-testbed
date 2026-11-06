@@ -157,3 +157,75 @@ checks the following.
 **Not covered:** dual-line high/thermal trips; high trips with a drawing outlet,
 where the switch acts as a level hold; the mix-low chatter above; recipe, CIP,
 PLC/ROS2; G0–G7.
+
+## v1 results: H1 and H2 both FAIL
+
+Both v1 runs were audited by the preregistered reader (`246a5fcd`).
+**Both verdicts stand.**
+
+### H1 v1 (`h1_run_v1`): FAIL (incomplete; two further criteria)
+
+- **Censored by the build horizon.** The reused build `rq1_build_v1` stops the
+  native plant at 7,200 s. The native process ended there, at driver stage 33,
+  after 507 wall-s.
+  - The program needed about 400 s more: the receiver held 40.91 kg against
+    its 42.2 kg trip threshold.
+  - The 9,000 s horizon cap had not been checked against the build's stop
+    time, and the builder caps plant horizons at 7,200 s.
+- **Overfill (5 of 11 `inletHigh` instances).** mix2 peaked 0.046 m above the
+  0.85 m setpoint, at 0.896 m.
+  - Each feed admitted at most 0.0009 m of equivalent level after its cut.
+  - The rise came from the recirculation pump. No switch stops it, and it
+    kept redistributing mix1 into mix2 after the cut.
+- **Recirculation "closures" (9 of 9).** A stopped recirculation pump still
+  passed up to 0.018 kg/s.
+  - It is a pump with a forward check, not an isolating valve.
+  - While mix → reactor draws mix2, gravity flows from mix1 through the idle
+    pump.
+  - TR's identical check passed only because the two tanks stayed level there.
+- **Everything else passed:**
+  - transport, receipts and balances (2.0e-8 kg / 2.9e-13 kg / 0.18 J / 0);
+  - the replay reference (1.0e-6 kg, 1.6e-6 kg/s, applied commands identical);
+  - protection and temperature row checks;
+  - every one of the 34 cuts: |flow| ≤ 7.7e-6 kg/s from 2 s after the cut,
+    and every cut held until its command was withdrawn, with no chatter;
+  - the 34 cuts drove `inletHigh` 11 times on each feed, `reactorHigh` 8,
+    `bufferHigh` 3 and `wasteHigh` 1. `receiverHigh` was never reached.
+
+### H2 v1 (`h2_run_v1`): FAIL on one criterion
+
+- **Recirculation "closure" at 86.8 s:** 0.017 kg/s, the same pump finding.
+- **Everything else passed:**
+  - completion at 1,761 s;
+  - balances (2.0e-8 kg / 1.4e-13 kg / 0.38 J / 0);
+  - the replay reference (5.0e-7 kg, 8.8e-7 K, applied commands identical);
+  - protection and the temperature row check (0 violations).
+- **The driven thermal cut passed every per-cut criterion:**
+  - `temperatureHigh` cut the flowing hot release (0.0083 kg/s) at 1,643.7 s,
+    with the reactor at 343.151 K;
+  - |flow| was 2.4e-7 kg/s from 2 s after the cut;
+  - the cut held until cooling released it at 1,724.2 s;
+  - the reactor peaked at 343.83 K. The switch does not stop heating.
+
+## Declared revision v2 (after the v1 results; RKA `jrn_01M6S5MR0PDHRK1QJ9Q1DFTCKH`)
+
+The v2 runs are fresh, on the same plant build, with the frozen sources below.
+- **Split program.** H1 becomes two runs, each under the 7,200 s build:
+  - H1a, `high-a`: mix, reactor, buffer, waste;
+  - H1b, `high-b`: mix, reactor, buffer, receiver;
+  - each with a 7,100 s cap. Together they cover all five high-level switches.
+  - `high` (H1 v1's program) is unchanged.
+  - The runner now refuses a horizon beyond the build's `stopTime`.
+- **Reader v2:**
+  - Overfill is bounded by the mass the cut valve admits after the cut, at
+    most 0.01 m over the vessel's area. That is the high switch's protective
+    function. The peak tank level is reported only.
+  - The recirculation pump is not an isolating valve. Its stops are reported,
+    not checked as closures. Every valve closure stays checked.
+  - Everything else is unchanged. The required switches are split as in the
+    programs.
+- **H2 v2:** program `thermal` unchanged, rerun fresh for the v2 reader.
+- **Frozen v2 sources (SHA-256 prefixes):** driver `45ffc5b7`, runner
+  `76aa83d0`, reader `74c62419`, launch `launch_h_v2.sh` `2beaa882`.
+- **Development smoke of reader v2 (H1 v1 data; not evidence):** still fails on
+  completion. All 43 isolating closures pass, and every cut admits ≤ 0.0009 m.

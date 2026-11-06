@@ -24,7 +24,10 @@ WASTE_START_KG=.5  # declared initial waste inventory; the waste tank has no pub
 STALL_WINDOW_S=5.
 STALL_KG=.003  # every watched public mass moved less than this over the window
 STALL_MIN_S=10.
-DWELL_S={'high':20.,'thermal':60.}
+DWELL_S={'high':20.,'high-a':20.,'high-b':20.,'thermal':60.}
+# Declared revision after H1 v1 (censored at the plant build's 7,200 s stop time): the bucket brigade split into two runs that
+# each fit the build, together driving all five high-level switches. 'high' is H1 v1's unchanged program.
+HIGH_TARGETS={'high':('mix','reactor','buffer','waste','receiver'),'high-a':('mix','reactor','buffer','waste'),'high-b':('mix','reactor','buffer','receiver')}
 RECIRCULATE_ABOVE_KG=4.  # legacy rule: recirculate only above this measured mixing inventory
 STUCK_KG=.05  # a transfer moving less than this twice in a row abandons the program
 # Declared revision after the development smoke (mix-low chatter): the mix pair is never drained to its low switch, which
@@ -47,7 +50,7 @@ class TripDriver:
         self.program=program;self.line=line;self.q=f'line[{line}].';self.p=f'line{line}_'
         self.log=[];self.events=[];self.stage=None;self.row=None;self.t=0.;self.done_at=None;self.stuck=False
         self.waste_kg=WASTE_START_KG
-        self.plan=self.high() if program=='high' else self.thermal()
+        self.plan=self.high() if program in HIGH_TARGETS else self.thermal()
 
     def mass(self,v):return self.waste_kg if v=='waste' else self.row[self.q+PUBLIC[v]]
 
@@ -70,7 +73,7 @@ class TripDriver:
                 if v=='waste':self.waste_kg+=moved
                 idle=idle+1 if moved<STUCK_KG else 0
                 if idle>=2:self.stuck=True;self.events.append({'time_s':round(self.t,1),'event':'stuck','transfer':f'{u} -> {v}'})
-        for v in ('mix','reactor','buffer','waste','receiver'):
+        for v in HIGH_TARGETS[self.program]:
             yield from fill(v)
             if self.stuck:return
 

@@ -1,0 +1,35 @@
+{
+  "n_lines": 1,
+  "program": "high",
+  "cip": true,
+  "filling": true,
+  "steady_local": "SLT",
+  "horizon_s": 9000.0,
+  "tail_s": 30.0,
+  "build": "/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/native_requalify_slm2b_20261104/rq1_build_v1",
+  "input_bridge": "/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/wet_native_line_20261029/input_bridge_build_v4",
+  "public_controller_channels": [
+    "line[1].measuredMixMass",
+    "line[1].measuredReactorMass",
+    "line[1].measuredBufferMass",
+    "line[1].measuredFraction1",
+    "line[1].measuredFraction2",
+    "line[1].measuredReceiverMass",
+    "line[1].fillA.transferredMass",
+    "line[1].fillB.transferredMass",
+    "measuredReactorTemperature[1]",
+    "hot.reservoirTemperature",
+    "cold.reservoirTemperature"
+  ],
+  "wall_limit_s": 7200,
+  "source_sha256": {
+    "setup/run_native_trip_driver.py": "ca4227b7e7bd21fe453bdae97db8026310d04297ab199ffd41e65de4e87efe18",
+    "sim/materialflow/trip_driver.py": "25e0857de319e8e565a429a0949e3b6adb12b65a5b9d3c98708dd0f32f08932e",
+    "sim/materialflow/recipe_plc.py": "ca11e0acf7f4c1bac9c74fc56e27efbe4a4e990131582e0b4dce866def6d9b2d",
+    "setup/run_native_recipe.py": "4d7cec5467f057a6848188d3827525197da859918653e64cfd96d83b76cff043",
+    "sim/materialflow/line_channels.py": "8bc2dc69f3e893253690eef91e16583c526298c32b6ed1ff096302fa1b288dc9",
+    "sim/processnet/native_io.py": "92f90848ed095b4be03ee26526973f7d8d374bb90e9a34eef02f9ee454b38fe7"
+  },
+  "scope": "Driven high-level/thermal trips on the native SLM-2b filling line by a deliberate test driver; not factory admission",
+  "whole_testbed_qualified": false
+}

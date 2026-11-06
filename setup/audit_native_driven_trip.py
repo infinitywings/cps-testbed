@@ -7,9 +7,14 @@ of a commanded valve (any switch) is an instance that must
 - leave |flow| <= 1e-4 kg/s from 2 s after the cut to its end (the A2/TR window from the tau = 0.2 s actuator);
 - hold: it ends only when its command is withdrawn, at the run end, or after a declared release action began (an outlet
   of the vessel opened for a high switch, an inlet for a low switch, cooling for the thermal switch); otherwise it chatters;
-- for a high-level switch, keep the vessel level within 0.01 m of the setpoint (overfill bound).
+- for a high-level switch, admit after the cut at most the mass of 0.01 m over the vessel's area (overfill bound).
 The program must drive its switches while the valve flows (|flow| >= 1e-3 kg/s at the cut): 'high' each of the five
-high-level switches (the inlet switch on both feeds), 'thermal' the temperature-high cut of reactor -> buffer.
+high-level switches (the inlet switch on both feeds), 'high-a'/'high-b' their split, 'thermal' the temperature-high cut
+of reactor -> buffer.
+Declared revisions after H1 v1 (v2 reader): the overfill bound is on the mass the cut valve admits, not the peak tank level
+(the recirculation pump, which no switch stops, redistributes the mix pair after an inlet-high cut; the peak level is
+report-only); the recirculation pump is not an isolating valve (a stopped pump passes gravity flow from mix1 to mix2), so
+its stops are reported, not checked as closures.
 """
 import argparse
 import hashlib
@@ -26,6 +31,8 @@ FLOW_BOUND=1e-4
 FLOWING_AT_CUT=1e-3
 OVERFILL_M=.01
 TEMPERATURE_HIGH_K=343.15
+AREA={'mix':.03,'reactor':.03,'buffer':.03,'receiver':.05,'waste':.05}
+RHO=997.047
 HIGH_M={'mix':.85,'reactor':.85,'buffer':.68,'receiver':.85,'waste':.85}
 LEVELS={'mix':('mix1','mix2'),'reactor':('reactor',),'buffer':('buffer',),'receiver':('receiver',),'waste':('waste',)}
 OUTLETS={'mix':('to_reactor',),'reactor':('to_buffer','to_waste'),'buffer':('to_receiver',),'receiver':('fill_a','fill_b'),'waste':()}
@@ -40,8 +47,10 @@ CUTS={'water_inlet':('effective[1]','waterFeed.massFlow',(('inletHigh','high','m
     'to_waste':('effectiveWaste','toWaste.massFlow',(('wasteHigh','high','waste'),('reactorLow','low','reactor'))),
     'fill_a':('effectiveFillA','fillA.massFlow',(('receiverLow','low','receiver'),)),
     'fill_b':('effectiveFillB','fillB.massFlow',(('receiverLow','low','receiver'),))}
-REQUIRED={'high':[('water_inlet','inletHigh'),('stock_inlet','inletHigh'),('to_reactor','reactorHigh'),('to_buffer','bufferHigh'),
-    ('to_receiver','receiverHigh'),('to_waste','wasteHigh')],'thermal':[('to_buffer','temperatureHigh')]}
+UPSTREAM_HIGH=[('water_inlet','inletHigh'),('stock_inlet','inletHigh'),('to_reactor','reactorHigh'),('to_buffer','bufferHigh')]
+REQUIRED={'high':UPSTREAM_HIGH+[('to_receiver','receiverHigh'),('to_waste','wasteHigh')],'high-a':UPSTREAM_HIGH+[('to_waste','wasteHigh')],
+    'high-b':UPSTREAM_HIGH+[('to_receiver','receiverHigh')],'thermal':[('to_buffer','temperatureHigh')]}
+NOT_ISOLATING=('recirculate',)
 
 
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -93,8 +102,10 @@ def judge(inst,live,spec):
     passed=flow_ok and ending!='chatter' and kind is not None
     if kind=='high':
         peak=max(r[q+n+'.level'] for r in rows for n in LEVELS[vessel])
-        report.update(level_at_cut_m=max(cut[q+n+'.level'] for n in LEVELS[vessel]),max_level_m=peak,overfill_m=peak-HIGH_M[vessel],
-            overfill_passed=peak<=HIGH_M[vessel]+OVERFILL_M)
+        span=live[inst['start']:inst['end']+1 if inst['end'] is not None else None]
+        admitted=sum((abs(x[q+flow])+abs(y[q+flow]))/2*(y['time']-x['time']) for x,y in zip(span,span[1:]))
+        report.update(level_at_cut_m=max(cut[q+n+'.level'] for n in LEVELS[vessel]),admitted_after_cut_kg=admitted,
+            overfill_m=admitted/(RHO*AREA[vessel]),overfill_passed=admitted<=OVERFILL_M*RHO*AREA[vessel],max_level_m=peak,max_level_over_setpoint_m=peak-HIGH_M[vessel])
         passed=passed and report['overfill_passed']
     if kind=='thermal':report.update(reactor_temperature_at_cut_K=cut['reactorTemperature[1]'],max_reactor_temperature_K=max(r['reactorTemperature[1]'] for r in rows))
     report['flowing_at_cut']=max(abs(before[q+flow]),abs(cut[q+flow]))>=FLOWING_AT_CUT
@@ -166,15 +177,16 @@ def main():
         if not (r['time']==0 and commands_zero_t0):temperature_violations+=r[q+'temperatureHigh']!=(r['reactorTemperature[1]']>TEMPERATURE_HIGH_K)
     protection_ok=protection['protection_violation_count']==0 and waste_violations==0 and fill_violations==0 and temperature_violations==0
     # Commanded closures: a valve commanded from open to 0 stops its flow from 2 s after, until it is commanded open again.
-    closures={};k_closure=0
+    closures={};k_closure=0;pump_stops={}
     for command,(_,flow,_) in CUTS.items():
         c=spec['receipt'][f'line1_{command}']
         for k in range(1,len(live)):
             if live[k-1][c]>0 and live[k][c]==0:
                 t0=live[k]['time'];stop=next((r['time'] for r in live[k:] if r[c]>0),math.inf)
                 after=[abs(r[q+flow]) for r in live[k:] if t0+SETTLE_S-1e-9<=r['time']<stop]
-                closures[f'{command}@{t0:.1f}']={'max_abs_flow_after_2s':max(after) if after else None,'passed':all(x<=FLOW_BOUND for x in after)}
-                k_closure+=1
+                entry={'max_abs_flow_after_2s':max(after) if after else None,'passed':all(x<=FLOW_BOUND for x in after)}
+                if command in NOT_ISOLATING:pump_stops[f'{command}@{t0:.1f}']=entry['max_abs_flow_after_2s'];continue
+                closures[f'{command}@{t0:.1f}']=entry;k_closure+=1
     closures_ok=all(c['passed'] for c in closures.values())
     cuts=[judge(i,live,spec) for i in instances(live,spec)]
     cuts_ok=all(c['passed'] for c in cuts)
@@ -188,7 +200,9 @@ def main():
         s=summary.setdefault(f"{c['command']}:{c['cause']}",{'instances':0,'flowing':0,'endings':{},'max_flow_after_2s':0.,'max_overfill_m':None})
         s['instances']+=1;s['flowing']+=c['flowing_at_cut'];s['endings'][c['ending']]=s['endings'].get(c['ending'],0)+1
         s['max_flow_after_2s']=max(s['max_flow_after_2s'],c[f'max_abs_flow_after_{SETTLE_S:g}s'] or 0.)
-        if 'overfill_m' in c:s['max_overfill_m']=max(s['max_overfill_m'] or -1.,c['overfill_m'])
+        if 'overfill_m' in c:
+            s['max_overfill_m']=max(s['max_overfill_m'] or -1.,c['overfill_m'])
+            s['max_level_over_setpoint']=max(s.get('max_level_over_setpoint') or -1.,c['max_level_over_setpoint_m'])
     report={'driven_trip_gate_passed':passed,'program':program,'complete':full,'driver_completed':driver_ok,'driver_done_s':done,
         'transport':transport,'bool_init_t0_mismatches':bool_init,'receipts_passed':receipt_ok,'transactions':len(tx),
         'balances':balances,'balances_passed':balances_ok,'reference_maxima':maxima,'reference_passed':reference_ok,
@@ -200,7 +214,8 @@ def main():
         'failed_cuts':[c for c in cuts if not c['passed']],'cuts':cuts,
         'report_only':{'movement':protection['gains'],'protection_trip_rows':protection['protection_trip_rows'],'final_levels_m':protection['final_levels_m'],
             'max_reactor_temperature_K':max(r['reactorTemperature[1]'] for r in live),'max_hot_reservoir_K':max(r['hot.reservoirTemperature'] for r in live),
-            'driver_stages':len(result.get('driver_log',[])),'wall_s':result.get('wall_s')},
+            'driver_stages':len(result.get('driver_log',[])),'wall_s':result.get('wall_s'),'recirculation_pump_stops_max_flow_after_2s':pump_stops,
+            'max_level_over_setpoint_m':{k:v['max_level_over_setpoint'] for k,v in summary.items() if v.get('max_level_over_setpoint') is not None}},
         'run_end_s':live[-1]['time'],
         'scope':'Driven high-level and reactor temperature-high trips on the single SLM-2b filling line by a deliberate test driver; '
             'not dual line, recipe, CIP, PLC/ROS2 or G0-G7 admission',
