@@ -10,7 +10,21 @@ Plan P moves the whole wet-line controller into an actual IEC 61131-3 program on
 the pinned official OpenPLC v4 runtime, outside the runner process. ROS2 follows
 as a separate sub-phase (see "Phase outline").
 
-Evidence is in `outputs/wet_plc_p_20261105/`. Preregistration RKA `jrn_01M6Q5QDX6GAW49JS7NZMS0WM1`.
+Evidence is in `outputs/wet_plc_p_20261105/`. Preregistration RKA `jrn_01M6Q5QDX6GAW49JS7NZMS0WM1`;
+finding `jrn_01M6Q9Y32GB0H5DHDR3W4R55AZ`. Portable copies are in
+[`docs/evidence/wet-plc-p-20261105/`](../evidence/wet-plc-p-20261105/).
+
+**Result: plan P passes.** The IEC 61131-3 program on the official OpenPLC
+runtime now controls the dual wet line, from recipe and CIP through filling.
+- **P1 v1 failed** on an order-sensitive record comparison in the reader.
+- **P1 v2 passes on both cases**, under the declared revision.
+- **P2 closed loops CL1 and CL2 pass both readers.**
+- Each closed loop staged the same transactions as its Python-controlled
+  counterpart and produced bitwise-identical packages.
+
+This makes the wet-line controller an external, replaceable PLC with a
+tick-locked transaction trace. It does not cover the dry chain or ROS2, and
+does not complete G3 for the plant.
 
 ## Design
 
@@ -185,6 +199,55 @@ Both P1 v1 replays failed on one criterion, the record comparison (RKA
 - The same two cases are rerun in full on the same frozen build `plc_build_v1`
   with `launch_p1_v2.sh` (`68142c14…`), under the same pass criteria.
 - P1 v1 remains a recorded failure.
+
+## Results
+
+### P1 v2: PASS
+
+| Case | Ticks | Twin = recorded (raw / quantized) | Image mismatch ticks | Records | Protocol | Safe latch | Readback |
+|---|---:|---|---:|---|---|---|---|
+| `rq2_run_v2` | 33,245 | 67 / 67 | 0 | equal: 18 transitions, 34 packages, 4 purges | 0 | pass | `5785c934…` |
+| `dc1_run_v1` | 66,932 | 162 / 162 | 0 | equal: 60 transitions, 68 packages, 4 purges | 0 | pass | `ca78a665…` |
+
+- Each exchange took 9.7–9.8 ms at the median (p99 10.5 ms, maximum 18 ms).
+  The replays took 340 s and 683 s of wall time.
+- The PLC trace hash chains are identical to P1 v1's (`6aa64e3e…`,
+  `8e5272ca…`). The PLC replayed bit for bit.
+- The WSL launcher printed one `wsl: An internal error occurred.` line at start.
+  Both steps then ran and exited 0.
+
+### P2: CL1 and CL2 PASS
+
+| Criterion | CL1 (RQ2 v2 configuration) | CL2 (DC1 configuration) |
+|---|---|---|
+| Filling reader (unchanged `a75ace16…`) | `filling_gate_passed`, readback `383a673e…` | `filling_gate_passed`, readback `9024b0b3…` |
+| Completion | lines done 3,294.5 s; native exit 0 | lines done 6,663.2 s; native exit 0 |
+| Steps | R1, R2 pass | L1 R1, CIP, R2 and L2 R2, CIP, R1 pass |
+| Packages / purges | 34 (0.9989–1.0028 kg) / 4 accepted | 68 (0.9989–1.0028 kg) / 4 accepted |
+| Balances | 5.2e-8 kg / 1.3e-13 kg / 0.84 J / 0 | 6.1e-8 kg / 1.9e-13 kg / 0.97 J / 0 |
+| Replay reference | pass; applied commands identical | pass; applied commands identical |
+| Protection / waste / heads | 0 violations | 0 violations |
+| Trace reader | `trace_gate_passed` | `trace_gate_passed` |
+| Exchanges (one per tick, acknowledged) | 33,245; 0 protocol or input-image mismatches | 66,932; 0 protocol or input-image mismatches |
+| PLC command changes = native transactions | 67 = 67 | 162 = 162 |
+| Twin on the closed-loop rows | 0 mismatch ticks | 0 mismatch ticks |
+
+**Report only.**
+- **Against the Python-controlled runs** (`rq2_run_v2`, `dc1_run_v1`):
+  - the staged transactions are identical, tick and payload;
+  - the completion times are identical;
+  - every package window, true mass and stock share is identical (difference
+    0.0);
+  - the step windows and balances are identical.
+- **Why identical.** Quantizing the instruments at 2⁻⁴⁰ changed no controller
+  decision, and the native plant is deterministic for a given command sequence.
+- **Cost.**
+  - CL1: 564 s of wall time, against 374 s with the Python controller.
+  - CL2: 1,206 s, against 723 s.
+  - The difference is the PLC exchange: median 3.4 ms and 7.1 ms, p99 about
+    11 ms, at most 16 ms.
+  - The replay references were unchanged in cost. The CL2 run directory
+    holds 3.9 GB, which stays in `outputs/`.
 
 ## Scope and limits
 

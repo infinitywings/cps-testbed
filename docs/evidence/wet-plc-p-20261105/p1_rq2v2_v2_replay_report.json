@@ -1,0 +1,82 @@
+{
+ "p1_replay_passed": true,
+ "case": "outputs/native_requalify_slm2b_20261104/rq2_run_v2",
+ "ticks": 33245,
+ "development_limit": null,
+ "twin_raw_reproduces_recorded": true,
+ "recorded_transactions": 67,
+ "image_mismatch_ticks": 0,
+ "first_mismatches": [],
+ "record_mismatches": [],
+ "protocol_violations": [],
+ "safe_latch_test": {
+  "tick": 33256,
+  "safe_latched": 1,
+  "fault": 1,
+  "commands_closed": true,
+  "passed": true
+ },
+ "plc_packages": 34,
+ "plc_purges": 4,
+ "plc_transitions": 18,
+ "report_only": {
+  "quantized_twin_reproduces_recorded": true,
+  "quantized_twin_transactions": 67,
+  "exchange_latency_ms": {
+   "median": 9.763994999985925,
+   "p99": 10.4805660000018,
+   "max": 16.42850400000384
+  },
+  "polls_per_exchange": 14.816874718002707,
+  "wall_s": 339.83695939399996,
+  "runtime_exit": 0
+ },
+ "trace_sha256_chain": "6aa64e3ecd061a9ea9f7aa62b212220dcc1d6b58520ab604f868b39deeb3e986",
+ "build_receipt": {
+  "runtime_revision": "8d69d935a7915bef9b67bbea46cf87c68d112246",
+  "compiler_version": "0.7.0",
+  "compiler_revision": "fcccfbdf53704fad1f5e71dd2a05d440b9028b47",
+  "files": [
+   {
+    "path": "plc/wet_line/WetLineControl.st",
+    "sha256": "feaeeb0c03265583b837cc23b0fbee2799c90d455884bf721e82f93093c47db8",
+    "bytes": 27524
+   },
+   {
+    "path": "plc/wet_line/modbus_io.c",
+    "sha256": "0b8aab52cc644466de8b131da115dc56851ea42a40062d2aa5900dacd38f8736",
+    "bytes": 8583
+   },
+   {
+    "path": "external/openplc-runtime/build/plc_main",
+    "sha256": "2ad3997c890a8012d3c032defbfb12c0fa2537a41270a933f538f32fb7578079",
+    "bytes": 157920
+   },
+   {
+    "path": "outputs/wet_plc_p_20261105/plc_build_v1/build/libplc_wet.so",
+    "sha256": "8ebdd09b9d756c6f6f20b456e22f497c0936f297bc1ac220c722dd4ad69e12ba",
+    "bytes": 105760
+   },
+   {
+    "path": "outputs/wet_plc_p_20261105/plc_build_v1/build/cps_modbus.so",
+    "sha256": "d6b6f2974e379af9e4c47480afbbe01b6bd789a7d61f5094b046440b4e7b0b0d",
+    "bytes": 16984
+   },
+   {
+    "path": "outputs/wet_plc_p_20261105/plc_build_v1/generated/compile_receipt.json",
+    "sha256": "9127363c2a79ccee8481516ab92a5f5c44df7947e8972e11f217a3ec5f684fe2",
+    "bytes": 276
+   }
+  ]
+ },
+ "sources_sha256": {
+  "setup/check_wet_plc_replay.py": "bf799c58cd1e2c4fd906f06a7a7273775e8eecbc7e69a92467bf6a5396231c5f",
+  "sim/materialflow/wet_plc.py": "5453d5122d269c4cd01625652aa4e7ca14205bf8c5a8115bc46f3fac37fbe748",
+  "sim/materialflow/recipe_plc.py": "ca11e0acf7f4c1bac9c74fc56e27efbe4a4e990131582e0b4dce866def6d9b2d",
+  "sim/materialflow/fill_sequencer.py": "1c1fba793c715ea65a8a7c343b2543a617ab2e6f76e92f67a2229cb705844e7a",
+  "setup/run_native_recipe.py": "4d7cec5467f057a6848188d3827525197da859918653e64cfd96d83b76cff043",
+  "plc/wet_line/WetLineControl.st": "feaeeb0c03265583b837cc23b0fbee2799c90d455884bf721e82f93093c47db8",
+  "plc/wet_line/modbus_io.c": "0b8aab52cc644466de8b131da115dc56851ea42a40062d2aa5900dacd38f8736"
+ },
+ "scope": "Open-loop differential replay of recorded public rows; no plant simulation; not closed-loop control"
+}

@@ -131,6 +131,21 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**[Wet-line control on an IEC 61131-3 PLC (plan P)](scenarios/WET_PLC_PHASE_20261105_EN.md):
+P passes; P1 v1 failed on its reader.**
+- The recipe/CIP controller, the dosing sequencer and the per-batch hold are ported to `plc/wet_line/WetLineControl.st`.
+  It runs on the pinned official OpenPLC v4 with a tick-locked Modbus/TCP adapter: 2⁻⁴⁰ fixed-point
+  instruments, one image per 0.1 s tick, and a safe latch on any clock gap.
+- **P1 v1 FAIL.** The open-loop differential replays had zero image mismatches, but the record comparison
+  was order-sensitive on two lines.
+- **P1 v2 PASS.** Per-line comparison, declared before the rerun: `rq2_run_v2` and `dc1_run_v1`, 33,245
+  and 66,932 ticks, zero mismatches.
+- **P2 PASS.** Closed loops CL1 (RQ2 v2 configuration) and CL2 (DC1 configuration) on the native plant,
+  with the IEC PLC as the only controller.
+  - Both pass the unchanged filling reader and the new trace reader.
+  - Both are identical in transactions and packages to the Python-controlled runs.
+- **Not covered:** the dry chain, ROS2, one clock across the wet and dry chains, G3 for the plant, G0–G7.
+
 **[Dual-line production with CIP on SLM-2b (DC1)](scenarios/WET_NATIVE_DUALCIP_SLM2B_20261105_EN.md):
 DC1 PASS; DUAL-CIP-STIFF does not occur on SLM-2b.**
 - A three-variant utility-branch fixture first rejected the closed-hot-valve hypothesis (no slow regime,

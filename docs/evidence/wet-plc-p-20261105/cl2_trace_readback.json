@@ -1,0 +1,39 @@
+{
+  "trace_gate_passed": true,
+  "case": "C:\\Users\\missi\\OneDrive\\Desktop\\workspace\\CPS\\outputs\\wet_plc_p_20261105\\cl2_run_v1",
+  "ticks": 66932,
+  "rows": 66933,
+  "complete": true,
+  "chain_matches": true,
+  "protocol_violation_ticks": 0,
+  "input_image_mismatch_ticks": 0,
+  "transactions": 162,
+  "plc_command_changes": 162,
+  "command_correspondence": true,
+  "twin_mismatch_ticks": 0,
+  "issues": {
+    "protocol": [],
+    "input_image": [],
+    "commands": [],
+    "twin": []
+  },
+  "report_only": {
+    "plc": {
+      "exchanges": 66932,
+      "polls": 469311,
+      "latency_ms": {
+        "median": 7.142059999750927,
+        "p99": 11.219325999718421,
+        "max": 15.683925999837811
+      },
+      "runtime_exit": 0
+    },
+    "twin_transactions_on_closed_loop_rows": 162
+  },
+  "inputs_sha256": {
+    "plan.json": "547ae0a428917ad4a8848e06846dbb9f32f8a3f2cf14a83372d113cb046b4a89",
+    "result.json": "2b953d7312eda1b50324446925f9f308da323fee9100071c292df6922326fc2a",
+    "plc_trace.jsonl": "73f6eee727550f7873b5239a3204a02954a78ffeabc35686f0be3fd6b0bb0d2f"
+  },
+  "scope": "PLC exchange trace, input image, command/transaction correspondence and reference-controller consistency"
+}
