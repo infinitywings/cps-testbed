@@ -154,6 +154,38 @@ version.
 - Report only: comparison with the Python-controlled run of the same
   configuration (transactions, packages, timing); PLC latency and wall cost.
 
+## P1 v1 result: FAIL (reader defect); declared revision P1 v2
+
+Both P1 v1 replays failed on one criterion, the record comparison (RKA
+`jrn_01M6Q8WZAXY7YSS8Y5VM9EHSZ8`). Reports
+`p1_rq2v2_v1` and `p1_dc1_v1` are kept, with copies in the evidence folder.
+
+| Case | Ticks | Twin = recorded (raw / quantized) | Image mismatch ticks | Protocol | Safe latch | Record check |
+|---|---:|---|---:|---|---|---|
+| `rq2_run_v2` | 33,245 | 67 / 67 transactions | 0 | 0 violations | pass | transitions "differ" |
+| `dc1_run_v1` | 66,932 | 162 / 162 transactions | 0 | 0 violations | pass | transitions and charge plans "differ" |
+
+**Diagnosis (report only).** The difference is ordering, not content.
+- The twin's log is concatenated line by line: all of line 1, then line 2.
+- The PLC records are rebuilt tick by tick, so on two lines the entries
+  interleave.
+- The v1 comparison compared the two sequences in order, so on two lines it
+  failed by construction. The single-line development case could not show this.
+- Compared as per-line sequences, both cases agree exactly:
+  - 18 and 60 transitions;
+  - the charge plans, with planned shares within 3.3e-13;
+  - all packages and purges, with reported masses identical.
+- The per-tick images had already included each tick's transition list. They
+  matched on every tick.
+
+**Declared revision P1 v2, before any rerun.**
+- The checker `setup/check_wet_plc_replay.py` (`bf799c58…`) compares
+  transitions and charge plans per line, in order within each line. Nothing else
+  changes.
+- The same two cases are rerun in full on the same frozen build `plc_build_v1`
+  with `launch_p1_v2.sh` (`68142c14…`), under the same pass criteria.
+- P1 v1 remains a recorded failure.
+
 ## Scope and limits
 
 - This replaces the wet-line controller only. The dry chain (Isaac filling,

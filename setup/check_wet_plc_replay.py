@@ -41,12 +41,15 @@ def same_records(plc,twin):
         else:
             pa={key(r):r['reported_kg'] for r in a}
             out+=[f'{kind} {k}: reported {pa[k]!r} vs {r["reported_kg"]!r}' for r in b for k in [key(r)] if abs(pa[k]-r['reported_kg'])>REPORTED_KG_TOLERANCE]
-    tr=lambda log:[(e['time_s'],e['line'],e['step'],e['to']) for e in log if 'to' in e]
+    # Revision v2 (after P1 v1): compared per line, in order within each line. The twin's log is concatenated line by
+    # line while the PLC's is rebuilt tick by tick, so on two lines their interleaving differs by construction.
+    by_line=lambda log,f:sorted(((e['line'],k,f(e)) for k,e in enumerate(log) if f(e)),key=lambda x:(x[0],x[1]))
+    tr=lambda log:[x[2] for x in by_line(log,lambda e:'to' in e and (e['time_s'],e['line'],e['step'],e['to']))]
     if tr(plc['controller_log'])!=tr(twin['controller_log']):out.append('controller transitions differ')
-    ch=lambda log:[(e['time_s'],e['line'],e['step']) for e in log if e.get('event')=='charge_plan']
+    ch=lambda log:[x[2] for x in by_line(log,lambda e:e.get('event')=='charge_plan' and (e['time_s'],e['line'],e['step']))]
     if ch(plc['controller_log'])!=ch(twin['controller_log']):out.append('charge plans differ')
     else:
-        sh=lambda log:[e['planned_batch_share'] for e in log if e.get('event')=='charge_plan']
+        sh=lambda log:[x[2][0] for x in by_line(log,lambda e:e.get('event')=='charge_plan' and (e['planned_batch_share'],))]
         out+=[f'planned share {x!r} vs {y!r}' for x,y in zip(sh(plc['controller_log']),sh(twin['controller_log'])) if abs(x-y)>1e-9]
     return out
 
