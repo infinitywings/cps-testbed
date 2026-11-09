@@ -39,6 +39,80 @@ Every failed attempt is kept beside its revision. The running log is
 
 ![Native commissioning endpoint](docs/evidence/original-body-cycle-20261027/actual_final_frame.png)
 
+## How it fits together
+
+### Components and interactions
+
+Solid arrows are qualified paths. Dashed arrows are sub-phase R or C work in
+progress.
+
+```mermaid
+flowchart LR
+  subgraph WSL["WSL distro CPS-OpenModelica-1.27.1"]
+    PLANT["Native wet plant<br/>(compiled Modelica, SLM-2b)"]
+    OWNER["Native I/O owner<br/>sim/processnet/native_io.py"]
+    RUNNER["Runner<br/>run_native_recipe.py<br/>run_native_plc_recipe.py<br/>run_native_trip_driver.py"]
+    PYCTL["Python soft-PLC<br/>recipe_plc · fill_sequencer<br/>trip_driver"]
+    OPENPLC["OpenPLC v4 runtime<br/>WetLineControl.st"]
+    PLANT <-->|"OPC UA + input bridge<br/>0.1 s ticks, epoch receipts"| OWNER
+    OWNER <--> RUNNER
+    RUNNER -->|"in-process scan"| PYCTL
+    RUNNER <-->|"Modbus/TCP :15203<br/>one image per tick"| OPENPLC
+  end
+  subgraph WIN["Windows: Isaac Sim 6.2 + ROS2 Jazzy (Pixi)"]
+    ISAAC["Native dry chain<br/>native_robot_cycle.py<br/>PhysX 1/120 s"]
+    DRYCTL["Python cell controllers<br/>belts · filler · capper<br/>handling · Q502 · outbound"]
+    CM["In-process ros2_control<br/>JointTrajectoryController"]
+    MOTION["External motion client<br/>robot_motion_client.py"]
+    ISAAC -->|"in-process scan 0.05-0.1 s"| DRYCTL
+    DRYCTL -->|"joint targets (current)"| ISAAC
+    DRYCTL -.->|"motion request (R)"| MOTION
+    MOTION -.->|"FollowJointTrajectory<br/>Zenoh :7472, domain 72"| CM
+    CM -.->|"post-step update"| ISAAC
+  end
+  PLANT -.->|"filler permits on one clock (C)"| ISAAC
+  RUNNER -->|"line_res.csv · transactions · PLC trace"| EVID[("outputs/")]
+  ISAAC -->|"trace · witnesses · recordings"| EVID
+  EVID --> READERS["Independent readers<br/>setup/audit_*.py"]
+  READERS --> REPORTS["Reports · PROGRESS · RKA"]
+```
+
+### Material chain
+
+```mermaid
+flowchart LR
+  subgraph WET["Wet process (OpenModelica), two lines on shared supplies"]
+    W["Water supply"] --> MIX["Mix tanks 1+2<br/>recirculation"]
+    S["Stock supply"] --> MIX
+    MIX --> R["Jacketed reactor<br/>hot/cold utilities"]
+    R --> B["Buffer"] --> RC["Receiver"] --> H["Dosing heads A/B"]
+    R -->|"CIP rinse"| WASTE["Waste tank"]
+  end
+  subgraph DRY["Dry chain (Isaac Sim), same physical bodies throughout"]
+    C["Empty containers"] --> IN["EXT / IN"] --> FILL["FILL"] --> CAP["CAP"]
+    L["Lid feed"] --> CAP
+    CAP --> WEIGH["WEIGH"] --> ACC["ACC 1/2"] --> PICK["PICK"]
+    PICK --> UR10["UR10 handling"] --> Q502["Q502 lid-retention proof"]
+    Q502 --> GOOD["GOOD export"]
+    Q502 --> REJ["REJECT export"]
+  end
+  H -->|"packages: native line today;<br/>FILL coupling via bridge"| FILL
+```
+
+### Experiment workflow
+
+```mermaid
+flowchart LR
+  PRE["Preregister<br/>plan, criteria, source hashes<br/>(report + RKA)"] --> BUILD["Plant build<br/>build_native_io_bounded.py"]
+  BUILD --> RUN["Closed-loop run<br/>fresh outputs/ directory"]
+  RUN --> REP["Replay reference<br/>of consumed commands"]
+  RUN --> READ["Independent reader<br/>readback.json"]
+  REP --> READ
+  READ -->|pass| REC["Report · PROGRESS · RKA<br/>commit + push"]
+  READ -->|fail| REV["Keep the failure<br/>declare a revision"]
+  REV --> PRE
+```
+
 ## Repository layout
 
 | Path | Contents |
