@@ -1,0 +1,33 @@
+[workspace]
+name = "cps-robot-ros2"
+channels = ["https://prefix.dev/robostack-jazzy", "https://prefix.dev/conda-forge"]
+platforms = ["linux-64"]
+requires-pixi = ">=0.68.0"
+
+[dependencies]
+python = "3.12.*"
+pip = "*"
+numpy = ">=2,<3"
+ros-jazzy-ros-base = ">=0.11.0,<0.12"
+ros-jazzy-rclpy = ">=7.1.9,<8"
+ros-jazzy-control-msgs = "*"
+ros-jazzy-trajectory-msgs = "*"
+ros-jazzy-sensor-msgs = "*"
+ros-jazzy-rosgraph-msgs = "*"
+ros-jazzy-tf2-ros = "*"
+ros-jazzy-controller-manager = ">=4.43.0,<5"
+ros-jazzy-joint-trajectory-controller = ">=4.37.0,<5"
+ros-jazzy-robot-state-publisher = ">=3.3.3,<4"
+ros-jazzy-rmw-fastrtps-cpp = "*"
+ros-jazzy-rmw-zenoh-cpp = "*"
+openssl = "==3.6.4"
+ros-jazzy-topic-based-ros2-control = "==0.3.0"
+ros-jazzy-joint-state-broadcaster = ">=4.37.0,<5"
+
+[activation.env]
+ROS_DISTRO = "jazzy"
+ROS_DOMAIN_ID = "72"
+RMW_IMPLEMENTATION = "rmw_zenoh_cpp"
+
+[tasks]
+zenoh = "ros2 run rmw_zenoh_cpp rmw_zenohd"

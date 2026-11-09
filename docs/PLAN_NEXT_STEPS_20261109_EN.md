@@ -1,0 +1,273 @@
+# Plan of the next steps — 9 November 2026
+
+This plan orders the remaining work from sub-phase R to G0–G7, step by step, with a
+gate, criteria and cost for each. It also says how to reproduce the testbed on
+another machine, including a native **Linux host with an NVIDIA GPU**.
+
+Every step keeps the working rules in the README:
+- preregister a step before its gate runs;
+- run each gate fresh;
+- read it with an independent reader;
+- keep failures, and answer them with a declared revision.
+
+Each step below is outlined here and preregistered in full in its own report
+before its gate runs.
+
+## 1. Where we stand
+
+| Gate | Qualified so far | Missing |
+|---|---|---|
+| G0 process rationale | Process graph, station purposes, reservation semantics; known design issues 1–6 in the [goal](GOAL_TESTBED_CLOSED_LOOP_V1_EN.md) | Design freeze after issues 1–6 are resolved |
+| G1 wet loop | SLM-2b single and dual lines with recipe, CIP, filling and every protection switch ([RQ](scenarios/WET_NATIVE_REQUALIFY_SLM2B_20261104_EN.md), [DC1](scenarios/WET_NATIVE_DUALCIP_SLM2B_20261105_EN.md), [TR](scenarios/WET_NATIVE_TRIP_SLM2B_20261105_EN.md), [H](scenarios/WET_NATIVE_HIGH_TRIP_SLM2B_20261106_EN.md)) | Concentration/condensation; the mix-low chatter and the non-isolating recirculation pump |
+| G2 discrete loop | Same bodies and lids through fill, cap, weigh, UR10, Q502 and GOOD/REJECT export ([F2](scenarios/NATIVE_CYCLE_F2_20261103_EN.md), [F2-R](scenarios/NATIVE_REJECT_PATH_F2R_20261104_EN.md)) | External empty-container ingress, supported external dock (issue 1), load path (issue 2) |
+| G3 control and clock | Wet line under an IEC PLC, tick-locked ([P](scenarios/WET_PLC_PHASE_20261105_EN.md)) | Dry chain under PLC and ROS2; wet and dry on one clock; restart/epoch handling |
+| G4–G7 | — | Everything |
+
+## 2. Sub-phase R — dry-chain control through PLC and ROS2
+
+**Goal.** The dry chain's robot cell is commanded by an IEC 61131-3 program, and the
+UR10 moves through the actual ROS2/ros2_control path. Both are tick-locked to the
+native physics, and every transaction is traced.
+
+**Facts this plan rests on** (code map of 9 November):
+- **How the cycle runs today.**
+  - `sim/materialflow/native_robot_cycle.py` steps PhysX by hand at 1/120 s.
+  - Seven Python state machines, about 1,100 lines, scan in-process at 0.05–0.1 s.
+  - The UR10 adapter (`native_robot_loading.py`) plans a Cartesian path, interpolates
+    it on a quintic profile and sets joint targets every frame itself. Its hardware
+    record says `actual_ROS2_control: False`.
+- **What Isaac Sim 6.2 offers.** The `isaacsim.ros2.control` extension hosts a
+  standard ros2_control ControllerManager in-process, updated from the physics
+  post-step.
+- **Earlier ROS2 work.** It ran an external `ros2_control_node` asynchronously, in
+  separate robot-cell prototypes only, and repeat runs varied.
+- **Wall cost.** One full cycle takes about 65 min of wall time for about 500
+  simulated seconds.
+
+### R0 — Lockstep probe (development, done; not evidence)
+
+`setup/probe_ros2_lockstep.py` loads the UR10 with the native cycle's dt, mount
+and manual stepping, and activates a JointTrajectoryController in the in-process
+ControllerManager. Evidence is in `outputs/ros2_lockstep_probe_20261109/`.
+
+- **v1:** creating the `FollowJointTrajectory` action client *inside* Isaac crashed.
+  The `control_msgs` type support failed to load (`0xc0000139`).
+- **v2:** the action client lives in a separate process
+  (`sim/materialflow/robot_motion_client.py`). Isaac sends a JSON request on
+  `std_msgs/String` and holds physics until the client returns the controller's
+  acceptance.
+  - **Second run passed.** Both goals were accepted, with the acknowledgement back
+    in 7.5–10.6 ms of wall time. The controller's per-frame position targets match
+    the reference samples with **zero frames of lag**, within **6.0e-8 rad**
+    (float32 rounding).
+  - **First run crashed.** It hit an access violation inside `app.update()` while
+    waiting for the controller-loading services, before any motion.
+  - Repeatability is therefore untested, and the startup is not yet robust.
+
+### R1 — UR10 through ROS2/ros2_control in the native cycle
+
+**R1a. Robust startup (development).** Load and activate the controllers without
+calling `app.update()` while the ControllerManager answers services. Candidates, in
+order:
+1. load them from the controller YAML with the timeline paused;
+2. use the official `ROS2ControlManager` OmniGraph node;
+3. run `spawner` in the external client process.
+
+- **Exit criterion:** 10 of 10 probe starts succeed. Two separate runs give
+  bitwise-identical per-frame target sequences (the `target_sequence_sha256` in each
+  summary), with lag 0 and ≤ 1e-6 rad.
+
+**R1b. Adapter mode `ros2_control` in `native_robot_loading.py`.**
+- Planning (IK, Cartesian path, quintic timing) stays in the adapter. It samples
+  the path at the physics frames and sends one request per motion, with a start
+  stamp 0.25 s ahead. Physics waits for the acknowledgement.
+- The adapter stops calling `set_dof_position_targets`; the JTC writes the targets.
+- `motion_done` keeps its current physical definition (FK pose error plus encoder
+  velocity) and does not use the action result.
+- The hardware record states `actual_ROS2_control: True`.
+- The wall cost of each motion request is reported.
+
+**R1c. Gate R1: the F2-R cycle (one GOOD, one REJECT order) with the ROS2 robot
+path.** Preregistered.
+- **Criteria:**
+  - F2-R's 29 reader checks, unchanged.
+  - A new ROS2 trace reader. Every motion must be one request → acknowledgement →
+    result with matching token. Its start stamp must lie after the acknowledgement
+    in sim time, and no request may go unanswered.
+  - Each frame's JTC target equals the adapter's reference sample within 1e-6 rad.
+- **Report only:** bitwise comparison with the in-process F2-R run, wall cost.
+- **Cost:** about 70 min of wall time per run, plus a reference.
+
+### R2 — Cell supervisor on the IEC PLC
+
+**Scope.** `CellControl` (handling and unload), `ProofControl` (Q502) and
+`OutboundControl` at 0.05 s: the controllers that command the robot. Belts, filler,
+capper and weighing stay in Python during R and move later, in R4.
+
+**R2-0. Network path (blocker check, first).**
+- OpenPLC runs in Linux, so in the Windows deployment it runs in the WSL distro.
+  Isaac runs on Windows and must reach Modbus/TCP inside WSL.
+- WSL's mirrored networking failed on 6 November and fell back to "None".
+- Check NAT localhost forwarding, or a Windows-side port proxy.
+- On a Linux host this step is void: both run natively.
+
+**R2a. Image design.**
+- Replace string item IDs and dictionaries with fixed slots: lanes A/B, station
+  slots, and integer tag codes mapped by the adapter.
+- Keep float set-points as LREAL in 2^-40 fixed point, as in plan P.
+- Freeze the register map, using a separate port such as 15204.
+
+**R2b. Twin trace (development).** One native F2-R cycle with the Python controllers
+records every scan's input image and command output.
+
+**R2c. Gate R2-P1: open-loop differential replay.**
+- The ST program runs on OpenPLC v4 and is served the recorded images tick by tick.
+- **Criteria:**
+  - zero command-image mismatches;
+  - equal records;
+  - safe latch on a clock gap.
+
+**R2d. Gate R2-P2: closed loop.**
+- The PLC drives the robot cell in the native F2-R cycle, with the robot still on
+  the R1 ROS2 path.
+- **Criteria:**
+  - the F2-R reader;
+  - a PLC trace reader: every scan acknowledged, every command change one
+    transaction;
+  - the R1 ROS2 trace reader.
+- **Report only:** equality with the Python-controlled run.
+
+### R3 — PLC to ROS2 handoff
+
+- The PLC's motion command becomes the ROS2 request through a declared bridge, with
+  no Python decision in between.
+- **Gate:** one F2-R cycle with all three traces (plant, PLC, ROS2) joined on the
+  physics clock.
+
+### R4 — Remaining dry controllers
+
+- Move belts, filler, capper and weighing to IEC in the same way: replay, then
+  closed loop.
+
+## 3. Phase C — wet and dry chains on one clock (completes G3)
+
+- **C1. Common clock.** Run the native wet owner (0.1 s ticks) and the Isaac physics
+  (1/120 s) as one coordinator.
+  - Each wet tick is 12 physics frames; the wet plant advances only when the dry
+    side has finished its frames, and vice versa.
+  - The F2 bridge (`NativeLineBridge`) becomes a tick-locked participant instead of
+    a replay.
+- **C2. Filler permits as the coupling.**
+  - The dry FILL station requests a dose.
+  - The wet PLC grants it from the receiver.
+  - The dosing head meters into the body actually at FILL.
+  - The package mass is measured on both sides.
+- **C3. Restart and epochs.** Stop and restart each participant mid-campaign;
+  transactions resume by epoch without loss or duplicates.
+- **Gate C:** a dual-line campaign of at least two orders per line, with:
+  - one causal trace;
+  - signal and layer maps;
+  - command-to-physical-response witnesses.
+
+  This is the G3 evidence.
+
+## 4. Phase S — sustained operation, faults and recovery (G4, G5)
+
+- **S0. Resolve the open design issues first.** The goal's issues 1–6 (external
+  dock, load path, station purpose, timing, concentration role, reservation
+  lifetime) and the plan-H plant findings (mix-low switch on the combined mix with
+  hysteresis; an isolating recirculation valve). Each is a declared plant revision
+  with re-qualification.
+- **S1. Campaigns (G4).** Both lines through at least two production cycles each,
+  with CIP, recipe change and a planned stop. Report capacity, backlog and stock
+  trajectories, with no state reset.
+- **S2. Fault matrix (G5).** One preregistered case each for:
+  - receiver blockage;
+  - utility/CIP interruption;
+  - a fill with no container present;
+  - a bad closure;
+  - a jam or drop;
+  - a wrong or false ready signal;
+  - a lost receipt;
+  - full reject/waste stocks.
+
+  Each case is paired with a matched normal reference. Nulls and censoring are kept.
+
+## 5. Phase G — interfaces and whole-testbed evidence (G6, G7)
+
+- Versioned contracts for testbed, controller, detector, evaluator, threat profile
+  and knowledge, with privilege separation (G6).
+- Frozen identities, normal and abnormal native recordings, an English walkthrough,
+  and RKA hash readback (G7).
+- **Only after G0–G7 pass:** detector training and Random/GA/Qwen comparisons.
+
+## 6. Phase L — reproducing on another machine (Linux with an NVIDIA GPU)
+
+The runtimes are pinned in `configs/`. The Linux path is
+[`setup/linux/setup_cps_linux.sh`](../setup/linux/setup_cps_linux.sh), run on
+Ubuntu 22.04 x86_64 with an NVIDIA driver:
+
+```bash
+sudo setup/linux/setup_cps_linux.sh modelica
+setup/linux/setup_cps_linux.sh bridge outputs/linux_bridge_v1
+setup/linux/setup_cps_linux.sh plc outputs/linux_plc_build_v1
+setup/linux/setup_cps_linux.sh robot ~/cps-envs/robot-platform
+setup/linux/setup_cps_linux.sh check
+```
+
+The script installs:
+- **`modelica`:** OMC 1.27.1 from the official apt repository; Python 3.13.13 with
+  the hash-locked solver requirements; the OPC UA client venv; the maintained MSL at
+  commit `8df0769`; Buildings 14 with its hash check.
+- **`bridge`:** the hash-bound OPC UA input bridge.
+- **`plc`:** OpenPLC and STruC++ at their pins, and the wet-line PLC build.
+- **`robot`:** Pixi ROS2 Jazzy from the new linux-64 lock, and Isaac Sim 6.2 from the
+  same pip overlay.
+
+What is already verified:
+- The Linux ROS2 lock (`configs/robot/runtime-linux/pixi.lock`) was solved on
+  9 November. It has the same versions and build numbers as the Windows lock for
+  controller_manager 4.49.0, joint_trajectory_controller 4.43.0, rclpy 7.1.12,
+  rmw_zenoh_cpp 0.2.11 and topic_based_ros2_control 0.3.0.
+- **Launching the Modelica worker.** The bridges now build this command through
+  `sim/processnet/bridge.linux_command()`:
+  - on Windows it is `wsl -d <distro> …`, byte-identical to before (checked);
+  - on Linux it runs directly from the repository root;
+  - `CPS_MODELICA_DISTRO` overrides the distro name.
+- The script's `check` step passed inside the WSL distro (Linux) on 9 November: GPU,
+  OMC 1.27.1, solver venv, OPC UA client, unit tests.
+
+**Steps.**
+- **L1. Install** on a Linux GPU host with the script, keeping the inventory and logs.
+  - The declared difference is the apt OMC instead of the WSL image. The input-bridge
+    builder checks `libomopcua.so` by hash, so a different build is refused rather
+    than used.
+- **L2. Cross-machine replication** of a short wet gate. Use H2 (thermal, about
+  1,760 simulated seconds, under 3 min of wall time) and TR1.
+  - **Criteria:** the unchanged readers pass, and the Linux readback agrees with the
+    Windows/WSL one within the reference bounds. Bitwise equality is reported, not
+    required.
+- **L3. Native dry cycle on Linux:** one F2-R cycle in the Linux Pixi runtime, with
+  the unchanged reader.
+- **L4. Remove the remaining Windows-only launch code.**
+  - `run_robotcell.py` and the R0 probe launcher call `pixi.exe` with
+    `CREATE_NO_WINDOW` and `taskkill`.
+  - Launch scripts carry `/mnt/c/...` repository paths.
+  - Replace these with repository-relative paths and a platform switch. Keep the
+    frozen launch scripts of finished gates as they are, as evidence.
+
+## 7. Order and risks
+
+| Order | Step | Main risk | Fallback |
+|---|---|---|---|
+| 1 | R1a startup robustness | In-process ControllerManager crashes during startup | OmniGraph node or external `spawner` |
+| 2 | R2-0 network path (Windows only) | WSL networking mode None | NAT forwarding, port proxy, or do R2 on the Linux host |
+| 3 | L1–L2 Linux replication | apt OMC differs from the image build | Run the pinned image with Podman and bind the repository |
+| 4 | R1b–R1c ROS2 robot gate | Payload handling differs if the JTC deviates from the reference | The per-frame target check fails first and isolates it |
+| 5 | R2 PLC cell supervisor | String-keyed state in the Python controllers | Fixed-slot image redesign (R2a) before porting |
+| 6 | R3, R4, C | Wall cost of lockstep coupling (about 1 h per cycle today) | Profile per participant; one run at a time |
+| 7 | S, G | Scope | Gate by gate, as above |
+
+**Runs are one at a time.** One Isaac/ROS instance (Zenoh 7472, domain 72), one
+native wet owner, and one OpenPLC runtime per distro or host. Each step has a
+two-hour wall budget.

@@ -13,7 +13,7 @@ from ..config import fields, integer, number, resolve_path
 from ..contracts import ActionPlan, TraceBatch, digest
 from ..factory_contract import description, canonical_arrays, identity, validate_plan, DAMAGE, ROOT
 from ..action_space import BoundedActionSpace
-from sim.processnet.bridge import linux_path
+from sim.processnet.bridge import linux_command,linux_path
 
 POOLS={}
 
@@ -22,9 +22,8 @@ class Session:
     def __init__(self,spec,root,index):
         self.sequence=0;self.queue=queue.Queue();self.lock=threading.Lock()
         self.log=(root/f'worker-{index}-{os.getpid()}.log').open('a',encoding='utf-8')
-        command=['wsl','-d','CPS-OpenModelica-1.27.1','--cd',linux_path(ROOT),'--','env','OPENBLAS_NUM_THREADS=1','OMP_NUM_THREADS=1',
-                 '/opt/cps-modelica/venv/bin/python','-m','sim.runner.factory_worker']
-        self.process=subprocess.Popen(command,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=self.log,
+        command=linux_command(ROOT,['env','OPENBLAS_NUM_THREADS=1','OMP_NUM_THREADS=1','/opt/cps-modelica/venv/bin/python','-m','sim.runner.factory_worker'])
+        self.process=subprocess.Popen(command,cwd=ROOT,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=self.log,
             text=True,encoding='utf-8',bufsize=1,creationflags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0)
         def read():
             try:

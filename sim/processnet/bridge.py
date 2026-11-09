@@ -13,6 +13,16 @@ def linux_path(path):
     return '/mnt/'+path.drive[0].lower()+'/'+path.as_posix()[3:]
 
 
+MODELICA_DISTRO=os.environ.get('CPS_MODELICA_DISTRO','CPS-OpenModelica-1.27.1')
+
+
+def linux_command(root,argv):
+    """argv for the Modelica runtime, run from the repository root: through the dedicated WSL distro on Windows, directly
+    on a Linux host (where /opt/cps-modelica is installed natively; the caller passes cwd=root)."""
+    if os.name=='nt':return ['wsl','-d',MODELICA_DISTRO,'--cd',linux_path(root),'--',*argv]
+    return list(argv)
+
+
 class DownstreamProxy:
     def __init__(self,bridge):self.bridge=bridge
     @property
@@ -31,9 +41,8 @@ class ProcessBridge:
         self.sequence=0;self.snapshot={};self.responses=queue.Queue();self.closed=False
         self.log=(output/'process_worker.stderr.log').open('w',encoding='utf-8')
         self.audit=(output/'process_transactions.jsonl').open('w',encoding='utf-8',buffering=1)
-        command=['wsl','-d','CPS-OpenModelica-1.27.1','--cd',linux_path(root),'--',
-            '/opt/cps-modelica/venv/bin/python','-m','sim.processnet.worker']
-        self.process=subprocess.Popen(command,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=self.log,
+        command=linux_command(root,['/opt/cps-modelica/venv/bin/python','-m','sim.processnet.worker'])
+        self.process=subprocess.Popen(command,cwd=root,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=self.log,
             text=True,encoding='utf-8',bufsize=1,creationflags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0)
         def reader():
             try:

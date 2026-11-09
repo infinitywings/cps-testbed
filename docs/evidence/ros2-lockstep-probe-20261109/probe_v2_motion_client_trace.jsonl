@@ -1,0 +1,7 @@
+{"event":"started","wall_s":1794256786.047076,"clock_s":null,"action":"/arm_controller/follow_joint_trajectory"}
+{"event":"request","wall_s":1794258618.4492881,"clock_s":1.066666666,"token":"probe-0","joint_names":["shoulder_pan_joint","shoulder_lift_joint","elbow_joint","wrist_1_joint","wrist_2_joint","wrist_3_joint"],"start_s":1.3166666666666667,"dt_s":0.008333333333333333,"points":241}
+{"event":"ack","wall_s":1794258618.4547868,"clock_s":1.066666666,"token":"probe-0","accepted":true}
+{"event":"result","wall_s":1794258621.6568081,"clock_s":3.333333333,"token":"probe-0","status":4,"error_code":0,"error":"Goal successfully reached!"}
+{"event":"request","wall_s":1794258622.2167096,"clock_s":3.816666666,"token":"probe-1","joint_names":["shoulder_pan_joint","shoulder_lift_joint","elbow_joint","wrist_1_joint","wrist_2_joint","wrist_3_joint"],"start_s":4.066666666666666,"dt_s":0.008333333333333333,"points":181}
+{"event":"ack","wall_s":1794258622.2192192,"clock_s":3.816666666,"token":"probe-1","accepted":true}
+{"event":"result","wall_s":1794258624.4698393,"clock_s":5.616666666,"token":"probe-1","status":4,"error_code":0,"error":"Goal successfully reached!"}

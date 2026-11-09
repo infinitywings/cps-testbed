@@ -1,0 +1,40 @@
+[2m2026-11-09T20:40:03.865848Z[0m [33m WARN[0m ThreadId(01) [2mzenoh::net::runtime::orchestrator[0m[2m:[0m Scouting delay elapsed before start conditions are met.
+[16.004s] rclpy loaded
+2026-11-09T20:40:06Z [18,020ms] [Warning] [omni.usd] Encountered USD Warnings but USD Diagnostics are currently muted. To view USD Warnings, please set the '/persistent/app/usd/muteUsdDiagnostics' setting to false in Preferences page.
+[2m2026-11-09T20:40:07.251442Z[0m [33m WARN[0m ThreadId(01) [2mzenoh_config[0m[2m:[0m `routing.router.peers_failover_brokering` is deprecated and has no effect; please remove it from your configuration
+[2m2026-11-09T20:40:07.251487Z[0m [33m WARN[0m ThreadId(01) [2mzenoh_config[0m[2m:[0m routing.peer.mode` and `routing.peer.linkstate` are deprecated and have no effect; please remove them from your configuration
+[2m2026-11-09T20:40:08.526065Z[0m [33m WARN[0m ThreadId(01) [2mzenoh_config[0m[2m:[0m `routing.router.peers_failover_brokering` is deprecated and has no effect; please remove it from your configuration
+[2m2026-11-09T20:40:08.526092Z[0m [33m WARN[0m ThreadId(01) [2mzenoh_config[0m[2m:[0m routing.peer.mode` and `routing.peer.linkstate` are deprecated and have no effect; please remove them from your configuration
+[2m2026-11-09T20:40:09.028431Z[0m [33m WARN[0m ThreadId(01) [2mzenoh::net::runtime::orchestrator[0m[2m:[0m Scouting delay elapsed before start conditions are met.
+[INFO] [1794256813.150747100] [controller_manager]: Using ROS clock for triggering controller manager cycles.
+[INFO] [1794256813.159064800] [controller_manager]: Enforcing command limits is disabled. Command limits from URDF will be ignored.
+[INFO] [1794256813.168560800] [controller_manager]: Loading hardware 'root_joint' 
+[INFO] [1794256813.169272800] [controller_manager]: Loaded hardware 'root_joint' from plugin 'isaacsim_ros2_control/IsaacSimSystem'
+[INFO] [1794256813.169666300] [controller_manager]: Initialize hardware 'root_joint' 
+[INFO] [1794256813.171465300] [controller_manager]: Successful initialization of hardware 'root_joint'
+[INFO] [1794256813.174961000] [controller_manager]: Subscribing to '/robot_description' topic for robot description.
+[INFO] [1794256813.175289500] [controller_manager]: Activating component 'root_joint'.
+[INFO] [1794256813.175553900] [resource_manager]: 'configure' hardware 'root_joint' 
+[INFO] [1794256813.176067000] [resource_manager]: Successful 'configure' of hardware 'root_joint'
+[INFO] [1794256813.176326600] [resource_manager]: 'activate' hardware 'root_joint' 
+[INFO] [1794256813.176537800] [resource_manager]: Successful 'activate' of hardware 'root_joint'
+[INFO] [1794256813.176802800] [controller_manager]: Registering statistics for : root_joint
+[INFO] [1794256813.178850200] [controller_manager]: Received robot description from topic.
+[WARN] [1794256813.179100400] [controller_manager]: ResourceManager has already loaded a urdf and is initialized. Ignoring attempt to reload a robot description.
+[INFO] [1794256813.223733200] [controller_manager]: Loading controller : 'joint_state_broadcaster' of type 'joint_state_broadcaster/JointStateBroadcaster'
+[INFO] [1794256813.224198400] [controller_manager]: Loading controller 'joint_state_broadcaster'
+[INFO] [1794256813.234130600] [controller_manager]: Controller 'joint_state_broadcaster' node arguments: --ros-args --params-file C:\Users\missi\OneDrive\Desktop\workspace\CPS\outputs\ros2_lockstep_probe_20261109\dev_probe_v2\probe_1\controllers.yaml --param use_sim_time:=true 
+Windows fatal exception: access violation
+
+Thread 0x0000ab00 (most recent call first):
+  File "C:\cps-envs\robot-platform\.pixi\envs\default\Lib\concurrent\futures\thread.py", line 90 in _worker
+  File "C:\cps-envs\robot-platform\.pixi\envs\default\Lib\threading.py", line 1012 in run
+  File "C:\cps-envs\robot-platform\.pixi\envs\default\Lib\threading.py", line 1075 in _bootstrap_inner
+  File "C:\cps-envs\robot-platform\.pixi\envs\default\Lib\threading.py", line 1032 in _bootstrap
+
+Thread 0x000057cc (most recent call first):
+  File "C:\cps-envs\robot-platform\.pixi\envs\default\Lib\site-packages\isaacsim\exts\isaacsim.simulation_app\isaacsim\simulation_app\simulation_app.py", line 771 in update
+  File "C:\Users\missi\OneDrive\Desktop\workspace\CPS\setup\probe_ros2_lockstep.py", line 87 in wait_until
+  File "C:\Users\missi\OneDrive\Desktop\workspace\CPS\setup\probe_ros2_lockstep.py", line 93 in call
+  File "C:\Users\missi\OneDrive\Desktop\workspace\CPS\setup\probe_ros2_lockstep.py", line 103 in main
+  File "C:\Users\missi\OneDrive\Desktop\workspace\CPS\setup\probe_ros2_lockstep.py", line 153 in <module>

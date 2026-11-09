@@ -1,0 +1,40 @@
+  File "C:\cps-envs\robot-platform\.pixi\envs\default\Lib\importlib\__init__.py", line 90 in import_module
+  File "C:\cps-envs\robot-platform\.pixi\envs\default\Lib\site-packages\rosidl_generator_py\import_type_support_impl.py", line 46 in import_type_support
+  File "C:\cps-envs\robot-platform\.pixi\envs\default\Lib\site-packages\control_msgs\action\_follow_joint_trajectory.py", line 2129 in __import_type_support__
+  File "C:\cps-envs\robot-platform\.pixi\envs\default\Lib\site-packages\rclpy\type_support.py", line 29 in check_for_type_support
+  File "C:\cps-envs\robot-platform\.pixi\envs\default\Lib\site-packages\rclpy\action\client.py", line 148 in __init__
+  File "C:\Users\missi\OneDrive\Desktop\workspace\CPS\setup\probe_ros2_lockstep.py", line 111 in main
+  File "C:\Users\missi\OneDrive\Desktop\workspace\CPS\setup\probe_ros2_lockstep.py", line 159 in <module>
+Windows fatal exception: access violation
+
+Thread 0x0000aa64 (most recent call first):
+  File "C:\cps-envs\robot-platform\.pixi\envs\default\Lib\concurrent\futures\thread.py", line 90 in _worker
+  File "C:\cps-envs\robot-platform\.pixi\envs\default\Lib\threading.py", line 1012 in run
+  File "C:\cps-envs\robot-platform\.pixi\envs\default\Lib\threading.py", line 1075 in _bootstrap_inner
+  File "C:\cps-envs\robot-platform\.pixi\envs\default\Lib\threading.py", line 1032 in _bootstrap
+
+Thread 0x000029a0 (most recent call first):
+  File "C:\cps-envs\robot-platform\.pixi\envs\default\Lib\site-packages\isaacsim\exts\isaacsim.simulation_app\isaacsim\simulation_app\simulation_app.py", line 969 in close
+  File "C:\Users\missi\OneDrive\Desktop\workspace\CPS\setup\probe_ros2_lockstep.py", line 160 in <module>
+Windows fatal exception: access violation
+
+Thread 0x0000aa64 (most recent call first):
+  File "C:\cps-envs\robot-platform\.pixi\envs\default\Lib\concurrent\futures\thread.py", line 90 in _worker
+  File "C:\cps-envs\robot-platform\.pixi\envs\default\Lib\threading.py", line 1012 in run
+  File "C:\cps-envs\robot-platform\.pixi\envs\default\Lib\threading.py", line 1075 in _bootstrap_inner
+  File "C:\cps-envs\robot-platform\.pixi\envs\default\Lib\threading.py", line 1032 in _bootstrap
+
+Thread 0x000029a0 (most recent call first):
+  File "C:\cps-envs\robot-platform\.pixi\envs\default\Lib\site-packages\isaacsim\exts\isaacsim.simulation_app\isaacsim\simulation_app\simulation_app.py", line 969 in close
+  File "C:\Users\missi\OneDrive\Desktop\workspace\CPS\setup\probe_ros2_lockstep.py", line 160 in <module>
+Windows fatal exception: code 0xc0000374
+
+Thread 0x0000aa64 (most recent call first):
+  File "C:\cps-envs\robot-platform\.pixi\envs\default\Lib\concurrent\futures\thread.py", line 90 in _worker
+  File "C:\cps-envs\robot-platform\.pixi\envs\default\Lib\threading.py", line 1012 in run
+  File "C:\cps-envs\robot-platform\.pixi\envs\default\Lib\threading.py", line 1075 in _bootstrap_inner
+  File "C:\cps-envs\robot-platform\.pixi\envs\default\Lib\threading.py", line 1032 in _bootstrap
+
+Current thread 0x000029a0 (most recent call first):
+  File "C:\cps-envs\robot-platform\.pixi\envs\default\Lib\site-packages\isaacsim\exts\isaacsim.simulation_app\isaacsim\simulation_app\simulation_app.py", line 969 in close
+  File "C:\Users\missi\OneDrive\Desktop\workspace\CPS\setup\probe_ros2_lockstep.py", line 160 in <module>

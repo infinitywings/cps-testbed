@@ -25,7 +25,7 @@ testbed passes its gates G0–G7** ([goal](docs/GOAL_TESTBED_CLOSED_LOOP_V1_EN.m
 | Wet-line protection | All low-level, high-level and thermal switches driven on purpose; cuts stop and hold | [TR1/TR2](docs/scenarios/WET_NATIVE_TRIP_SLM2B_20261105_EN.md), [plan H](docs/scenarios/WET_NATIVE_HIGH_TRIP_SLM2B_20261106_EN.md) |
 | Wet-line PLC | Recipe/CIP/filling controller as IEC 61131-3 on OpenPLC v4; closed loops identical to the Python controller | [plan P](docs/scenarios/WET_PLC_PHASE_20261105_EN.md) |
 | Dry chain | Native fill → cap → weigh → UR10 → Q502 → GOOD/REJECT export, fed by the native wet plant | [A/B cycle](docs/scenarios/NATIVE_AB_CYCLE_QUALIFICATION_EN.md), [F2](docs/scenarios/NATIVE_CYCLE_F2_20261103_EN.md), [F2-R](docs/scenarios/NATIVE_REJECT_PATH_F2R_20261104_EN.md) |
-| In progress | Sub-phase R: the dry-chain cell supervisor to IEC, and the UR10 through ROS2/ros2_control | — |
+| In progress | Sub-phase R: the dry-chain cell supervisor to IEC, and the UR10 through ROS2/ros2_control | [plan of the next steps](docs/PLAN_NEXT_STEPS_20261109_EN.md) |
 
 **Not yet done:**
 - the dry chain under an external PLC and ROS2;
@@ -73,7 +73,11 @@ interchangeable with the current chain.
 
 ## Deployment
 
-The project runs on **Windows 11 with WSL2 and an NVIDIA GPU**. It has been used on an
+Two host types are supported. All results so far ran on **Windows 11 with WSL2**.
+A **native Linux host** (Ubuntu 22.04, NVIDIA GPU) uses the same pins through one
+script; see [Linux host](#linux-host-ubuntu-2204--nvidia-gpu) below.
+
+The Windows setup runs on **Windows 11 with WSL2 and an NVIDIA GPU**. It has been used on an
 RTX 3090 / 128 GB desktop and an RTX 4060 laptop. It uses four isolated runtimes;
 none of them changes a system-wide Python, ROS or Modelica install.
 
@@ -206,6 +210,40 @@ wsl -d CPS-OpenModelica-1.27.1 --cd <repo> -- /opt/cps-modelica/venv/bin/python 
 
 The first build compiles `plc_main` with CMake. Install `cmake` and `build-essential`
 in the distro if they are missing. One OpenPLC runtime runs per distro.
+
+### Linux host (Ubuntu 22.04 · NVIDIA GPU)
+
+On Linux the Modelica runtime, OpenPLC and Isaac Sim all run natively; no WSL is
+involved. The bridges launch the Modelica worker directly
+(`sim/processnet/bridge.linux_command`). From the repository root:
+
+```bash
+sudo setup/linux/setup_cps_linux.sh modelica
+```
+
+```bash
+setup/linux/setup_cps_linux.sh bridge outputs/linux_bridge_v1
+setup/linux/setup_cps_linux.sh plc outputs/linux_plc_build_v1
+setup/linux/setup_cps_linux.sh robot ~/cps-envs/robot-platform
+setup/linux/setup_cps_linux.sh check
+```
+
+- **`modelica`** (as root) installs:
+  - OMC 1.27.1 from the official apt repository (the WSL setup imports the pinned
+    image instead; this is the declared difference);
+  - Python 3.13.13 with the hash-locked requirements;
+  - the OPC UA client venv;
+  - MSL and Buildings 14.
+- **`robot`** installs ROS2 Jazzy from
+  [`configs/robot/runtime-linux/pixi.lock`](configs/robot/runtime-linux/pixi.lock)
+  (same package versions as the Windows lock) and the same Isaac Sim pip overlay.
+- **`check`** prints the GPU, the compiler, the runtimes and the unit-test result.
+
+Status: `check` passes inside the WSL distro. The full installation has not yet run
+on a native Linux GPU host; that is step L1 of the
+[plan](docs/PLAN_NEXT_STEPS_20261109_EN.md#6-phase-l--reproducing-on-another-machine-linux-with-an-nvidia-gpu).
+On Linux, run the WSL commands in this README directly from the repository root,
+without the `wsl -d … --` prefix.
 
 ## Running an experiment
 
