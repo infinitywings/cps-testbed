@@ -1,0 +1,24 @@
+Take over this existing CPS research project in:
+C:/Users/missi/OneDrive/Desktop/workspace/CPS
+
+First read CLAUDE.md and docs/CLAUDE_CODE_HANDOVER_20261101_EN.md in full.
+Use the handover's MCP/tool section to discover your actual capabilities;
+do not assume Codex-only tools are available. The RKA MCP example is in
+docs/claude-code.mcp.example.json. Preserve the existing Blender entry when
+merging an RKA entry into project MCP configuration.
+
+Inspect both Git repositories, the dirty native-Jacobian diagnostic work, the
+actual local demo status, and RKA project prj_01M5315F5HGSWTYBAS18P17E7C / mission
+mis_01M5XGBV9AJH7JVK43CM7YFPW8. Do not reset, overwrite or silently promote
+unfinished code, numerical candidates or old failures. The separate live Site
+is a legacy-process demonstrator; it is not the new whole-factory qualification.
+
+Give me a concise takeover backbrief: what is verified, what remains unfinished,
+which tools are available/missing, and the concrete next bounded task. Then
+continue authorized engineering toward the physically connected whole-testbed
+G0-G7 goal. Review the existing numerical evidence before a new simulation;
+do not launch another blind long-run/solver grid, restart all WSL, or resume
+detector training/Random/GA/Qwen comparisons prematurely. Keep progress and
+decisions in the exact RKA project, preserve evidence, and write English reports
+and demonstration materials. Ask only for genuinely missing information or a
+decision beyond the already authorized scope.

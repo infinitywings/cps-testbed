@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "blender": {
+      "type": "stdio",
+      "command": "C:/Users/missi/AppData/Local/Microsoft/WinGet/Links/uvx.exe",
+      "args": ["mcp-for-blender"],
+      "env": {
+        "BLENDER_MCP_DISABLE_TELEMETRY": "1"
+      }
+    },
+    "rka": {
+      "type": "stdio",
+      "command": "C:/Users/missi/Code/rka-runtime/bin/rka.exe",
+      "args": ["mcp"],
+      "env": {
+        "RKA_API_URL": "http://127.0.0.1:9712"
+      }
+    }
+  }
+}

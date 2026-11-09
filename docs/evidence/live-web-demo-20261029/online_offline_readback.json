@@ -1,0 +1,322 @@
+{
+  "cloud_url": "https://cps-observatory-2026.ceronfu.chatgpt.site",
+  "run_id": "20261029_150220_3c45ad",
+  "transport": "cloud-relay",
+  "relay": {
+    "online": false,
+    "age_s": 21.294,
+    "received_utc": "2026-10-29T19:06:45.403Z"
+  },
+  "cloud_seq": 99,
+  "local_seq": 138,
+  "cloud_sim_s": 242,
+  "local_sim_s": 339.5,
+  "snapshot": {
+    "sim_s": 242,
+    "dt_s": 0.1,
+    "lines": {
+      "A": {
+        "phases": [
+          "TRANSFER",
+          "RECEIVE",
+          "WAIT"
+        ],
+        "mix_kg": 11.645377107891072,
+        "reactor_kg": 8.352036388790559,
+        "reactor_c": 25.01346721446274,
+        "buffer_kg": 0,
+        "dose_kg": 0,
+        "container_kg": 0,
+        "produced_kg": 0,
+        "commands": {
+          "P101": 0,
+          "P102": 0,
+          "P201": 1,
+          "AG201": 1,
+          "DV201": 0,
+          "H301": 0,
+          "P501": 0,
+          "C501": 0,
+          "P301": 0,
+          "DV301": 0,
+          "P401": 0,
+          "XV402": 0,
+          "M403": 0,
+          "STOP403": 0,
+          "DV401": 0,
+          "DV402": 0,
+          "XV101": 0,
+          "XV102": 0
+        },
+        "sensors": {
+          "LIT101": 80.39095936487188,
+          "LIT102": 24.00473238572303,
+          "LIT201": 11.682104398524242,
+          "LIT301": 8.315309098157389,
+          "LIT401": 0,
+          "LIT402": 0,
+          "TIT301": 25.01337755155942,
+          "TIT401": 25,
+          "TIT501": 19.96644754882679,
+          "FIT101": 2.3055051648084e-310,
+          "FIT102": 3.634950296551e-311,
+          "FIT201": 0.15878396176407758,
+          "FIT301": 0,
+          "FIT401": 0,
+          "FIT402": 0,
+          "PE403": 0,
+          "WIT403": 0
+        },
+        "actual_flows_kg_s": {
+          "FIT101": 0,
+          "FIT102": 0,
+          "FIT201": 0.15878396176407758,
+          "FIT301": 0,
+          "FIT401": 0,
+          "FIT402": 0
+        },
+        "transport_state": "empty",
+        "blocked_scans": 0,
+        "orders": 4
+      },
+      "B": {
+        "phases": [
+          "TRANSFER",
+          "RECEIVE",
+          "WAIT"
+        ],
+        "mix_kg": 11.318135664883815,
+        "reactor_kg": 8.678337223774754,
+        "reactor_c": 25.011262357580655,
+        "buffer_kg": 0,
+        "dose_kg": 0,
+        "container_kg": 0,
+        "produced_kg": 0,
+        "commands": {
+          "P101": 0,
+          "P102": 0,
+          "P201": 1,
+          "AG201": 1,
+          "DV201": 0,
+          "H301": 0,
+          "P501": 0,
+          "C501": 0,
+          "P301": 0,
+          "DV301": 0,
+          "P401": 0,
+          "XV402": 0,
+          "M403": 0,
+          "STOP403": 0,
+          "DV401": 0,
+          "DV402": 0,
+          "XV101": 0,
+          "XV102": 0
+        },
+        "sensors": {
+          "LIT101": 80.42018159711814,
+          "LIT102": 24.005429437363325,
+          "LIT201": 11.35659026300269,
+          "LIT301": 8.63988262565588,
+          "LIT401": 0,
+          "LIT402": 0,
+          "TIT301": 25.011188784571306,
+          "TIT401": 25,
+          "TIT501": 19.96644754882679,
+          "FIT101": 6.26690523536857e-310,
+          "FIT102": 7.30058495845386e-310,
+          "FIT201": 0.16625167095354057,
+          "FIT301": 0,
+          "FIT401": 0,
+          "FIT402": 0,
+          "PE403": 0,
+          "WIT403": 0
+        },
+        "actual_flows_kg_s": {
+          "FIT101": 0,
+          "FIT102": 0,
+          "FIT201": 0.16625167095354057,
+          "FIT301": 0,
+          "FIT401": 0,
+          "FIT402": 0
+        },
+        "transport_state": "empty",
+        "blocked_scans": 0,
+        "orders": 4
+      }
+    },
+    "water_kg": 49.14725723673055,
+    "hot_c": 81.96095638228576,
+    "cold_c": 19.96650129585811,
+    "water_pressure_kpa": 104.67250489795971,
+    "queue": 0,
+    "queue_capacity": 12,
+    "active_job": null,
+    "service_remaining_s": 0,
+    "shipped_kg": 0,
+    "rejected_kg": 0,
+    "jobs_completed": 0,
+    "custody_valid": true,
+    "balance": {
+      "residual": [
+        7.061782980599673e-08,
+        -4.263256414560601e-14,
+        -0.9797731786966324
+      ],
+      "relative": [
+        1.8672731244998127e-10,
+        1.1272881293053327e-16,
+        1.964144918096777e-08
+      ],
+      "initial": [
+        296.0907306393794,
+        60,
+        40111206.69855026
+      ],
+      "incoming": [
+        82.09620344886848,
+        0,
+        8591367.690924026
+      ],
+      "outgoing": [
+        -4.985382846583922e-20,
+        0,
+        7.291505163794888e-20
+      ],
+      "inventory": [
+        378.1869341588657,
+        59.99999999999996,
+        49882936.3569492
+      ],
+      "modelica_boundary_j": 1174786.0868015687,
+      "process_ambient_j": 5576.860446526747,
+      "phase_tracer_residual_kg": 0
+    },
+    "cip": {
+      "active_cycle": null,
+      "phase": "IDLE",
+      "waiting": 0,
+      "completed": 0,
+      "failed": 0,
+      "water_in_kg": 0,
+      "waste_kg": 0,
+      "heat_j": 0,
+      "recovered_kg": 0,
+      "measurement": null
+    },
+    "cip_buffer_kg": 4.133757041714066,
+    "phase": "IDLE",
+    "branch_powers": {
+      "A_heat_w": -0.7696306433597044,
+      "A_cool_w": 0.7696306433597044,
+      "B_heat_w": -0.6381448249733523,
+      "B_cool_w": 0.6381448249733523,
+      "CIP_heat_w": 0
+    },
+    "protections": {
+      "supply_low": {
+        "latched": false,
+        "active_causes": [],
+        "latched_causes": [],
+        "reset_requested": false,
+        "reset_accepted": false,
+        "clear_for_s": 241.99999999999054
+      },
+      "supply_high": {
+        "latched": false,
+        "active_causes": [],
+        "latched_causes": [],
+        "reset_requested": false,
+        "reset_accepted": false,
+        "clear_for_s": 241.99999999999054
+      },
+      "hot_temperature": {
+        "latched": false,
+        "active_causes": [],
+        "latched_causes": [],
+        "reset_requested": false,
+        "reset_accepted": false,
+        "clear_for_s": 241.99999999999054
+      },
+      "cold_temperature": {
+        "latched": false,
+        "active_causes": [],
+        "latched_causes": [],
+        "reset_requested": false,
+        "reset_accepted": false,
+        "clear_for_s": 241.99999999999054
+      }
+    },
+    "applied_commands": {
+      "waterInlet": 1,
+      "waterPump": 0.8231592730937312,
+      "waterFilterFactor": 1,
+      "hotSource": 0.3567052936638967,
+      "hotPump": 0.6418190856132436,
+      "coldSource": 0.005203165760697893,
+      "coldPump": 0.6418190856132436,
+      "waterValves[1]": 0,
+      "hotValves[1]": 0,
+      "coldValves[1]": 0,
+      "loadT[1]": 298.1634716568554,
+      "wet[1]": 1,
+      "waterValves[2]": 0,
+      "hotValves[2]": 0,
+      "coldValves[2]": 0,
+      "loadT[2]": 298.1612659028011,
+      "wet[2]": 1,
+      "waterValves[3]": 0,
+      "hotValves[3]": 0,
+      "coldValves[3]": 0,
+      "loadT[3]": 298.15,
+      "wet[3]": 1,
+      "waterValves[4]": 0,
+      "hotValves[4]": 0,
+      "coldValves[4]": 0,
+      "loadT[4]": 298.15,
+      "wet[4]": 0,
+      "phaseDrain": 0,
+      "phaseSteam": 0
+    },
+    "utility_flows_kg_s": {
+      "coldFlow[1]": 0,
+      "coldFlow[2]": 0,
+      "coldFlow[3]": 0,
+      "coldFlow[4]": 0,
+      "hotFlow[1]": 0,
+      "hotFlow[2]": 0,
+      "hotFlow[3]": 0,
+      "hotFlow[4]": 0,
+      "waterFlow[1]": 2.9327539480958996e-11,
+      "waterFlow[2]": 4.375154743096955e-11,
+      "waterFlow[3]": 0,
+      "waterFlow[4]": 3.469446951953614e-18
+    },
+    "controls": {
+      "downstream_hold": true,
+      "line_A_enabled": true,
+      "line_B_enabled": true,
+      "hot_target": 80,
+      "cold_target": 20
+    }
+  },
+  "latest_command": {
+    "id": "885a9a58-51eb-4451-9d4f-c27b36ccae0b",
+    "status": "accepted",
+    "result": {
+      "id": "885a9a58-51eb-4451-9d4f-c27b36ccae0b",
+      "run_id": "20261029_150220_3c45ad",
+      "status": "accepted",
+      "controls": {
+        "downstream_hold": true
+      },
+      "accepted_sim_s": 142,
+      "accepted_seq": 59,
+      "duplicate": false
+    },
+    "requested_controls": {
+      "downstream_hold": true
+    }
+  },
+  "native_robot_connected": false,
+  "whole_testbed_qualified": false
+}

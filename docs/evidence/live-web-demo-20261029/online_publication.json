@@ -1,0 +1,15 @@
+{
+  "project_id": "appgprj_6ae3906e6604819192a7082bf5979af5",
+  "source_commit": "d83fc3f0a4ad83c9fa72bd359de2ee5d5a915005",
+  "version_id": "appgprj_6ae3906e6604819192a7082bf5979af5~appgver_30c482eeb00881918a560e03bec92774",
+  "deployment_id": "appgdep_6ae39a0545d48191b747547e31098179",
+  "status": "succeeded",
+  "url": "https://cps-observatory-2026.ceronfu.chatgpt.site",
+  "audience": "owner-private",
+  "env_set_revision": 1,
+  "transport": "outbound authenticated private relay",
+  "physical_runtime": "existing local OpenModelica FactoryNetwork / FMI2 ME",
+  "native_robot_connected": false,
+  "whole_testbed_qualified": false,
+  "archive": "C:/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/cps_observatory_publish_20261029/online_live_final.tar.gz"
+}

@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "run_id": "20261029_150220_3c45ad",
+  "before_sim_s": 0.0,
+  "after_sim_s": 1.0,
+  "duplicate_retried": true,
+  "stale_episode_rejected": true,
+  "actual_flows_A_kg_s": {
+    "FIT101": 0.14340246236301377,
+    "FIT102": 0.061865742557892185,
+    "FIT201": 0.0,
+    "FIT301": 0.0,
+    "FIT401": 0.0,
+    "FIT402": 0.0
+  }
+}

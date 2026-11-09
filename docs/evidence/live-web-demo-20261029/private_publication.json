@@ -1,0 +1,12 @@
+{
+  "project_id": "appgprj_6ae3906e6604819192a7082bf5979af5",
+  "source_commit": "aa6dd2363efb3a2a57fa6fc693d5fa81d6bcf3ba",
+  "version_id": "appgprj_6ae3906e6604819192a7082bf5979af5~appgver_3867d92a228081918eca9861f98320ce",
+  "deployment_id": "appgdep_6ae3953c076881918bf73d05fb3e096c",
+  "status": "succeeded",
+  "url": "https://cps-observatory-2026.ceronfu.chatgpt.site",
+  "audience": "owner-private",
+  "live_runtime": "http://127.0.0.1:8765",
+  "hosted_scope": "Architecture walkthrough and original English native recordings; live physical model and controls remain local.",
+  "archive": "C:/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/cps_observatory_publish_20261029/site.tar.gz"
+}

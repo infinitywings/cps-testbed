@@ -1,5 +1,21 @@
 # CPS workspace
 
+**Claude Code takeover — 1 November 2026:** read
+`docs/CLAUDE_CODE_HANDOVER_20261101_EN.md` first. It contains the current research
+and demo scopes, unfinished source changes, verified MCP/runtime paths, the RKA
+project/mission IDs, and concrete next work. Tool setup is part of that note;
+Codex-specific tools are not automatically available in Claude Code. A safe RKA
+MCP merge example is `docs/claude-code.mcp.example.json`, and the starter prompt
+is `docs/CLAUDE_CODE_START_PROMPT.txt`.
+
+The handover supersedes historical priority, branch, live-job and mandatory-tool
+claims below. The current root branch is `codex/native-factory-loop` at
+`337264f`, with uncommitted numerical diagnostics; the Site is a separate nested
+Git repository at `d83fc3f`. All whole-testbed gates remain incomplete. RKA's
+mission is active; the Codex app Goal currently reads paused. The connected web
+relay is publishing a terminal legacy demo episode, not running new-chain
+physics. Recheck live state before starting or stopping anything.
+
 **Current direction (27 October 2026):** read `README.md`,
 `docs/GOAL_TESTBED_CLOSED_LOOP_V1_EN.md` and
 `docs/scenarios/ORIGINAL_BODY_ROBOT_LOADING_EN.md` first. The current branch is
@@ -12,7 +28,7 @@ documents. Do not treat an old "running" statement as a live process.
 
 Cyber-physical systems work: 3D automation stations modelled in **Blender 5.2**, simulated in
 **PLC-Lab 3D Studio 1.6** (MHJ-Software), controlled by Python soft-PLCs over **MQTT**.
-For any modelling / simulation / control task, load the `plclab3d` skill first
+For historical PLC-Lab modelling / simulation / control tasks, load the `plclab3d` skill first
 (`.claude/skills/plclab3d/SKILL.md`) — it has the tag conventions, scripts and the traps.
 
 ## Layout
@@ -98,6 +114,8 @@ BLENDER="/c/Users/missi/AppData/Local/Programs/Blender/Blender 5.2/blender.exe"
   into `models/` first.
 - PLC-Lab is a trial licence valid until 2026-10-30 on the desktop (2026-10-29 on the laptop); mention it
   if work depends on it after that.
-- Inspect the actual Git branch and remote state; current research work is on `codex/factory-effect-v2`
-  with no configured remote as of 2026-10-21. Commit finished work with clear messages, and ask before
-  pushing anywhere.
+- Inspect both actual Git repositories and their dirty state. The old
+  `codex/factory-effect-v2` / no-remote statement described 21 October and is
+  superseded. Preserve the user's existing RKA and private GitHub/Sites
+  authorizations and the unfinished diagnostics; do not flatten the nested Site
+  repository or treat an old process ID as an owned live job.
