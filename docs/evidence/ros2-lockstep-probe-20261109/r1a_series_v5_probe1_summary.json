@@ -1,0 +1,92 @@
+{
+  "startup": "paused",
+  "loader": "spawner",
+  "startup_stages": [
+    {
+      "stage": "stage_ready",
+      "wall_s": 3.5999109968543053e-06
+    },
+    {
+      "stage": "app_driven_start",
+      "wall_s": 0.16959239996504039,
+      "physics_steps": 18
+    },
+    {
+      "stage": "backend_ready_paused",
+      "wall_s": 0.9891370999393985
+    },
+    {
+      "stage": "cm_setup",
+      "wall_s": 4.951488099992275
+    },
+    {
+      "stage": "configured by spawner",
+      "wall_s": 8.535970699973404
+    },
+    {
+      "stage": "settled",
+      "wall_s": 8.764188400004059,
+      "physics_steps": 378,
+      "max_abs_joint_velocity": 0.0
+    },
+    {
+      "stage": "activated",
+      "wall_s": 9.357678500004113,
+      "physics_steps_during_switch": 3,
+      "sim_s": 3.175
+    },
+    {
+      "stage": "motion_client_connected",
+      "wall_s": 9.371835400001146
+    },
+    {
+      "stage": "done",
+      "wall_s": 16.838077899999917
+    }
+  ],
+  "update_rate": 120,
+  "dt": 0.008333333333333333,
+  "frames": 660,
+  "goals": [
+    {
+      "goal": 0,
+      "sent_frame": 60,
+      "sent_sim_s": 3.675,
+      "start_s": 3.925,
+      "points": 241,
+      "accepted": true,
+      "ack_wall_ms": 17.725299927406013
+    },
+    {
+      "goal": 1,
+      "sent_frame": 390,
+      "sent_sim_s": 6.425,
+      "start_s": 6.675,
+      "points": 181,
+      "accepted": true,
+      "ack_wall_ms": 7.500700070522726
+    }
+  ],
+  "analysis": [
+    {
+      "goal": 0,
+      "accepted": true,
+      "lag_frames": 0,
+      "max_abs_rad": 6.00386669269426e-08,
+      "frames": 241
+    },
+    {
+      "goal": 1,
+      "accepted": true,
+      "lag_frames": 0,
+      "max_abs_rad": 5.983378636997827e-08,
+      "frames": 181
+    }
+  ],
+  "wall_per_frame_ms": {
+    "median": 9.776649996638298,
+    "p99": 23.748829966643502,
+    "max": 72.96029990538955
+  },
+  "target_sequence_sha256": "b8c81e90f47c0cd3e1eddcd3806db43d31cb57b20ffc435e4889e884a31675ee"
+}

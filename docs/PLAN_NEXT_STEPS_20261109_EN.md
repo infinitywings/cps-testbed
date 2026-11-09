@@ -77,6 +77,53 @@ order:
   bitwise-identical per-frame target sequences (the `target_sequence_sha256` in each
   summary), with lag 0 and ≤ 1e-6 rad.
 
+**R1a results (9 November, development; exit criterion not met).**
+Every series is in `outputs/ros2_lockstep_probe_20261109/`; the series summaries
+are in [`docs/evidence/ros2-lockstep-probe-20261109/`](evidence/ros2-lockstep-probe-20261109/).
+
+| Series | Change | Starts that ran the motions | Distinct target sequences | Main failure |
+|---|---|---:|---:|---|
+| v1 | Paused load/configure; activation driven by physics steps | 4/10 | 1 | 5 crashes in `app.update()` after `timeline.stop()`, 1 at load |
+| v2 | Loader: `controller_manager.spawner --inactive`, separate process; results written before teardown | 10/10 | 5 | Sequence followed activation step count (3–6); 5 teardown crashes |
+| v3 | 360-step settle before activation; `unspawner` before teardown; `publish_robot_description=False` | 10/10 | 4 | Settled state bimodal (0 or 0.0517 rad/s); 4 crashes inside `Ros2ControlManager.teardown` |
+| v4 | No physics before CM setup | 0/1 | — | CM hardware needs an active physics scene (stopped) |
+| v5 | Fixed 8-update app-driven start (18 physics steps); fresh router per start; `os._exit(0)` after evidence | 8/10 | 3 | 1 load crash, 1 mid-run crash, 1 teardown crash |
+| determinism v1, v2 | + PhysX enhanced determinism; + fixed backend-wait updates | 6/8 | 2–3 | 2 load crashes |
+
+What is established:
+- **The ROS2 command path works in lockstep.**
+  - Load and configure through `spawner --inactive` while the timeline is paused.
+  - Activate by stepping physics; it took exactly 3 physics steps from v3 on.
+  - The external `FollowJointTrajectory` client is acknowledged in about 7.5 ms.
+  - Every completed run has **zero frames of lag** and **≤ 6.0e-8 rad** against the
+    reference.
+  - Across runs the JTC targets agree to ≤ 3e-8 rad (float32 rounding).
+- **Physics is deterministic within a starting state.** Runs that start from the same
+  settled state are bitwise identical in targets and joint positions; enhanced
+  determinism changes nothing.
+
+What remains:
+- **Crashes of `isaacsim.ros2.control` 0.1.6 on Windows.** Heap corruption
+  `0xc0000374` occurred in 5 of the final 18 starts:
+  - 3 while the CM creates a controller node at load;
+  - 1 during the motions;
+  - 1 at teardown.
+- **The settled starting state is not unique.** It takes one of two or three
+  exactly reproducible variants before activation (0 or 0.0517 rad/s). Over the
+  motion the joint positions then differ by up to 0.009 rad. The source is not
+  identified; one suspect is the CM's sim time, which arrives as `/clock` published
+  asynchronously from `app.update()`.
+
+**Options before R1b:**
+- **(a)** Continue on Windows with a declared policy:
+  - a crash before activation restarts the start, and the attempt is kept;
+  - a crash during a run censors it, and it is rerun;
+  - bitwise equality stays report-only, as R1c already declares.
+- **(b)** Run this probe on a native Linux host first (L1). Linux is Isaac Sim's
+  primary platform.
+- **(c)** Keep isolating the settled-state variants: feed the CM's time base from
+  the physics step instead of `/clock`.
+
 **R1b. Adapter mode `ros2_control` in `native_robot_loading.py`.**
 - Planning (IK, Cartesian path, quintic timing) stays in the adapter. It samples
   the path at the physics frames and sends one request per motion, with a start

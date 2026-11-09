@@ -1,0 +1,92 @@
+{
+  "startup": "paused",
+  "starts": 10,
+  "completed": 4,
+  "distinct_target_sequences": 1,
+  "all_lag_zero": true,
+  "max_abs_rad": 5.98967309084486e-08,
+  "runs": [
+    {
+      "probe": 1,
+      "completed": true,
+      "last_stage": "done",
+      "sha": "da69391fb0846f7d1553da97b6ce06fcd702712fd0a08be9f48fe12976f3aa32",
+      "lag": [
+        0,
+        0
+      ],
+      "max_abs_rad": 5.98967309084486e-08,
+      "accepted": true,
+      "switch_steps": 3
+    },
+    {
+      "probe": 2,
+      "completed": false,
+      "last_stage": "cm_setup"
+    },
+    {
+      "probe": 3,
+      "completed": false,
+      "last_stage": "motion_client_connected"
+    },
+    {
+      "probe": 4,
+      "completed": false,
+      "last_stage": "motion_client_connected"
+    },
+    {
+      "probe": 5,
+      "completed": true,
+      "last_stage": "done",
+      "sha": "da69391fb0846f7d1553da97b6ce06fcd702712fd0a08be9f48fe12976f3aa32",
+      "lag": [
+        0,
+        0
+      ],
+      "max_abs_rad": 5.98967309084486e-08,
+      "accepted": true,
+      "switch_steps": 3
+    },
+    {
+      "probe": 6,
+      "completed": true,
+      "last_stage": "done",
+      "sha": "da69391fb0846f7d1553da97b6ce06fcd702712fd0a08be9f48fe12976f3aa32",
+      "lag": [
+        0,
+        0
+      ],
+      "max_abs_rad": 5.98967309084486e-08,
+      "accepted": true,
+      "switch_steps": 3
+    },
+    {
+      "probe": 7,
+      "completed": false,
+      "last_stage": "motion_client_connected"
+    },
+    {
+      "probe": 8,
+      "completed": false,
+      "last_stage": "motion_client_connected"
+    },
+    {
+      "probe": 9,
+      "completed": true,
+      "last_stage": "done",
+      "sha": "da69391fb0846f7d1553da97b6ce06fcd702712fd0a08be9f48fe12976f3aa32",
+      "lag": [
+        0,
+        0
+      ],
+      "max_abs_rad": 5.98967309084486e-08,
+      "accepted": true,
+      "switch_steps": 3
+    },
+    {
+      "probe": 10,
+      "completed": false,
+      "last_stage": "motion_client_connected"
+    }
+  ]
+}

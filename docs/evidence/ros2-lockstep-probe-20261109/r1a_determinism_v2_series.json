@@ -1,0 +1,62 @@
+{
+  "startup": "paused",
+  "loader": "spawner",
+  "starts": 4,
+  "completed": 3,
+  "distinct_target_sequences": 2,
+  "all_lag_zero": true,
+  "max_abs_rad": 6.006240549361053e-08,
+  "runs": [
+    {
+      "probe": 1,
+      "completed": true,
+      "teardown_clean": true,
+      "last_stage": "timeline_stopped",
+      "sha": "dfdd46ff5f76955d66119e803d9b6b124616691d2dc3462cdae57a308f0bb6c8",
+      "lag": [
+        0,
+        0
+      ],
+      "max_abs_rad": 6.005449249002481e-08,
+      "accepted": true,
+      "switch_steps": 3,
+      "settled_max_abs_velocity": 0.05166482925415039
+    },
+    {
+      "probe": 2,
+      "completed": true,
+      "teardown_clean": true,
+      "last_stage": "timeline_stopped",
+      "sha": "2380e84c34537b92c51fad16167263e7c7dc1bd294c778e8cbb4302c2742fbb8",
+      "lag": [
+        0,
+        0
+      ],
+      "max_abs_rad": 6.006240549361053e-08,
+      "accepted": true,
+      "switch_steps": 3,
+      "settled_max_abs_velocity": 0.051664844155311584
+    },
+    {
+      "probe": 3,
+      "completed": false,
+      "teardown_clean": false,
+      "last_stage": "cm_setup"
+    },
+    {
+      "probe": 4,
+      "completed": true,
+      "teardown_clean": true,
+      "last_stage": "timeline_stopped",
+      "sha": "dfdd46ff5f76955d66119e803d9b6b124616691d2dc3462cdae57a308f0bb6c8",
+      "lag": [
+        0,
+        0
+      ],
+      "max_abs_rad": 6.005449249002481e-08,
+      "accepted": true,
+      "switch_steps": 3,
+      "settled_max_abs_velocity": 0.05166482925415039
+    }
+  ]
+}

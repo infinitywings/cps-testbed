@@ -1,0 +1,151 @@
+{
+  "startup": "paused",
+  "loader": "spawner",
+  "starts": 10,
+  "completed": 10,
+  "distinct_target_sequences": 5,
+  "all_lag_zero": true,
+  "max_abs_rad": 6.058874424397231e-08,
+  "runs": [
+    {
+      "probe": 1,
+      "completed": true,
+      "teardown_clean": true,
+      "last_stage": "timeline_stopped",
+      "sha": "da69391fb0846f7d1553da97b6ce06fcd702712fd0a08be9f48fe12976f3aa32",
+      "lag": [
+        0,
+        0
+      ],
+      "max_abs_rad": 5.98967309084486e-08,
+      "accepted": true,
+      "switch_steps": 3
+    },
+    {
+      "probe": 2,
+      "completed": true,
+      "teardown_clean": false,
+      "last_stage": "done",
+      "sha": "da69391fb0846f7d1553da97b6ce06fcd702712fd0a08be9f48fe12976f3aa32",
+      "lag": [
+        0,
+        0
+      ],
+      "max_abs_rad": 5.98967309084486e-08,
+      "accepted": true,
+      "switch_steps": 3
+    },
+    {
+      "probe": 3,
+      "completed": true,
+      "teardown_clean": true,
+      "last_stage": "timeline_stopped",
+      "sha": "5cb517896faa0c59aba19073969b54b18c252127a48ca734bbda7b433eca69bb",
+      "lag": [
+        0,
+        0
+      ],
+      "max_abs_rad": 6.016700404565256e-08,
+      "accepted": true,
+      "switch_steps": 5
+    },
+    {
+      "probe": 4,
+      "completed": true,
+      "teardown_clean": false,
+      "last_stage": "done",
+      "sha": "da69391fb0846f7d1553da97b6ce06fcd702712fd0a08be9f48fe12976f3aa32",
+      "lag": [
+        0,
+        0
+      ],
+      "max_abs_rad": 5.98967309084486e-08,
+      "accepted": true,
+      "switch_steps": 3
+    },
+    {
+      "probe": 5,
+      "completed": true,
+      "teardown_clean": false,
+      "last_stage": "done",
+      "sha": "da69391fb0846f7d1553da97b6ce06fcd702712fd0a08be9f48fe12976f3aa32",
+      "lag": [
+        0,
+        0
+      ],
+      "max_abs_rad": 5.98967309084486e-08,
+      "accepted": true,
+      "switch_steps": 3
+    },
+    {
+      "probe": 6,
+      "completed": true,
+      "teardown_clean": true,
+      "last_stage": "timeline_stopped",
+      "sha": "0b861b3ab22f3b7370669b2dbb2ffd308efb4b0aa6f659015c378afd3ccbea22",
+      "lag": [
+        0,
+        0
+      ],
+      "max_abs_rad": 6.007922004336308e-08,
+      "accepted": true,
+      "switch_steps": 6
+    },
+    {
+      "probe": 7,
+      "completed": true,
+      "teardown_clean": true,
+      "last_stage": "timeline_stopped",
+      "sha": "7c9ec62cd68c40253870e2c6decd52be052acf7c0ebfa4d1eaa74b3cf6faa812",
+      "lag": [
+        0,
+        0
+      ],
+      "max_abs_rad": 6.058874424397231e-08,
+      "accepted": true,
+      "switch_steps": 5
+    },
+    {
+      "probe": 8,
+      "completed": true,
+      "teardown_clean": false,
+      "last_stage": "done",
+      "sha": "da69391fb0846f7d1553da97b6ce06fcd702712fd0a08be9f48fe12976f3aa32",
+      "lag": [
+        0,
+        0
+      ],
+      "max_abs_rad": 5.98967309084486e-08,
+      "accepted": true,
+      "switch_steps": 3
+    },
+    {
+      "probe": 9,
+      "completed": true,
+      "teardown_clean": true,
+      "last_stage": "timeline_stopped",
+      "sha": "da69391fb0846f7d1553da97b6ce06fcd702712fd0a08be9f48fe12976f3aa32",
+      "lag": [
+        0,
+        0
+      ],
+      "max_abs_rad": 5.98967309084486e-08,
+      "accepted": true,
+      "switch_steps": 3
+    },
+    {
+      "probe": 10,
+      "completed": true,
+      "teardown_clean": false,
+      "last_stage": "done",
+      "sha": "4590eca34a07de495acb4dd3849bc1881356a356d474545e48ddd5decaf22987",
+      "lag": [
+        0,
+        0
+      ],
+      "max_abs_rad": 5.983378636997827e-08,
+      "accepted": true,
+      "switch_steps": 4
+    }
+  ]
+}

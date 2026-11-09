@@ -13,12 +13,28 @@ import argparse
 import json
 import math
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import time
 
 from isaacsim import SimulationApp
 
 parser=argparse.ArgumentParser();parser.add_argument('--output',type=Path,required=True);parser.add_argument('--update-rate',type=int,default=120)
+# R1a: 'playing' is R0's startup (controller services answered while app.update() runs the playing timeline; one of two
+# R0 v2 starts crashed there). 'paused' loads/configures with the timeline paused and no app.update(), and activates
+# while only physics steps (SimulationManager.step) drive the ControllerManager's post-step update.
+parser.add_argument('--startup',choices=['playing','paused'],default='paused')
+# R1a series v1: 1 of 10 starts crashed while the in-process CM created a controller node and this process spun rclpy on
+# the shared context. 'spawner' loads/configures from a separate process (controller_manager spawner --inactive) while
+# Isaac neither spins nor updates; 'probe' keeps the in-process service calls.
+parser.add_argument('--loader',choices=['probe','spawner'],default='spawner')
+# R1a series v2: the target sequence depended on how many physics steps the activation took (3-6, wall-timing dependent)
+# because the arm was still settling. Settle a fixed number of steps first, so activation finds it at rest.
+parser.add_argument('--settle-steps',type=int,default=360)
+parser.add_argument('--teardown',choices=['cm','exit'],default='exit')
+# R1a series v5: identical commands (<= 3e-8 rad) but joint positions differing by up to 0.009 rad between runs.
+parser.add_argument('--enhanced-determinism',action='store_true',help='PhysxSceneAPI enableEnhancedDeterminism')
 args,_=parser.parse_known_args()
 app=SimulationApp({'headless':True})
 
@@ -77,6 +93,12 @@ def main():
         og.Controller.Keys.CONNECT:[('OnPlaybackTick.outputs:tick','PublishClock.inputs:execIn'),('ReadSimTime.outputs:simulationTime','PublishClock.inputs:timeStamp')]})
     yaml_path=out/'controllers.yaml';yaml_path.write_text(YAML.format(rate=args.update_rate))
     SimulationManager.setup_simulation(dt=DT,device='cpu');timeline=omni.timeline.get_timeline_interface()
+    if args.enhanced_determinism:
+        from pxr import UsdPhysics,PhysxSchema
+        for prim in stage.Traverse():
+            if prim.IsA(UsdPhysics.Scene):PhysxSchema.PhysxSceneAPI.Apply(prim).CreateEnableEnhancedDeterminismAttr(True)
+    # Created before the first play so its physics tensor entity initializes with the simulation.
+    robot=Articulation(arm['robot_prim'])
     if not rclpy.ok():rclpy.init()
     node=rclpy.create_node('cps_lockstep_probe')
     spin=lambda:rclpy.spin_once(node,timeout_sec=0)
@@ -84,33 +106,86 @@ def main():
         for _ in range(iters):
             if cond():return True
             spin()
-            if step:app.update()
+            if step is True:app.update()
+            elif step:step()
             else:time.sleep(.002)
         return cond()
-    def call(client,request):
-        if not wait_until(client.service_is_ready,1200):raise RuntimeError(f'service {client.srv_name} not ready')
+    stages=[];t_start=time.perf_counter()
+    def stage(name):
+        stages.append({'stage':name,'wall_s':time.perf_counter()-t_start});(out/'startup.json').write_text(json.dumps({'startup':args.startup,'stages':stages},indent=1))
+    def call(client,request,step=True):
+        if not wait_until(client.service_is_ready,1200,step):raise RuntimeError(f'service {client.srv_name} not ready')
         future=client.call_async(request)
-        if not wait_until(future.done,1200):raise RuntimeError(f'service {client.srv_name} timed out')
+        if not wait_until(future.done,1200,step):raise RuntimeError(f'service {client.srv_name} timed out')
         return future.result()
-    timeline.play()
-    for _ in range(5):app.update()
-    if not wait_until(backend.is_ready,600):raise RuntimeError('ros2_control backend not ready')
-    timeline.pause();app.update();app.update()
-    rc=Ros2ControlManager.setup(arm['robot_prim'],str(yaml_path));timeline.play()
+    # R1a series v3: physics stepped a wall-timing-dependent number of frames while waiting for the backend, and the
+    # CM hardware latched that state, so the settled pose was bimodal. In 'paused' mode physics never runs outside
+    # explicit SimulationManager.step() calls, from the first play on.
+    # Physics tensors and the CM hardware need an app-driven start of the simulation (manual steps alone leave the
+    # articulation invalid and the physics scene absent), so the first play runs exactly 8 app updates, as the native
+    # cycle does, and only then switches to manual stepping. The step count is recorded.
+    stage('stage_ready');timeline.play()
+    for _ in range(8 if args.startup=='paused' else 5):app.update()
+    if args.startup=='paused':
+        carb.settings.get_settings().set_bool('/app/player/playSimulations',False);stage('app_driven_start');stages[-1]['physics_steps']=SimulationManager.get_num_physics_steps()
+    if args.startup=='paused':
+        # R1a determinism v1: two exactly reproducible settled states (0.0 or 0.0517 rad/s), physics deterministic within
+        # each. Pad the backend wait to a fixed number of app updates so nothing before activation depends on wall timing.
+        updates=0
+        while not backend.is_ready() and updates<600:spin();app.update();updates+=1
+        if not backend.is_ready():raise RuntimeError('ros2_control backend not ready')
+        for _ in range(30-updates):app.update()
+        stage('backend_wait');stages[-1]['app_updates_until_ready']=updates
+    elif not wait_until(backend.is_ready,600):raise RuntimeError('ros2_control backend not ready')
+    timeline.pause();app.update();app.update();stage('backend_ready_paused')
+    # R1a smoke v5: the process heap was corrupted right after the CM received the extension's own latched
+    # /robot_description (it already holds the URDF and ignores the duplicate). Do not publish it.
+    rc=Ros2ControlManager.setup(arm['robot_prim'],str(yaml_path),publish_robot_description=False)
     if rc!=0:raise RuntimeError(f'setup {rc}')
+    stage('cm_setup')
     cm='/controller_manager';names=['joint_state_broadcaster','arm_controller']
-    for n in names:
-        if not call(node.create_client(LoadController,cm+'/load_controller'),LoadController.Request(name=n)).ok:raise RuntimeError('load '+n)
-        if not call(node.create_client(ConfigureController,cm+'/configure_controller'),ConfigureController.Request(name=n)).ok:raise RuntimeError('configure '+n)
-    if not call(node.create_client(SwitchController,cm+'/switch_controller'),SwitchController.Request(activate_controllers=names,strictness=2)).ok:raise RuntimeError('switch')
-    robot=Articulation(arm['robot_prim']);dof=list(robot.dof_names);idx=[dof.index(n) for n in spec['joints']]
-    # Native clock contract: physics only on SimulationManager.step(); app.update() renders and ticks OmniGraph.
-    for _ in range(10):app.update()
-    carb.settings.get_settings().set_bool('/app/player/playSimulations',False)
+    if args.startup=='playing':timeline.play()
+    services=True if args.startup=='playing' else False
+    if args.loader=='spawner':
+        with (out/'spawner.log').open('w') as log:
+            code=subprocess.run([sys.executable,'-m','controller_manager.spawner',*names,'--inactive','-c',cm,'--controller-manager-timeout','60'],
+                stdout=log,stderr=subprocess.STDOUT,timeout=300).returncode
+        if code!=0:raise RuntimeError(f'spawner exit {code}')
+        stage('configured by spawner')
+    else:
+        for n in names:
+            if not call(node.create_client(LoadController,cm+'/load_controller'),LoadController.Request(name=n),services).ok:raise RuntimeError('load '+n)
+            stage('loaded '+n)
+            if not call(node.create_client(ConfigureController,cm+'/configure_controller'),ConfigureController.Request(name=n),services).ok:raise RuntimeError('configure '+n)
+            stage('configured '+n)
+    if args.startup=='paused':
+        # Manual clock from here on: physics only on SimulationManager.step(); app.update() renders and ticks OmniGraph.
+        carb.settings.get_settings().set_bool('/app/player/playSimulations',False);timeline.play();app.update()
+        for _ in range(args.settle_steps):SimulationManager.step()
+        stage('settled');stages[-1]['physics_steps']=SimulationManager.get_num_physics_steps();stages[-1]['max_abs_joint_velocity']=float(np.max(np.abs(robot.get_dof_velocities().numpy())))
+    switch=node.create_client(SwitchController,cm+'/switch_controller')
+    if not wait_until(switch.service_is_ready,1200,services):raise RuntimeError('switch service not ready')
+    request=SwitchController.Request(activate_controllers=names,strictness=2);request.timeout.sec=5
+    future=switch.call_async(request);switch_steps=0
+    if args.startup=='paused':
+        # The CM performs a switch in its update, which only the physics post-step drives. Let the request register first
+        # (ROS only, no stepping), then advance one physics step at a time until it completes, and count the steps.
+        wait_until(lambda:False,150,False)
+        def physics():
+            nonlocal switch_steps
+            SimulationManager.step();switch_steps+=1;time.sleep(.05)
+        if not wait_until(future.done,100,physics):raise RuntimeError('switch timed out')
+    elif args.startup=='playing' and not wait_until(future.done,1200,True):raise RuntimeError('switch timed out')
+    if not future.result().ok:raise RuntimeError('switch')
+    stage('activated');stages[-1]['physics_steps_during_switch']=switch_steps;stages[-1]['sim_s']=SimulationManager.get_simulation_time()
+    dof=list(robot.dof_names);idx=[dof.index(n) for n in spec['joints']]
+    if args.startup=='playing':
+        for _ in range(10):app.update()
+        carb.settings.get_settings().set_bool('/app/player/playSimulations',False)
     requests=node.create_publisher(String,'/cps_robot/motion_request',10);acks={}
     node.create_subscription(String,'/cps_robot/motion_ack',lambda m:acks.update({json.loads(m.data)['token']:json.loads(m.data)}),10)
     if not wait_until(lambda:requests.get_subscription_count()>0,3000):raise RuntimeError('motion client not connected')
-    rows=[];goals=[];frame=0;wall=[]
+    stage('motion_client_connected');rows=[];goals=[];frame=0;wall=[]
     def step():
         nonlocal frame
         t0=time.perf_counter();SimulationManager.step();app.update();spin();wall.append(time.perf_counter()-t0);frame+=1
@@ -129,8 +204,9 @@ def main():
         goals.append({'goal':k,'sent_frame':sent_frame,'sent_sim_s':now,'start_s':start_s,'points':n+1,'accepted':acks[token]['accepted'],
             'ack_wall_ms':1e3*(time.perf_counter()-t0),'reference':points})
         for _ in range(round((start_s-now+duration+.5)/DT)):step()
-    timeline.stop()
-    for _ in range(3):app.update()
+    # Teardown after the results are safe (R1a series v1: 5 of 10 runs crashed in app.update() after timeline.stop()
+    # with the CM still active): rows first, then the CM, then the timeline.
+    (out/'rows.json').write_text(json.dumps(rows))
     # Lag analysis: the target written at a frame equals the reference at (frame time - lag*dt).
     analysis=[]
     for g in goals:
@@ -142,13 +218,32 @@ def main():
                 if 0<=i<len(ref):errs.append(float(np.max(np.abs(np.array(r['target'])-ref[i]))))
             if errs and (best is None or max(errs)<best['max_abs_rad']):best={'lag_frames':lag,'max_abs_rad':max(errs),'frames':len(errs)}
         analysis.append({'goal':g['goal'],'accepted':g['accepted'],**(best or {})})
-    summary={'update_rate':args.update_rate,'dt':DT,'frames':frame,'goals':[{k:v for k,v in g.items() if k!='reference'} for g in goals],'analysis':analysis,
+    stage('done');summary={'enhanced_determinism':args.enhanced_determinism,'startup':args.startup,'loader':args.loader,'startup_stages':stages,'update_rate':args.update_rate,'dt':DT,'frames':frame,'goals':[{k:v for k,v in g.items() if k!='reference'} for g in goals],'analysis':analysis,
         'wall_per_frame_ms':{'median':1e3*float(np.median(wall)),'p99':1e3*float(np.percentile(wall,99)),'max':1e3*max(wall)},
         'target_sequence_sha256':__import__('hashlib').sha256(json.dumps([r['target'] for r in rows]).encode()).hexdigest()}
-    (out/'rows.json').write_text(json.dumps(rows));(out/'summary.json').write_text(json.dumps(summary,indent=2))
-    print(json.dumps(summary,indent=2))
-    Ros2ControlManager.teardown(arm['robot_prim']);node.destroy_node()
+    (out/'summary.json').write_text(json.dumps(summary,indent=2))
+    print(json.dumps(summary,indent=2),flush=True)
+    # R1a series v2: 5 of 10 runs crashed inside Ros2ControlManager.teardown with the controllers still active. Deactivate
+    # and unload them from a separate process first (its switch needs CM updates, so physics steps until it exits).
+    node.destroy_node()
+    with (out/'unspawner.log').open('w') as log:
+        unspawn=subprocess.Popen([sys.executable,'-m','controller_manager.unspawner',*names,'-c',cm],stdout=log,stderr=subprocess.STDOUT)
+        t_end=time.monotonic()+60
+        while unspawn.poll() is None and time.monotonic()<t_end:SimulationManager.step();time.sleep(.02)
+        if unspawn.poll() is None:unspawn.kill()
+    stage('controllers_unloaded');stages[-1]['unspawner_exit']=unspawn.returncode
+    if args.teardown=='exit':
+        # R1a series v3: Ros2ControlManager.teardown corrupted the heap in 4 of 10 runs even with the controllers unloaded.
+        # Every result is on disk and the controllers are unloaded; end the process without the extension's teardown.
+        stage('timeline_stopped');stages[-1]['exit']='os._exit(0) without Ros2ControlManager.teardown'
+        import os;os._exit(0)
+    Ros2ControlManager.teardown(arm['robot_prim']);stage('cm_torn_down')
+    timeline.stop()
+    for _ in range(3):app.update()
+    stage('timeline_stopped')
 
 
 try:main()
+except BaseException:
+    import traceback;(args.output/'error.txt').write_text(traceback.format_exc());traceback.print_exc();raise
 finally:app.close()
