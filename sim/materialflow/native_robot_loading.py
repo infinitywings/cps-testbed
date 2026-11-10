@@ -2,6 +2,12 @@
 
 Control receives only modeled instrument images. Payload custody is observed
 elsewhere; this adapter never attaches, recreates or assigns a payload pose.
+
+Two arm control modes (plan key ``robot_control``):
+- ``native_motor_targets`` (default): the adapter writes the articulation's joint position targets before each step.
+- ``ros2_control`` (sub-phase R1b): an in-process ros2_control JointTrajectoryController writes them. The adapter
+  samples each planned motion at the physics frames and sends it as one request through the external motion client
+  (sim/materialflow/ros2_arm.py); see docs/PLAN_NEXT_STEPS_20261109_EN.md, R1b design details.
 """
 import hashlib
 import json
@@ -24,8 +30,11 @@ def quat(T):
 
 class NativeRobotLoading:
     @staticmethod
-    def prepare_runtime(app):
+    def prepare_runtime(app,ros2_control=False):
         import isaacsim.core.experimental.utils.app as app_utils
+        if ros2_control:
+            from sim.materialflow.ros2_arm import Ros2Arm
+            Ros2Arm.enable_extensions(app);return
         app_utils.enable_extension('isaacsim.ros2.control');app.update()
 
     def __init__(self,stage,app,root,plan,package,body_paths,output):
@@ -39,6 +48,9 @@ class NativeRobotLoading:
         self.spec=json.loads((self.root/self.arm_plan['robot_spec']).read_text());self.robot_path=self.arm_plan['robot_prim'];self.frame=0;self.dt=None
         self.world_root=None;self.correction=None;self.robot=None;self.motion=None;self.motion_token='';self.mode='OPEN';self.freeze_target=None
         self.events=[];self.paths=[];self.current=None;self.last_target=None;self.stable_since=None;self.planned={}
+        self.control=plan.get('robot_control','native_motor_targets')
+        if self.control not in ('native_motor_targets','ros2_control'):raise ValueError('Unknown robot control mode')
+        self.ros2=None;self.ros2_points=None;self.ros2_start=None;self.ros2_sent=None;self.ros2_hold=None
         mount=UsdGeom.Xform.Define(stage,'/World/RobotMount');mount.AddTranslateOp().Set(Gf.Vec3d(*self.arm_plan['base_translation_m']))
         asset=app.run_coroutine(get_assets_root_path_async())+self.arm_plan['asset_relative_path'];add_reference_to_stage(usd_path=asset,path=self.robot_path)
         for _ in range(15):app.update()
@@ -70,8 +82,21 @@ class NativeRobotLoading:
                 settings.append({'path':path,'kind':'articulation','position':api.GetSolverPositionIterationCountAttr().Get(),'velocity':api.GetSolverVelocityIterationCountAttr().Get()})
         self.flange=RigidPrim([self.flange_path]);self.base=RigidPrim([self.base_path]);self.jaw_sensor=RigidPrim(self.tool.jaw_paths,contact_filter_paths=list(body_paths.values()),max_contact_count=8192)
         self.write('robot_hardware.json',{'asset':asset,'robot_path':self.robot_path,'contacts':dict(zip(self.contact_names,self.contact_paths)),
-            'actual_ROS2_control':False,'controller':'native_motor_targets_prototype','payload_constraints_to_tool':0,'solver_settings':settings,
+            'actual_ROS2_control':self.control=='ros2_control',
+            'controller':('ros2_control JointTrajectoryController (isaacsim.ros2.control in-process ControllerManager, external FollowJointTrajectory client)'
+                if self.control=='ros2_control' else 'native_motor_targets_prototype'),'payload_constraints_to_tool':0,'solver_settings':settings,
             'asset_layers':[{'identifier':l.identifier,'sha256':hashlib.sha256(l.ExportToString().encode()).hexdigest()} for l in stage.GetUsedLayers()]})
+
+        if self.control=='ros2_control':
+            from sim.materialflow.ros2_arm import Ros2Arm
+            self.ros2=Ros2Arm(self.robot_path,self.spec['joints'],self.output)
+
+    def start_ros2_control(self,app,timeline,dt):
+        """Bring up the ControllerManager before the plant clock starts (R1b design details)."""
+        self.ros2_hold=self.ros2.start(app,timeline,dt)
+
+    def close_ros2_control(self):
+        if self.ros2:self.ros2.close()
 
     def write(self,name,value):(self.output/name).write_text(json.dumps(value,indent=2,allow_nan=False),encoding='utf-8')
 
@@ -79,7 +104,11 @@ class NativeRobotLoading:
         self.dt=dt;self.encoder_rate=JointEncoderRate(dt);self.robot=Articulation(self.robot_path);self.names=list(self.robot.dof_names)
         if set(self.names)!=set(self.spec['joints']):raise ValueError('Unexpected arm DOFs')
         self.idx=[self.names.index(n) for n in self.spec['joints']];q=self.robot.get_dof_positions().numpy()[0,self.idx].astype(float)
-        self.last_target=q.copy();self._joint_motion('HOME:startup',q,np.array(self.arm_plan['home_joints_rad']),self.plan['motion_durations_s']['HOME'],0,'HOME')
+        self.last_target=q.copy()
+        if self.ros2:
+            # dev_smoke_v1: the controller's hold is its last written target, not the value read at activation.
+            self.ros2_hold=self.robot.get_dof_position_targets().numpy()[0,self.idx].astype(float);self.last_target=self.ros2_hold.copy()
+        self._joint_motion('HOME:startup',q,np.array(self.arm_plan['home_joints_rad']),self.plan['motion_durations_s']['HOME'],0,'HOME')
 
     def _joint_motion(self,token,start,goal,duration,frame,name):
         self.motion={'token':token,'path':np.array([start,goal]),'goal_q':np.array(goal),'goal_pose':None,'start_frame':frame,'frames':round(duration/self.dt),'name':name}
@@ -125,8 +154,40 @@ class NativeRobotLoading:
         self.motion_token=command['motion_token'];self.stable_since=None
         self.events.append({'frame':frame,'event':'motor_motion_started','token':self.motion_token,'name':command['motion'],'goal_world':target.tolist(),'path':path.tolist()})
 
+    def _ros2_send(self,next_frame):
+        """Send the current motion (or the fault hold) once, decided at frame next_frame-1 (R1b request form)."""
+        from isaacsim.core.simulation_manager import SimulationManager
+        frame=next_frame-1;frozen=self.freeze_target is not None
+        token=('FAULT_HOLD:%d'%frame) if frozen else self.motion['token']
+        if (frozen and str(self.ros2_sent).startswith('FAULT_HOLD:')) or (not frozen and self.ros2_sent==self.motion['token']):return
+        # Point 0 is the controller's current command, so it holds exactly until the start stamp.
+        hold=self._ros2_reference(frame)
+        start=frame+self.ros2.lead_frames
+        if frozen:points=np.array([hold,self.freeze_target])
+        else:
+            motion=self.motion;n=motion['frames'];points=[hold]
+            for i in range(1,n+1):
+                u=i/n;u=10*u**3-15*u**4+6*u**5
+                k=u*(len(motion['path'])-1);j=min(int(k),len(motion['path'])-2);a=k-j;points.append((1-a)*motion['path'][j]+a*motion['path'][j+1])
+            points=np.array(points);motion['start_frame']=start
+        now=SimulationManager.get_simulation_time();start_s=round((now+self.ros2.lead_frames*self.dt)/self.dt)*self.dt
+        record=self.ros2.request(token,frame,start_s,self.dt,points,kind='fault_hold' if frozen else 'motion',name='FAULT_HOLD' if frozen else self.motion['name'])
+        self.ros2_points=points;self.ros2_start=start;self.ros2_sent=token
+        self.events.append({'frame':frame,'event':'ros2_motion_requested','token':token,'start_frame':start,'start_s':start_s,'points':len(points),'ack_wall_ms':record['ack_wall_ms']})
+
+    def _ros2_reference(self,frame):
+        if self.ros2_points is None:return np.array(self.ros2_hold)
+        return self.ros2_points[max(0,min(len(self.ros2_points)-1,frame-self.ros2_start))]
+
     def before_physics(self,next_frame):
         motion=self.motion
+        if self.ros2:
+            # The JointTrajectoryController owns the arm targets; only the tool is commanded here.
+            self._ros2_send(next_frame)
+            self.tool.command(close=self.mode!='OPEN');self.tool.before_physics(self.dt)
+            if self.mode=='SOFT':
+                for attr in self.tool.jaw_force_attrs:attr.Set(self.plan['q502_soft_closing_force_N'])
+            return
         if self.freeze_target is not None:target=self.freeze_target
         else:
             u=max(0.,min(1.,(next_frame-motion['start_frame'])/motion['frames']));u=10*u**3-15*u**4+6*u**5
@@ -138,6 +199,11 @@ class NativeRobotLoading:
 
     def read(self,frame):
         self.frame=frame;q=self.robot.get_dof_positions().numpy()[0,self.idx].astype(float);v=self.robot.get_dof_velocities().numpy()[0,self.idx].astype(float)
+        reference=None
+        if self.ros2:
+            from isaacsim.core.simulation_manager import SimulationManager
+            self.last_target=self.robot.get_dof_position_targets().numpy()[0,self.idx].astype(float)
+            reference=self._ros2_reference(frame);self.ros2.record(frame,SimulationManager.get_simulation_time(),self.last_target.tolist(),[float(x) for x in reference],self.ros2_sent)
         encoder=self.encoder_rate.update(frame,q)
         measured=v if self.velocity_sensor=='solver_dof_velocity' else encoder
         F=BodyGripper.states(self.flange)[0];B=BodyGripper.states(self.base)[0];tool=self.tool.read();G=tool['carrier'];Tf=transform(F['p'],F['q']);Tb=transform(B['p'],B['q']);Tg=transform(G['p'],G['q'])
@@ -173,7 +239,8 @@ class NativeRobotLoading:
             'grip_load_kg':load,'jaw_strokes_m':strokes,'jaws_closed':bool(min(strokes)>=self.plan['jaw_closed_stroke_m']),
             'jaws_open':bool(max(strokes)<self.plan['jaw_open_stroke_m']),'source_workspace_clear':clear,
             'jaw_normal_forces_N':normal.astype(float).tolist(),'jaw_friction_forces_N':friction.astype(float).tolist(),
-            'predicted_grasp_world':predicted.tolist() if predicted is not None else None,'mode':self.mode,'actual_ROS2_control':False}
+            'predicted_grasp_world':predicted.tolist() if predicted is not None else None,'mode':self.mode,'actual_ROS2_control':self.ros2 is not None,
+            'ros2_reference_targets':[float(x) for x in reference] if reference is not None else None}
         return self.current
 
     def image(self,items,weigh_claims,control):

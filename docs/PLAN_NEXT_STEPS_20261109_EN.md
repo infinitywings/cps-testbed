@@ -124,6 +124,29 @@ What remains:
 - **(c)** Keep isolating the settled-state variants: feed the CM's time base from
   the physics step instead of `/clock`.
 
+**Decision (9 November): option (a).** The PI chose to continue on Windows under a
+declared retry policy. Options (b) and (c) stay open as later work.
+
+**Retry and censoring policy (declared before R1b/R1c runs).** It applies to every
+ROS2-robot run from here on: development runs, preflight gates and gate runs.
+- **What counts as an attempt.** One start of the cycle process, with a fresh Zenoh
+  router and a fresh motion client. Each attempt writes into its own fresh output
+  folder.
+- **Which attempts are retried.** Only an attempt that ends with neither
+  `result.json` nor `failure.json` is retried. This covers a native crash (for
+  example heap corruption `0xc0000374` or an access violation) and a hang stopped
+  by the launcher's wall timeout.
+  - **Crash before activation:** the last stage in `ros2_control_startup.json` is
+    before `activated`. This is a startup failure, and the attempt is restarted.
+  - **Crash after activation:** the run is censored and rerun from the start.
+- **Which attempts are final.** An attempt that writes `result.json` or
+  `failure.json` is final, whatever its verdict. A scientific failure is never
+  retried.
+- **Limits.** At most 3 attempts per run. If all 3 crash, the run is reported as
+  blocked by the platform, not as a pass.
+- **Record.** Every attempt is kept, with its exit code and last stage. The report
+  gives the attempt count and where each crash happened.
+
 **R1b. Adapter mode `ros2_control` in `native_robot_loading.py`.**
 - Planning (IK, Cartesian path, quintic timing) stays in the adapter. It samples
   the path at the physics frames and sends one request per motion, with a start
@@ -133,6 +156,64 @@ What remains:
   velocity) and does not use the action result.
 - The hardware record states `actual_ROS2_control: True`.
 - The wall cost of each motion request is reported.
+
+**R1b design details (declared 9 November, before any R1b run).**
+- **Selection.** The cycle driver gets `--robot-control ros2_control`; the default
+  stays `native_motor_targets`. The mode is written into the transfer plan in the
+  manifest, so readers can see it.
+- **Startup comes before the plant clock.** The startup sequence is R1a v5 plus the
+  determinism changes (fixed 30-update backend wait, paused CM setup without
+  `/robot_description`, `spawner --inactive`, 360 settle steps, activation driven by
+  physics steps).
+  - It runs after the 8-update app-driven start and before the three clock checks.
+  - The plant's time origin is taken after it. So the cycle starts after about 3 s
+    of extra, uncontrolled rest of the whole scene, which the in-process F2-R run
+    did not have.
+- **Request form.**
+  - The request is decided at frame F. The start stamp is t(F) + 30 frames (0.25 s).
+  - Point 0 is the JTC's current command, which is the previous request's
+    reference at F, or the activation hold for the first request. Points 1…n are
+    the in-process quintic samples.
+  - Before the start stamp, the JTC therefore holds exactly.
+  - Every motion begins 0.25 s later than in process, and `motion_done` shifts with
+    it.
+- **Actuation timing.** The JTC writes its target in the physics post-step, so the
+  target read after step r drives step r+1. The in-process adapter set it before
+  step r. This adds one frame of actuation delay.
+- **Fault hold.** On a fault, the adapter sends the same request form with the held
+  pose. F2-R does not exercise this path.
+- **Teardown.** After every output is written and closed, the process ends with
+  `os._exit`, skipping `Ros2ControlManager.teardown` and app close. The R1a crash
+  history is the reason.
+- **Trace.** The adapter records:
+  - per frame, the articulation's targets and its own reference sample, in
+    `ros2_control_trace.jsonl.gz`;
+  - per request, the send time, acknowledgement, result and wall cost, in
+    `ros2_requests.json`;
+  - the startup stages, in `ros2_control_startup.json`.
+- **Reader revision.** In F2-R's cycle reader, the `explicit_limited_scope` check
+  required `actual_ROS2_control is False`. It now requires the value to equal the
+  manifest's declared robot control mode. The other 28 checks are unchanged.
+- **Admission gates.** The robot-path and idle-fixture gates are source-matched, so
+  they must be rerun in ros2 mode on the final sources. Their readers are unchanged.
+
+**R1b development smokes (9 November; short ros2-mode path preflights, no credit).**
+They are in `outputs/ros2_robot_cycle_20261109/dev_smoke_v*`; launcher
+[`run_ros2_robot_cycle.py`](../setup/run_ros2_robot_cycle.py), ROS2 reader
+[`audit_ros2_robot_trace.py`](../setup/audit_ros2_robot_trace.py).
+
+| Smoke | Change | ROS2 reader | Finding |
+|---|---|---|---|
+| v1 (40 s) | First R1b build | 6/7 | Before each start stamp, the targets drifted by up to 8.1e-6 rad toward point 0 |
+| v2 (25 s) | First hold taken from the target readback | 6/7 | Unchanged: the JTC blends from the *measured* state, not from its last command |
+| v3 (25 s) | `open_loop_control: true` (the JTC starts from its last command) | **7/7** | Largest target deviation 1.2e-7 rad; acknowledgement median 13 ms |
+
+Every start reached activation, with no crash in 3 of 3. Two declared design changes
+follow from these smokes:
+- the first request's point 0 is the target read back just before the request;
+- the JTC runs with `open_loop_control: true`.
+
+The gates below use these final sources.
 
 **R1c. Gate R1: the F2-R cycle (one GOOD, one REJECT order) with the ROS2 robot
 path.** Preregistered.

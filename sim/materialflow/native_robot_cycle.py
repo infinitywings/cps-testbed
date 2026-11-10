@@ -54,6 +54,8 @@ parser.add_argument('--maximum-wall-s',type=float,default=10800.)
 parser.add_argument('--record-period-s',type=float,default=0.,help='Optional actual viewport capture interval; zero disables recording')
 parser.add_argument('--record-after-s',type=float,default=0.)
 parser.add_argument('--record-before-s',type=float)
+parser.add_argument('--robot-control',choices=['native_motor_targets','ros2_control'],default='native_motor_targets',
+    help='Arm actuation: adapter-written joint targets, or the in-process ros2_control JointTrajectoryController fed by the external motion client (sub-phase R1b)')
 parser.add_argument('--development-unadmitted',action='store_true',help='Development diagnostic only: skip the source-matched Q502 preflight gates; the episode carries no qualification credit')
 args=parser.parse_args();args.output.mkdir(parents=True,exist_ok=False)
 design_path=ROOT/'configs/design/material_chain_v2.json';plan_path=args.plan.resolve()
@@ -71,6 +73,8 @@ if not math.isfinite(args.record_period_s) or args.record_period_s<0 or args.rec
 unload_path=args.unload_profile.resolve();unload_plan=json.loads(unload_path.read_text())
 outbound_path=ROOT/unload_plan['outbound_profile'];outbound_plan=json.loads(outbound_path.read_text())
 transfer_plan['motion_durations_s'].update(unload_plan['motion_durations_s'])
+ros2_control=args.robot_control=='ros2_control'
+if ros2_control:transfer_plan['robot_control']='ros2_control'
 plan['maximum_simulation_s']=args.maximum_sim_s;plan['maximum_wall_s']=args.maximum_wall_s
 if args.fixture_preflight and not proof_plan:raise ValueError('Fixture preflight requires an inspection profile')
 if args.robot_path_preflight and not proof_plan:raise ValueError('Unloaded sweep requires the actual inspection fixture')
@@ -156,7 +160,7 @@ sources=[Path(__file__),ROOT/'sim/materialflow/dry_chain.py',ROOT/'sim/materialf
     ROOT/'sim/materialflow/filling.py',ROOT/'sim/processnet/bridge.py',*wet_sources,design_path,plan_path,package_path,cap_plan_path,
     ROOT/'sim/materialflow/native_capping.py',ROOT/'sim/materialflow/capping.py',ROOT/'sim/materialflow/weighing.py']
 sources += [transfer_path,arm_path,grip_path,ROOT/arm_plan['robot_spec'],ROOT/'sim/materialflow/handling.py',ROOT/'sim/materialflow/handling_observer.py',
-    ROOT/'sim/materialflow/native_robot_loading.py',ROOT/'sim/materialflow/native_body_gripper.py',ROOT/'sim/robotcell/kinematics.py',ROOT/'setup/audit_capping.py']
+    ROOT/'sim/materialflow/native_robot_loading.py',ROOT/'sim/materialflow/ros2_arm.py',ROOT/'sim/materialflow/robot_motion_client.py',ROOT/'sim/materialflow/native_body_gripper.py',ROOT/'sim/robotcell/kinematics.py',ROOT/'setup/audit_capping.py']
 if proof_plan:sources += [proof_plan_path,ROOT/'sim/materialflow/q502.py',ROOT/'sim/materialflow/native_q502.py',ROOT/'sim/materialflow/contact_filters.py']
 sources += [unload_path,outbound_path,ROOT/'sim/materialflow/unloading.py',ROOT/'sim/materialflow/path_planning.py',ROOT/'sim/materialflow/native_cycle_robot.py',ROOT/'sim/materialflow/native_cycle_scene.py',ROOT/'sim/materialflow/native_receiving.py',ROOT/'sim/materialflow/receiving.py',ROOT/'sim/materialflow/receiving_observer.py',ROOT/'sim/materialflow/cell_control.py',ROOT/'sim/materialflow/native_recording.py',ROOT/'sim/materialflow/joint_encoder.py']
 manifest={'case':args.case,'scope':plan['scope'],'source_sha256':{p.relative_to(ROOT).as_posix():sha(p) for p in sources},
@@ -167,7 +171,7 @@ manifest={'case':args.case,'scope':plan['scope'],'source_sha256':{p.relative_to(
     'handling_sensor_profile':'fixed fixture datums, joint encoders/FK, jaw encoders and summed contact load-cell image, source beam, Q502 tag/scale; no private custody/retainer control input',
     'source_inventory':'all bodies placed on declared external staging supports at reset',
     'requested_operations':['fill','finite_lid_feed','reference_closure','weigh_precheck','actual_UR10_contact_pick','supported_Q502_receive'],
-    'robot_transfer_plan':transfer_plan,'actual_ROS2_control':False,'Q502_inspection_performed':False,'prescribed_payload_force_boundaries':[],
+    'robot_transfer_plan':transfer_plan,'actual_ROS2_control':ros2_control,'Q502_inspection_performed':False,'prescribed_payload_force_boundaries':[],
     'production_or_robot_export_performed':False,'whole_testbed_qualified':False,
     'post_start_payload_pose_velocity_assignments':0,
     'mass_properties':'shell plus actual received liquid; quasi-static liquid block, no resolved slosh/jet',
@@ -237,7 +241,7 @@ def main():
     outbound_images={};entry_images={};outbound_commands={};receiver_replies=[];inspection_histories={};outbound_messages=[]
     recorder=None
     try:
-        NativeRobotLoading.prepare_runtime(app)
+        NativeRobotLoading.prepare_runtime(app,ros2_control=ros2_control)
         stage=stage_utils.create_new_stage();stage_utils.set_stage_units(meters_per_unit=1)
         UsdGeom.SetStageUpAxis(stage,UsdGeom.Tokens.z)
         UsdLux.DomeLight.Define(stage,'/World/Light').CreateIntensityAttr(700)
@@ -360,6 +364,8 @@ def main():
         timeline.play()
         for _ in range(8):app.update()
         carb.settings.get_settings().set_bool('/app/player/playSimulations',False)
+        # R1b: the ControllerManager comes up before the plant clock; the plant origin is taken after it.
+        if ros2_control:robot.start_ros2_control(app,timeline,dt)
         clock_checks=[]
         for _ in range(3):
             t0=SimulationManager.get_simulation_time();n0=SimulationManager.get_num_physics_steps();SimulationManager.step()
@@ -691,7 +697,7 @@ def main():
             controller=controller.summary(),physical_items=observer.items,scope=plan['scope'],wet=wet_previous,
             handling=handling.summary(),robot=robot.current,actual_robot_handling_observed=any(tx['receiver']=='ROBOT' and tx['received_tick'] is not None for tx in observer.transfers.values()),
             original_assembly_seated_and_retained=assembly_valid,
-            actual_ROS2_control=False,Q502_inspection_performed=bool(proof_control and proof_control.proof_since is not None or any(v['summary']['verdict'] is not None for v in inspection_histories.values())),q502_proof=proof_control.summary() if proof_control else None,
+            actual_ROS2_control=ros2_control,Q502_inspection_performed=bool(proof_control and proof_control.proof_since is not None or any(v['summary']['verdict'] is not None for v in inspection_histories.values())),q502_proof=proof_control.summary() if proof_control else None,
             maximum_robot_fixture_contact_N=maximum_robot_fixture_contact,unloaded_robot_path_preflight=args.robot_path_preflight,
             outbound=outbound_control.summary(),supported_exports=outbound_observer.exported,inspection_history=inspection_histories,
             inspection_records={**{uid:v['summary'] for uid,v in inspection_histories.items()},**({proof_control.item:proof_control.summary()} if proof_control.item else {})},
@@ -746,8 +752,15 @@ def main():
         if controller:write('handling_transport_messages.json',controller.external_events)
         if handling_observer:write('handling_physical_events.json',handling_observer.events)
         if robot:write('robot_motion_events.json',robot.events)
+        if robot and ros2_control:
+            try:robot.close_ros2_control()
+            except Exception as exc:(args.output/'ros2_close_error.txt').write_text(repr(exc),encoding='utf-8')
         write('command_override_events.json',fault_events)
         if wet:wet.close()
+        if ros2_control:
+            # R1a: Ros2ControlManager.teardown and the app shutdown corrupted the heap; every output is written and closed.
+            print(json.dumps({k:v for k,v in result.items() if k not in ('controller','physical_items')},allow_nan=False),flush=True)
+            sys.stdout.flush();sys.stderr.flush();os._exit(0 if result['component_expectation_met'] else 1)
         timeline.stop()
         for _ in range(3):app.update()
         print(json.dumps({k:v for k,v in result.items() if k not in ('controller','physical_items')},allow_nan=False),flush=True)

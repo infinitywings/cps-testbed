@@ -113,7 +113,7 @@ def audit(folder):
     checks={'conservative_fill_closure_and_global_custody':core['passed'],'independent_every_body_Q502_proof':proof['passed'],
             'original_both_lane_order_set':len(completed)==m['order_count'] and len(uids)==len(completed) and uids<=set(ids) and {u[0] for u in uids}=={'A','B'},
             'reported_orders_and_actual_exports_agree':uids==set(exports) and r['component_expectation_met'] and r['actual_supported_export_observed'],
-            'explicit_limited_scope':r['whole_testbed_qualified'] is False and r['actual_ROS2_control'] is False and m['post_start_payload_pose_velocity_assignments']==0 and m['prescribed_payload_force_boundaries']==[],
+            'explicit_limited_scope':r['whole_testbed_qualified'] is False and r['actual_ROS2_control'] is (m['robot_transfer_plan'].get('robot_control')=='ros2_control') and m['post_start_payload_pose_velocity_assignments']==0 and m['prescribed_payload_force_boundaries']==[],
             'canonical_complete_primary_streams':True,'primary_body_census_and_geometry':True,'all_required_body_rows_present':True,
             'independent_robot_FK_and_mount':True,'actual_jaw_force_commands':True,'grip_load_instrument_reconstructed':True,
             'body_jaw_action_reaction':True,'continuous_original_body_motion':True,'same_original_lid_through_export':True,
