@@ -1,0 +1,16 @@
+{
+  "reads": 500,
+  "writes": 500,
+  "wall_ms_per_read_write_pair": 0.634,
+  "qw_head": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "passed": true
+}

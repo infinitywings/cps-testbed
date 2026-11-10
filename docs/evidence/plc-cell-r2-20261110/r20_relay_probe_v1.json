@@ -1,0 +1,15 @@
+{
+  "probe": "wsl_stdio_relay",
+  "distro": "CPS-OpenModelica-1.27.1",
+  "frames": 2000,
+  "mismatches": 0,
+  "echo_sha256": "ea5d30d3cbad17900972d8b56e51f559aa0330ed5386e65297e873284eaddaaa",
+  "connect_s": 0.335,
+  "rtt_ms": {
+    "median": 0.304,
+    "p99": 0.628,
+    "max": 1.99,
+    "mean": 0.333
+  },
+  "passed": true
+}

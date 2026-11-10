@@ -1,0 +1,811 @@
+{
+  "source_case": "outputs\\ros2_robot_cycle_20261109\\r1c_v2\\attempt_2",
+  "scans": 10194,
+  "scan_frames": 6,
+  "trace_sha256_of_rows": "d07d07fa6a8a753e5c5236d4053fefe04ccf29c56095b7844fffda6801079895",
+  "mismatch_kinds": {
+    "raw": {},
+    "quantized": {
+      "proof_summary": 4250,
+      "outbound": 4
+    }
+  },
+  "raw_twin_mismatched_scans": 0,
+  "quantized_twin_mismatched_scans": 4250,
+  "outbound_messages": 4,
+  "inbound_messages": 4,
+  "recorded_outbound_messages": 4,
+  "recorded_inbound_messages": 4,
+  "raw_failures": [],
+  "quantized_failures": [
+    {
+      "frame": 27624,
+      "tick": 138120,
+      "problems": [
+        [
+          "proof_summary",
+          {
+            "state": "PROOF",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": null,
+            "reason": null,
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 6.366462912410498e-11,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": null
+          },
+          {
+            "state": "PROOF",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": null,
+            "reason": null,
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 6.322789514179306e-11,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": null
+          }
+        ]
+      ]
+    },
+    {
+      "frame": 27630,
+      "tick": 138150,
+      "problems": [
+        [
+          "proof_summary",
+          {
+            "state": "PROOF",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": null,
+            "reason": null,
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 1.1914562492165715e-07,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": null
+          },
+          {
+            "state": "PROOF",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": null,
+            "reason": null,
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 1.1914603022245007e-07,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": null
+          }
+        ]
+      ]
+    },
+    {
+      "frame": 27636,
+      "tick": 138180,
+      "problems": [
+        [
+          "proof_summary",
+          {
+            "state": "PROOF",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": null,
+            "reason": null,
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 1.1914562492165715e-07,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": null
+          },
+          {
+            "state": "PROOF",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": null,
+            "reason": null,
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 1.1914603022245007e-07,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": null
+          }
+        ]
+      ]
+    },
+    {
+      "frame": 27642,
+      "tick": 138210,
+      "problems": [
+        [
+          "proof_summary",
+          {
+            "state": "PROOF",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": null,
+            "reason": null,
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 1.1914562492165715e-07,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": null
+          },
+          {
+            "state": "PROOF",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": null,
+            "reason": null,
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 1.1914603022245007e-07,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": null
+          }
+        ]
+      ]
+    },
+    {
+      "frame": 27648,
+      "tick": 138240,
+      "problems": [
+        [
+          "proof_summary",
+          {
+            "state": "PROOF",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": null,
+            "reason": null,
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 1.1914562492165715e-07,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": null
+          },
+          {
+            "state": "PROOF",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": null,
+            "reason": null,
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 1.1914603022245007e-07,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": null
+          }
+        ]
+      ]
+    },
+    {
+      "frame": 27654,
+      "tick": 138270,
+      "problems": [
+        [
+          "proof_summary",
+          {
+            "state": "PROOF",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": null,
+            "reason": null,
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 1.1914562492165715e-07,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": null
+          },
+          {
+            "state": "PROOF",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": null,
+            "reason": null,
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 1.1914603022245007e-07,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": null
+          }
+        ]
+      ]
+    },
+    {
+      "frame": 27660,
+      "tick": 138300,
+      "problems": [
+        [
+          "proof_summary",
+          {
+            "state": "PROOF",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": null,
+            "reason": null,
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 0.00014829640895186458,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": null
+          },
+          {
+            "state": "PROOF",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": null,
+            "reason": null,
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 0.0001482964087255595,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": null
+          }
+        ]
+      ]
+    },
+    {
+      "frame": 27666,
+      "tick": 138330,
+      "problems": [
+        [
+          "proof_summary",
+          {
+            "state": "SCRAP_LIFT",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": "REJECT",
+            "reason": "lid_relative_separation",
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 0.000643789823698171,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": 0
+          },
+          {
+            "state": "SCRAP_LIFT",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": "REJECT",
+            "reason": "lid_relative_separation",
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 0.0006437898231611422,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": 0
+          }
+        ]
+      ]
+    },
+    {
+      "frame": 27672,
+      "tick": 138360,
+      "problems": [
+        [
+          "proof_summary",
+          {
+            "state": "SCRAP_LIFT",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": "REJECT",
+            "reason": "lid_relative_separation",
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 0.000643789823698171,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": 0
+          },
+          {
+            "state": "SCRAP_LIFT",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": "REJECT",
+            "reason": "lid_relative_separation",
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 0.0006437898231611422,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": 0
+          }
+        ]
+      ]
+    },
+    {
+      "frame": 27678,
+      "tick": 138390,
+      "problems": [
+        [
+          "proof_summary",
+          {
+            "state": "SCRAP_LIFT",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": "REJECT",
+            "reason": "lid_relative_separation",
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 0.000643789823698171,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": 0
+          },
+          {
+            "state": "SCRAP_LIFT",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": "REJECT",
+            "reason": "lid_relative_separation",
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 0.0006437898231611422,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": 0
+          }
+        ]
+      ]
+    },
+    {
+      "frame": 27684,
+      "tick": 138420,
+      "problems": [
+        [
+          "proof_summary",
+          {
+            "state": "SCRAP_LIFT",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": "REJECT",
+            "reason": "lid_relative_separation",
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 0.000643789823698171,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": 0
+          },
+          {
+            "state": "SCRAP_LIFT",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": "REJECT",
+            "reason": "lid_relative_separation",
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 0.0006437898231611422,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": 0
+          }
+        ]
+      ]
+    },
+    {
+      "frame": 27690,
+      "tick": 138450,
+      "problems": [
+        [
+          "proof_summary",
+          {
+            "state": "SCRAP_LIFT",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": "REJECT",
+            "reason": "lid_relative_separation",
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 0.000643789823698171,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": 0
+          },
+          {
+            "state": "SCRAP_LIFT",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": "REJECT",
+            "reason": "lid_relative_separation",
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 0.0006437898231611422,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": 0
+          }
+        ]
+      ]
+    },
+    {
+      "frame": 27696,
+      "tick": 138480,
+      "problems": [
+        [
+          "proof_summary",
+          {
+            "state": "SCRAP_LIFT",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": "REJECT",
+            "reason": "lid_relative_separation",
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 0.000643789823698171,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": 0
+          },
+          {
+            "state": "SCRAP_LIFT",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": "REJECT",
+            "reason": "lid_relative_separation",
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 0.0006437898231611422,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": 0
+          }
+        ]
+      ]
+    },
+    {
+      "frame": 27702,
+      "tick": 138510,
+      "problems": [
+        [
+          "proof_summary",
+          {
+            "state": "SCRAP_LIFT",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": "REJECT",
+            "reason": "lid_relative_separation",
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 0.000643789823698171,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": 0
+          },
+          {
+            "state": "SCRAP_LIFT",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": "REJECT",
+            "reason": "lid_relative_separation",
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 0.0006437898231611422,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": 0
+          }
+        ]
+      ]
+    },
+    {
+      "frame": 27708,
+      "tick": 138540,
+      "problems": [
+        [
+          "proof_summary",
+          {
+            "state": "SCRAP_LIFT",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": "REJECT",
+            "reason": "lid_relative_separation",
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 0.000643789823698171,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": 0
+          },
+          {
+            "state": "SCRAP_LIFT",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": "REJECT",
+            "reason": "lid_relative_separation",
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 0.0006437898231611422,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": 0
+          }
+        ]
+      ]
+    },
+    {
+      "frame": 27714,
+      "tick": 138570,
+      "problems": [
+        [
+          "proof_summary",
+          {
+            "state": "SCRAP_LIFT",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": "REJECT",
+            "reason": "lid_relative_separation",
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 0.000643789823698171,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": 0
+          },
+          {
+            "state": "SCRAP_LIFT",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": "REJECT",
+            "reason": "lid_relative_separation",
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 0.0006437898231611422,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": 0
+          }
+        ]
+      ]
+    },
+    {
+      "frame": 27720,
+      "tick": 138600,
+      "problems": [
+        [
+          "proof_summary",
+          {
+            "state": "SCRAP_LIFT",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": "REJECT",
+            "reason": "lid_relative_separation",
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 0.000643789823698171,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": 0
+          },
+          {
+            "state": "SCRAP_LIFT",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": "REJECT",
+            "reason": "lid_relative_separation",
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 0.0006437898231611422,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": 0
+          }
+        ]
+      ]
+    },
+    {
+      "frame": 27726,
+      "tick": 138630,
+      "problems": [
+        [
+          "proof_summary",
+          {
+            "state": "SCRAP_LIFT",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": "REJECT",
+            "reason": "lid_relative_separation",
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 0.000643789823698171,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": 0
+          },
+          {
+            "state": "SCRAP_LIFT",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": "REJECT",
+            "reason": "lid_relative_separation",
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 0.0006437898231611422,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": 0
+          }
+        ]
+      ]
+    },
+    {
+      "frame": 27732,
+      "tick": 138660,
+      "problems": [
+        [
+          "proof_summary",
+          {
+            "state": "SCRAP_LIFT",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": "REJECT",
+            "reason": "lid_relative_separation",
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 0.000643789823698171,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": 0
+          },
+          {
+            "state": "SCRAP_LIFT",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": "REJECT",
+            "reason": "lid_relative_separation",
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 0.0006437898231611422,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": 0
+          }
+        ]
+      ]
+    },
+    {
+      "frame": 27738,
+      "tick": 138690,
+      "problems": [
+        [
+          "proof_summary",
+          {
+            "state": "SCRAP_LIFT",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": "REJECT",
+            "reason": "lid_relative_separation",
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 0.000643789823698171,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": 0
+          },
+          {
+            "state": "SCRAP_LIFT",
+            "item_id": "A000",
+            "lid_id": "LA000",
+            "verdict": "REJECT",
+            "reason": "lid_relative_separation",
+            "hold_samples": 0,
+            "qualified_since_tick": null,
+            "measured_force_range_N": null,
+            "maximum_relative_displacement_m": 0.0006437898231611422,
+            "scrap_reserved": true,
+            "recovery_qualified": false,
+            "reject_recovery_declared": true,
+            "scrap_count_before": 0
+          }
+        ]
+      ]
+    }
+  ],
+  "twin_inspection_histories": {
+    "A000": 193470
+  },
+  "final_cell_state": "ORDERS_COMPLETE",
+  "completed": [
+    "A000",
+    "B000"
+  ],
+  "admitted": true
+}

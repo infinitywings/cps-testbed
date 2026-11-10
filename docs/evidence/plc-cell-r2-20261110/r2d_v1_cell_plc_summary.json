@@ -1,0 +1,80 @@
+{
+  "build": "C:\\Users\\missi\\OneDrive\\Desktop\\workspace\\CPS\\outputs\\plc_cell_r2_20261110\\plc_build_v1",
+  "build_receipt": {
+    "runtime_revision": "8d69d935a7915bef9b67bbea46cf87c68d112246",
+    "compiler_version": "0.7.0",
+    "compiler_revision": "fcccfbdf53704fad1f5e71dd2a05d440b9028b47",
+    "files": [
+      {
+        "path": "plc/robot_cell/RobotCellControl.st",
+        "sha256": "4f5ddcdbdde4230a0fec3ced35c21084f90553aa08ff9baeef0382e735a64069",
+        "bytes": 45078
+      },
+      {
+        "path": "plc/robot_cell/modbus_io.c",
+        "sha256": "08fb23a819816c96bb70bd5081564e5531e13d6f943796e5de2eea96f376478b",
+        "bytes": 9075
+      },
+      {
+        "path": "external/openplc-runtime/build/plc_main",
+        "sha256": "2ad3997c890a8012d3c032defbfb12c0fa2537a41270a933f538f32fb7578079",
+        "bytes": 157920
+      },
+      {
+        "path": "outputs/plc_cell_r2_20261110/plc_build_v1/build/libplc_cell.so",
+        "sha256": "baaa9b94c13b46e402fb4e909d7c2e4edd8da9f49669382ab244dfb78d1bb7ab",
+        "bytes": 377200
+      },
+      {
+        "path": "outputs/plc_cell_r2_20261110/plc_build_v1/build/cps_modbus.so",
+        "sha256": "91a7243713ae5afc1452a5036fb7cd83f3ab122957ef5728e12becf685aff9ac",
+        "bytes": 16984
+      },
+      {
+        "path": "outputs/plc_cell_r2_20261110/plc_build_v1/generated/compile_receipt.json",
+        "sha256": "ccd7000bde8cd5bfbfd47a4a1aa12dc34da3743a8c627141445c49ca59ddc99f",
+        "bytes": 275
+      },
+      {
+        "path": "plc/robot_cell/plan_constants.json",
+        "sha256": "b8f7e24619cf73706eeac7eac5f2b3d1320e50119c12f11d332d9a7bce03bed6",
+        "bytes": 3388
+      },
+      {
+        "path": "plc/robot_cell/RobotCellControl.st.in",
+        "sha256": "4eae12234ecc3bea13802c8ed613a14e1717e58a4670a11daa7f4bb2ee958cd3",
+        "bytes": 48626
+      },
+      {
+        "path": "setup/gen_cell_plc.py",
+        "sha256": "e7ca5590347112dcb24db302558b21665255f0c887735540697fbd73a118c467",
+        "bytes": 8098
+      },
+      {
+        "path": "sim/materialflow/cell_plc.py",
+        "sha256": "647d97f3fc61b78f3e7229dba8b54fc9dcf8710bb4ea47163a4d60529bf18cb4",
+        "bytes": 35364
+      }
+    ]
+  },
+  "ready": {
+    "pid": 12,
+    "runtime_revision": "8d69d935a7915bef9b67bbea46cf87c68d112246",
+    "run_dir": "/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/plc_cell_r2_20261110/r2d_v1/attempt_1/cell_plc_runtime"
+  },
+  "scans": 10194,
+  "mismatched_scans": 0,
+  "rebuilt_command_mismatches": 0,
+  "tick_echo_errors": 0,
+  "safe_latches": 0,
+  "inbound_messages": 4,
+  "outbound_messages": 4,
+  "exchange_wall_s": 83.34910739935003,
+  "max_exchange_ms": 23.949199821799994,
+  "status_polls": 51171,
+  "divergence": null,
+  "mean_exchange_ms": 8.176,
+  "twin_records_certified_scans": 10194,
+  "owner_exit": 0,
+  "owner_tail": "{\"runtime_exit\": 0}\n"
+}

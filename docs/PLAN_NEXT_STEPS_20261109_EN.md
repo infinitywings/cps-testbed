@@ -467,6 +467,18 @@ of these pass:
 - the PLC trace reader (11 checks).
 
 Report only: the comparison with `r1c_v2` (Python cell) and the wall cost.
+
+**R2 result (10 November): Gate R2-P2 PASSES.** See
+[the gate report](scenarios/PLC_CELL_GATE_R2_20261110_EN.md).
+- **Run.** `r2d_v1`: attempt 1 was final, 71.1 min of wall time.
+- **Readers.**
+  - Cycle reader v2: 29/29.
+  - Recording reader: PASS.
+  - ROS2 reader: 7/7, with the target at most 1.2e-7 rad from the reference.
+  - PLC trace reader: 11/11. 10,194 transactions with 0 mismatches; mean exchange
+    8.2 ms.
+- **Report only.** The commands and joint states equal `r1c_v2` at every scan.
+- **Next.** R3, the PLC → ROS2 handoff without the Python adapter's decision.
 - The PLC drives the robot cell in the native F2-R cycle, with the robot still on
   the R1 ROS2 path.
 - **Criteria:**

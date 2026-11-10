@@ -1,0 +1,48 @@
+{
+  "policy": "docs/PLAN_NEXT_STEPS_20261109_EN.md: Retry and censoring policy",
+  "cycle_args": [
+    "--case",
+    "weak_closure",
+    "--plan",
+    "configs/design/robot_packaging_native_line_v3.json",
+    "--inspection-profile",
+    "configs/design/q502_retention_v8.json",
+    "--native-line-gate",
+    "outputs/ros2_robot_cycle_20261109/f1_audit_v6/readback.json",
+    "--fixture-gate",
+    "outputs/plc_cell_r2_20261110/path_preflight_r3_idle_audit/readback.json",
+    "--robot-path-gate",
+    "outputs/plc_cell_r2_20261110/path_preflight_r3_path_audit/readback.json",
+    "--order-count",
+    "2",
+    "--maximum-sim-s",
+    "900",
+    "--maximum-wall-s",
+    "7200",
+    "--record-period-s",
+    "0.2",
+    "--cell-control",
+    "plc_iec",
+    "--cell-plc-build",
+    "outputs/plc_cell_r2_20261110/plc_build_v1"
+  ],
+  "max_attempts": 3,
+  "attempts": [
+    {
+      "attempt": 1,
+      "output": "outputs\\plc_cell_r2_20261110\\r2d_v1\\attempt_1",
+      "started_utc": "2026-11-10T21:17:08.036866+00:00",
+      "finished_utc": "2026-11-10T22:28:30.388558+00:00",
+      "exit_code": 0,
+      "timed_out": false,
+      "outputs_written": [
+        "result.json"
+      ],
+      "last_startup_stage": "closed",
+      "activated": true,
+      "classification": "final"
+    }
+  ],
+  "final_attempt": 1,
+  "blocked_by_platform": false
+}

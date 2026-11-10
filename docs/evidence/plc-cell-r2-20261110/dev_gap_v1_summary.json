@@ -1,0 +1,168 @@
+{
+  "trace": "outputs/plc_cell_r2_20261110/r2b_trace_v1",
+  "trace_sha256_of_rows": "d07d07fa6a8a753e5c5236d4053fefe04ccf29c56095b7844fffda6801079895",
+  "build_receipt": {
+    "runtime_revision": "8d69d935a7915bef9b67bbea46cf87c68d112246",
+    "compiler_version": "0.7.0",
+    "compiler_revision": "fcccfbdf53704fad1f5e71dd2a05d440b9028b47",
+    "files": [
+      {
+        "path": "plc/robot_cell/RobotCellControl.st",
+        "sha256": "4f5ddcdbdde4230a0fec3ced35c21084f90553aa08ff9baeef0382e735a64069",
+        "bytes": 45078
+      },
+      {
+        "path": "plc/robot_cell/modbus_io.c",
+        "sha256": "08fb23a819816c96bb70bd5081564e5531e13d6f943796e5de2eea96f376478b",
+        "bytes": 9075
+      },
+      {
+        "path": "external/openplc-runtime/build/plc_main",
+        "sha256": "2ad3997c890a8012d3c032defbfb12c0fa2537a41270a933f538f32fb7578079",
+        "bytes": 157920
+      },
+      {
+        "path": "outputs/plc_cell_r2_20261110/plc_build_v1/build/libplc_cell.so",
+        "sha256": "baaa9b94c13b46e402fb4e909d7c2e4edd8da9f49669382ab244dfb78d1bb7ab",
+        "bytes": 377200
+      },
+      {
+        "path": "outputs/plc_cell_r2_20261110/plc_build_v1/build/cps_modbus.so",
+        "sha256": "91a7243713ae5afc1452a5036fb7cd83f3ab122957ef5728e12becf685aff9ac",
+        "bytes": 16984
+      },
+      {
+        "path": "outputs/plc_cell_r2_20261110/plc_build_v1/generated/compile_receipt.json",
+        "sha256": "ccd7000bde8cd5bfbfd47a4a1aa12dc34da3743a8c627141445c49ca59ddc99f",
+        "bytes": 275
+      },
+      {
+        "path": "plc/robot_cell/plan_constants.json",
+        "sha256": "b8f7e24619cf73706eeac7eac5f2b3d1320e50119c12f11d332d9a7bce03bed6",
+        "bytes": 3388
+      },
+      {
+        "path": "plc/robot_cell/RobotCellControl.st.in",
+        "sha256": "4eae12234ecc3bea13802c8ed613a14e1717e58a4670a11daa7f4bb2ee958cd3",
+        "bytes": 48626
+      },
+      {
+        "path": "setup/gen_cell_plc.py",
+        "sha256": "e7ca5590347112dcb24db302558b21665255f0c887735540697fbd73a118c467",
+        "bytes": 8098
+      },
+      {
+        "path": "sim/materialflow/cell_plc.py",
+        "sha256": "647d97f3fc61b78f3e7229dba8b54fc9dcf8710bb4ea47163a4d60529bf18cb4",
+        "bytes": 35364
+      }
+    ]
+  },
+  "mode": "gap",
+  "scans": 220,
+  "mismatched_scans": 0,
+  "rebuilt_command_mismatches": 0,
+  "tick_echo_errors": 0,
+  "messages": {
+    "inbound": 0,
+    "outbound": 0
+  },
+  "first_mismatches": [],
+  "plc_trace_sha256_of_rows": "58b6f218517d7f65bd9b65852cef4d67435637245d93958113812648a6ce43ca",
+  "wall_s": 2.204,
+  "wall_ms_per_scan": 10.018,
+  "status_polls": 2423,
+  "compared_fields": {
+    "qw": [
+      "mode",
+      "cmd_state",
+      "cmd_item",
+      "cmd_lane",
+      "cmd_route",
+      "cmd_motion",
+      "tok_kind",
+      "tok_state",
+      "tok_item",
+      "grip_mode",
+      "fault_code",
+      "fault_state",
+      "fault_reason",
+      "proof_bits",
+      "fine_mode",
+      "proof_state",
+      "in_seq",
+      "in_op",
+      "in_item",
+      "in_lane",
+      "in_job",
+      "out_seq",
+      "out_op",
+      "out_item",
+      "out_route",
+      "load_state",
+      "load_item",
+      "load_lane",
+      "jobs",
+      "load_sequence",
+      "q502_active",
+      "target",
+      "next_lane",
+      "reset_needed",
+      "n_completed",
+      "completed1",
+      "completed2",
+      "completed3",
+      "completed4",
+      "next_sequence",
+      "unload_state",
+      "unload_item",
+      "unload_route",
+      "unload_sequence",
+      "awaiting_seq",
+      "awaiting_op",
+      "unload_owner",
+      "proof_item",
+      "proof_lid",
+      "verdict",
+      "proof_reason",
+      "hold_samples",
+      "scrap_reserved",
+      "scrap_before",
+      "proof_resets",
+      "cell_fault_code",
+      "cell_fault_state",
+      "cell_fault_reason",
+      "load_fault_code"
+    ],
+    "ql": [
+      "gantry_target",
+      "pull_target",
+      "out_gross",
+      "load_mass",
+      "proof_gross",
+      "force_min",
+      "force_max",
+      "max_rel",
+      "qualified_since",
+      "proof_since",
+      "load_state_since",
+      "unload_state_since",
+      "proof_state_since",
+      "load_since",
+      "unload_stable_since",
+      "proof_stable_since",
+      "scrap_since",
+      "baseline_lid_z",
+      "baseline_x",
+      "baseline_y",
+      "baseline_z",
+      "load_fault_state",
+      "load_fault_reason"
+    ]
+  },
+  "final_twin_state": "IDLE",
+  "twin_completed": [],
+  "safe_latch_held": true,
+  "passed": true,
+  "runtime_exit": 0
+}

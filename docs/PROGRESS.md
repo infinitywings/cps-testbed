@@ -131,6 +131,30 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**[Gate R2: the robot cell commanded by an IEC 61131-3 PLC](scenarios/PLC_CELL_GATE_R2_20261110_EN.md)
+(10 November): both gates pass.**
+- **On the PLC.** The cell supervisor (loading, unloading, order sequencing, Q502
+  proof) runs as an IEC program on the pinned official OpenPLC runtime in WSL.
+  Windows reaches it through a byte-exact `wsl.exe` stdio relay, because WSL
+  networking falls back to None on this host.
+- **R2-P1 (open-loop replay).** 10,194 recorded scans with 0 mismatches against
+  the twin witness. A missing or repeated tick latches the safe state.
+- **R2-P2 (closed loop, `r2d_v1`).** All four readers pass:
+  - cycle reader 29/29;
+  - recording reader;
+  - ROS2 reader 7/7;
+  - PLC trace reader 11/11.
+
+  Report only: commands and joint states are identical to the Python-cell run
+  `r1c_v2` at every scan. Wall time 71 min.
+- **On the way.**
+  - The first closed-loop smoke hung: a `wsl.exe` UTF-16 notice hid the READY
+    line.
+  - The admission preflight's ROS2 reader failed on a one-frame JTC stall. It was
+    preserved, and the reader was kept unrelaxed for the gate.
+- **Not covered:** transport, belts and stations on the PLC (R4); the PLC → ROS2
+  handoff without the Python adapter (R3); fault paths in closed loop.
+
 **[Gate R1: the F2-R cycle with the UR10 driven through ROS2](scenarios/ROS2_ROBOT_GATE_R1_20261109_EN.md)
 (9–10 November): PASS under the declared retry policy.**
 - **Command path.** The arm is commanded only through an in-process ros2_control
