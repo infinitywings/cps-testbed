@@ -213,7 +213,29 @@ follow from these smokes:
 - the first request's point 0 is the target read back just before the request;
 - the JTC runs with `open_loop_control: true`.
 
-The gates below use these final sources.
+**First ros2 preflight, `path_preflight_r1` (sources `8e598c5`; preserved, not
+admitted).**
+- **The run.** It passed on its first attempt: exit 0, 32 min. The idle-fixture
+  reader and the ROS2 reader both passed.
+- **The robot-path reader errored** with `KeyError('name')`, so the gate gives no
+  verdict. Both readers that rebuild `motion_done` from `robot_motion_events.json`
+  assume two things:
+  - every entry is a motion start;
+  - the entry's frame is the frame the motor starts moving.
+
+  The adapter broke both: it appended a separate `ros2_motion_requested` entry, and
+  the motor starts 0.25 s after that frame.
+- **Fix (adapter only; readers unchanged).** No extra entry. The motion-start entry's
+  `frame` becomes the ROS2 start frame, and the decision frame is kept as
+  `decided_frame`. The ROS2 reader now checks that start frame = decision frame + 30
+  instead of counting the extra entries.
+
+| Smoke | Result |
+|---|---|
+| v4 (25 s, 1 attempt) | Startup failure: access violation inside `Ros2ControlManager.setup`, before activation (the known platform crash); preserved |
+| v5 (25 s, up to 3 attempts) | First attempt final. ROS2 reader 7/7. The robot-path reader's motion readback rebuilds `motion_done` exactly (8/8); only its full-sweep checks fail, as a 25 s run must |
+
+The gate is rerun as `path_preflight_r2` on these sources.
 
 **R1c. Gate R1: the F2-R cycle (one GOOD, one REJECT order) with the ROS2 robot
 path.** Preregistered.

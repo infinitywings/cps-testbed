@@ -12,22 +12,22 @@ $Reader='C:\cps-envs\gdn\Scripts\python.exe'
 function Final($Series){ $A=(Get-Content "$Series/series.json" -Raw | ConvertFrom-Json).final_attempt; if(-not $A){throw "no final attempt in $Series"}; $A }
 switch ($Step) {
   'preflight' {
-    & $Py setup/run_ros2_robot_cycle.py --series $O/path_preflight_r1 --wall-timeout-s 5400 -- `
+    & $Py setup/run_ros2_robot_cycle.py --series $O/path_preflight_r2 --wall-timeout-s 5400 -- `
       --case nominal --robot-path-preflight --inspection-profile configs/design/q502_retention_v8.json `
-      --record-period-s 0.5 --record-before-s 3.0 *> "$O/path_preflight_r1.log"
+      --record-period-s 0.5 --record-before-s 3.0 *> "$O/path_preflight_r2.log"
   }
   'preflight_audit' {
-    $A=Final "$O/path_preflight_r1"; $C="$O/path_preflight_r1/attempt_$A"
-    & $Reader setup/run_frozen_audit.py setup.audit_q502_robot_path $C --cycle --output "$O/path_preflight_r1_path_audit" *> "$O/path_preflight_r1_path_audit.log"
-    & $Reader setup/run_frozen_audit.py setup.audit_q502_idle $C --from-path --output "$O/path_preflight_r1_idle_audit" *> "$O/path_preflight_r1_idle_audit.log"
-    & $Reader setup/audit_ros2_robot_trace.py $C --client-trace "$O/path_preflight_r1/attempt_${A}_motion_client_trace.jsonl" --output "$O/path_preflight_r1_ros2_readback.json" *> "$O/path_preflight_r1_ros2_readback.log"
+    $A=Final "$O/path_preflight_r2"; $C="$O/path_preflight_r2/attempt_$A"
+    & $Reader setup/run_frozen_audit.py setup.audit_q502_robot_path $C --cycle --output "$O/path_preflight_r2_path_audit" *> "$O/path_preflight_r2_path_audit.log"
+    & $Reader setup/run_frozen_audit.py setup.audit_q502_idle $C --from-path --output "$O/path_preflight_r2_idle_audit" *> "$O/path_preflight_r2_idle_audit.log"
+    & $Reader setup/audit_ros2_robot_trace.py $C --client-trace "$O/path_preflight_r2/attempt_${A}_motion_client_trace.jsonl" --output "$O/path_preflight_r2_ros2_readback.json" *> "$O/path_preflight_r2_ros2_readback.log"
   }
   'gate' {
     & $Py setup/run_ros2_robot_cycle.py --series $O/r1c_v1 --wall-timeout-s 8400 -- `
       --case weak_closure --plan configs/design/robot_packaging_native_line_v3.json `
       --inspection-profile configs/design/q502_retention_v8.json `
       --native-line-gate outputs/wet_native_slmstall_20261103/filling_audit_v5/readback.json `
-      --fixture-gate "$O/path_preflight_r1_idle_audit/readback.json" --robot-path-gate "$O/path_preflight_r1_path_audit/readback.json" `
+      --fixture-gate "$O/path_preflight_r2_idle_audit/readback.json" --robot-path-gate "$O/path_preflight_r2_path_audit/readback.json" `
       --order-count 2 --maximum-sim-s 900 --maximum-wall-s 7200 --record-period-s 0.2 *> "$O/r1c_v1.log"
   }
   'gate_audit' {

@@ -39,13 +39,14 @@ def audit(f,client_trace,tolerance,margin):
         for line in s:rows.append(json.loads(line))
     if not rows:raise ValueError('empty ROS2 control trace')
     end_frame=rows[-1]['frame'];end_s=rows[-1]['sim_s']
-    started=[e for e in events if e['event']=='motor_motion_started'];sent=[e for e in events if e['event']=='ros2_motion_requested']
+    started=[e for e in events if e['event']=='motor_motion_started']
     by_token={}
     for r in requests:by_token.setdefault(r['token'],[]).append(r)
     motion_tokens=[e['token'] for e in started]
     unsent=[e['token'] for e in started if e['token'] not in by_token and e['frame']<end_frame]
     checks={'startup_activated_and_log_closed':'activated' in stages and 'motion_client_connected' in stages and stages[-1]=='closed',
-        'every_started_motion_sent_once':not unsent and all(len(v)==1 for v in by_token.values()) and len(sent)==len(requests),
+        'every_started_motion_sent_once':not unsent and all(len(v)==1 for v in by_token.values())
+            and all(e['frame']==by_token[e['token']][0]['frame']+log['lead_frames'] for e in started if e['token'] in by_token),
         'every_request_acknowledged_accepted':all(r['acknowledged'] and acks.get(r['token'],{}).get('accepted') is True for r in requests),
         'start_stamp_after_acknowledgement':all(r['start_s']>acks[r['token']]['sim_s']+1e-9 for r in requests if r['token'] in acks)}
     # The last point lies at start_s + (points-1) * physics dt; dt is recovered from the trace rows.

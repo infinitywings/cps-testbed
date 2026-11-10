@@ -173,7 +173,11 @@ class NativeRobotLoading:
         now=SimulationManager.get_simulation_time();start_s=round((now+self.ros2.lead_frames*self.dt)/self.dt)*self.dt
         record=self.ros2.request(token,frame,start_s,self.dt,points,kind='fault_hold' if frozen else 'motion',name='FAULT_HOLD' if frozen else self.motion['name'])
         self.ros2_points=points;self.ros2_start=start;self.ros2_sent=token
-        self.events.append({'frame':frame,'event':'ros2_motion_requested','token':token,'start_frame':start,'start_s':start_s,'points':len(points),'ack_wall_ms':record['ack_wall_ms']})
+        if not frozen:
+            # path_preflight_r1: readers take the motion-start event's frame as the frame the motor starts; with ROS2 that
+            # is the start stamp. The decision frame is kept alongside.
+            started=next(e for e in reversed(self.events) if e.get('event')=='motor_motion_started' and e['token']==token)
+            started.update(frame=start,decided_frame=frame,ros2_start_s=start_s,ros2_ack_wall_ms=record['ack_wall_ms'])
 
     def _ros2_reference(self,frame):
         if self.ros2_points is None:return np.array(self.ros2_hold)
