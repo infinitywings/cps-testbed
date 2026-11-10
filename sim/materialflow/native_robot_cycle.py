@@ -56,6 +56,9 @@ parser.add_argument('--record-after-s',type=float,default=0.)
 parser.add_argument('--record-before-s',type=float)
 parser.add_argument('--robot-control',choices=['native_motor_targets','ros2_control'],default='native_motor_targets',
     help='Arm actuation: adapter-written joint targets, or the in-process ros2_control JointTrajectoryController fed by the external motion client (sub-phase R1b)')
+parser.add_argument('--cell-control',choices=['python','plc_iec'],default='python',
+    help='Cell supervisor: in-process Python controllers, or the IEC 61131-3 program on the official OpenPLC runtime (sub-phase R2d)')
+parser.add_argument('--cell-plc-build',type=Path,help='Robot-cell PLC build folder (setup/build_cell_plc.py); required by --cell-control plc_iec')
 parser.add_argument('--development-unadmitted',action='store_true',help='Development diagnostic only: skip the source-matched Q502 preflight gates; the episode carries no qualification credit')
 args=parser.parse_args();args.output.mkdir(parents=True,exist_ok=False)
 design_path=ROOT/'configs/design/material_chain_v2.json';plan_path=args.plan.resolve()
@@ -75,6 +78,9 @@ outbound_path=ROOT/unload_plan['outbound_profile'];outbound_plan=json.loads(outb
 transfer_plan['motion_durations_s'].update(unload_plan['motion_durations_s'])
 ros2_control=args.robot_control=='ros2_control'
 if ros2_control:transfer_plan['robot_control']='ros2_control'
+cell_plc_mode=args.cell_control=='plc_iec'
+if cell_plc_mode and (args.robot_path_preflight or args.fixture_preflight or not args.cell_plc_build):
+    raise ValueError('PLC cell control needs a full cycle (no preflight) and --cell-plc-build')
 plan['maximum_simulation_s']=args.maximum_sim_s;plan['maximum_wall_s']=args.maximum_wall_s
 if args.fixture_preflight and not proof_plan:raise ValueError('Fixture preflight requires an inspection profile')
 if args.robot_path_preflight and not proof_plan:raise ValueError('Unloaded sweep requires the actual inspection fixture')
@@ -163,6 +169,9 @@ sources += [transfer_path,arm_path,grip_path,ROOT/arm_plan['robot_spec'],ROOT/'s
     ROOT/'sim/materialflow/native_robot_loading.py',ROOT/'sim/materialflow/ros2_arm.py',ROOT/'sim/materialflow/robot_motion_client.py',ROOT/'sim/materialflow/native_body_gripper.py',ROOT/'sim/robotcell/kinematics.py',ROOT/'setup/audit_capping.py']
 if proof_plan:sources += [proof_plan_path,ROOT/'sim/materialflow/q502.py',ROOT/'sim/materialflow/native_q502.py',ROOT/'sim/materialflow/contact_filters.py']
 sources += [unload_path,outbound_path,ROOT/'sim/materialflow/unloading.py',ROOT/'sim/materialflow/path_planning.py',ROOT/'sim/materialflow/native_cycle_robot.py',ROOT/'sim/materialflow/native_cycle_scene.py',ROOT/'sim/materialflow/native_receiving.py',ROOT/'sim/materialflow/receiving.py',ROOT/'sim/materialflow/receiving_observer.py',ROOT/'sim/materialflow/cell_control.py',ROOT/'sim/materialflow/native_recording.py',ROOT/'sim/materialflow/joint_encoder.py']
+sources += [ROOT/'sim/materialflow/inspect_handling.py',ROOT/'sim/materialflow/cell_plc.py',ROOT/'sim/materialflow/cell_plc_loop.py',
+    ROOT/'sim/materialflow/wsl_stdio_relay.py',ROOT/'setup/own_cell_plc.py',ROOT/'plc/robot_cell/RobotCellControl.st',
+    ROOT/'plc/robot_cell/modbus_io.c',ROOT/'plc/robot_cell/plan_constants.json']
 manifest={'case':args.case,'scope':plan['scope'],'source_sha256':{p.relative_to(ROOT).as_posix():sha(p) for p in sources},
     'plan':plan,'zones':[asdict(z) for z in zones],'lane_paths':paths,'initial_locations':initial,
     'body_tare_kg':design['package']['body_tare_kg'],'body_size_m':design['package']['body_size_m'],
@@ -171,7 +180,7 @@ manifest={'case':args.case,'scope':plan['scope'],'source_sha256':{p.relative_to(
     'handling_sensor_profile':'fixed fixture datums, joint encoders/FK, jaw encoders and summed contact load-cell image, source beam, Q502 tag/scale; no private custody/retainer control input',
     'source_inventory':'all bodies placed on declared external staging supports at reset',
     'requested_operations':['fill','finite_lid_feed','reference_closure','weigh_precheck','actual_UR10_contact_pick','supported_Q502_receive'],
-    'robot_transfer_plan':transfer_plan,'actual_ROS2_control':ros2_control,'Q502_inspection_performed':False,'prescribed_payload_force_boundaries':[],
+    'robot_transfer_plan':transfer_plan,'actual_ROS2_control':ros2_control,'cell_control':args.cell_control,'actual_PLC_cell_control':cell_plc_mode,'Q502_inspection_performed':False,'prescribed_payload_force_boundaries':[],
     'production_or_robot_export_performed':False,'whole_testbed_qualified':False,
     'post_start_payload_pose_velocity_assignments':0,
     'mass_properties':'shell plus actual received liquid; quasi-static liquid block, no resolved slosh/jet',
@@ -239,6 +248,7 @@ def main():
     maximum_robot_fixture_contact=0.
     outbound_scene=None;outbound_control=None;outbound_observer=None;outbound_stream=None
     outbound_images={};entry_images={};outbound_commands={};receiver_replies=[];inspection_histories={};outbound_messages=[]
+    cell_loop=None;inbound_replies=[]
     recorder=None
     try:
         NativeRobotLoading.prepare_runtime(app,ros2_control=ros2_control)
@@ -336,6 +346,12 @@ def main():
         handling=CellControl(InspectHandlingControl(transfer_plan.copy()),unload_plan,order_count=args.order_count)
         if args.robot_path_preflight:handling=CyclePathSweepControl(transfer_plan,unload_plan)
         proof_control=ProofControl(proof_plan)
+        if cell_plc_mode:
+            # R2d: the PLC commands the cell; the twin witness's controllers serve the Python-format logs.
+            from sim.materialflow.cell_plc_loop import CellPLCLoop
+            cell_loop=CellPLCLoop(args.cell_plc_build,args.output,transfer_plan,unload_plan,proof_plan,args.order_count)
+            write('cell_plc_ready.json',cell_loop.start())
+            handling=cell_loop.twin.cell;proof_control=cell_loop.twin.proof;inspection_histories=cell_loop.twin.inspection_histories
         proof_scene=CycleProofScene(stage,proof_plan,package,transfer_plan['q502_body_center_m'],dict(zip(item_ids,body_paths)),{uid:path for cap in cappers.values() for uid,path in cap.lid_paths.items()},robot,args.output,outbound_scene=outbound_scene)
         robot.contact_names += proof_scene.contact_names+outbound_scene.contact_names
         robot.contact_paths += proof_scene.contact_paths+outbound_scene.contact_paths
@@ -508,9 +524,23 @@ def main():
             handling_observer.step(items,robot_raw,dict(zip(item_ids,actual_masses)),tick)
             outbound_observer.step(items,robot_raw,dict(zip(item_ids,actual_masses)),tick,outbound_control.transport.declarations)
             if frames%handling_scan_frames==0:
-                hi=robot.image(items,{L:w.claims for L,w in weighers.items()},handling);handling_images=asdict(hi)
+                hi=robot.image(items,{L:w.claims for L,w in weighers.items()},cell_loop.lane_view if cell_loop else handling);handling_images=asdict(hi)
                 proof_image=proof_scene.image(items,hi,cap_plan)
                 parked=fixture_is_parked(proof_image,proof_plan)
+            if frames%handling_scan_frames==0 and cell_loop:
+                outbound_images,entry_images=outbound_scene.instruments(items,proof_raw['robot_bounds'],robot_raw)
+                outbound_commands=outbound_control.step(tick,outbound_images,entry_images)
+                claimed_items={row['item_id'] for row in outbound_control.pending.values() if row['reported_received_tick'] is not None}
+                handling_command,proof_command,inbound,outbound=cell_loop.scan(frames,tick,hi,proof_image,entry_images,claimed_items,receiver_replies,inbound_replies)
+                handling=cell_loop.twin.cell;proof_control=cell_loop.twin.proof
+                proof_scene.command(proof_command)
+                receiver_replies=[];inbound_replies=[]
+                for message in inbound:inbound_replies.append(controller.external_endpoint.handle(message))
+                for message in outbound:
+                    reply=outbound_control.endpoint.handle(message)
+                    receiver_replies.append(reply);outbound_messages.append({'tick':tick,'request':message,'reply':reply,'layer':'reported_control_bus_not_physical_custody'})
+                robot.apply(handling_command,frames)
+            elif frames%handling_scan_frames==0:
                 if not args.robot_path_preflight and handling.inspection_reset_needed and proof_image.body_tag is None and parked and proof_control.state=='READY_UNLOAD':
                     inspection_histories[proof_control.item]={'summary':proof_control.summary(),'events':list(proof_control.events),'reset_tick':tick}
                     proof_control=ProofControl(proof_plan)
@@ -697,7 +727,7 @@ def main():
             controller=controller.summary(),physical_items=observer.items,scope=plan['scope'],wet=wet_previous,
             handling=handling.summary(),robot=robot.current,actual_robot_handling_observed=any(tx['receiver']=='ROBOT' and tx['received_tick'] is not None for tx in observer.transfers.values()),
             original_assembly_seated_and_retained=assembly_valid,
-            actual_ROS2_control=ros2_control,Q502_inspection_performed=bool(proof_control and proof_control.proof_since is not None or any(v['summary']['verdict'] is not None for v in inspection_histories.values())),q502_proof=proof_control.summary() if proof_control else None,
+            actual_ROS2_control=ros2_control,actual_PLC_cell_control=cell_plc_mode,Q502_inspection_performed=bool(proof_control and proof_control.proof_since is not None or any(v['summary']['verdict'] is not None for v in inspection_histories.values())),q502_proof=proof_control.summary() if proof_control else None,
             maximum_robot_fixture_contact_N=maximum_robot_fixture_contact,unloaded_robot_path_preflight=args.robot_path_preflight,
             outbound=outbound_control.summary(),supported_exports=outbound_observer.exported,inspection_history=inspection_histories,
             inspection_records={**{uid:v['summary'] for uid,v in inspection_histories.items()},**({proof_control.item:proof_control.summary()} if proof_control.item else {})},
@@ -718,6 +748,9 @@ def main():
         result['error']=repr(exc);write('failure.json',result)
         (args.output/'failure_traceback.txt').write_text(traceback.format_exc(),encoding='utf-8')
     finally:
+        if cell_loop:
+            try:result['cell_plc']=cell_loop.close()
+            except Exception as exc:(args.output/'cell_plc_close_error.txt').write_text(repr(exc),encoding='utf-8')
         if stream:stream.close()
         if recorder:recorder.close()
         if cap_stream:cap_stream.close()

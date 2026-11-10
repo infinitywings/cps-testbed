@@ -392,13 +392,61 @@ scans from `r1c_v2/attempt_2`.
     image);
   - the rebuilt handling command, Q502 command and messages equal the twin's;
   - in both fault runs, the latched safe state holds for 20 scans.
+
+**R2c result (10 November): Gate R2-P1 PASSES** (sources `9d27783`).
+- **`r2c_replay`:** 10,194 of 10,194 scans acknowledged with their own tick echo,
+  0 output mismatches and 0 rebuilt-command mismatches. The 4 inbound messages and
+  4 outbound requests are equal. 10.0 ms of wall time per scan.
+- **`r2c_gap` and `r2c_repeat`:** after 200 clean scans the tick was skipped or
+  repeated. The PLC latched the safe state and held it for 20 scans: robot command
+  fault `plc_safe_latch`, no motion, Q502 `hold_all` and fine axis `HOLD`, no
+  messages.
 - The ST program runs on OpenPLC v4 and is served the recorded images tick by tick.
 - **Criteria:**
   - zero command-image mismatches;
   - equal records;
   - safe latch on a clock gap.
 
-**R2d. Gate R2-P2: closed loop.**
+**R2d design and smokes (declared 10 November, before the admission preflight).**
+- **Selection.** The cycle driver gets `--cell-control plc_iec` and
+  `--cell-plc-build`; the default stays `python`. The manifest and the result record
+  `cell_control` and `actual_PLC_cell_control`. The transfer plan is unchanged,
+  because the PLC refuses plans whose hashes differ from its build constants.
+- **Loop.** [`cell_plc_loop.py`](../sim/materialflow/cell_plc_loop.py) starts the
+  runtime through [`own_cell_plc.py`](../setup/own_cell_plc.py) inside WSL; it stops
+  when the cycle process's pipe closes. At every handling scan:
+  1. The outbound step runs first. Its claims and its replies from the previous
+     scan go into the image.
+  2. One PLC transaction follows.
+  3. The decoded PLC commands go to the Q502 fixture and the robot; the decoded
+     messages go to the inbound and outbound endpoints.
+
+  The robot's source-beam instrument uses the PLC's own loading lane.
+- **Divergence.** Any twin mismatch, rebuilt-command mismatch, tick-echo error or
+  safe latch raises at once. The run ends with `failure.json`.
+- **Trace.** `cell_plc_trace.jsonl.gz` logs each scan's written registers, output
+  image, decoded commands and messages; `cell_plc_summary.json` holds the totals.
+  [`audit_cell_plc_trace.py`](../setup/audit_cell_plc_trace.py) is the PLC trace
+  reader (11 checks).
+- **Development smokes (40 s, unadmitted, no credit):**
+  - **v1** hung at start. `wsl.exe` wrote its UTF-16 notice into the owner's merged
+    output, and a stray NUL byte hid the `READY` line. Fix: the owner's stderr goes
+    to its own file. Preserved.
+  - **v2:** HOME → IDLE under PLC command. 800 scans, 0 mismatches, 8.1 ms mean
+    exchange (13.9 ms maximum). PLC reader 11/11.
+- **Admission.** The cycle sources changed, so `path_preflight_r3` (ros2 mode, the
+  unchanged admission sweep) is rerun on these sources with its unchanged readers.
+  Steps are in [`launch_r2d_20261110.ps1`](../setup/launch_r2d_20261110.ps1).
+
+**R2d. Gate R2-P2: closed loop.** Preregistered: run `r2d_v1` under the R1 retry
+policy, with the R1c arguments plus `--cell-control plc_iec`. It passes only if all
+of these pass:
+- the cycle reader v2, frozen and unchanged (29 checks);
+- the recording reader, frozen;
+- the R1 ROS2 trace reader (7 checks);
+- the PLC trace reader (11 checks).
+
+Report only: the comparison with `r1c_v2` (Python cell) and the wall cost.
 - The PLC drives the robot cell in the native F2-R cycle, with the robot still on
   the R1 ROS2 path.
 - **Criteria:**
