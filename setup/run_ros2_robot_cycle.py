@@ -5,7 +5,8 @@ Each attempt gets a fresh Zenoh router on 127.0.0.1:7472, a fresh external motio
 - an attempt that writes result.json or failure.json is final, whatever its verdict;
 - an attempt that writes neither (native crash, or a hang stopped at the wall timeout) is retried: before the
   'activated' startup stage it is a startup failure, after it the run is censored;
-- at most --max-attempts attempts; every attempt is kept and summarised in <series>/series.json.
+- at most --max-attempts attempts; every attempt is kept and summarised in <series>/series.json;
+- a Python refusal before the scene exists (for example an admission check) is final and not retried.
 
 Usage (cycle arguments after --, without --output and --robot-control):
   python setup/run_ros2_robot_cycle.py --series outputs/<dir>/<name> -- --case nominal --robot-path-preflight ...
@@ -60,7 +61,7 @@ def main():
     attempts=[];final=None
     summary=lambda:(series/'series.json').write_text(json.dumps({'policy':'docs/PLAN_NEXT_STEPS_20261109_EN.md: Retry and censoring policy',
         'cycle_args':cycle_args,'max_attempts':a.max_attempts,'attempts':attempts,'final_attempt':final,
-        'blocked_by_platform':final is None and len(attempts)>=a.max_attempts},indent=2))
+        'blocked_by_platform':final is None and len(attempts)>=a.max_attempts and all(x['classification']!='refused_before_start' for x in attempts)},indent=2))
     for k in range(1,a.max_attempts+1):
         # One Isaac/ROS instance at a time: refuse to start beside another one on the port.
         probe=socket.socket()
@@ -87,9 +88,13 @@ def main():
         written=[n for n in ('result.json','failure.json') if (out/n).exists()]
         record.update(finished_utc=datetime.now(timezone.utc).isoformat(),exit_code=cycle.returncode if cycle else None,timed_out=timed_out,
             outputs_written=written,last_startup_stage=last_stage(out),activated=reached(out,'activated'))
-        record['classification']=('final' if written else ('censored_after_activation' if record['activated'] else 'startup_failure'))
+        # r1c_v1: a Python refusal before the scene exists (an admission check) is neither a crash nor a hang; it is final.
+        text=(series/f'attempt_{k}.log').read_text(encoding='utf-8',errors='replace')
+        refused=not (out/'ros2_control_startup.json').exists() and 'Traceback (most recent call last)' in text and 'Windows fatal exception' not in text and not timed_out
+        record['classification']=('final' if written else 'refused_before_start' if refused else ('censored_after_activation' if record['activated'] else 'startup_failure'))
         attempts.append(record);print(json.dumps(record),flush=True)
         if written:final=k;summary();break
+        if refused:summary();break
         summary();time.sleep(10)  # let the router's port and session leases expire before the next start
     summary()
     raise SystemExit(0 if final is not None else 3)

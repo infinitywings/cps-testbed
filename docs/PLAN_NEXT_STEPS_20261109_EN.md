@@ -142,6 +142,9 @@ ROS2-robot run from here on: development runs, preflight gates and gate runs.
 - **Which attempts are final.** An attempt that writes `result.json` or
   `failure.json` is final, whatever its verdict. A scientific failure is never
   retried.
+- **Refusals (added after `r1c_v1`).** A Python refusal before the scene exists,
+  such as an admission check, is also final and is not retried. It is not a
+  platform crash.
 - **Limits.** At most 3 attempts per run. If all 3 crash, the run is reported as
   blocked by the platform, not as a pass.
 - **Record.** Every attempt is kept, with its exit code and last stage. The report
