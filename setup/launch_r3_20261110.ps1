@@ -40,7 +40,7 @@ switch ($Step) {
     & $Reader setup/run_frozen_audit.py setup.audit_native_recording $C --output "$O/r3_v1_recording_audit" *> "$O/r3_v1_recording_audit.log"
     & $Reader setup/audit_ros2_robot_trace.py $C --client-trace "$O/r3_v1/attempt_${A}_motion_client_trace.jsonl" --output "$O/r3_v1_ros2_readback.json" *> "$O/r3_v1_ros2_readback.log"
     & $Reader setup/audit_cell_plc_trace.py $C --output "$O/r3_v1_plc_readback.json" *> "$O/r3_v1_plc_readback.log"
-    & 'C:\cps-envsobot-platform\.pixi\envs\default\python.exe' setup/audit_robot_job_trace.py $C --client-trace "$O/r3_v1/attempt_${A}_motion_client_trace.jsonl" --output "$O/r3_v1_job_readback.json" *> "$O/r3_v1_job_readback.log"
+    & 'C:\cps-envs\robot-platform\.pixi\envs\default\python.exe' setup/audit_robot_job_trace.py $C --client-trace "$O/r3_v1/attempt_${A}_motion_client_trace.jsonl" --output "$O/r3_v1_job_readback.json" *> "$O/r3_v1_job_readback.log"
   }
 }
 "step $Step exit $LASTEXITCODE"
