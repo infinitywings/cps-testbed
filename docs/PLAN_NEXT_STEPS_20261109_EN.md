@@ -438,6 +438,26 @@ scans from `r1c_v2/attempt_2`.
   unchanged admission sweep) is rerun on these sources with its unchanged readers.
   Steps are in [`launch_r2d_20261110.ps1`](../setup/launch_r2d_20261110.ps1).
 
+**Admission result, `path_preflight_r3` (sources `7fb30ba`).**
+- **Attempts.** Attempt 1 was a startup failure (the known platform crash);
+  attempt 2 was final.
+- **Admission readers:** the robot-path reader and the idle-fixture reader both
+  pass. These are the two the driver enforces.
+- **ROS2 trace reader: 6/7, failed.** On one frame of 34,188 (frame 10092, near the
+  end of `U_DEPART`), the JTC target equals the previous frame's reference sample,
+  2.9e-4 rad from its own. It is back on the reference at the next frame. The
+  controller's command stalled for exactly one physics frame, a timing hiccup of
+  the in-process ControllerManager update. No PLC is involved: the preflight runs
+  the Python admission sweep. R1's runs (about 95,000 checked frames) never showed
+  it.
+- **Declared handling (before the gate run).**
+  - The preflight is admitted on its two admission readers.
+  - The stall is preserved as a platform finding of the `isaacsim.ros2.control`
+    path. Its source stays open (compare R1a option (c), a physics-step time
+    base).
+  - The ROS2 reader stays a full, unrelaxed criterion of gate R2-P2. If the stall
+    recurs in `r2d_v1`, the gate fails.
+
 **R2d. Gate R2-P2: closed loop.** Preregistered: run `r2d_v1` under the R1 retry
 policy, with the R1c arguments plus `--cell-control plc_iec`. It passes only if all
 of these pass:
