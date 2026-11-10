@@ -1,0 +1,53 @@
+{
+ "stages": [
+  {
+   "stage": "clock_graph_created",
+   "wall_s": 0.015327599947340786
+  },
+  {
+   "stage": "backend_ready",
+   "wall_s": 179.35112639993895,
+   "app_updates_until_ready": 0,
+   "physics_steps": 18
+  },
+  {
+   "stage": "cm_setup",
+   "wall_s": 183.4400750999339
+  },
+  {
+   "stage": "configured",
+   "wall_s": 188.53862319991458
+  },
+  {
+   "stage": "settled",
+   "wall_s": 190.48443599999882,
+   "physics_steps": 360,
+   "sim_s": 3.15,
+   "max_abs_joint_velocity": 0.007961217314004898
+  },
+  {
+   "stage": "activated",
+   "wall_s": 191.04276009998284,
+   "physics_steps_during_switch": 2,
+   "sim_s": 3.1666666666666665,
+   "activation_hold": [
+    -1.5707913637161255,
+    -1.5708045959472656,
+    -1.570797324180603,
+    -1.5707966089248657,
+    1.5707966089248657,
+    -1.4713762652718287e-08
+   ]
+  },
+  {
+   "stage": "motion_client_connected",
+   "wall_s": 191.070718199946
+  },
+  {
+   "stage": "closed",
+   "wall_s": 4090.4331936999224,
+   "requests": 37,
+   "results": 37
+  }
+ ]
+}

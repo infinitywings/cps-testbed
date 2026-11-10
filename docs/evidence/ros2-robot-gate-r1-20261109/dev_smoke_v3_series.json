@@ -1,0 +1,33 @@
+{
+  "policy": "docs/PLAN_NEXT_STEPS_20261109_EN.md: Retry and censoring policy",
+  "cycle_args": [
+    "--case",
+    "nominal",
+    "--robot-path-preflight",
+    "--inspection-profile",
+    "configs/design/q502_retention_v8.json",
+    "--maximum-sim-s",
+    "25",
+    "--maximum-wall-s",
+    "1200"
+  ],
+  "max_attempts": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "output": "outputs\\ros2_robot_cycle_20261109\\dev_smoke_v3\\attempt_1",
+      "started_utc": "2026-11-10T02:15:43.887996+00:00",
+      "finished_utc": "2026-11-10T02:19:30.404087+00:00",
+      "exit_code": 1,
+      "timed_out": false,
+      "outputs_written": [
+        "result.json"
+      ],
+      "last_startup_stage": "closed",
+      "activated": true,
+      "classification": "final"
+    }
+  ],
+  "final_attempt": 1,
+  "blocked_by_platform": false
+}

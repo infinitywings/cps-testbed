@@ -240,6 +240,22 @@ admitted).**
 
 The gate is rerun as `path_preflight_r2` on these sources.
 
+**R1 result (10 November): Gate R1 PASSES** on the native Windows platform under the
+retry policy. See [the gate report](scenarios/ROS2_ROBOT_GATE_R1_20261109_EN.md).
+- **Gate run.** `r1c_v2`: attempt 1 was a startup crash; attempt 2 was final.
+- **Readers.**
+  - Cycle reader v2: 29/29.
+  - Recording reader: PASS.
+  - ROS2 reader: 7/7. All 37 requests were answered `SUCCEEDED`, and the per-frame
+    target error was at most 1.2e-7 rad.
+- **On the way:**
+  - `r1c_v1` was refused at admission: the native-line sources had changed since
+    F1 v5.
+  - F1 v6 re-admitted the unchanged build on today's sources.
+  - The launcher now treats such a refusal as final.
+- **Next.** R2 (the cell supervisor on the IEC PLC) starts with its R2-0 network
+  check.
+
 **R1c. Gate R1: the F2-R cycle (one GOOD, one REJECT order) with the ROS2 robot
 path.** Preregistered.
 - **Criteria:**

@@ -1,0 +1,5 @@
+{
+  "passed": false,
+  "error": "FileNotFoundError(2, 'No such file or directory')",
+  "auditor_sha256": "e568e0f3a80872ece1ee79bd444b558d5f0bc09672ebd8f21c6ada991b893915"
+}

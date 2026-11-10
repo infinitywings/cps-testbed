@@ -1,0 +1,66 @@
+{
+  "policy": "docs/PLAN_NEXT_STEPS_20261109_EN.md: Retry and censoring policy",
+  "cycle_args": [
+    "--case",
+    "weak_closure",
+    "--plan",
+    "configs/design/robot_packaging_native_line_v3.json",
+    "--inspection-profile",
+    "configs/design/q502_retention_v8.json",
+    "--native-line-gate",
+    "outputs/wet_native_slmstall_20261103/filling_audit_v5/readback.json",
+    "--fixture-gate",
+    "outputs/ros2_robot_cycle_20261109/path_preflight_r2_idle_audit/readback.json",
+    "--robot-path-gate",
+    "outputs/ros2_robot_cycle_20261109/path_preflight_r2_path_audit/readback.json",
+    "--order-count",
+    "2",
+    "--maximum-sim-s",
+    "900",
+    "--maximum-wall-s",
+    "7200",
+    "--record-period-s",
+    "0.2"
+  ],
+  "max_attempts": 3,
+  "attempts": [
+    {
+      "attempt": 1,
+      "output": "outputs\\ros2_robot_cycle_20261109\\r1c_v1\\attempt_1",
+      "started_utc": "2026-11-10T03:34:44.872525+00:00",
+      "finished_utc": "2026-11-10T03:34:56.424244+00:00",
+      "exit_code": 1,
+      "timed_out": false,
+      "outputs_written": [],
+      "last_startup_stage": null,
+      "activated": false,
+      "classification": "startup_failure"
+    },
+    {
+      "attempt": 2,
+      "output": "outputs\\ros2_robot_cycle_20261109\\r1c_v1\\attempt_2",
+      "started_utc": "2026-11-10T03:35:06.426373+00:00",
+      "finished_utc": "2026-11-10T03:35:17.899064+00:00",
+      "exit_code": 1,
+      "timed_out": false,
+      "outputs_written": [],
+      "last_startup_stage": null,
+      "activated": false,
+      "classification": "startup_failure"
+    },
+    {
+      "attempt": 3,
+      "output": "outputs\\ros2_robot_cycle_20261109\\r1c_v1\\attempt_3",
+      "started_utc": "2026-11-10T03:35:27.900962+00:00",
+      "finished_utc": "2026-11-10T03:35:39.368863+00:00",
+      "exit_code": 1,
+      "timed_out": false,
+      "outputs_written": [],
+      "last_startup_stage": null,
+      "activated": false,
+      "classification": "startup_failure"
+    }
+  ],
+  "final_attempt": null,
+  "blocked_by_platform": true
+}

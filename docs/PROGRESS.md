@@ -131,6 +131,30 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**[Gate R1: the F2-R cycle with the UR10 driven through ROS2](scenarios/ROS2_ROBOT_GATE_R1_20261109_EN.md)
+(9–10 November): PASS under the declared retry policy.**
+- **Command path.** The arm is commanded only through an in-process ros2_control
+  JointTrajectoryController, fed by an external `FollowJointTrajectory` client.
+  Physics waits for each acknowledgement.
+- **Results.** Weak-closure cycle `r1c_v2`:
+  - frozen cycle reader 29/29: A000 REJECT, then scrap and REJECT export; B000 PASS
+    proof, then GOOD export;
+  - recording reader PASS;
+  - ROS2 reader 7/7: 37 requests, all answered `SUCCEEDED`; per-frame target vs
+    reference ≤ 1.2e-7 rad over 61,164 frames;
+  - acknowledgement median 14 ms; 69 min wall.
+- **Platform crashes.** `isaacsim.ros2.control` still crashed in 3 of 10 ros2-mode
+  starts: 2 before activation, 1 right after. Each was retried or censored as
+  declared, and every attempt is kept.
+- **On the way:**
+  - the JTC needed `open_loop_control: true`;
+  - the first preflight's robot-path reader errored on an extra event entry
+    (preserved, not admitted);
+  - the first gate launch was refused at admission because the native-line sources
+    had changed since F1. F1 v6 re-admitted them (PASS) on today's sources.
+- **Not covered:** the PLC cell supervisor (R2), the PLC → ROS2 handoff (R3), the
+  fault-hold path, G0–G7.
+
 **[Driven high-level and thermal trips on SLM-2b (plan H)](scenarios/WET_NATIVE_HIGH_TRIP_SLM2B_20261106_EN.md):
 v1 failed; declared v2 passes.**
 - A closed-loop test driver (`sim/materialflow/trip_driver.py`, public instruments only) drives every local high-level

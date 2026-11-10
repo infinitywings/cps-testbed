@@ -1,0 +1,45 @@
+{
+  "policy": "docs/PLAN_NEXT_STEPS_20261109_EN.md: Retry and censoring policy",
+  "cycle_args": [
+    "--case",
+    "nominal",
+    "--robot-path-preflight",
+    "--inspection-profile",
+    "configs/design/q502_retention_v8.json",
+    "--record-period-s",
+    "0.5",
+    "--record-before-s",
+    "3.0"
+  ],
+  "max_attempts": 3,
+  "attempts": [
+    {
+      "attempt": 1,
+      "output": "outputs\\ros2_robot_cycle_20261109\\path_preflight_r2\\attempt_1",
+      "started_utc": "2026-11-10T02:59:14.455842+00:00",
+      "finished_utc": "2026-11-10T03:00:16.022363+00:00",
+      "exit_code": 1,
+      "timed_out": false,
+      "outputs_written": [],
+      "last_startup_stage": "motion_client_connected",
+      "activated": true,
+      "classification": "censored_after_activation"
+    },
+    {
+      "attempt": 2,
+      "output": "outputs\\ros2_robot_cycle_20261109\\path_preflight_r2\\attempt_2",
+      "started_utc": "2026-11-10T03:00:26.030887+00:00",
+      "finished_utc": "2026-11-10T03:32:37.526909+00:00",
+      "exit_code": 0,
+      "timed_out": false,
+      "outputs_written": [
+        "result.json"
+      ],
+      "last_startup_stage": "closed",
+      "activated": true,
+      "classification": "final"
+    }
+  ],
+  "final_attempt": 2,
+  "blocked_by_platform": false
+}
