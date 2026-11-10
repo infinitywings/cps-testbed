@@ -495,6 +495,60 @@ Report only: the comparison with `r1c_v2` (Python cell) and the wall cost.
 - **Gate:** one F2-R cycle with all three traces (plant, PLC, ROS2) joined on the
   physics clock.
 
+**R3 design (declared 10 November, before any R3 run).**
+- **Python decisions found between the PLC and ROS2.** In the Isaac process, the
+  robot adapter makes four decisions:
+  1. it chooses each motion's target pose (lane and route lookup);
+  2. it plans the IK and the Cartesian or joint path, the quintic timing, and the
+     hold point;
+  3. it starts the fault hold;
+  4. it starts the startup HOME motion itself, at initialization, with no PLC
+     command.
+- **Bridge: a robot job server.** [`robot_job_server.py`](../sim/materialflow/robot_job_server.py)
+  is a separate ROS2 process (plain rclpy in the Pixi runtime, no Isaac). It
+  replaces the R1 motion client in this mode and keeps the client's trace format
+  and its acknowledgement and result topics.
+- **What Isaac does each scan.** It forwards the PLC's raw command words to the
+  server, together with:
+  - the measured joint positions;
+  - the frame calibration (world root and grasp tip, once measured);
+  - the activation hold.
+
+  Physics waits for the server's reply, sent every scan.
+- **What the server decides.** It decodes the PLC words itself. The motion
+  catalogue in [`robot_jobs.py`](../sim/materialflow/robot_jobs.py) then turns
+  each new PLC motion token, or the first fault, into exactly one
+  `FollowJointTrajectory` goal. The catalogue moves the adapter's target, path and
+  timing rules verbatim, and it keeps the R1b request form.
+- **What stays in Isaac:** instruments only (joint encoders, FK pose error,
+  `motion_done` against the job's declared goal, jaw strokes and loads) and the
+  gripper I/O (the PLC grip mode applied to the tool).
+- **Declared change.** HOME now starts from the PLC's first HOME command, decided
+  at the first scan (frame 6), not at initialization (frame 0). Every later event
+  shifts by 6 frames, so equality with R2d is report-only.
+- **Selection.** `--robot-jobs plc_bridge` requires `--cell-control plc_iec` and
+  ROS2 control. The transfer plan is unchanged, so the PLC's plan hashes still
+  hold. The manifest records `robot_job_bridge`.
+- **Gate R3.** One F2-R cycle (`r3_v1`, R1 retry policy). It passes only if all of
+  these pass:
+  - the cycle reader v2 (29 checks);
+  - the recording reader;
+  - the ROS2 reader (7 checks);
+  - the PLC trace reader (11 checks);
+  - a new job reader that joins the plant, PLC and ROS2 traces on the physics
+    frame:
+    - every PLC scan forwarded once, with bitwise-equal words;
+    - one job exactly for each new PLC motion token, or the first fault, and no
+      other job;
+    - each job decided at its PLC transaction frame and started at that frame plus
+      30;
+    - each job's points recomputed bitwise from the logged inputs alone;
+    - the robot instrument reporting the job's token from the frame after its
+      decision. Its row for frame F is read before F's scan, which development
+      smoke v1 showed.
+- **Admission.** The adapter and driver sources change, so the admission preflight
+  is rerun (`path_preflight_r4`).
+
 ### R4 — Remaining dry controllers
 
 - Move belts, filler, capper and weighing to IEC in the same way: replay, then

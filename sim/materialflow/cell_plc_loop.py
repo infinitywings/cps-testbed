@@ -133,6 +133,7 @@ class CellPLCLoop:
                                'clock_fault': o['clock_fault'], 'plc_command': cmd, 'twin_command': command}
             raise CellPLCDivergence(json.dumps(self.divergence, default=str))
         self.lane_view.lane = cell_plc.name(cell_plc.LANES, o['load_lane'])
+        self.last_qw = list(qw)
         return cmd, proof, in_rebuilt, out_rebuilt
 
     def close(self):

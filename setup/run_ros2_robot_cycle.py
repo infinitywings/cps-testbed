@@ -74,7 +74,9 @@ def main():
                 router_process=subprocess.Popen(prefix+['ros2','run','rmw_zenoh_cpp','rmw_zenohd'],cwd=ROOT,env=env,stdout=rlog,stderr=subprocess.STDOUT,creationflags=flags)
                 time.sleep(3)
                 if router_process.poll() is not None:raise RuntimeError('Zenoh router failed')
-                client=subprocess.Popen(prefix+['python',str(ROOT/'sim/materialflow/robot_motion_client.py'),'--trace',str(series/f'attempt_{k}_motion_client_trace.jsonl')],
+                # R3: the robot job server (a motion client that also owns the PLC -> goal catalogue) replaces the client.
+                server='robot_job_server.py' if '--robot-jobs' in cycle_args else 'robot_motion_client.py'
+                client=subprocess.Popen(prefix+['python',str(ROOT/'sim/materialflow'/server),'--trace',str(series/f'attempt_{k}_motion_client_trace.jsonl')],
                     cwd=ROOT,env=env,stdout=clog,stderr=subprocess.STDOUT,creationflags=flags)
                 time.sleep(3)
                 if client.poll() is not None:raise RuntimeError('Motion client failed')

@@ -127,6 +127,8 @@ class Ros2Arm:
         self.publisher=self.node.create_publisher(String,'/cps_robot/motion_request',10)
         self.node.create_subscription(String,'/cps_robot/motion_ack',self._on_ack,10)
         self.node.create_subscription(String,'/cps_robot/motion_result',self._on_result,10)
+        self.job_publisher=self.node.create_publisher(String,'/cps_robot/plc_command',10);self.job_replies={}
+        self.node.create_subscription(String,'/cps_robot/job_reply',self._on_job_reply,10)
         deadline=time.monotonic()+60
         while self.publisher.get_subscription_count()==0 and time.monotonic()<deadline:self.spin();time.sleep(.01)
         if self.publisher.get_subscription_count()==0:raise RuntimeError('motion client not connected')
@@ -157,6 +159,30 @@ class Ros2Arm:
         if token not in self.acks:raise RuntimeError('ROS2 motion request not acknowledged: '+token)
         if not self.acks[token]['accepted']:raise RuntimeError('ROS2 motion request rejected: '+token)
         return record
+
+    def _on_job_reply(self,msg):
+        d=json.loads(msg.data);self.job_replies[d['frame']]=d
+
+    def job_scan(self,frame,payload):
+        """R3: forward one PLC scan to the robot job server and block (no physics) until it answers this frame."""
+        from std_msgs.msg import String
+        from isaacsim.core.simulation_manager import SimulationManager
+        deadline=time.monotonic()+60
+        while self.job_publisher.get_subscription_count()==0 and time.monotonic()<deadline:self.spin();time.sleep(.01)
+        if self.job_publisher.get_subscription_count()==0:raise RuntimeError('robot job server not connected')
+        now=SimulationManager.get_simulation_time();t0=time.perf_counter()
+        self.job_publisher.publish(String(data=json.dumps({**payload,'frame':frame,'sim_s':now,'joint_names':self.joints})))
+        deadline=time.monotonic()+30
+        while frame not in self.job_replies and time.monotonic()<deadline:self.spin();time.sleep(.0005)
+        if frame not in self.job_replies:raise RuntimeError('robot job server did not answer frame %d'%frame)
+        reply=self.job_replies.pop(frame);wall=1e3*(time.perf_counter()-t0)
+        if reply.get('error'):raise RuntimeError('robot job server error: '+reply['error'])
+        job=reply['job']
+        if job is not None:
+            if not reply.get('accepted'):raise RuntimeError('ROS2 job rejected: '+job['token'])
+            self.requests.append({'token':job['token'],'kind':job['kind'],'name':job['name'],'frame':frame,'sent_sim_s':now,'start_s':job['start_s'],
+                'points':len(job['points']),'ack_wall_ms':wall,'acknowledged':True,'via':'robot_job_server'})
+        return job,wall
 
     def record(self,frame,sim_s,target,reference,token):
         self.frame=frame;self.spin()

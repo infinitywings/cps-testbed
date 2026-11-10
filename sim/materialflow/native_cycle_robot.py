@@ -27,6 +27,10 @@ class CycleRobot(InspectRobot):
         return cartesian_joint_path(self.fk,self.world_root,start_T,target,q,points)
 
     def apply(self,command,frame):
+        if self.job_bridge:
+            # R3: motions come from the robot job server; only the gripper I/O follows the PLC here.
+            if not command['fault']:self.mode=command['grip_mode']
+            return None
         if command.get('route') in self.outbound_plan['routes']:self.route=command['route']
         if command['fault'] and self.freeze_target is None:
             # Hold the measured joint pose via motor targets. An unreachable

@@ -51,6 +51,7 @@ class NativeRobotLoading:
         self.control=plan.get('robot_control','native_motor_targets')
         if self.control not in ('native_motor_targets','ros2_control'):raise ValueError('Unknown robot control mode')
         self.ros2=None;self.ros2_points=None;self.ros2_start=None;self.ros2_sent=None;self.ros2_hold=None
+        self.job_bridge=False;self.job_wall_ms=[]
         mount=UsdGeom.Xform.Define(stage,'/World/RobotMount');mount.AddTranslateOp().Set(Gf.Vec3d(*self.arm_plan['base_translation_m']))
         asset=app.run_coroutine(get_assets_root_path_async())+self.arm_plan['asset_relative_path'];add_reference_to_stage(usd_path=asset,path=self.robot_path)
         for _ in range(15):app.update()
@@ -108,6 +109,7 @@ class NativeRobotLoading:
         if self.ros2:
             # dev_smoke_v1: the controller's hold is its last written target, not the value read at activation.
             self.ros2_hold=self.robot.get_dof_position_targets().numpy()[0,self.idx].astype(float);self.last_target=self.ros2_hold.copy()
+        if self.job_bridge:return  # R3: HOME starts from the PLC's first HOME command, through the job server
         self._joint_motion('HOME:startup',q,np.array(self.arm_plan['home_joints_rad']),self.plan['motion_durations_s']['HOME'],0,'HOME')
 
     def _joint_motion(self,token,start,goal,duration,frame,name):
@@ -154,6 +156,22 @@ class NativeRobotLoading:
         self.motion_token=command['motion_token'];self.stable_since=None
         self.events.append({'frame':frame,'event':'motor_motion_started','token':self.motion_token,'name':command['motion'],'goal_world':target.tolist(),'path':path.tolist()})
 
+    def job_scan(self,frame,qw):
+        """R3: forward the PLC's raw command words with the measured joints; adopt the server's job, if any."""
+        q=self.robot.get_dof_positions().numpy()[0,self.idx].astype(float)
+        payload={'qw':list(qw),'q':q.tolist(),'dt':self.dt,'manifest':str(self.output/'manifest.json'),'urdf':str(self.output/'robot.urdf'),
+                 'activation_hold':[float(x) for x in self.ros2_hold]}
+        if self.world_root is not None:payload['calibration']={'world_root':self.world_root.tolist(),'tip':self.fk.tip.tolist()}
+        job,wall=self.ros2.job_scan(frame,payload);self.job_wall_ms.append(wall)
+        if job is None:return
+        self.ros2_points=np.array(job['points']);self.ros2_start=job['start_frame'];self.ros2_sent=job['token']
+        if job['kind']=='fault_hold':
+            self.freeze_target=np.array(job['freeze_target']);return
+        self.motion={'token':job['token'],'path':np.array(job['path']),'goal_q':np.array(job['goal_q']),
+                     'goal_pose':None if job['goal_pose'] is None else np.array(job['goal_pose']),'start_frame':job['start_frame'],'frames':job['frames'],'name':job['name']}
+        self.motion_token=job['token'];self.stable_since=None
+        self.events.append({'frame':job['start_frame'],**job['event'],'decided_frame':frame,'ros2_start_s':job['start_s'],'ros2_ack_wall_ms':wall,'via':'robot_job_server'})
+
     def _ros2_send(self,next_frame):
         """Send the current motion (or the fault hold) once, decided at frame next_frame-1 (R1b request form)."""
         from isaacsim.core.simulation_manager import SimulationManager
@@ -187,7 +205,7 @@ class NativeRobotLoading:
         motion=self.motion
         if self.ros2:
             # The JointTrajectoryController owns the arm targets; only the tool is commanded here.
-            self._ros2_send(next_frame)
+            if not self.job_bridge:self._ros2_send(next_frame)
             self.tool.command(close=self.mode!='OPEN');self.tool.before_physics(self.dt)
             if self.mode=='SOFT':
                 for attr in self.tool.jaw_force_attrs:attr.Set(self.plan['q502_soft_closing_force_N'])
@@ -211,8 +229,8 @@ class NativeRobotLoading:
         encoder=self.encoder_rate.update(frame,q)
         measured=v if self.velocity_sensor=='solver_dof_velocity' else encoder
         F=BodyGripper.states(self.flange)[0];B=BodyGripper.states(self.base)[0];tool=self.tool.read();G=tool['carrier'];Tf=transform(F['p'],F['q']);Tb=transform(B['p'],B['q']);Tg=transform(G['p'],G['q'])
-        done=False;goal=self.motion['goal_pose'];pose_error=None
-        if frame>=self.motion['start_frame']+self.motion['frames']:
+        done=False;goal=self.motion['goal_pose'] if self.motion else None;pose_error=None
+        if self.motion and frame>=self.motion['start_frame']+self.motion['frames']:
             if goal is None:position_ok=float(np.max(np.abs(q-self.motion['goal_q'])))<self.arm_plan['joint_tolerance_rad']
             else:
                 predicted=self.world_root@self.fk.forward(q);pose_error=[float(np.linalg.norm(predicted[:3,3]-goal[:3,3])),float(np.linalg.norm(Rotation.from_matrix(predicted[:3,:3]@goal[:3,:3].T).as_rotvec()))]

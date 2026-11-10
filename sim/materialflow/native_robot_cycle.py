@@ -59,6 +59,8 @@ parser.add_argument('--robot-control',choices=['native_motor_targets','ros2_cont
 parser.add_argument('--cell-control',choices=['python','plc_iec'],default='python',
     help='Cell supervisor: in-process Python controllers, or the IEC 61131-3 program on the official OpenPLC runtime (sub-phase R2d)')
 parser.add_argument('--cell-plc-build',type=Path,help='Robot-cell PLC build folder (setup/build_cell_plc.py); required by --cell-control plc_iec')
+parser.add_argument('--robot-jobs',choices=['adapter','plc_bridge'],default='adapter',
+    help='Who turns the cell command into ROS2 goals: the in-process adapter, or the external robot job server fed the PLC words (R3)')
 parser.add_argument('--development-unadmitted',action='store_true',help='Development diagnostic only: skip the source-matched Q502 preflight gates; the episode carries no qualification credit')
 args=parser.parse_args();args.output.mkdir(parents=True,exist_ok=False)
 design_path=ROOT/'configs/design/material_chain_v2.json';plan_path=args.plan.resolve()
@@ -79,6 +81,8 @@ transfer_plan['motion_durations_s'].update(unload_plan['motion_durations_s'])
 ros2_control=args.robot_control=='ros2_control'
 if ros2_control:transfer_plan['robot_control']='ros2_control'
 cell_plc_mode=args.cell_control=='plc_iec'
+robot_jobs=args.robot_jobs=='plc_bridge'
+if robot_jobs and not (cell_plc_mode and ros2_control):raise ValueError('The R3 job bridge needs --cell-control plc_iec and ROS2 control')
 if cell_plc_mode and (args.robot_path_preflight or args.fixture_preflight or not args.cell_plc_build):
     raise ValueError('PLC cell control needs a full cycle (no preflight) and --cell-plc-build')
 plan['maximum_simulation_s']=args.maximum_sim_s;plan['maximum_wall_s']=args.maximum_wall_s
@@ -171,7 +175,8 @@ if proof_plan:sources += [proof_plan_path,ROOT/'sim/materialflow/q502.py',ROOT/'
 sources += [unload_path,outbound_path,ROOT/'sim/materialflow/unloading.py',ROOT/'sim/materialflow/path_planning.py',ROOT/'sim/materialflow/native_cycle_robot.py',ROOT/'sim/materialflow/native_cycle_scene.py',ROOT/'sim/materialflow/native_receiving.py',ROOT/'sim/materialflow/receiving.py',ROOT/'sim/materialflow/receiving_observer.py',ROOT/'sim/materialflow/cell_control.py',ROOT/'sim/materialflow/native_recording.py',ROOT/'sim/materialflow/joint_encoder.py']
 sources += [ROOT/'sim/materialflow/inspect_handling.py',ROOT/'sim/materialflow/cell_plc.py',ROOT/'sim/materialflow/cell_plc_loop.py',
     ROOT/'sim/materialflow/wsl_stdio_relay.py',ROOT/'setup/own_cell_plc.py',ROOT/'plc/robot_cell/RobotCellControl.st',
-    ROOT/'plc/robot_cell/modbus_io.c',ROOT/'plc/robot_cell/plan_constants.json']
+    ROOT/'plc/robot_cell/modbus_io.c',ROOT/'plc/robot_cell/plan_constants.json',
+    ROOT/'sim/materialflow/robot_jobs.py',ROOT/'sim/materialflow/robot_job_server.py']
 manifest={'case':args.case,'scope':plan['scope'],'source_sha256':{p.relative_to(ROOT).as_posix():sha(p) for p in sources},
     'plan':plan,'zones':[asdict(z) for z in zones],'lane_paths':paths,'initial_locations':initial,
     'body_tare_kg':design['package']['body_tare_kg'],'body_size_m':design['package']['body_size_m'],
@@ -180,7 +185,7 @@ manifest={'case':args.case,'scope':plan['scope'],'source_sha256':{p.relative_to(
     'handling_sensor_profile':'fixed fixture datums, joint encoders/FK, jaw encoders and summed contact load-cell image, source beam, Q502 tag/scale; no private custody/retainer control input',
     'source_inventory':'all bodies placed on declared external staging supports at reset',
     'requested_operations':['fill','finite_lid_feed','reference_closure','weigh_precheck','actual_UR10_contact_pick','supported_Q502_receive'],
-    'robot_transfer_plan':transfer_plan,'actual_ROS2_control':ros2_control,'cell_control':args.cell_control,'actual_PLC_cell_control':cell_plc_mode,'Q502_inspection_performed':False,'prescribed_payload_force_boundaries':[],
+    'robot_transfer_plan':transfer_plan,'actual_ROS2_control':ros2_control,'cell_control':args.cell_control,'actual_PLC_cell_control':cell_plc_mode,'robot_job_bridge':robot_jobs,'Q502_inspection_performed':False,'prescribed_payload_force_boundaries':[],
     'production_or_robot_export_performed':False,'whole_testbed_qualified':False,
     'post_start_payload_pose_velocity_assignments':0,
     'mass_properties':'shell plus actual received liquid; quasi-static liquid block, no resolved slosh/jet',
@@ -343,6 +348,7 @@ def main():
         outbound_scene=OutboundScene(stage,outbound_plan);outbound_control=OutboundControl(outbound_plan)
         outbound_commands={z.id:0. for z in outbound_scene.zones}
         robot=CycleRobot(stage,app,ROOT,transfer_plan,package,dict(zip(item_ids,body_paths)),args.output,unload_plan=unload_plan,outbound_plan=outbound_plan)
+        robot.job_bridge=robot_jobs
         handling=CellControl(InspectHandlingControl(transfer_plan.copy()),unload_plan,order_count=args.order_count)
         if args.robot_path_preflight:handling=CyclePathSweepControl(transfer_plan,unload_plan)
         proof_control=ProofControl(proof_plan)
@@ -533,6 +539,7 @@ def main():
                 claimed_items={row['item_id'] for row in outbound_control.pending.values() if row['reported_received_tick'] is not None}
                 handling_command,proof_command,inbound,outbound=cell_loop.scan(frames,tick,hi,proof_image,entry_images,claimed_items,receiver_replies,inbound_replies)
                 handling=cell_loop.twin.cell;proof_control=cell_loop.twin.proof
+                if robot_jobs:robot.job_scan(frames,cell_loop.last_qw)
                 proof_scene.command(proof_command)
                 receiver_replies=[];inbound_replies=[]
                 for message in inbound:inbound_replies.append(controller.external_endpoint.handle(message))
