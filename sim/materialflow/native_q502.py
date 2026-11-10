@@ -14,6 +14,7 @@ from .native_body_gripper import BodyGripper
 from .native_capping import CapperScene, seat_geometry, rotation
 from .native_robot_loading import NativeRobotLoading
 from .handling import HandlingControl
+from .inspect_handling import InspectHandlingControl  # noqa: F401  (moved; re-exported)
 from .q502 import ProofImage
 from .contact_filters import shared_filter_paths
 
@@ -38,26 +39,6 @@ class PathSweepControl(HandlingControl):
         return {'state':self.state,'item_id':None,'lane':self.lane,
                 'motion':self.state if self.state in self.phases else None,'motion_token':self.token(),
                 'grip_mode':'OPEN','fault':self.fault_reason}
-
-
-class InspectHandlingControl(HandlingControl):
-    def step(self, tick, image):
-        if self.state in ('Q_SAFE', 'WAIT_PROOF'):
-            if tick <= self.last_tick:
-                raise ValueError('Nonmonotone handling scan')
-            self.last_tick = tick
-            if self.state == 'Q_SAFE' and image.motion_token == self.token() and image.motion_done:
-                self._move('WAIT_PROOF', tick)
-            if self.state == 'Q_SAFE' and tick-self.state_since > round((self.plan['motion_durations_s']['Q_SAFE']+self.plan['motion_timeout_extra_s'])*600):
-                self.fault('phase_timeout:Q_SAFE', tick)
-            return {'state': self.state, 'item_id': self.item, 'lane': self.lane,
-                    'motion': 'Q_SAFE' if self.state == 'Q_SAFE' else None,
-                    'motion_token': self.token(), 'grip_mode': 'OPEN', 'fault': self.fault_reason}
-        command = super().step(tick, image)
-        if self.state == 'HOLD_Q':
-            self._move('Q_SAFE', tick)
-            command.update(state=self.state, motion='Q_SAFE', motion_token=self.token(), grip_mode='OPEN')
-        return command
 
 
 class InspectRobot(NativeRobotLoading):

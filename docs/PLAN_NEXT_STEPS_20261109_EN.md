@@ -280,16 +280,118 @@ capper and weighing stay in Python during R and move later, in R4.
 - Check NAT localhost forwarding, or a Windows-side port proxy.
 - On a Linux host this step is void: both run natively.
 
+**R2-0 result (10 November): the path exists, through a byte relay.**
+- **State.** Mirrored networking still fails (`CreateVm/ConfigureNetworking
+  0x8007054f`) and WSL falls back to networking mode None. The distro's own loopback
+  works.
+- **Relay.** [`wsl_stdio_relay.py`](../sim/materialflow/wsl_stdio_relay.py) carries
+  the unchanged Modbus/TCP byte stream over the standard streams of `wsl.exe` to
+  `127.0.0.1:<port>` inside the distro. It is transport only: no parsing, merging
+  or logic. On Linux, or with working WSL networking, it is not used.
+- **Probe v1** ([`probe_wsl_stdio_relay.py`](../setup/probe_wsl_stdio_relay.py)):
+  2,000 binary frames with every byte value, 0 mismatches. Round trip: median
+  0.30 ms, p99 0.63 ms, maximum 1.99 ms.
+- **Real session:** 500 read/write pairs against the official OpenPLC runtime (the
+  plan-P build) inside WSL, all answered; 0.63 ms per pair.
+- `.wslconfig` is left unchanged; it is the whole machine's WSL configuration.
+
 **R2a. Image design.**
 - Replace string item IDs and dictionaries with fixed slots: lanes A/B, station
   slots, and integer tag codes mapped by the adapter.
 - Keep float set-points as LREAL in 2^-40 fixed point, as in plan P.
 - Freeze the register map, using a separate port such as 15204.
 
+**R2a design (declared 10 November, before any R2 PLC run).**
+- **Scope revision.** The PLC program `RobotCellControl` holds:
+  - `CellControl`: the loading control (`InspectHandlingControl`), the unloading
+    control (`UnloadControl`) and the order sequencing;
+  - `ProofControl` (Q502);
+  - the cycle driver's cell glue: the fixture-parked test, the proof request, and
+    the proof reset between orders.
+
+  `OutboundControl` stays in Python for R2. Its core is the `DryChainController`
+  zone transport that the inbound chain also uses, so it moves with the belts in
+  R4. It remains what it is today: the receiving party of the cell's sequenced
+  requests. The inbound transport endpoint stays in Python for the same reason.
+- **Identities.** Body `Xnnn` → code 1000·lane + nnn + 1 (A = 1, B = 2); lid
+  `L` + body → the same code. The order of codes equals the order of the strings.
+  The adapter refuses any other identity.
+- **Tokens and faults.** A motion token is (kind, state, item); the adapter rebuilds
+  the exact token string the Python controllers would send. A fault is (code,
+  state, reason code), rebuilt to the exact Python string.
+- **Input image** (one simulated scan, 0.05 s): tick; the ready bodies (code and
+  gross mass); the handling instruments; the Q502 instruments; the two outbound
+  entry readings; the outbound receiver claim; the last outbound and inbound
+  replies. Floats are 2^-40 fixed point, as in plan P.
+  - The image exceeds one Modbus write (123 registers). It is written in parts,
+    with the request register last; the PLC acts only on a new request. The
+    adapter C file accepts partial writes inside the image for this reason.
+- **Outputs.** The handling command, the Q502 command, at most one inbound message
+  and one outbound request per scan, and status words. The pull-force and gantry
+  targets leave as 2^-40 fixed point, rounded by IEC `LREAL_TO_LINT` (half away
+  from zero); the plant receives the decoded value.
+- **Declared timing change.** An inbound-transport denial reaches the PLC one scan
+  later than in Python (same scan there). With no denial, nothing changes.
+- **Twin witness.** The unchanged Python controllers, with the driver glue copied,
+  are fed the dequantized image. Their encoded outputs must equal the PLC's on
+  every scan.
+  - In closed loop a mismatch latches a hold, ends the run with `failure.json` and
+    fails it.
+  - Records in the Python format (summaries, events, reservations) are written
+    from the twin, and only for scans whose images were equal. The commands sent
+    to the robot and the fixture are always decoded from the PLC.
+- **Clock.** Req/Ack and the tick echo as in plan P. A missing or repeated tick
+  latches the safe state: cell hold command, Q502 `hold_all`, fault code.
+- **Port** 15204, through the R2-0 relay on Windows.
+
+**R2b revision (declared before use).** The R1c gate run (`r1c_v2/attempt_2`)
+already records every scan's controller inputs and outputs, with the Python
+controllers in command. Its streams become the twin trace; no new run is needed.
+- **Admission.** The extracted trace is admitted only if the unchanged Python
+  controllers, fed the extracted unquantized images, reproduce every recorded
+  command and message exactly.
+
 **R2b. Twin trace (development).** One native F2-R cycle with the Python controllers
 records every scan's input image and command output.
 
-**R2c. Gate R2-P1: open-loop differential replay.**
+**R2b result (10 November): admitted.**
+[`extract_cell_twin_trace.py`](../setup/extract_cell_twin_trace.py) rebuilt 10,194
+scans from `r1c_v2/attempt_2`.
+- **Unquantized:** the twin reproduced every recorded handling command, Q502
+  controller summary and message (4 inbound, 4 outbound) with 0 mismatches.
+- **Quantized (report only):** commands and messages unchanged. Differences appear
+  only in the reported maximum relative lid displacement (about 4e-13 m) and in
+  the quantized gross mass carried by the outbound requests.
+
+**R2 implementation (development, 10 November).**
+- [`RobotCellControl.st.in`](../plc/robot_cell/RobotCellControl.st.in) is the
+  template. [`gen_cell_plc.py`](../setup/gen_cell_plc.py) fills in the frozen plan
+  constants, computed with the controllers' own float arithmetic, and writes
+  `RobotCellControl.st` and `plan_constants.json`.
+- The program is compiled by the pinned STruC++ with no warnings and linked against
+  the pinned, unmodified OpenPLC runtime with
+  [`modbus_io.c`](../plc/robot_cell/modbus_io.c), which accepts partial image
+  writes.
+- Module: [`cell_plc.py`](../sim/materialflow/cell_plc.py). `InspectHandlingControl`
+  moved verbatim into `inspect_handling.py` so that the twin runs outside Isaac;
+  `native_q502.py` re-exports it.
+- **Development replays (no credit):**
+  - `dev_replay_v1`: all 10,194 scans with 0 mismatches. 32 distinct command
+    states and 18 Q502 states were visited. 10.0 ms of wall time per scan, which
+    is the PLC task interval.
+  - `dev_gap_v1` and `dev_repeat_v1`: the safe latch held.
+
+**R2c. Gate R2-P1: open-loop differential replay.** Preregistered 10 November:
+- **Inputs:** trace `r2b_trace_v1` (rows sha256 `d07d07fa…`), build `plc_build_v1`
+  and the committed sources. Each step runs once, fresh: `r2c_replay`, `r2c_gap`,
+  `r2c_repeat`, with the checker
+  [`check_cell_plc_replay.py`](../setup/check_cell_plc_replay.py).
+- **Pass criteria:**
+  - every scan acknowledged with its own tick echo;
+  - 0 mismatches on every compared output field (commands, messages and the status
+    image);
+  - the rebuilt handling command, Q502 command and messages equal the twin's;
+  - in both fault runs, the latched safe state holds for 20 scans.
 - The ST program runs on OpenPLC v4 and is served the recorded images tick by tick.
 - **Criteria:**
   - zero command-image mismatches;
