@@ -131,6 +131,28 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**[Gate R3: PLC commands become ROS2 goals with no Python decision in the simulator](scenarios/ROBOT_JOB_BRIDGE_GATE_R3_20261110_EN.md)
+(10–11 November): PASS (`r3_v2`).**
+- **What moved.** The robot adapter's motion decisions (targets, IK, paths,
+  timing, fault hold, the startup HOME) moved into a separate ROS2 robot job
+  server. It decodes the PLC's raw command words each scan and issues one
+  `FollowJointTrajectory` goal for each new PLC motion token. Isaac keeps
+  instruments and gripper I/O.
+- **Results.** All five readers pass:
+  - cycle reader 29/29;
+  - recording reader;
+  - ROS2 reader 7/7;
+  - PLC reader 11/11;
+  - the new job reader 7/7: 10,196 scans forwarded bitwise; 37 jobs exactly where
+    the PLC words call for them; every job recomputed bitwise from the logged
+    inputs.
+- **On the way.** The first gate run `r3_v1` gave no verdict. The frozen cycle
+  reader's motion readback raised `KeyError('')` on the six frames before the
+  PLC's HOME. Reader v3 was declared, regression-checked identical on `r1c_v2`
+  and `r2d_v1`, and the gate was rerun.
+- **Not covered:** R4 (belts, stations, transport), fault paths in closed loop,
+  G0–G7.
+
 **[Gate R2: the robot cell commanded by an IEC 61131-3 PLC](scenarios/PLC_CELL_GATE_R2_20261110_EN.md)
 (10 November): both gates pass.**
 - **On the PLC.** The cell supervisor (loading, unloading, order sequencing, Q502

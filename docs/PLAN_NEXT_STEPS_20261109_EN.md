@@ -574,6 +574,14 @@ Report only: the comparison with `r1c_v2` (Python cell) and the wall cost.
 - **Gate rerun `r3_v2`.** The criteria are unchanged, with the cycle reader at v3.
   Only `r3_v2` can pass gate R3.
 
+**R3 result (11 November): Gate R3 PASSES** (`r3_v2`, attempt 1 final, 71.6 min).
+See [the gate report](scenarios/ROBOT_JOB_BRIDGE_GATE_R3_20261110_EN.md).
+- **Readers.** Cycle 29/29 (reader v3), recording PASS, ROS2 7/7, PLC 11/11, job
+  7/7.
+- **Jobs.** 37 jobs, each recomputed bitwise and received by the JTC unchanged.
+- **Next.** R4: the remaining dry controllers (belts, filler, capper, weighing,
+  transport) to IEC, by replay and then closed loop.
+
 ### R4 — Remaining dry controllers
 
 - Move belts, filler, capper and weighing to IEC in the same way: replay, then

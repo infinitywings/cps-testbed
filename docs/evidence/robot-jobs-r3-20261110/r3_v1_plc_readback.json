@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "checks": {
+    "manifest_declares_plc_cell_control": true,
+    "build_receipt_matches_recorded_sources": true,
+    "one_transaction_per_scan": true,
+    "every_scan_acknowledged": true,
+    "no_safe_latch": true,
+    "twin_witness_clean": true,
+    "logged_commands_redecode": true,
+    "applied_handling_command_is_plc_command": true,
+    "every_command_change_is_one_transaction": true,
+    "outbound_requests_are_plc_messages": true,
+    "inbound_messages_are_plc_messages": true
+  },
+  "scans": 10196,
+  "outbound_messages": 4,
+  "inbound_messages": 4,
+  "exchange_ms": {
+    "mean": 7.12575990584543,
+    "max": 22.815
+  },
+  "auditor_sha256": "b606068756ea566bd249e2d2720c026d3f9b41533358ac4e746a13858354313d",
+  "scope": "Robot-cell supervisor transactions only; plant physics are judged by the cycle reader."
+}
