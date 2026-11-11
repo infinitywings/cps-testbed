@@ -19,7 +19,8 @@ class RobotMotionReadback:
         if self.sensor not in ('solver_dof_velocity','encoder_difference'):raise ValueError('Undeclared motion velocity sensor')
         self.previous=None;self.frame=0;self.token=None;self.stable_since=None
         self.checks={'canonical_encoder_sampling':True,'declared_velocity_sensor':True,'encoder_instrument_reconstructed':True,
-                     'target_pose_instrument_reconstructed':True,'continuous_settle_and_motion_done_reconstructed':True}
+                     'target_pose_instrument_reconstructed':True,'continuous_settle_and_motion_done_reconstructed':True,
+                     'empty_token_only_before_first_motion':True}
         self.max_encoder_error=self.max_pose_error=0.;self.done_samples=0;self.encoder_samples=0
         self.checks['manifest_sensor_agrees_with_profile']=m.get('joint_velocity_settling_sensor',self.sensor)==self.sensor
 
@@ -35,7 +36,13 @@ class RobotMotionReadback:
             else:
                 self.encoder_samples+=1;self.max_encoder_error=max(self.max_encoder_error,float(np.max(np.abs(encoder-np.array(measured)))))
         velocity=encoder if self.sensor=='encoder_difference' else np.array(raw['joint_velocities'])
-        token=raw['motion_token'];event=self.events[token]
+        token=raw['motion_token']
+        if token=='':
+            # Reader v3 (R3, declared after r3_v1): with the robot job bridge HOME starts from the PLC's first command,
+            # so the frames before it carry no motion token. Allowed only before the first motion, never done.
+            self.checks['empty_token_only_before_first_motion'] &= self.token is None and not raw['motion_done']
+            return
+        event=self.events[token]
         if token!=self.token:self.stable_since=None;self.token=token
         end=event['frame']+round(self.p['motion_durations_s'][event['name']]/self.dt);valid=False
         if frame>=end:

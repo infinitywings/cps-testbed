@@ -549,6 +549,31 @@ Report only: the comparison with `r1c_v2` (Python cell) and the wall cost.
 - **Admission.** The adapter and driver sources change, so the admission preflight
   is rerun (`path_preflight_r4`).
 
+**R3 path to the gate (10 November).**
+- **Development.**
+  - The offline catalogue replay on `r2d_v1` reproduced all 36 non-HOME jobs
+    bitwise.
+  - Smoke v1 passed the job, ROS2 and PLC readers. The job reader's instrument
+    check was off by one frame: the instrument row of frame F is read before F's
+    scan. This was fixed before freezing.
+- **`path_preflight_r4`:** attempt 1 was final; the robot-path, idle and ROS2
+  readers all pass.
+- **`r3_v1`: no verdict, preserved.**
+  - Attempt 1 was a startup failure; attempt 2 was final.
+  - The ROS2, PLC and job readers and the recording reader pass. The frozen cycle
+    reader **errored** with `KeyError('')` in its motion readback, which assumed a
+    known motion token on every frame. Under the declared R3 change the first six
+    frames precede the PLC's HOME and carry none.
+  - I should have caught this before the run.
+- **Declared reader revision v3** (`robot_motion_readback.py`). An empty token is
+  allowed only before the first motion, and those frames must report
+  `motion_done = False`. Nothing else changes.
+  - **Regression:** on `r1c_v2` and `r2d_v1`, v3 gives 29/29 with every other
+    field identical.
+  - **Report only:** `r3_v1` read with v3 gives 29/29.
+- **Gate rerun `r3_v2`.** The criteria are unchanged, with the cycle reader at v3.
+  Only `r3_v2` can pass gate R3.
+
 ### R4 — Remaining dry controllers
 
 - Move belts, filler, capper and weighing to IEC in the same way: replay, then

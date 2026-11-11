@@ -26,21 +26,21 @@ switch ($Step) {
     & $Reader setup/audit_ros2_robot_trace.py $C --client-trace "$O/path_preflight_r4/attempt_${A}_motion_client_trace.jsonl" --output "$O/path_preflight_r4_ros2_readback.json" *> "$O/path_preflight_r4_ros2_readback.log"
   }
   'gate' {
-    & $Py setup/run_ros2_robot_cycle.py --series $O/r3_v1 --wall-timeout-s 8400 -- `
+    & $Py setup/run_ros2_robot_cycle.py --series $O/r3_v2 --wall-timeout-s 8400 -- `
       --case weak_closure --plan configs/design/robot_packaging_native_line_v3.json `
       --inspection-profile configs/design/q502_retention_v8.json `
       --native-line-gate $R1/f1_audit_v6/readback.json `
       --fixture-gate "$O/path_preflight_r4_idle_audit/readback.json" --robot-path-gate "$O/path_preflight_r4_path_audit/readback.json" `
       --order-count 2 --maximum-sim-s 900 --maximum-wall-s 7200 --record-period-s 0.2 `
-      --cell-control plc_iec --cell-plc-build "$P2/plc_build_v1" --robot-jobs plc_bridge *> "$O/r3_v1.log"
+      --cell-control plc_iec --cell-plc-build "$P2/plc_build_v1" --robot-jobs plc_bridge *> "$O/r3_v2.log"
   }
   'gate_audit' {
-    $A=Final "$O/r3_v1"; $C="$O/r3_v1/attempt_$A"
-    & $Reader setup/run_frozen_audit.py setup.audit_robot_cycle $C --output "$O/r3_v1_cycle_audit" *> "$O/r3_v1_cycle_audit.log"
-    & $Reader setup/run_frozen_audit.py setup.audit_native_recording $C --output "$O/r3_v1_recording_audit" *> "$O/r3_v1_recording_audit.log"
-    & $Reader setup/audit_ros2_robot_trace.py $C --client-trace "$O/r3_v1/attempt_${A}_motion_client_trace.jsonl" --output "$O/r3_v1_ros2_readback.json" *> "$O/r3_v1_ros2_readback.log"
-    & $Reader setup/audit_cell_plc_trace.py $C --output "$O/r3_v1_plc_readback.json" *> "$O/r3_v1_plc_readback.log"
-    & 'C:\cps-envs\robot-platform\.pixi\envs\default\python.exe' setup/audit_robot_job_trace.py $C --client-trace "$O/r3_v1/attempt_${A}_motion_client_trace.jsonl" --output "$O/r3_v1_job_readback.json" *> "$O/r3_v1_job_readback.log"
+    $A=Final "$O/r3_v2"; $C="$O/r3_v2/attempt_$A"
+    & $Reader setup/run_frozen_audit.py setup.audit_robot_cycle $C --output "$O/r3_v2_cycle_audit" *> "$O/r3_v2_cycle_audit.log"
+    & $Reader setup/run_frozen_audit.py setup.audit_native_recording $C --output "$O/r3_v2_recording_audit" *> "$O/r3_v2_recording_audit.log"
+    & $Reader setup/audit_ros2_robot_trace.py $C --client-trace "$O/r3_v2/attempt_${A}_motion_client_trace.jsonl" --output "$O/r3_v2_ros2_readback.json" *> "$O/r3_v2_ros2_readback.log"
+    & $Reader setup/audit_cell_plc_trace.py $C --output "$O/r3_v2_plc_readback.json" *> "$O/r3_v2_plc_readback.log"
+    & 'C:\cps-envs\robot-platform\.pixi\envs\default\python.exe' setup/audit_robot_job_trace.py $C --client-trace "$O/r3_v2/attempt_${A}_motion_client_trace.jsonl" --output "$O/r3_v2_job_readback.json" *> "$O/r3_v2_job_readback.log"
   }
 }
 "step $Step exit $LASTEXITCODE"
