@@ -587,6 +587,48 @@ See [the gate report](scenarios/ROBOT_JOB_BRIDGE_GATE_R3_20261110_EN.md).
 - Move belts, filler, capper and weighing to IEC in the same way: replay, then
   closed loop.
 
+**R4 staged design (declared 16 November, before any R4 run).**
+- **What remains in Python.** About 600 lines of controller logic:
+  - two cappers (`CapControl`, 0.05 s);
+  - two fillers (`FillerControl`, 0.1 s);
+  - two weighers (`WeighControl`, 0.1 s);
+  - the inbound zone transport (`HandlingDryChain`: 32 zones with positioners,
+    reservations, receipt messaging and the cell's endpoint, 0.1 s);
+  - the outbound control (`OutboundControl`: a second zone transport plus the
+    robot receiving book, 0.05 s).
+- **Driver glue that decides from controller state.** Three pieces:
+  - the capper's exit-beam tag hold uses the capper's `DONE` state;
+  - capper availability uses the capper state and image;
+  - the PICK availability comes from the robot's workspace instrument.
+
+  The glue moves into the PLC with its controllers.
+- **One runtime, several transactions.** OpenPLC allows one runtime per distro,
+  so all dry control shares one program. It is organised as separate transaction
+  blocks, each with its own request, acknowledgement and tick check, served where
+  the driver steps that controller today:
+  - **C:** cell plus outbound, 0.05 s, in the handling scan;
+  - **K:** the cappers, 0.05 s;
+  - **S:** the transport, fillers and weighers, 0.1 s.
+
+  The R2 cell logic is unchanged, but its register map changes, so gate R2-P1 is
+  rerun as a regression.
+- **Stages.**
+  - **R4-0, trace.** The driver gets `--dry-trace`. It records, in call order,
+    every call to these controllers (the arguments after glue, the raw glue
+    inputs, the returns) and every endpoint message.
+    - One development-unadmitted run in the R3 configuration provides the twin
+      trace.
+    - Admission: the unchanged Python controllers, replaying the call log,
+      reproduce every recorded return.
+  - **R4a.** Stations (cappers, fillers, weighers) ported to IEC. Gate R4a-P1 is a
+    replay with 0 mismatches.
+  - **R4b.** Inbound and outbound transport ported. Gate R4b-P1 is a replay with
+    0 mismatches.
+  - **R4c.** Closed loop with every dry controller on the PLC. Gate R4-P2 requires
+    the cycle, recording, ROS2, PLC (extended to all blocks) and job readers.
+- **Identities in the image.** Item identity sets (present, seated, stopped and so
+  on) become bitmasks over the 18 body codes; lids become codes as in R2.
+
 ## 3. Phase C — wet and dry chains on one clock (completes G3)
 
 - **C1. Common clock.** Run the native wet owner (0.1 s ticks) and the Isaac physics

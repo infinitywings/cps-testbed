@@ -61,6 +61,7 @@ parser.add_argument('--cell-control',choices=['python','plc_iec'],default='pytho
 parser.add_argument('--cell-plc-build',type=Path,help='Robot-cell PLC build folder (setup/build_cell_plc.py); required by --cell-control plc_iec')
 parser.add_argument('--robot-jobs',choices=['adapter','plc_bridge'],default='adapter',
     help='Who turns the cell command into ROS2 goals: the in-process adapter, or the external robot job server fed the PLC words (R3)')
+parser.add_argument('--dry-trace',action='store_true',help='R4-0: record every dry-line controller call and glue input in call order (dry_call_trace.jsonl.gz)')
 parser.add_argument('--development-unadmitted',action='store_true',help='Development diagnostic only: skip the source-matched Q502 preflight gates; the episode carries no qualification credit')
 args=parser.parse_args();args.output.mkdir(parents=True,exist_ok=False)
 design_path=ROOT/'configs/design/material_chain_v2.json';plan_path=args.plan.resolve()
@@ -176,7 +177,7 @@ sources += [unload_path,outbound_path,ROOT/'sim/materialflow/unloading.py',ROOT/
 sources += [ROOT/'sim/materialflow/inspect_handling.py',ROOT/'sim/materialflow/cell_plc.py',ROOT/'sim/materialflow/cell_plc_loop.py',
     ROOT/'sim/materialflow/wsl_stdio_relay.py',ROOT/'setup/own_cell_plc.py',ROOT/'plc/robot_cell/RobotCellControl.st',
     ROOT/'plc/robot_cell/modbus_io.c',ROOT/'plc/robot_cell/plan_constants.json',
-    ROOT/'sim/materialflow/robot_jobs.py',ROOT/'sim/materialflow/robot_job_server.py']
+    ROOT/'sim/materialflow/robot_jobs.py',ROOT/'sim/materialflow/robot_job_server.py',ROOT/'sim/materialflow/call_trace.py']
 manifest={'case':args.case,'scope':plan['scope'],'source_sha256':{p.relative_to(ROOT).as_posix():sha(p) for p in sources},
     'plan':plan,'zones':[asdict(z) for z in zones],'lane_paths':paths,'initial_locations':initial,
     'body_tare_kg':design['package']['body_tare_kg'],'body_size_m':design['package']['body_size_m'],
@@ -253,7 +254,7 @@ def main():
     maximum_robot_fixture_contact=0.
     outbound_scene=None;outbound_control=None;outbound_observer=None;outbound_stream=None
     outbound_images={};entry_images={};outbound_commands={};receiver_replies=[];inspection_histories={};outbound_messages=[]
-    cell_loop=None;inbound_replies=[]
+    cell_loop=None;inbound_replies=[];dry_trace=None
     recorder=None
     try:
         NativeRobotLoading.prepare_runtime(app,ros2_control=ros2_control)
@@ -381,6 +382,14 @@ def main():
         contents=Contents(item_ids,plan['cavity_volume_m3']*min(wet.initial[L]['nozzleDensity'] for L in plan['lanes']),
             numerical_packet_limits=plan['numerical_packet_limits_kg_kg_J'],numerical_total_limits=plan['numerical_total_limits_kg_kg_J'])
         fillers={L:FillerControl(plan) for L in plan['lanes']};feed_commands={'A':0.,'B':0.}
+        if args.dry_trace:
+            # R4-0: call-ordered trace of every dry controller; recording only, never fed back.
+            from sim.materialflow.call_trace import CallTrace
+            dry_trace=CallTrace(args.output/'dry_call_trace.jsonl.gz')
+            for L in plan['lanes']:
+                dry_trace.wrap(cap_controls[L],'cap_'+L,['step']);dry_trace.wrap(weighers[L],'weigh_'+L,['step']);dry_trace.wrap(fillers[L],'fill_'+L,['step'])
+            dry_trace.wrap(controller,'inbound',['step']);dry_trace.wrap(controller.external_endpoint,'inbound_endpoint',['handle'])
+            dry_trace.wrap(outbound_control,'outbound',['step']);dry_trace.wrap(outbound_control.endpoint,'outbound_endpoint',['handle'])
         maximum_balance=[0.,0.,0.];maximum_mirror_pose_change=0.;mass_update_count=0
         corners=np.array(list(itertools.product(*[(-s/2,s/2) for s in (sx,sy,sz)])))
         timeline.play()
@@ -473,6 +482,7 @@ def main():
             robot.before_physics(frames+1)
             if proof_scene:proof_scene.before_physics(dt)
             SimulationManager.step();app.update();frames+=1;now=SimulationManager.get_simulation_time()-origin;tick=round(now*600)
+            if dry_trace:dry_trace.frame=frames
             if abs(now-frames*dt)>1e-7:raise ValueError('Manual physics frame/time mismatch')
             items=snapshot()
             robot_raw=robot.read(frames)
@@ -503,6 +513,7 @@ def main():
                         and abs(v['position_world_m'][1]-cap.y)<.12 for v in items.values())
                     # A station tag reader retains the transaction tag while its
                     # trailing-edge beam remains blocked. No bond/evaluator input.
+                    if dry_trace:dry_trace.note('cap_glue',lane=L,tick=tick,raw_image=image,exit_blocked=exit_blocked)
                     if cap_controls[L].state=='DONE' and exit_blocked:image=replace(image,body_id=cap_controls[L].body,body_present=True)
                     cap_images[L]=asdict(image)
                     if (args.case=='forged_press' and L=='A' and cap_controls[L].body==plan['packaging_forged_target_body']
@@ -630,6 +641,7 @@ def main():
                 wr=WeighReading(uid,uid in wi.seated,uid in wi.stopped,gross,lid_seen);weigh_images[L]=asdict(wr)
                 permits['WEIGH_'+L]=weighers[L].step(tick,wr)
                 image['PICK_'+L]=replace(image['PICK_'+L],available=bool(robot_raw['source_workspace_clear'][L]))
+                if dry_trace:dry_trace.note('macro_glue',lane=L,tick=tick,cap_image=ci,pick_clear=bool(robot_raw['source_workspace_clear'][L]))
             for L in plan['lanes']:
                 zi=image['FILL_'+L];item=zi.present[0] if len(zi.present)==1 else None
                 strokes=[abs(actual_mechanics[k+'_'+L][1]-mechanisms[k+'_'+L]['reference_m'][1]) for k in ('JawMinus','JawPlus')]
@@ -797,6 +809,7 @@ def main():
             except Exception as exc:(args.output/'ros2_close_error.txt').write_text(repr(exc),encoding='utf-8')
         write('command_override_events.json',fault_events)
         if wet:wet.close()
+        if dry_trace:dry_trace.close()
         if ros2_control:
             # R1a: Ros2ControlManager.teardown and the app shutdown corrupted the heap; every output is written and closed.
             print(json.dumps({k:v for k,v in result.items() if k not in ('controller','physical_items')},allow_nan=False),flush=True)
