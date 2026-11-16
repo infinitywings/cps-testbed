@@ -1,0 +1,190 @@
+"""Closed-loop dry-line PLC for the native cycle driver (sub-phase R4c).
+
+Three transaction blocks, served where the driver stepped the Python controllers:
+- `scan_k` after both cappers' instruments are read (0.05 s): capper commands;
+- `scan_c` in the handling scan (0.05 s): outbound zone commands, then the cell's handling and Q502 commands and its
+  messages (handled inside the PLC; the twin's endpoint replies are logged);
+- `scan_s` in the macro scan (0.1 s): inbound zone commands, filler commands and the feed interlock.
+Every command reaching the plant is decoded from the PLC. The twin witness (dry_plc.DryTwin) is fed the same quantized
+image; any output mismatch, rebuilt-command mismatch, echo error or safe latch raises DryPLCDivergence and the driver
+ends the run with failure.json. The twin's controller objects serve the driver's Python-format logs.
+Declared: belt speed targets reach the plant as their 2^-40 decoded value (for example 0.04 m/s within 1e-13).
+"""
+from __future__ import annotations
+
+import gzip
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import time
+from types import SimpleNamespace
+
+from sim.materialflow import cell_plc, dry_io, dry_plc
+from sim.materialflow.cell_plc_loop import _wsl_path
+from sim.materialflow.wsl_stdio_relay import DEFAULT_DISTRO, WSL_PYTHON, WslRelaySocket
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class DryPLCDivergence(RuntimeError):
+    pass
+
+
+class DryPLCLoop:
+    def __init__(self, build, output, manifest):
+        constants = json.loads((ROOT / 'plc/dry_line/plan_constants.json').read_text())
+        strip = lambda plan: {k: v for k, v in plan.items() if k not in ('maximum_simulation_s', 'maximum_wall_s')}
+        actual = {k: cell_plc_hash(strip(manifest[k]) if k == 'plan' else manifest[k]) for k in constants['plan_sha256']}
+        if actual != constants['plan_sha256'] or manifest['order_count'] != constants['order_count']:
+            raise ValueError('Dry-line plans differ from the PLC build constants')
+        self.build = Path(build).resolve()
+        self.receipt = json.loads((self.build / 'build_receipt.json').read_text())
+        for record in self.receipt['files']:
+            if hashlib.sha256((ROOT / record['path']).read_bytes()).hexdigest() != record['sha256']:
+                raise ValueError('PLC build receipt mismatch: ' + record['path'])
+        self.output = Path(output)
+        self.m = manifest
+        self.layout = dry_plc.Layout(constants)
+        self.twin = dry_plc.DryTwin(manifest, self.layout)
+        self.lane_view = SimpleNamespace(lane=None)
+        self.last_qw = [0] * cell_plc.N_QW
+        self.owner = self.client = self.log = None
+        self.stats = {'transactions': {'K': 0, 'C': 0, 'S': 0}, 'mismatched': 0, 'echo_errors': 0, 'safe_latches': 0,
+                      'exchange_wall_s': 0., 'max_exchange_ms': 0.}
+        self.divergence = None
+
+    def start(self):
+        native = os.name != 'nt'
+        run_dir = self.output / 'dry_plc_runtime'
+        cmd = [WSL_PYTHON] if native else ['wsl.exe', '-d', DEFAULT_DISTRO, '--cd', _wsl_path(ROOT), '--', WSL_PYTHON]
+        cmd += ['-u', 'setup/own_dry_plc.py', '--build', _wsl_path(self.build), '--run-dir', _wsl_path(run_dir)]
+        self.owner_err = (self.output / 'dry_plc_owner_stderr.txt').open('wb')
+        self.owner = subprocess.Popen(cmd, cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.owner_err,
+                                      creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        line = b''
+        while True:
+            raw = self.owner.stdout.readline()
+            if not raw:
+                break
+            line = raw.replace(b'\x00', b'').strip()
+            if line.startswith(b'READY '):
+                break
+        if not line.startswith(b'READY '):
+            raise RuntimeError(f'Dry PLC owner did not report READY: {line!r}')
+        self.ready = json.loads(line[6:])
+        relay = None if native else WslRelaySocket(dry_plc.PORT, _wsl_path(ROOT))
+        self.client = dry_plc.DryPLCClient(dry_plc.PORT, relay=relay)
+        self.log = gzip.open(self.output / 'dry_plc_trace.jsonl.gz', 'wt', encoding='utf-8')
+        return self.ready
+
+    def _exchange(self, frame, block, values, run_twin, rebuilt_check):
+        if self.divergence:
+            raise DryPLCDivergence(self.divergence)
+        t0 = time.perf_counter()
+        o, qw, ql, regs = self.client.exchange(values)
+        ms = (time.perf_counter() - t0) * 1e3
+        s = self.stats
+        s['transactions'][block] += 1
+        s['exchange_wall_s'] += ms / 1e3
+        s['max_exchange_ms'] = max(s['max_exchange_ms'], ms)
+        result = run_twin()
+        diff = dry_plc.compare(o, dry_plc.encode(self.twin))
+        echo_ok = o['TickEcho'][0] == values['Tick'][0] and o['BlockEcho'][0] == values['Block'][0] and o['Ack'][0] == self.client.sequence
+        decoded, rebuilt_ok = rebuilt_check(o, result)
+        s['mismatched'] += bool(diff) or not rebuilt_ok
+        s['echo_errors'] += not echo_ok
+        s['safe_latches'] += bool(o['SafeLatched'][0])
+        self.log.write(json.dumps({'frame': frame, 'block': block, 'tick': values['Tick'][0], 'seq': self.client.sequence,
+                                   'written': regs, 'qw': qw, 'ql': ql, 'exchange_ms': round(ms, 3), 'mismatch': sorted(diff),
+                                   'rebuilt_ok': rebuilt_ok, 'decoded': decoded}, separators=(',', ':'), default=str) + '\n')
+        if diff or not rebuilt_ok or not echo_ok or o['SafeLatched'][0]:
+            self.divergence = json.dumps({'frame': frame, 'block': block, 'diff': {k: [v[0][:20], v[1][:20]] for k, v in diff.items()},
+                                          'rebuilt_ok': rebuilt_ok, 'echo_ok': echo_ok, 'safe_latched': o['SafeLatched'][0],
+                                          'clock_fault': o['ClockFault'][0]}, default=str)
+            raise DryPLCDivergence(self.divergence)
+        return o, decoded
+
+    # ---- block K
+    def scan_k(self, frame, tick, raw, exit_blocked):
+        values = dry_plc.block_k(tick, raw, exit_blocked)
+
+        def check(o, twin_cmds):
+            out = {}
+            for i, L in enumerate(dry_plc.LANES):
+                b = o['KCmd'][i]
+                cmd = {n: bool(b >> j & 1) for j, n in enumerate(dry_plc.CAP_CMD)}
+                cmd['pusher_position'] = dry_plc.PUSHER[o['KPusher'][i] - 1]
+                out[L] = {k: cmd[k] for k in ('hold', 'guides_close', 'body_stop_down', 'source_stop_down', 'pusher_down',
+                                              'pusher_position', 'fingers_out', 'head_down', 'creep', 'source_belt', 'departure')}
+            return out, all(out[L] == twin_cmds[L] for L in dry_plc.LANES)
+        _, cmds = self._exchange(frame, 'K', values, lambda: dict(self.twin.scan_k(tick, *dry_plc.view_k(values))), check)
+        return cmds
+
+    # ---- block C
+    def scan_c(self, frame, tick, hi, proof_image, entries, out_images, cands):
+        values = dry_plc.block_c(tick, hi, proof_image, entries, out_images, cands, self.layout)
+
+        def check(o, result):
+            command, proof_command, inbound, outbound = result
+            qw = [0, 0, 0] + list(o['CellQ'])
+            ql = [tick] + list(o['CellL'])
+            cmd, proof, in_rebuilt, out_rebuilt = cell_plc.commands(cell_plc.decode(qw, ql), tick, self.m['q502_proof_plan'])
+            quantized = {**proof_command,
+                         'gantry_y_target_m': cell_plc.dequantize(cell_plc.out_fixed(proof_command['gantry_y_target_m'])),
+                         'pull_target_N': cell_plc.dequantize(cell_plc.out_fixed(proof_command['pull_target_N']))}
+            ok = cmd == command and proof == quantized and in_rebuilt == inbound and out_rebuilt == outbound
+            belts = {z: cell_plc.dequantize(o['OCmd'][k]) for k, z in enumerate(self.layout.outbound)}
+            self.last_qw = qw
+            self.lane_view.lane = cell_plc.name(cell_plc.LANES, qw[cell_plc.QW_FIELDS.index('load_lane')])
+            return {'command': cmd, 'proof': proof, 'inbound': in_rebuilt, 'outbound': out_rebuilt, 'belts': belts}, ok
+        _, d = self._exchange(frame, 'C', values, lambda: self.twin.scan_c(tick, *dry_plc.view_c(values, self.layout)), check)
+        return d
+
+    # ---- block S
+    def scan_s(self, frame, tick, images, fill, weigh, pick_clear):
+        values = dry_plc.block_s(tick, images, fill, weigh, pick_clear, self.layout)
+
+        def check(o, result):
+            _, fill_cmd, feed = result
+            out = {'belts': {z: cell_plc.dequantize(o['SCmd'][k]) for k, z in enumerate(self.layout.inbound)}, 'fill': {}, 'feed': {}}
+            ok = True
+            for i, L in enumerate(dry_plc.LANES):
+                b = o['FCmd'][i]
+                cmd = {'clamp_close': bool(b & 1), 'nozzle_lower': bool(b & 2), 'valve': float(bool(b & 4)), 'departure': bool(b & 8)}
+                out['fill'][L] = cmd
+                out['feed'][L] = float(bool(b & 16))
+                ok &= cmd == fill_cmd[L] and out['feed'][L] == feed[L]
+            return out, ok
+        _, d = self._exchange(frame, 'S', values, lambda: self.twin.scan_s(tick, *dry_plc.view_s(values, self.layout)), check)
+        return d
+
+    def close(self):
+        s = self.stats
+        n = sum(s['transactions'].values())
+        summary = {'build': str(self.build), 'build_receipt': self.receipt, 'ready': getattr(self, 'ready', None), **s,
+                   'mean_exchange_ms': round(s['exchange_wall_s'] / max(n, 1) * 1e3, 3), 'divergence': self.divergence}
+        if self.log:
+            self.log.close()
+        if self.client:
+            try:
+                self.client.close()
+            except OSError:
+                pass
+        if self.owner:
+            try:
+                self.owner.stdin.close()
+                rest = self.owner.stdout.read().decode(errors='replace')
+                self.owner.wait(timeout=60)
+                summary['owner_exit'] = self.owner.returncode
+                summary['owner_tail'] = rest.replace('\x00', '')[-2000:]
+                self.owner_err.close()
+            except Exception as exc:
+                summary['owner_close_error'] = repr(exc)
+        (self.output / 'dry_plc_summary.json').write_text(json.dumps(summary, indent=2, default=str))
+        return summary
+
+
+def cell_plc_hash(plan):
+    return hashlib.sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest()

@@ -37,6 +37,14 @@ BODIES_PER_LANE = 9
 st_real = gen_cell_plc.st_real
 
 
+RUN_LIMITS = ('maximum_simulation_s', 'maximum_wall_s')
+
+
+def run_plan(plan):
+    """The process plan without the per-run limits the driver writes into it."""
+    return {k: v for k, v in plan.items() if k not in RUN_LIMITS}
+
+
 def zone_tables(m):
     inbound = {z['id']: z for z in m['zones']}
     order = [name for path in m['lane_paths'].values() for name in path]
@@ -208,8 +216,8 @@ def main():
     if left:
         raise ValueError(f'unresolved placeholders: {left[:5]}')
     OUTPUT.write_text(text, encoding='utf-8', newline='\n')
-    plans = {k: gen_cell_plc.plan_hash(m[k]) for k in ('robot_transfer_plan', 'unload_plan', 'q502_proof_plan', 'plan',
-                                                       'capper_plan', 'outbound_plan', 'package')}
+    plans = {k: gen_cell_plc.plan_hash(run_plan(m[k]) if k == 'plan' else m[k])
+             for k in ('robot_transfer_plan', 'unload_plan', 'q502_proof_plan', 'plan', 'capper_plan', 'outbound_plan', 'package')}
     record = {'program_sha256': hashlib.sha256(text.encode()).hexdigest(), 'plan_sha256': plans, 'order_count': m['order_count'],
               'source_manifest': str(a.manifest), 'constants': c, 'r2_constants': r2c,
               'templates_sha256': {str(f.relative_to(ROOT)): hashlib.sha256(f.read_bytes()).hexdigest()

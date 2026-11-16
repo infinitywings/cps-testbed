@@ -56,7 +56,7 @@ parser.add_argument('--record-after-s',type=float,default=0.)
 parser.add_argument('--record-before-s',type=float)
 parser.add_argument('--robot-control',choices=['native_motor_targets','ros2_control'],default='native_motor_targets',
     help='Arm actuation: adapter-written joint targets, or the in-process ros2_control JointTrajectoryController fed by the external motion client (sub-phase R1b)')
-parser.add_argument('--cell-control',choices=['python','plc_iec'],default='python',
+parser.add_argument('--cell-control',choices=['python','plc_iec','plc_dry'],default='python',
     help='Cell supervisor: in-process Python controllers, or the IEC 61131-3 program on the official OpenPLC runtime (sub-phase R2d)')
 parser.add_argument('--cell-plc-build',type=Path,help='Robot-cell PLC build folder (setup/build_cell_plc.py); required by --cell-control plc_iec')
 parser.add_argument('--robot-jobs',choices=['adapter','plc_bridge'],default='adapter',
@@ -82,8 +82,11 @@ transfer_plan['motion_durations_s'].update(unload_plan['motion_durations_s'])
 ros2_control=args.robot_control=='ros2_control'
 if ros2_control:transfer_plan['robot_control']='ros2_control'
 cell_plc_mode=args.cell_control=='plc_iec'
+dry_mode=args.cell_control=='plc_dry'  # R4c: every dry-line controller on the PLC
+if dry_mode and (args.robot_path_preflight or args.fixture_preflight or not args.cell_plc_build or args.case=='forged_press'):
+    raise ValueError('The dry-line PLC needs a full cycle (no preflight, no forged case) and --cell-plc-build')
 robot_jobs=args.robot_jobs=='plc_bridge'
-if robot_jobs and not (cell_plc_mode and ros2_control):raise ValueError('The R3 job bridge needs --cell-control plc_iec and ROS2 control')
+if robot_jobs and not ((cell_plc_mode or dry_mode) and ros2_control):raise ValueError('The R3 job bridge needs --cell-control plc_iec and ROS2 control')
 if cell_plc_mode and (args.robot_path_preflight or args.fixture_preflight or not args.cell_plc_build):
     raise ValueError('PLC cell control needs a full cycle (no preflight) and --cell-plc-build')
 plan['maximum_simulation_s']=args.maximum_sim_s;plan['maximum_wall_s']=args.maximum_wall_s
@@ -177,7 +180,9 @@ sources += [unload_path,outbound_path,ROOT/'sim/materialflow/unloading.py',ROOT/
 sources += [ROOT/'sim/materialflow/inspect_handling.py',ROOT/'sim/materialflow/cell_plc.py',ROOT/'sim/materialflow/cell_plc_loop.py',
     ROOT/'sim/materialflow/wsl_stdio_relay.py',ROOT/'setup/own_cell_plc.py',ROOT/'plc/robot_cell/RobotCellControl.st',
     ROOT/'plc/robot_cell/modbus_io.c',ROOT/'plc/robot_cell/plan_constants.json',
-    ROOT/'sim/materialflow/robot_jobs.py',ROOT/'sim/materialflow/robot_job_server.py',ROOT/'sim/materialflow/call_trace.py']
+    ROOT/'sim/materialflow/robot_jobs.py',ROOT/'sim/materialflow/robot_job_server.py',ROOT/'sim/materialflow/call_trace.py',
+    ROOT/'sim/materialflow/dry_io.py',ROOT/'sim/materialflow/dry_plc.py',ROOT/'sim/materialflow/dry_plc_loop.py',ROOT/'setup/own_dry_plc.py',
+    ROOT/'plc/dry_line/DryLineControl.st',ROOT/'plc/dry_line/modbus_io.c',ROOT/'plc/dry_line/plan_constants.json']
 manifest={'case':args.case,'scope':plan['scope'],'source_sha256':{p.relative_to(ROOT).as_posix():sha(p) for p in sources},
     'plan':plan,'zones':[asdict(z) for z in zones],'lane_paths':paths,'initial_locations':initial,
     'body_tare_kg':design['package']['body_tare_kg'],'body_size_m':design['package']['body_size_m'],
@@ -186,7 +191,7 @@ manifest={'case':args.case,'scope':plan['scope'],'source_sha256':{p.relative_to(
     'handling_sensor_profile':'fixed fixture datums, joint encoders/FK, jaw encoders and summed contact load-cell image, source beam, Q502 tag/scale; no private custody/retainer control input',
     'source_inventory':'all bodies placed on declared external staging supports at reset',
     'requested_operations':['fill','finite_lid_feed','reference_closure','weigh_precheck','actual_UR10_contact_pick','supported_Q502_receive'],
-    'robot_transfer_plan':transfer_plan,'actual_ROS2_control':ros2_control,'cell_control':args.cell_control,'actual_PLC_cell_control':cell_plc_mode,'robot_job_bridge':robot_jobs,'Q502_inspection_performed':False,'prescribed_payload_force_boundaries':[],
+    'robot_transfer_plan':transfer_plan,'actual_ROS2_control':ros2_control,'cell_control':args.cell_control,'actual_PLC_cell_control':cell_plc_mode or dry_mode,'actual_PLC_dry_control':dry_mode,'robot_job_bridge':robot_jobs,'Q502_inspection_performed':False,'prescribed_payload_force_boundaries':[],
     'production_or_robot_export_performed':False,'whole_testbed_qualified':False,
     'post_start_payload_pose_velocity_assignments':0,
     'mass_properties':'shell plus actual received liquid; quasi-static liquid block, no resolved slosh/jet',
@@ -254,7 +259,7 @@ def main():
     maximum_robot_fixture_contact=0.
     outbound_scene=None;outbound_control=None;outbound_observer=None;outbound_stream=None
     outbound_images={};entry_images={};outbound_commands={};receiver_replies=[];inspection_histories={};outbound_messages=[]
-    cell_loop=None;inbound_replies=[];dry_trace=None
+    cell_loop=None;inbound_replies=[];dry_trace=None;dry_loop=None
     recorder=None
     try:
         NativeRobotLoading.prepare_runtime(app,ros2_control=ros2_control)
@@ -382,6 +387,13 @@ def main():
         contents=Contents(item_ids,plan['cavity_volume_m3']*min(wet.initial[L]['nozzleDensity'] for L in plan['lanes']),
             numerical_packet_limits=plan['numerical_packet_limits_kg_kg_J'],numerical_total_limits=plan['numerical_total_limits_kg_kg_J'])
         fillers={L:FillerControl(plan) for L in plan['lanes']};feed_commands={'A':0.,'B':0.}
+        if dry_mode:
+            # R4c: the dry-line PLC commands every dry controller; the twin witness's controllers serve the logs.
+            from sim.materialflow.dry_plc_loop import DryPLCLoop
+            dry_loop=DryPLCLoop(args.cell_plc_build,args.output,json.loads((args.output/'manifest.json').read_text()))
+            write('dry_plc_ready.json',dry_loop.start());tw=dry_loop.twin
+            cap_controls=tw.caps;weighers=tw.weighs;fillers=tw.fills;controller=tw.inbound;outbound_control=tw.outbound
+            handling=tw.cell.cell;proof_control=tw.cell.proof;inspection_histories=tw.cell.inspection_histories
         if args.dry_trace:
             # R4-0: call-ordered trace of every dry controller; recording only, never fed back.
             from sim.materialflow.call_trace import CallTrace
@@ -494,6 +506,7 @@ def main():
                 fixture_home_checks['at_least_one_sample']=True
                 fixture_home_checks['encoders_within_tolerance'] &= all(abs(v)<=proof_plan['axis_position_tolerance_m'] for v in proof_raw['encoders_m'].values())
                 fixture_home_checks['relative_fine_axis_stopped'] &= abs(proof_raw['fine_velocity_m_s'])<=proof_plan['maximum_idle_axis_speed_m_s']
+            dry_k_raw={};dry_k_exit={}
             for L,cap in cappers.items():
                 raw=cap.read(frames,dt);cap_raw[L]=raw
                 pair_witnesses={}
@@ -514,6 +527,8 @@ def main():
                     # A station tag reader retains the transaction tag while its
                     # trailing-edge beam remains blocked. No bond/evaluator input.
                     if dry_trace:dry_trace.note('cap_glue',lane=L,tick=tick,raw_image=image,exit_blocked=exit_blocked)
+                    if dry_loop:
+                        dry_k_raw[L]=image;dry_k_exit[L]=exit_blocked;continue
                     if cap_controls[L].state=='DONE' and exit_blocked:image=replace(image,body_id=cap_controls[L].body,body_present=True)
                     cap_images[L]=asdict(image)
                     if (args.case=='forged_press' and L=='A' and cap_controls[L].body==plan['packaging_forged_target_body']
@@ -522,6 +537,9 @@ def main():
                         fault_events.append({'tick':tick,'surface':'CAP_A feedback replacement','raw':asdict(image),'reported':asdict(reported),'visible_state':'PRESS'})
                         image=reported
                     command=cap_controls[L].step(tick,image);cap_commands[L]=command;cap.command(command)
+            if dry_loop and frames%cap_scan_frames==0:
+                for L,command in dry_loop.scan_k(frames,tick,dry_k_raw,dry_k_exit).items():
+                    cap_commands[L]=command;cappers[L].command(command);cap_images[L]=asdict(dry_loop.twin.cap_image[L])
             for tid,tx in list(pending_observations.items()):
                 row=items[tx['item_id']];sender=by_name[tx['sender']];receiver=by_name[tx['receiver']]
                 lo,hi=row['aabb_min_cell_m'],row['aabb_max_cell_m']
@@ -541,10 +559,20 @@ def main():
             handling_observer.step(items,robot_raw,dict(zip(item_ids,actual_masses)),tick)
             outbound_observer.step(items,robot_raw,dict(zip(item_ids,actual_masses)),tick,outbound_control.transport.declarations)
             if frames%handling_scan_frames==0:
-                hi=robot.image(items,{L:w.claims for L,w in weighers.items()},cell_loop.lane_view if cell_loop else handling);handling_images=asdict(hi)
+                hi=robot.image(items,{L:w.claims for L,w in weighers.items()},cell_loop.lane_view if cell_loop else dry_loop.lane_view if dry_loop else handling);handling_images=asdict(hi)
                 proof_image=proof_scene.image(items,hi,cap_plan)
                 parked=fixture_is_parked(proof_image,proof_plan)
-            if frames%handling_scan_frames==0 and cell_loop:
+            if frames%handling_scan_frames==0 and dry_loop:
+                outbound_images,entry_images=outbound_scene.instruments(items,proof_raw['robot_bounds'],robot_raw)
+                d=dry_loop.scan_c(frames,tick,hi,proof_image,entry_images,outbound_images,robot.pick_candidates(items))
+                outbound_commands=d['belts'];handling_command=d['command']
+                handling=dry_loop.twin.cell.cell;proof_control=dry_loop.twin.cell.proof
+                if robot_jobs:robot.job_scan(frames,dry_loop.last_qw)
+                proof_scene.command(d['proof'])
+                for message,reply in zip(d['outbound'],dry_loop.twin.out_replies):
+                    outbound_messages.append({'tick':tick,'request':message,'reply':reply,'layer':'reported_control_bus_not_physical_custody'})
+                robot.apply(handling_command,frames)
+            elif frames%handling_scan_frames==0 and cell_loop:
                 outbound_images,entry_images=outbound_scene.instruments(items,proof_raw['robot_bounds'],robot_raw)
                 outbound_commands=outbound_control.step(tick,outbound_images,entry_images)
                 claimed_items={row['item_id'] for row in outbound_control.pending.values() if row['reported_received_tick'] is not None}
@@ -629,7 +657,7 @@ def main():
             for j,(stock,inflow,extra) in enumerate([('storedMass','inletMass',None),('storedTracer','inletTracer',None),('storedEnergy','inletEnergy','mechanicalExchange')]):
                 residual=ledger_total[j]+sum(wet_now[L][stock]-wet_now[L][inflow]-wet.initial[L][stock]-(wet_now[L][extra] if extra else 0.) for L in plan['lanes'])
                 maximum_balance[j]=max(maximum_balance[j],abs(residual))
-            image=instrument_image(items,tick);permits={};station_images={};station_commands={}
+            image=instrument_image(items,tick);permits={};station_images={};station_commands={};dry_weigh={};dry_fill={}
             all_lids={lid:v for raw in cap_raw.values() for lid,v in raw['lids'].items()}
             for L,cap in cappers.items():
                 ci=cap_images[L];permits['CAP_'+L]=cap_commands[L]['departure']
@@ -639,7 +667,8 @@ def main():
                 gross=items[uid]['support_forces_N'].get('WEIGH_'+L,[0,0,0])[2]/9.81 if uid else 0.
                 lid_seen=bool(uid and any(seat_geometry({'p':items[uid]['position_world_m'],'q':items[uid]['orientation_wxyz']},v,package,cap_plan)['seated'] for v in all_lids.values()))
                 wr=WeighReading(uid,uid in wi.seated,uid in wi.stopped,gross,lid_seen);weigh_images[L]=asdict(wr)
-                permits['WEIGH_'+L]=weighers[L].step(tick,wr)
+                if dry_loop:dry_weigh[L]=wr
+                else:permits['WEIGH_'+L]=weighers[L].step(tick,wr)
                 image['PICK_'+L]=replace(image['PICK_'+L],available=bool(robot_raw['source_workspace_clear'][L]))
                 if dry_trace:dry_trace.note('macro_glue',lane=L,tick=tick,cap_image=ci,pick_clear=bool(robot_raw['source_workspace_clear'][L]))
             for L in plan['lanes']:
@@ -650,12 +679,23 @@ def main():
                 reading=FillerReading(item,item in zi.seated,item in zi.stopped,min(strokes)>=plan['jaw_closed_indication_m'],
                     max(strokes)<.003,nozzle_stroke>plan['nozzle_stroke_m']-.003,nozzle_stroke<.003,
                     force/9.81-mass,wet_now[L]['nozzleFlow'],wet_now[L]['valvePosition'])
-                cmd=fillers[L].step(tick,reading);station_images[L]=asdict(reading);station_commands[L]=cmd
+                station_images[L]=asdict(reading)
+                if dry_loop:
+                    dry_fill[L]=reading;continue
+                cmd=fillers[L].step(tick,reading);station_commands[L]=cmd
                 permits['FILL_'+L]=cmd['departure'];feed_commands[L]=protect_feed(cmd['valve'],reading)
                 for k in ('JawMinus','JawPlus'):
                     key=k+'_'+L;joint_goals[key]=-mechanisms[key]['sign']*plan['jaw_stroke_m']*cmd['clamp_close']
                 joint_goals['Nozzle_'+L]=-plan['nozzle_stroke_m']*cmd['nozzle_lower']
-            targets={name:0. for name in targets} if args.robot_path_preflight else controller.step(tick,image,permits)
+            if dry_loop:
+                d=dry_loop.scan_s(frames,tick,image,dry_fill,dry_weigh,{L:bool(robot_raw['source_workspace_clear'][L]) for L in plan['lanes']})
+                targets=d['belts']
+                for L in plan['lanes']:
+                    cmd=d['fill'][L];station_commands[L]=cmd;feed_commands[L]=d['feed'][L]
+                    for k in ('JawMinus','JawPlus'):
+                        key=k+'_'+L;joint_goals[key]=-mechanisms[key]['sign']*plan['jaw_stroke_m']*cmd['clamp_close']
+                    joint_goals['Nozzle_'+L]=-plan['nozzle_stroke_m']*cmd['nozzle_lower']
+            else:targets={name:0. for name in targets} if args.robot_path_preflight else controller.step(tick,image,permits)
             for tid,tx in controller.declarations.items():
                 if tid not in registered:registered.add(tid);pending_observations[tid]=copy_tx=dict(tx)
             for i,left in enumerate(item_ids):
@@ -746,7 +786,7 @@ def main():
             controller=controller.summary(),physical_items=observer.items,scope=plan['scope'],wet=wet_previous,
             handling=handling.summary(),robot=robot.current,actual_robot_handling_observed=any(tx['receiver']=='ROBOT' and tx['received_tick'] is not None for tx in observer.transfers.values()),
             original_assembly_seated_and_retained=assembly_valid,
-            actual_ROS2_control=ros2_control,actual_PLC_cell_control=cell_plc_mode,Q502_inspection_performed=bool(proof_control and proof_control.proof_since is not None or any(v['summary']['verdict'] is not None for v in inspection_histories.values())),q502_proof=proof_control.summary() if proof_control else None,
+            actual_ROS2_control=ros2_control,actual_PLC_cell_control=cell_plc_mode or dry_mode,actual_PLC_dry_control=dry_mode,Q502_inspection_performed=bool(proof_control and proof_control.proof_since is not None or any(v['summary']['verdict'] is not None for v in inspection_histories.values())),q502_proof=proof_control.summary() if proof_control else None,
             maximum_robot_fixture_contact_N=maximum_robot_fixture_contact,unloaded_robot_path_preflight=args.robot_path_preflight,
             outbound=outbound_control.summary(),supported_exports=outbound_observer.exported,inspection_history=inspection_histories,
             inspection_records={**{uid:v['summary'] for uid,v in inspection_histories.items()},**({proof_control.item:proof_control.summary()} if proof_control.item else {})},
@@ -767,6 +807,9 @@ def main():
         result['error']=repr(exc);write('failure.json',result)
         (args.output/'failure_traceback.txt').write_text(traceback.format_exc(),encoding='utf-8')
     finally:
+        if dry_loop:
+            try:result['dry_plc']=dry_loop.close()
+            except Exception as exc:(args.output/'dry_plc_close_error.txt').write_text(repr(exc),encoding='utf-8')
         if cell_loop:
             try:result['cell_plc']=cell_loop.close()
             except Exception as exc:(args.output/'cell_plc_close_error.txt').write_text(repr(exc),encoding='utf-8')

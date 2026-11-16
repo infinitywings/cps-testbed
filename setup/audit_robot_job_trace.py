@@ -34,8 +34,17 @@ def gz(path):
 def audit(folder, client_trace):
     m = json.loads((folder / 'manifest.json').read_text())
     dt = m['plan']['physics_dt_s']
-    checks = {'manifest_declares_job_bridge': m.get('robot_job_bridge') is True and m.get('actual_PLC_cell_control') is True}
-    plc = {r['frame']: r for r in gz(folder / 'cell_plc_trace.jsonl.gz')}
+    checks = {'manifest_declares_job_bridge': m.get('robot_job_bridge') is True and m.get('actual_PLC_cell_control') is True}  # dry mode sets it too
+    if (folder / 'dry_plc_trace.jsonl.gz').exists():
+        # Reader revision (R4c, declared before the gate): with the dry-line PLC the cell's output words are block C's
+        # CellQ, in the R2 word layout after the three header words.
+        from sim.materialflow import dry_io
+        plc = {}
+        for r in gz(folder / 'dry_plc_trace.jsonl.gz'):
+            if r['block'] == 'C':
+                plc[r['frame']] = {'qw': [0, 0, 0] + dry_io.unpack_outputs(r['qw'], r['ql'])['CellQ']}
+    else:
+        plc = {r['frame']: r for r in gz(folder / 'cell_plc_trace.jsonl.gz')}
     trace = [json.loads(l) for l in client_trace.read_text(encoding='utf-8').splitlines() if l.strip()]
     cmds = [e for e in trace if e['event'] == 'plc_command']
     replies = {e['frame']: e for e in trace if e['event'] == 'job_reply' and e.get('job')}

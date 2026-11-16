@@ -682,6 +682,47 @@ were exported.
   block and tick, 0 mismatches. 10.1 ms per transaction.
 - **`r4p1_gap` and `r4p1_repeat`:** the latch held for 20 block-S transactions.
 
+**R4c design and smoke (declared 16 November, before the admission preflight).**
+- **Selection.** `--cell-control plc_dry` puts every dry controller (cell,
+  outbound, cappers, fillers, weighers, inbound transport) on the dry-line PLC.
+  - [`dry_plc_loop.py`](../sim/materialflow/dry_plc_loop.py) serves block K after
+    both cappers' instruments are read, block C in the handling scan, and block S
+    in the macro scan.
+  - The owner is [`own_dry_plc.py`](../setup/own_dry_plc.py); in this mode the job
+    server reads the cell's words from block C.
+- **What the plant receives.** Every command (robot, Q502, cappers, fillers, feed,
+  inbound and outbound belts) is decoded from the PLC.
+  - Belt speed targets arrive as their 2^-40 decoded value, for example 0.04 m/s
+    within 1e-13.
+  - The robot adapter gets `pick_candidates`: the single body at each pickup pose,
+    the geometry `robot.image` uses. The PLC builds the ready bodies from it and
+    its own weigh claims.
+  - The twin's controllers serve the Python-format logs, certified at every
+    transaction.
+- **Build `plc_build_v2`.** The program text is identical to v1 (R4-P1). The plan
+  hash now excludes the two run limits the driver writes into the plan
+  (`maximum_simulation_s`, `maximum_wall_s`).
+- **Smoke `dev_closed_smoke_v1`** (40 s, attempt 1 final):
+  - K 800, C 800 and S 400 transactions, 0 mismatches; mean exchange 16.3 ms;
+  - the new dry-line PLC reader
+    ([`audit_dry_plc_trace.py`](../setup/audit_dry_plc_trace.py)) 12/12;
+  - the job reader and the ROS2 reader pass.
+- **Job reader revision.** When the dry trace exists, the PLC words come from
+  block C. Regression on `r3_v2`: still passes.
+
+**Gate R4-P2 (preregistered).**
+- **Admission:** `path_preflight_r5` on the final sources, with its unchanged
+  readers.
+- **Gate run:** `r4c_v1` under the R1 retry policy
+  ([`launch_r4_20261116.ps1`](../setup/launch_r4_20261116.ps1)).
+- **Pass criteria (all must pass):**
+  - cycle reader v2/v3 (29 checks);
+  - recording reader;
+  - ROS2 reader (7);
+  - dry-line PLC reader (12);
+  - R3 job reader with the dry revision (7).
+- **Report only:** the comparison with `r3_v2` and the wall cost.
+
 ## 3. Phase C — wet and dry chains on one clock (completes G3)
 
 - **C1. Common clock.** Run the native wet owner (0.1 s ticks) and the Isaac physics

@@ -265,6 +265,17 @@ class NativeRobotLoading:
             'ros2_reference_targets':[float(x) for x in reference] if reference is not None else None}
         return self.current
 
+    def pick_candidates(self,items):
+        """R4c: the single body resting at each pickup pose (the geometry robot.image uses), before any weigh claim."""
+        p=self.plan;out={}
+        for lane,center in p['pickup_centers_m'].items():
+            candidates=[]
+            for uid,b in items.items():
+                pos=b['position_world_m'];q=b['orientation_wxyz'];yaw=math.atan2(2*(q[0]*q[3]+q[1]*q[2]),1-2*(q[2]**2+q[3]**2))
+                if abs(pos[0]-center[0])<p['pickup_x_tolerance_m'] and abs(pos[1]-center[1])<p['pickup_y_tolerance_m'] and abs(pos[2]-center[2])<p['station_pose_z_tolerance_m'] and abs(yaw)<p['pickup_yaw_tolerance_rad'] and np.linalg.norm(b['velocity'][:3])<p['stationary_speed_m_s']:candidates.append(uid)
+            out[lane]=candidates[0] if len(candidates)==1 else None
+        return out
+
     def image(self,items,weigh_claims,control):
         r=self.current;p=self.plan;ready=[]
         for lane,center in p['pickup_centers_m'].items():
