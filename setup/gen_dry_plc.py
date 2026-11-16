@@ -1,0 +1,223 @@
+"""Generate plc/dry_line/DryLineControl.st (sub-phase R4) from the frozen templates and one run manifest.
+
+Parts, in order:
+1. the R2 template plc/robot_cell/RobotCellControl.st.in rendered exactly as gen_cell_plc.py renders it; its functions
+   and function blocks are kept verbatim; its PROGRAM's statements are lifted into block 1 of the new program, with
+   its located variables redeclared as plain variables of the same type (so the statements compile unchanged);
+2. plc/dry_line/Stations.st.in, Transport.st.in, Outbound.st.in;
+3. plc/dry_line/DryLineProgram.st.in with the generated I/O (sim/materialflow/dry_io.py), configuration and status.
+Constants are computed with the controllers' own float arithmetic. Writes the program and plan_constants.json.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+from pathlib import Path
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / 'setup'))
+import gen_cell_plc  # noqa: E402
+from sim.materialflow import cell_plc, dry_io  # noqa: E402
+from sim.materialflow.receiving import topology as outbound_topology  # noqa: E402
+
+DIR = ROOT / 'plc/dry_line'
+PARTS = [DIR / 'Stations.st.in', DIR / 'Transport.st.in', DIR / 'Outbound.st.in']
+PROGRAM_TEMPLATE = DIR / 'DryLineProgram.st.in'
+OUTPUT = DIR / 'DryLineControl.st'
+CONSTANTS = DIR / 'plan_constants.json'
+CAP_STATES = ('IDLE', 'CENTER', 'WAIT_LID', 'LOWER_PUSH', 'OPEN_ESCAPE', 'PUSH', 'RELIEVE', 'LIFT_PUSH', 'RETRACT_PUSH',
+              'DROP', 'PRESS', 'UNLOAD', 'OPEN_GUIDES', 'LOWER_BODY_STOP', 'DONE', 'FAULT')
+FILL_STATES = ('IDLE', 'CLAMP', 'LOWER', 'FILL', 'TAIL', 'RAISE', 'UNCLAMP', 'DONE', 'FAULT')
+BODIES_PER_LANE = 9
+st_real = gen_cell_plc.st_real
+
+
+def zone_tables(m):
+    inbound = {z['id']: z for z in m['zones']}
+    order = [name for path in m['lane_paths'].values() for name in path]
+    if set(order) != set(inbound) or len(order) != 32:
+        raise ValueError('Inbound zone set differs from the declared 32-zone layout')
+    zones, paths = outbound_topology(m['outbound_plan'])
+    out_order = [name for path in paths.values() for name in path]
+    if len(out_order) != 16 or list(paths) != ['GOOD', 'REJECT']:
+        raise ValueError('Outbound zone set differs from the declared 16-zone layout')
+    out_specs = {z.id: z for z in zones}
+    nxt = {a: b for path in m['lane_paths'].values() for a, b in zip(path, path[1:])}
+    out_nxt = {a: b for path in paths.values() for a, b in zip(path, path[1:])}
+    return order, inbound, nxt, out_order, out_specs, out_nxt, paths
+
+
+def constants(m):
+    plan, cap, pkg, op = m['plan'], m['capper_plan'], m['package'], m['outbound_plan']
+    order, inbound, nxt, out_order, out_specs, out_nxt, paths = zone_tables(m)
+    t = lambda s: round(s * 600)
+    if t(plan['weigh_settle_s']) // t(plan['control_period_s']) + 1 > 64:
+        raise ValueError('Weigher sample buffer too small')
+    if plan.get('bodies_per_lane') != BODIES_PER_LANE or len(m['robot_transfer_plan']['pickup_centers_m']) != 2:
+        raise ValueError('The dry-line image is declared for 2 lanes x 9 bodies')
+    c = dict(
+        cap_center_ticks=t(cap['body_center_stability_s']), cap_press_qualification_N=st_real(cap['press_qualification_N']),
+        cap_platen_hold_ticks=t(cap['platen_hold_s']),
+        fill_filter_gain=st_real(1 - math.exp(-plan['control_period_s'] / .2)), fill_clamp_ticks=t(plan.get('clamp_stability_s', .3)),
+        fill_early_close_kg=st_real(plan['early_close_contents_kg']), fill_settle_ticks=t(plan['settle_s']),
+        weigh_settle_ticks=t(plan['weigh_settle_s']), weigh_nominal_kg=st_real(pkg['nominal_sealed_gross_kg']),
+        weigh_tolerance_kg=st_real(plan['weigh_gross_tolerance_kg']),
+        out_ready_validity_ticks=t(op['ready_validity_s']), out_receiving_deadline_ticks=t(op['robot_receiving_deadline_s']),
+        out_entry_min_fraction=st_real(op['entry_minimum_supported_weight_fraction']), out_entry_stability_ticks=t(op['entry_stability_s']),
+        bodies_per_lane=BODIES_PER_LANE, scan_c_ticks=t(m['robot_transfer_plan']['control_period_s']),
+        scan_k_ticks=t(cap['control_period_s']), scan_s_ticks=t(plan['control_period_s']),
+        cs_done=CAP_STATES.index('DONE') + 1, cs_idle=CAP_STATES.index('IDLE') + 1)
+    for L, lane in (('a', 'A'), ('b', 'B')):
+        for station in ('cap', 'weigh', 'pick', 'fill'):
+            c[f'zone_{station}_{L}'] = order.index(f'{station.upper()}_{lane}') + 1
+    return c, (order, inbound, nxt, out_order, out_specs, out_nxt, paths)
+
+
+def config_lines(m, tables):
+    plan, op = m['plan'], m['outbound_plan']
+    order, inbound, nxt, out_order, out_specs, out_nxt, paths = tables
+    design = json.loads((ROOT / 'configs/design/material_chain_v2.json').read_text())
+    lines = [f'    TI.Configure(Count := 32, AnchorM := {st_real(plan["encoder_anchor_distance_m"])}, '
+             f'AccelM := {st_real(design["mechanical_rules"]["acceleration_limit_m_s2"])}, Scan := {st_real(plan["control_period_s"])});']
+    for k, name in enumerate(order, 1):
+        z = inbound[name]
+        lines.append(f'    TI.Zone(Z := {k}, OrderPos := {k}, NextZone := {order.index(nxt[name]) + 1 if name in nxt else 0}, '
+                     f'SpeedLimit := {st_real(z["speed_limit"])}, HoldTicks := {z["dry_hold_ticks"]}, '
+                     f'ExternalSource := {"TRUE" if z["external_source"] else "FALSE"});')
+    lines.append(f'    O.Configure(Count := 16, EntryGood := {out_order.index(paths["GOOD"][0]) + 1}, '
+                 f'EntryReject := {out_order.index(paths["REJECT"][0]) + 1}, AnchorM := {st_real(op["encoder_anchor_distance_m"])}, '
+                 f'AccelM := {st_real(op["acceleration_m_s2"])}, Scan := {st_real(op["control_period_s"])});')
+    for k, name in enumerate(out_order, 1):
+        z = out_specs[name]
+        lines.append(f'    O.Zone(Z := {k}, OrderPos := {k}, NextZone := {out_order.index(out_nxt[name]) + 1 if name in out_nxt else 0}, '
+                     f'SpeedLimit := {st_real(z.speed_limit)}, HoldTicks := {z.dry_hold_ticks}, '
+                     f'ExternalSource := {"TRUE" if z.external_source else "FALSE"});')
+    return '\n'.join(lines)
+
+
+FIX = '1099511627776.0'
+
+
+def status_lines():
+    L = []
+    a = L.append
+    for i in range(1, 19):
+        a(f'  ORState_{i} := INT_TO_UINT(O.RState[{i}]); OLoc_{i} := INT_TO_UINT(O.T.LocZone[{i}]); SLoc_{i} := INT_TO_UINT(TI.LocZone[{i}]);')
+    a('  ONPending_1 := INT_TO_UINT(O.NPending); ONActive_1 := INT_TO_UINT(O.T.NActive); OTransfers_1 := INT_TO_UINT(O.T.TransferCount);')
+    a('  OLastSeq_1 := INT_TO_UINT(O.LastSeq);')
+    for k in range(1, 5):
+        a(f'  OPdItem_{k} := INT_TO_UINT(O.PdItem[{k}]); OPdRoute_{k} := INT_TO_UINT(O.PdRoute[{k}]);'
+          f' OPdStable_{k} := O.PdStable[{k}]; OPdRecv_{k} := O.PdReceivedTick[{k}];')
+        a(f'  IF {k} <= O.T.NActive THEN OAItem_{k} := INT_TO_UINT(O.T.AItem[{k}]); OASender_{k} := INT_TO_UINT(O.T.ASender[{k}]);'
+          f' OAReceiver_{k} := INT_TO_UINT(O.T.AReceiver[{k}]); ELSE OAItem_{k} := 0; OASender_{k} := 0; OAReceiver_{k} := 0; END_IF;')
+    for z in range(1, 17):
+        a(f'  OPItem_{z} := INT_TO_UINT(O.T.PItem[{z}]); OPBits_{z} := BOOL_TO_UINT(O.T.PParked[{z}]) + 2 * BOOL_TO_UINT(O.T.PReleased[{z}])'
+          f' + 4 * BOOL_TO_UINT(O.T.PHasRem[{z}]); OCmd_{z} := LREAL_TO_LINT(O.T.Cmd[{z}] * {FIX});')
+    for i, (cap, fil, wei) in enumerate((('CapA', 'FA', 'WA'), ('CapB', 'FB', 'WB')), 1):
+        a(f'  KState_{i} := INT_TO_UINT({cap}.State); KCBody_{i} := INT_TO_UINT({cap}.Body); KCLid_{i} := INT_TO_UINT({cap}.Lid);'
+          f' KPusher_{i} := INT_TO_UINT({cap}.CPusher); KNClaims_{i} := INT_TO_UINT({cap}.NClaims);')
+        a(f'  KCmd_{i} := BOOL_TO_UINT({cap}.CHold) + 2 * BOOL_TO_UINT({cap}.CGuidesClose) + 4 * BOOL_TO_UINT({cap}.CBodyStopDown)'
+          f' + 8 * BOOL_TO_UINT({cap}.CSourceStopDown) + 16 * BOOL_TO_UINT({cap}.CPusherDown) + 32 * BOOL_TO_UINT({cap}.CFingersOut)'
+          f' + 64 * BOOL_TO_UINT({cap}.CHeadDown) + 128 * BOOL_TO_UINT({cap}.CCreep) + 256 * BOOL_TO_UINT({cap}.CSourceBelt)'
+          f' + 512 * BOOL_TO_UINT({cap}.CDeparture);')
+        a(f'  KSince_{i} := {cap}.Since; KStateSince_{i} := {cap}.StateSince;'
+          f' IF {cap}.NClaims > 0 THEN KClaimTick_{i} := {cap}.ClaimTick[{cap}.NClaims]; ELSE KClaimTick_{i} := -1; END_IF;')
+        a(f'  FState_{i} := INT_TO_UINT({fil}.State); FCItem_{i} := INT_TO_UINT({fil}.Item); FNDone_{i} := INT_TO_UINT({fil}.NDone);')
+        a(f'  FCmd_{i} := BOOL_TO_UINT({fil}.CClamp) + 2 * BOOL_TO_UINT({fil}.CNozzle) + 4 * BOOL_TO_UINT({fil}.CValve)'
+          f' + 8 * BOOL_TO_UINT({fil}.CDeparture) + 16 * BOOL_TO_UINT({fil}.CFeed);')
+        a(f'  FFiltered_{i} := LREAL_TO_LINT({fil}.Filtered * {FIX}); FSince_{i} := {fil}.ClampSince; FSettle_{i} := {fil}.SettleSince;'
+          f' IF {fil}.NDone > 0 THEN FDoneLoad_{i} := LREAL_TO_LINT({fil}.DoneLoad[{fil}.NDone] * {FIX}); ELSE FDoneLoad_{i} := 0; END_IF;')
+        a(f'  WItem_{i} := INT_TO_UINT({wei}.Item); WNSamples_{i} := INT_TO_UINT({wei}.NSamples); WPermit_{i} := BOOL_TO_UINT({wei}.Permit);'
+          f' WNClaims_{i} := INT_TO_UINT({wei}.NClaims); WSince_{i} := {wei}.Since;'
+          f' IF {wei}.NClaims > 0 THEN WClaimGross_{i} := LREAL_TO_LINT({wei}.ClaimGross[{wei}.NClaims] * {FIX}); ELSE WClaimGross_{i} := 0; END_IF;')
+    for z in range(1, 33):
+        a(f'  SPItem_{z} := INT_TO_UINT(TI.PItem[{z}]); SPBits_{z} := BOOL_TO_UINT(TI.PParked[{z}]) + 2 * BOOL_TO_UINT(TI.PReleased[{z}])'
+          f' + 4 * BOOL_TO_UINT(TI.PHasRem[{z}]); SCmd_{z} := LREAL_TO_LINT(TI.Cmd[{z}] * {FIX}); SPParkTick_{z} := TI.PParkTick[{z}];'
+          f' IF TI.PHasRem[{z}] THEN SPRem_{z} := LREAL_TO_LINT(TI.PRem[{z}] * {FIX}); ELSE SPRem_{z} := 0; END_IF;')
+    for k in range(1, 9):
+        a(f'  IF {k} <= TI.NActive THEN SAItem_{k} := INT_TO_UINT(TI.AItem[{k}]); SASender_{k} := INT_TO_UINT(TI.ASender[{k}]);'
+          f' SAReceiver_{k} := INT_TO_UINT(TI.AReceiver[{k}]); ELSE SAItem_{k} := 0; SASender_{k} := 0; SAReceiver_{k} := 0; END_IF;')
+    a('  SNActive_1 := INT_TO_UINT(TI.NActive); STransfers_1 := INT_TO_UINT(TI.TransferCount); SNExt_1 := INT_TO_UINT(TI.NExt);'
+      ' SXLastSeq_1 := INT_TO_UINT(TI.XLastSeq);')
+    for k in range(1, 5):
+        a(f'  SXState_{k} := INT_TO_UINT(TI.XState[{k}]);')
+    a('  Overflow_1 := BOOL_TO_UINT(TI.Overflow OR O.Overflow OR O.T.Overflow OR WA.Overflow OR WB.Overflow);')
+    return '\n'.join(L)
+
+
+def split_r2(text):
+    head, prog = text[:text.index('PROGRAM RobotCellControl')], text[text.index('PROGRAM RobotCellControl'):]
+    var_block = prog[prog.index('VAR\n') + 4:prog.index('END_VAR')]
+    located = {}
+    plain = []
+    for line in var_block.splitlines():
+        for name, area, num in re.findall(r'(\w+) AT %(IW|IL|QW|QL)(\d+)', line):
+            located[(area, int(num))] = name
+        plain.append(re.sub(r' AT %(?:IW|IL|QW|QL)\d+', '', line))
+    lines = prog.splitlines()
+    start = next(i for i, l in enumerate(lines) if '(* cell_control.fixture_is_parked *)' in l)
+    latched = next(i for i, l in enumerate(lines) if l == '  IF Latched THEN')
+    echo = next(i for i, l in enumerate(lines) if l.strip() == 'ClockEcho := SimTick;')
+    if lines[latched - 1].strip() != 'END_IF;':
+        raise ValueError('R2 template structure changed')
+    body = '\n'.join(lines[start:latched - 1])
+    qout = '    END_IF;\n' + '\n'.join(lines[latched:echo])
+    return head, '\n'.join(plain), body, qout, located
+
+
+def cell_copy(located):
+    out = []
+    for k, field in enumerate(cell_plc.QW_FIELDS[3:], 1):
+        name = located.get(('QW', k + 2))
+        out.append(f'  CellQ_{k} := {name if name else "0"};')
+    for k, field in enumerate(cell_plc.QL_FIELDS[1:], 1):
+        name = located.get(('QL', k))
+        out.append(f'  CellL_{k} := {name if name else "0"};')
+    return '\n'.join(out)
+
+
+def substitute(text, c):
+    text = re.sub(r'\bCS#([A-Z_]+)', lambda m: str(CAP_STATES.index(m.group(1)) + 1), text)
+    text = re.sub(r'\bFS#([A-Z_]+)', lambda m: str(FILL_STATES.index(m.group(1)) + 1), text)
+    return re.sub(r'\$([a-zA-Z0-9_]+)\$', lambda m: str(c[m.group(1)]), text)
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument('--manifest', type=Path, required=True)
+    a = p.parse_args()
+    m = json.loads(a.manifest.read_text())
+    r2c = gen_cell_plc.constants(m['robot_transfer_plan'], m['unload_plan'], m['q502_proof_plan'], m['order_count'])
+    r2 = gen_cell_plc.render(r2c)
+    head, plain_vars, body, qout, located = split_r2(r2)
+    c, tables = constants(m)
+    parts = [substitute(part.read_text(encoding='utf-8'), c) for part in PARTS]
+    program = substitute(PROGRAM_TEMPLATE.read_text(encoding='utf-8'), c)
+    names = {n for n, _, _ in dry_io.INPUTS}
+    program = (program.replace('{{IO_DECLS}}', dry_io.st_declarations()).replace('{{CELL_VARS}}', plain_vars)
+               .replace('{{WORKING}}', dry_io.st_working(names)).replace('{{UNPACK}}', dry_io.st_unpack(names))
+               .replace('{{CONFIG}}', config_lines(m, tables)).replace('{{CELL_BODY}}', body)
+               .replace('{{CELL_QOUT}}', qout + '\n' + cell_copy(located)).replace('{{STATUS_OUT}}', status_lines()))
+    text = head + '\n'.join(parts) + '\n' + program
+    left = re.findall(r'\{\{\w+\}\}|\$[a-zA-Z0-9_]+\$|\b(?:P?S|CS|FS)#[A-Z_]+', text)
+    if left:
+        raise ValueError(f'unresolved placeholders: {left[:5]}')
+    OUTPUT.write_text(text, encoding='utf-8', newline='\n')
+    plans = {k: gen_cell_plc.plan_hash(m[k]) for k in ('robot_transfer_plan', 'unload_plan', 'q502_proof_plan', 'plan',
+                                                       'capper_plan', 'outbound_plan', 'package')}
+    record = {'program_sha256': hashlib.sha256(text.encode()).hexdigest(), 'plan_sha256': plans, 'order_count': m['order_count'],
+              'source_manifest': str(a.manifest), 'constants': c, 'r2_constants': r2c,
+              'templates_sha256': {str(f.relative_to(ROOT)): hashlib.sha256(f.read_bytes()).hexdigest()
+                                   for f in [gen_cell_plc.TEMPLATE, *PARTS, PROGRAM_TEMPLATE]},
+              'zone_order': {'inbound': tables[0], 'outbound': tables[3]}}
+    CONSTANTS.write_text(json.dumps(record, indent=2), encoding='utf-8')
+    print(json.dumps({k: v for k, v in record.items() if k not in ('constants', 'r2_constants', 'zone_order')}, indent=2))
+
+
+if __name__ == '__main__':
+    main()

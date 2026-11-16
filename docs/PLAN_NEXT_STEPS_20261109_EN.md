@@ -629,6 +629,54 @@ See [the gate report](scenarios/ROBOT_JOB_BRIDGE_GATE_R3_20261110_EN.md).
 - **Identities in the image.** Item identity sets (present, seated, stopped and so
   on) become bitmasks over the 18 body codes; lids become codes as in R2.
 
+**R4-0 result (16 November): admitted.** `trace_v1` ran in the R3 configuration
+with `--dry-trace`, development-unadmitted; attempt 1 was final and both orders
+were exported.
+- **Calls replayed.** [`check_dry_trace.py`](../setup/check_dry_trace.py) replayed
+  61,086 controller calls through fresh, unchanged controllers: 0 return
+  mismatches and 0 glue mismatches.
+- **Calls by controller:** cappers 2 × 10,196; outbound 10,196; weighers, fillers
+  and inbound 5,098 each; endpoints 4 + 4.
+
+**R4 implementation (development).**
+- **Program.** [`gen_dry_plc.py`](../setup/gen_dry_plc.py) assembles
+  `DryLineControl.st` from:
+  - the R2 template, with its function blocks verbatim and its program statements
+    lifted unchanged into block C;
+  - the new [`Stations`](../plc/dry_line/Stations.st.in),
+    [`Transport`](../plc/dry_line/Transport.st.in) and
+    [`Outbound`](../plc/dry_line/Outbound.st.in) function blocks;
+  - the [program template](../plc/dry_line/DryLineProgram.st.in).
+- **Register map.** [`dry_io.py`](../sim/materialflow/dry_io.py) generates the map
+  for both the ST and the Python side: 519 input words, 132 input LINTs, 300 output
+  words, 162 output LINTs, on port 15205.
+- **Twin.** [`dry_plc.py`](../sim/materialflow/dry_plc.py) holds the twin, the
+  encoders and the client.
+- **Build.** No compiler warnings. Two expression forms were rewritten for the
+  C++ backend: `NOT` of an OR'd comparison, and the partial-write chunking (whole
+  LINTs per write).
+- **Development replays:**
+  - `dev_replay_v2`: 19,941 mismatched transactions. Stale slots beyond the active
+    count were published after compaction; a status-encoding fix followed.
+  - **`dev_replay_v3`:** 25,490 transactions (K 10,196, C 10,196, S 5,098), 0
+    mismatches. The twin finished both orders.
+  - `dev_gap_v1` and `dev_repeat_v1`: the latch held.
+- **Revision.** R4a-P1 and R4b-P1 are merged into one replay gate, R4-P1. The
+  stations, the transport and the cell live in one program, and one replay covers
+  all three blocks.
+  - R2-P1 as a regression is subsumed by it: the lifted cell statements are
+    compared on every block-C transaction, against the same twin criteria.
+
+**Gate R4-P1 (preregistered 16 November).**
+- **Inputs:** trace `trace_v1/attempt_1` and build `plc_build_v1` on the committed
+  sources.
+- **Runs:** `r4p1_replay`, `r4p1_gap`, `r4p1_repeat`, with
+  [`check_dry_plc_replay.py`](../setup/check_dry_plc_replay.py).
+- **Pass criteria:**
+  - every transaction acknowledged with its own block and tick;
+  - 0 mismatches on every compared output field, after every transaction;
+  - in both fault runs, the latch holds for 20 block-S transactions.
+
 ## 3. Phase C — wet and dry chains on one clock (completes G3)
 
 - **C1. Common clock.** Run the native wet owner (0.1 s ticks) and the Isaac physics

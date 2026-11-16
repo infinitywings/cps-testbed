@@ -1,0 +1,302 @@
+(* Zone transport of the dry line (sub-phase R4b), ported line by line from sim/materialflow/dry_chain.py
+   DryChainController + Positioner and sim/materialflow/handling.py HandlingDryChain (the robot pick endpoint).
+   Items are dense indices 1..18 (lane A 1..9, lane B 10..18); zone identity sets arrive as DWORD bitmasks over them
+   (bit k-1 = item k). Zones are indices 1..NZ in the declared order; reservations reduce to what decides anything:
+   an item with an active transfer (book.by_item). Receipts with zero delay complete in the same scan, as in Python. *)
+
+FUNCTION BitCount : INT
+  VAR_INPUT
+    M : DWORD;
+  END_VAR
+  VAR
+    K : INT;
+  END_VAR
+  BitCount := 0;
+  FOR K := 0 TO 31 DO
+    IF (SHR(M, K) AND DWORD#1) <> DWORD#0 THEN BitCount := BitCount + 1; END_IF;
+  END_FOR;
+END_FUNCTION
+
+FUNCTION FirstItem : INT
+  VAR_INPUT
+    M : DWORD;
+  END_VAR
+  VAR
+    K : INT;
+  END_VAR
+  FirstItem := 0;
+  FOR K := 31 TO 0 BY -1 DO
+    IF (SHR(M, K) AND DWORD#1) <> DWORD#0 THEN FirstItem := K + 1; END_IF;
+  END_FOR;
+END_FUNCTION
+
+FUNCTION HasItem : BOOL
+  VAR_INPUT
+    M : DWORD;
+    Item : INT;
+  END_VAR
+  IF Item < 1 OR Item > 32 THEN
+    HasItem := FALSE;
+  ELSE
+    HasItem := (SHR(M, Item - 1) AND DWORD#1) <> DWORD#0;
+  END_IF;
+END_FUNCTION
+
+FUNCTION_BLOCK Transport
+  VAR_OUTPUT
+    NZ : INT := 0;
+    NextZ : ARRAY[1..40] OF INT;
+    Speed : ARRAY[1..40] OF LREAL;
+    Hold : ARRAY[1..40] OF LINT;
+    External : ARRAY[1..40] OF BOOL;
+    (* positioners *)
+    PItem : ARRAY[1..40] OF INT;
+    PRem : ARRAY[1..40] OF LREAL;
+    PHasRem : ARRAY[1..40] OF BOOL;
+    PLast : ARRAY[1..40] OF LREAL;
+    PHasLast : ARRAY[1..40] OF BOOL;
+    PParked : ARRAY[1..40] OF BOOL;
+    PParkTick : ARRAY[1..40] OF LINT;
+    PReleased : ARRAY[1..40] OF BOOL;
+    (* control beliefs *)
+    LocZone : ARRAY[1..32] OF INT;
+    NActive : INT := 0;
+    ATid : ARRAY[1..32] OF INT;
+    AItem : ARRAY[1..32] OF INT;
+    ASender : ARRAY[1..32] OF INT;
+    AReceiver : ARRAY[1..32] OF INT;
+    ASpeed : ARRAY[1..32] OF LREAL;
+    TransferCount : INT := 0;
+    Cmd : ARRAY[1..40] OF LREAL;
+    (* HandlingDryChain external robot transfers: 0 none, 1 STARTED, 2 REPORTED_RECEIVED *)
+    NExt : INT := 0;
+    XJob : ARRAY[1..32] OF INT;
+    XItem : ARRAY[1..32] OF INT;
+    XSource : ARRAY[1..32] OF INT;
+    XState : ARRAY[1..32] OF INT;
+    XLastSeq : INT := 0;
+    Now : LINT := 0;
+    Overflow : BOOL := FALSE;
+    Completed : INT := 0;  (* receipts completed this scan *)
+  END_VAR
+  VAR
+    Order : ARRAY[1..40] OF INT;
+    Anchor, Accel, ScanS : LREAL;
+  END_VAR
+
+  METHOD PUBLIC Configure : BOOL
+    VAR_INPUT
+      Count : INT;
+      AnchorM, AccelM, Scan : LREAL;
+    END_VAR
+    NZ := Count; Anchor := AnchorM; Accel := AccelM; ScanS := Scan;
+    Configure := TRUE;
+  END_METHOD
+
+  METHOD PUBLIC Zone : BOOL
+    VAR_INPUT
+      Z, OrderPos, NextZone : INT;
+      SpeedLimit : LREAL;
+      HoldTicks : LINT;
+      ExternalSource : BOOL;
+    END_VAR
+    NextZ[Z] := NextZone; Speed[Z] := SpeedLimit; Hold[Z] := HoldTicks; External[Z] := ExternalSource; Order[OrderPos] := Z;
+    PItem[Z] := 0; PHasRem[Z] := FALSE; PHasLast[Z] := FALSE; PParked[Z] := FALSE; PParkTick[Z] := -1; PReleased[Z] := FALSE;
+    Zone := TRUE;
+  END_METHOD
+
+  METHOD PUBLIC SetLocation : BOOL
+    VAR_INPUT
+      Item, Z : INT;
+    END_VAR
+    LocZone[Item] := Z;
+    SetLocation := TRUE;
+  END_METHOD
+
+  METHOD PUBLIC ZeroCommand : BOOL
+    VAR_INPUT
+      Z : INT;
+    END_VAR
+    Cmd[Z] := 0.0;
+    ZeroCommand := TRUE;
+  END_METHOD
+
+  METHOD PUBLIC Active : BOOL
+    (* TRUE if the item has an active transfer (book.by_item) *)
+    VAR_INPUT
+      Item : INT;
+    END_VAR
+    VAR
+      K : INT;
+    END_VAR
+    Active := FALSE;
+    FOR K := 1 TO NActive DO
+      IF AItem[K] = Item THEN Active := TRUE; END_IF;
+    END_FOR;
+  END_METHOD
+
+  METHOD PUBLIC ZoneBusy : BOOL
+    (* the zone is a sender or receiver of an active transfer *)
+    VAR_INPUT
+      Z : INT;
+    END_VAR
+    VAR
+      K : INT;
+    END_VAR
+    ZoneBusy := FALSE;
+    FOR K := 1 TO NActive DO
+      IF ASender[K] = Z OR AReceiver[K] = Z THEN ZoneBusy := TRUE; END_IF;
+    END_FOR;
+  END_METHOD
+
+  METHOD PUBLIC ExternalMessage : INT
+    (* HandlingDryChain._external behind SequencedCommands: 0 accepted, else a cell_plc REASONS code *)
+    VAR_INPUT
+      Seq, Op, Job, Item, Source : INT;
+      Tick : LINT;
+    END_VAR
+    VAR
+      K, Found : INT;
+    END_VAR
+    IF Seq <> XLastSeq + 1 THEN ExternalMessage := 11; RETURN; END_IF;  (* out_of_order *)
+    XLastSeq := Seq;
+    IF Tick < Now OR NextZ[Source] <> 0 THEN ExternalMessage := 12; RETURN; END_IF;  (* execution_uncertain *)
+    Found := 0;
+    FOR K := 1 TO NExt DO
+      IF XJob[K] = Job AND XItem[K] = Item THEN Found := K; END_IF;
+    END_FOR;
+    IF Op = 1 THEN
+      IF Found <> 0 OR LocZone[Item] <> Source OR PItem[Source] <> Item OR NOT PParked[Source] OR NExt >= 32 THEN
+        ExternalMessage := 12; RETURN;
+      END_IF;
+      NExt := NExt + 1; XJob[NExt] := Job; XItem[NExt] := Item; XSource[NExt] := Source; XState[NExt] := 1;
+    ELSIF Op = 2 THEN
+      IF Found = 0 THEN ExternalMessage := 12; RETURN; END_IF;
+      IF XSource[Found] <> Source OR XState[Found] <> 1 OR LocZone[Item] <> Source THEN ExternalMessage := 12; RETURN; END_IF;
+      LocZone[Item] := 0; XState[Found] := 2;
+    ELSE
+      ExternalMessage := 12; RETURN;
+    END_IF;
+    ExternalMessage := 0;
+  END_METHOD
+
+  METHOD PUBLIC Step : BOOL
+    VAR_INPUT
+      Tick : LINT;
+      Present, Fully, Approach, Seated, Stopped : ARRAY[1..40] OF DWORD;
+      Encoder, Belt : ARRAY[1..40] OF LREAL;
+      Available, Permit : ARRAY[1..40] OF BOOL;
+    END_VAR
+    VAR
+      Z, K, J, I, Item, Target, Src : INT;
+      Ready : DWORD;
+      D, V : LREAL;
+      Sending, Receiving : ARRAY[1..40] OF BOOL;
+      Blocked : BOOL;
+    END_VAR
+    Now := Tick; Completed := 0;
+    (* positioners and external tag discovery, in zone order *)
+    FOR Z := 1 TO NZ DO
+      IF PItem[Z] <> 0 AND NOT HasItem(M := Present[Z], Item := PItem[Z]) THEN
+        PItem[Z] := 0; PHasRem[Z] := FALSE; PHasLast[Z] := FALSE; PParked[Z] := FALSE; PParkTick[Z] := -1; PReleased[Z] := FALSE;
+      END_IF;
+      IF PItem[Z] = 0 THEN
+        Ready := Seated[Z] AND Stopped[Z];
+        IF BitCount(M := Ready) = 1 THEN
+          PItem[Z] := FirstItem(M := Ready); PParked[Z] := TRUE; PParkTick[Z] := Tick;
+        ELSIF BitCount(M := Approach[Z]) = 1 THEN
+          PItem[Z] := FirstItem(M := Approach[Z]); PRem[Z] := Anchor; PHasRem[Z] := TRUE;
+        END_IF;
+      END_IF;
+      IF PItem[Z] <> 0 THEN
+        IF PHasLast[Z] AND PHasRem[Z] AND NOT PReleased[Z] THEN
+          D := Encoder[Z] - PLast[Z];
+          IF D > 0.0 THEN PRem[Z] := PRem[Z] - D; ELSE PRem[Z] := PRem[Z] - 0.0; END_IF;
+        END_IF;
+        IF NOT PReleased[Z] AND HasItem(M := Seated[Z], Item := PItem[Z]) AND HasItem(M := Stopped[Z], Item := PItem[Z]) THEN
+          IF NOT PParked[Z] THEN PParkTick[Z] := Tick; END_IF;
+          PParked[Z] := TRUE;
+        END_IF;
+        PLast[Z] := Encoder[Z]; PHasLast[Z] := TRUE;
+      END_IF;
+      IF External[Z] THEN
+        FOR I := 1 TO 32 DO
+          IF HasItem(M := Fully[Z], Item := I) AND LocZone[I] = 0 THEN LocZone[I] := Z; END_IF;
+        END_FOR;
+      END_IF;
+    END_FOR;
+    (* receipts: a transfer completes when its item is fully inside the receiver (zero receipt delay) *)
+    K := 1;
+    WHILE K <= NActive DO
+      IF HasItem(M := Fully[AReceiver[K]], Item := AItem[K]) THEN
+        LocZone[AItem[K]] := AReceiver[K];
+        FOR J := K TO NActive - 1 DO
+          ATid[J] := ATid[J + 1]; AItem[J] := AItem[J + 1]; ASender[J] := ASender[J + 1];
+          AReceiver[J] := AReceiver[J + 1]; ASpeed[J] := ASpeed[J + 1];
+        END_FOR;
+        NActive := NActive - 1; Completed := Completed + 1;
+      ELSE
+        K := K + 1;
+      END_IF;
+    END_WHILE;
+    FOR Z := 1 TO NZ DO Sending[Z] := FALSE; Receiving[Z] := FALSE; END_FOR;
+    FOR K := 1 TO NActive DO Sending[ASender[K]] := TRUE; Receiving[AReceiver[K]] := TRUE; END_FOR;
+    (* releases, in reverse declared order *)
+    FOR J := NZ TO 1 BY -1 DO
+      Src := Order[J]; Item := PItem[Src];
+      Blocked := Item = 0;
+      IF NOT Blocked THEN
+        IF PParked[Src] AND PParkTick[Src] >= 0 AND Tick - PParkTick[Src] >= Hold[Src] THEN Blocked := FALSE; ELSE Blocked := TRUE; END_IF;
+        IF LocZone[Item] <> Src OR Sending[Src] OR Receiving[Src] THEN Blocked := TRUE; END_IF;
+      END_IF;
+      IF NOT Blocked THEN Blocked := NOT Permit[Src]; END_IF;
+      IF NOT Blocked THEN
+        Target := NextZ[Src];
+        IF Target = 0 THEN Blocked := TRUE;
+        ELSIF NOT Available[Target] THEN Blocked := TRUE;
+        ELSIF Present[Target] <> DWORD#0 THEN Blocked := TRUE;
+        ELSIF Sending[Target] OR Receiving[Target] THEN Blocked := TRUE; END_IF;
+      END_IF;
+      IF NOT Blocked THEN
+        IF NActive < 32 THEN
+          TransferCount := TransferCount + 1; NActive := NActive + 1;
+          ATid[NActive] := TransferCount; AItem[NActive] := Item; ASender[NActive] := Src; AReceiver[NActive] := Target;
+          IF Speed[Src] <= Speed[Target] THEN ASpeed[NActive] := Speed[Src]; ELSE ASpeed[NActive] := Speed[Target]; END_IF;
+          PReleased[Src] := TRUE; PParked[Src] := FALSE;
+          Sending[Src] := TRUE; Receiving[Target] := TRUE;
+        ELSE
+          Overflow := TRUE;
+        END_IF;
+      END_IF;
+    END_FOR;
+    (* commands *)
+    FOR Z := 1 TO NZ DO Cmd[Z] := 0.0; END_FOR;
+    FOR K := 1 TO NActive DO
+      IF HasItem(M := Present[ASender[K]], Item := AItem[K]) AND ASpeed[K] > Cmd[ASender[K]] THEN Cmd[ASender[K]] := ASpeed[K]; END_IF;
+      IF ASpeed[K] > Cmd[AReceiver[K]] THEN Cmd[AReceiver[K]] := ASpeed[K]; END_IF;
+    END_FOR;
+    FOR I := 1 TO 32 DO
+      Z := LocZone[I];
+      IF Z <> 0 AND NOT Active(Item := I) THEN
+        IF HasItem(M := Present[Z], Item := I) AND NOT PParked[Z] AND Speed[Z] > Cmd[Z] THEN Cmd[Z] := Speed[Z]; END_IF;
+      END_IF;
+    END_FOR;
+    FOR Z := 1 TO NZ DO
+      IF BitCount(M := Present[Z]) > 1 THEN
+        Cmd[Z] := 0.0;
+      ELSIF NOT PReleased[Z] THEN
+        IF PParked[Z] THEN
+          Cmd[Z] := 0.0;
+        ELSIF PHasRem[Z] THEN
+          V := ABS(Belt[Z]);
+          IF PRem[Z] <= V * V / (2.0 * Accel) + V * ScanS + 0.0002 THEN Cmd[Z] := 0.0; END_IF;
+        END_IF;
+      END_IF;
+    END_FOR;
+    (* HandlingDryChain: a started external robot pick holds its source belt *)
+    FOR K := 1 TO NExt DO
+      IF XState[K] = 1 THEN Cmd[XSource[K]] := 0.0; END_IF;
+    END_FOR;
+    Step := TRUE;
+  END_METHOD
+END_FUNCTION_BLOCK

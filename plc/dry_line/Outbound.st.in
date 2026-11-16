@@ -1,0 +1,156 @@
+(* Outbound receiving control (sub-phase R4b), ported line by line from sim/materialflow/receiving.py OutboundControl:
+   the finite outbound zone transport (a Transport instance), the robot receiving reservations, the pending original-body
+   deliveries with their stable receipt, the entry interlock, and the cell's sequenced request endpoint
+   (reserve_original_body / commit_robot_delivery). Reasons are cell_plc REASONS codes. Routes: 1 GOOD, 2 REJECT. *)
+
+FUNCTION_BLOCK Outbound
+  VAR_OUTPUT
+    T : Transport;
+    Entry : ARRAY[1..2] OF INT;
+    Now : LINT := 0;
+    HasImages : BOOL := FALSE;
+    LastEntryAvailable, LastEntryPresent, LastRobotClear : ARRAY[1..2] OF BOOL;
+    Reported : ARRAY[1..2] OF INT;  (* robot book reported occupancy of each entry *)
+    (* robot receiving reservations, one per original body: 0 none 1 RESERVED 2 IN_TRANSIT 3 EXPIRED_UNUSED 4 FAULT_HELD 5 CLAIMED *)
+    RState : ARRAY[1..32] OF INT;
+    RRoute : ARRAY[1..32] OF INT;
+    RReadyUntil, RExpected : ARRAY[1..32] OF LINT;
+    RDeparted : ARRAY[1..32] OF BOOL;
+    (* pending deliveries, in insertion order *)
+    NPending : INT := 0;
+    PdItem, PdRoute : ARRAY[1..32] OF INT;
+    PdGross : ARRAY[1..32] OF LREAL;
+    PdReceivedTick, PdStable : ARRAY[1..32] OF LINT;
+    LastSeq : INT := 0;
+    Overflow : BOOL := FALSE;
+  END_VAR
+
+  METHOD PUBLIC Configure : BOOL
+    VAR_INPUT
+      Count, EntryGood, EntryReject : INT;
+      AnchorM, AccelM, Scan : LREAL;
+    END_VAR
+    T.Configure(Count := Count, AnchorM := AnchorM, AccelM := AccelM, Scan := Scan);
+    Entry[1] := EntryGood; Entry[2] := EntryReject;
+    Configure := TRUE;
+  END_METHOD
+
+  METHOD PUBLIC Zone : BOOL
+    VAR_INPUT
+      Z, OrderPos, NextZone : INT;
+      SpeedLimit : LREAL;
+      HoldTicks : LINT;
+      ExternalSource : BOOL;
+    END_VAR
+    T.Zone(Z := Z, OrderPos := OrderPos, NextZone := NextZone, SpeedLimit := SpeedLimit, HoldTicks := HoldTicks, ExternalSource := ExternalSource);
+    Zone := TRUE;
+  END_METHOD
+
+  METHOD PUBLIC Message : INT
+    VAR_INPUT
+      Seq, Op, Item, Route : INT;
+      PayloadTick : LINT;
+      Gross : LREAL;
+    END_VAR
+    VAR
+      E, K : INT;
+      Busy : BOOL;
+    END_VAR
+    IF Seq <> LastSeq + 1 THEN Message := 11; RETURN; END_IF;
+    LastSeq := Seq;
+    IF Route < 1 OR Route > 2 OR PayloadTick > Now OR Now - PayloadTick >= $out_ready_validity_ticks$ THEN Message := 2; RETURN; END_IF;
+    E := Entry[Route];
+    IF Op = 1 THEN
+      IF NOT (Gross > 0.0) THEN Message := 3; RETURN; END_IF;
+      IF NOT HasImages OR NOT LastEntryAvailable[Route] OR LastEntryPresent[Route] OR NOT LastRobotClear[Route] THEN Message := 4; RETURN; END_IF;
+      IF T.LocZone[Item] <> 0 OR T.Active(Item := Item) THEN Message := 5; RETURN; END_IF;
+      Busy := FALSE;
+      FOR K := 1 TO T.NActive DO
+        IF T.ASender[K] = E OR T.AReceiver[K] = E THEN Busy := TRUE; END_IF;
+      END_FOR;
+      IF Busy THEN Message := 6; RETURN; END_IF;
+      (* ReceiverReservations.reserve raises -> SequencedCommands: execution_uncertain *)
+      IF Reported[Route] <> 0 OR RState[Item] <> 0 THEN Message := 12; RETURN; END_IF;
+      FOR K := 1 TO 32 DO
+        IF (RState[K] = 1 OR RState[K] = 2 OR RState[K] = 4) AND RRoute[K] = Route THEN Message := 12; RETURN; END_IF;
+      END_FOR;
+      IF NPending >= 32 THEN Overflow := TRUE; Message := 12; RETURN; END_IF;
+      RState[Item] := 1; RRoute[Item] := Route; RDeparted[Item] := FALSE;
+      RReadyUntil[Item] := Now + $out_ready_validity_ticks$; RExpected[Item] := Now + $out_receiving_deadline_ticks$;
+      NPending := NPending + 1; PdItem[NPending] := Item; PdRoute[NPending] := Route; PdGross[NPending] := Gross;
+      PdReceivedTick[NPending] := -1; PdStable[NPending] := -1;
+    ELSIF Op = 2 THEN
+      K := 0;
+      FOR E := 1 TO NPending DO
+        IF PdItem[E] = Item THEN K := E; END_IF;
+      END_FOR;
+      IF K = 0 THEN Message := 12; RETURN; END_IF;
+      IF PdRoute[K] <> Route THEN Message := 7; RETURN; END_IF;
+      IF NOT RDeparted[Item] THEN
+        IF RState[Item] <> 1 OR Now >= RReadyUntil[Item] THEN Message := 12; RETURN; END_IF;
+        RState[Item] := 2; RDeparted[Item] := TRUE;
+      END_IF;
+    ELSE
+      Message := 8; RETURN;
+    END_IF;
+    Message := 0;
+  END_METHOD
+
+  METHOD PUBLIC Step : BOOL
+    VAR_INPUT
+      Tick : LINT;
+      Present, Fully, Approach, Seated, Stopped : ARRAY[1..40] OF DWORD;
+      Encoder, Belt : ARRAY[1..40] OF LREAL;
+      Available : ARRAY[1..40] OF BOOL;
+      ETag : ARRAY[1..2] OF INT;
+      ELoad : ARRAY[1..2] OF LREAL;
+      ERobotClear, EReleased, EStopped : ARRAY[1..2] OF BOOL;
+    END_VAR
+    VAR
+      R, K, Item, E : INT;
+      Received, Hold : BOOL;
+      Permit : ARRAY[1..40] OF BOOL;
+    END_VAR
+    Now := Tick; HasImages := TRUE;
+    FOR R := 1 TO 2 DO
+      LastEntryAvailable[R] := Available[Entry[R]]; LastEntryPresent[R] := Present[Entry[R]] <> DWORD#0;
+      LastRobotClear[R] := ERobotClear[R]; Reported[R] := ETag[R];
+    END_FOR;
+    (* robot_book.advance_timeouts *)
+    FOR K := 1 TO 32 DO
+      IF RState[K] = 1 AND Tick >= RReadyUntil[K] THEN RState[K] := 3;
+      ELSIF RState[K] = 2 AND Tick > RExpected[K] THEN RState[K] := 4; END_IF;
+    END_FOR;
+    (* stable supported receipt of each pending delivery *)
+    FOR K := 1 TO NPending DO
+      Item := PdItem[K];
+      IF (RState[Item] = 2 OR RState[Item] = 4) AND PdReceivedTick[K] < 0 THEN
+        R := PdRoute[K]; E := Entry[R];
+        Received := ETag[R] = Item AND HasItem(M := Fully[E], Item := Item)
+                    AND ELoad[R] >= $out_entry_min_fraction$ * PdGross[K] AND ERobotClear[R] AND EReleased[R] AND EStopped[R];
+        IF Received THEN
+          IF PdStable[K] < 0 THEN PdStable[K] := Tick; END_IF;
+        ELSE
+          PdStable[K] := -1;
+        END_IF;
+        IF PdStable[K] >= 0 AND Tick - PdStable[K] >= $out_entry_stability_ticks$ THEN
+          RState[Item] := 5; Reported[R] := Item;
+          T.SetLocation(Item := Item, Z := E); PdReceivedTick[K] := Tick;
+        END_IF;
+      END_IF;
+    END_FOR;
+    FOR K := 1 TO 40 DO Permit[K] := TRUE; END_FOR;
+    FOR R := 1 TO 2 DO Permit[Entry[R]] := ERobotClear[R]; END_FOR;
+    T.Step(Tick := Tick, Present := Present, Fully := Fully, Approach := Approach, Seated := Seated, Stopped := Stopped,
+           Encoder := Encoder, Belt := Belt, Available := Available, Permit := Permit);
+    (* no transport while a robot may still support or occupy the entry *)
+    FOR R := 1 TO 2 DO
+      Hold := NOT ERobotClear[R];
+      FOR K := 1 TO NPending DO
+        IF PdRoute[K] = R AND (RState[PdItem[K]] = 1 OR RState[PdItem[K]] = 2 OR RState[PdItem[K]] = 4) THEN Hold := TRUE; END_IF;
+      END_FOR;
+      IF Hold THEN T.ZeroCommand(Z := Entry[R]); END_IF;
+    END_FOR;
+    Step := TRUE;
+  END_METHOD
+END_FUNCTION_BLOCK

@@ -1,0 +1,262 @@
+(* Station controllers of the dry line (sub-phase R4a), ported line by line from:
+     Capper  <- sim/materialflow/capping.py CapControl
+     Filler  <- sim/materialflow/filling.py FillerControl (+ protect_feed, the driver's feed interlock)
+     Weigher <- sim/materialflow/weighing.py WeighControl
+   Item and lid codes as in sim/materialflow/cell_plc.py; item index = (code / 1000 - 1) * 1000 + code MOD 1000 - 1 is
+   not used here: per-item records use the dense body index 0..17 given by the adapter (lane * 9 + n). *)
+
+FUNCTION_BLOCK Capper
+  VAR_OUTPUT
+    State : INT := CS#IDLE;
+    Body : INT := 0;
+    Lid : INT := 0;
+    Since : LINT := -1;
+    StateSince : LINT := 0;
+    NClaims : INT := 0;
+    ClaimBody : ARRAY[1..16] OF INT;
+    ClaimLid : ARRAY[1..16] OF INT;
+    ClaimTick : ARRAY[1..16] OF LINT;
+    (* command *)
+    CHold, CGuidesClose, CBodyStopDown, CSourceStopDown, CPusherDown, CFingersOut, CHeadDown, CCreep, CSourceBelt, CDeparture : BOOL;
+    CPusher : INT := 1;  (* 1 home, 2 feed, 3 relieve *)
+  END_VAR
+
+  METHOD PUBLIC Step : BOOL
+    VAR_INPUT
+      Tick : LINT;
+      BodyId : INT;
+      BodyPresent, Indexed, Stopped, GuidesClosed, GuidesOpen, BodyStopUp, BodyStopDown : BOOL;
+      SourceLidId : INT;
+      SourceReady, SourceStopUp, SourceStopDown, PusherHome, PusherFeed, PusherRelieved, PusherUp, PusherDown : BOOL;
+      FingersIn, FingersOut, HeadUp, HeadDown : BOOL;
+      LidId : INT;
+      LidAtNest, LidSeated : BOOL;
+      PressForce : LREAL;
+    END_VAR
+    VAR
+      Old : INT;
+      Ready : BOOL;
+    END_VAR
+    Old := State;
+    IF State = CS#IDLE AND BodyId <> 0 AND BodyPresent AND Stopped THEN
+      Body := BodyId; State := CS#CENTER; Since := -1;
+    END_IF;
+    IF State = CS#CENTER THEN
+      Ready := Indexed AND Stopped AND GuidesClosed AND BodyStopUp;
+      IF Ready THEN
+        IF Since < 0 THEN Since := Tick; END_IF;
+      ELSE
+        Since := -1;
+      END_IF;
+      IF Since >= 0 AND Tick - Since >= $cap_center_ticks$ THEN State := CS#WAIT_LID; END_IF;
+    END_IF;
+    IF State = CS#WAIT_LID AND SourceReady AND SourceLidId <> 0 AND FingersIn AND HeadUp AND PusherHome AND PusherUp AND SourceStopUp THEN
+      Lid := SourceLidId; State := CS#LOWER_PUSH;
+    ELSIF State = CS#LOWER_PUSH AND PusherDown THEN State := CS#OPEN_ESCAPE;
+    ELSIF State = CS#OPEN_ESCAPE AND SourceStopDown THEN State := CS#PUSH;
+    ELSIF State = CS#PUSH AND PusherFeed AND LidAtNest THEN
+      Lid := LidId; State := CS#RELIEVE;
+    ELSIF State = CS#RELIEVE AND PusherRelieved THEN State := CS#LIFT_PUSH;
+    ELSIF State = CS#LIFT_PUSH AND PusherUp THEN State := CS#RETRACT_PUSH;
+    ELSIF State = CS#RETRACT_PUSH AND PusherHome THEN State := CS#DROP;
+    ELSIF State = CS#DROP AND FingersOut AND LidSeated THEN State := CS#PRESS; Since := -1;
+    ELSIF State = CS#PRESS THEN
+      Ready := HeadDown AND LidSeated AND PressForce >= $cap_press_qualification_N$;
+      IF Ready THEN
+        IF Since < 0 THEN Since := Tick; END_IF;
+      ELSE
+        Since := -1;
+      END_IF;
+      IF Since >= 0 AND Tick - Since >= $cap_platen_hold_ticks$ THEN State := CS#UNLOAD; END_IF;
+    ELSIF State = CS#UNLOAD AND HeadUp THEN State := CS#OPEN_GUIDES;
+    ELSIF State = CS#OPEN_GUIDES AND GuidesOpen THEN State := CS#LOWER_BODY_STOP;
+    ELSIF State = CS#LOWER_BODY_STOP AND BodyStopDown THEN
+      IF NClaims < 16 THEN NClaims := NClaims + 1; ClaimBody[NClaims] := Body; ClaimLid[NClaims] := Lid; ClaimTick[NClaims] := Tick; END_IF;
+      State := CS#DONE;
+    ELSIF State = CS#DONE AND BodyId <> Body THEN
+      State := CS#IDLE; Body := 0; Lid := 0; Since := -1;
+    END_IF;
+    IF State <> CS#IDLE AND State <> CS#DONE AND State <> CS#CENTER AND State <> CS#FAULT
+       AND (BodyId <> Body OR NOT Indexed OR NOT Stopped) THEN
+      State := CS#FAULT;
+    END_IF;
+    IF State <> CS#IDLE AND State <> CS#DONE AND State <> CS#WAIT_LID AND State <> CS#FAULT
+       AND Tick - StateSince > 18000 AND Old = State THEN
+      State := CS#FAULT;
+    END_IF;
+    IF Old <> State THEN StateSince := Tick; END_IF;
+    IF State = CS#PUSH THEN CPusher := 2;
+    ELSIF State = CS#RELIEVE OR State = CS#LIFT_PUSH THEN CPusher := 3;
+    ELSE CPusher := 1; END_IF;
+    CHold := State = CS#FAULT;
+    CGuidesClose := State <> CS#IDLE AND State <> CS#OPEN_GUIDES AND State <> CS#LOWER_BODY_STOP AND State <> CS#DONE;
+    CBodyStopDown := State = CS#LOWER_BODY_STOP OR State = CS#DONE;
+    CSourceStopDown := State = CS#OPEN_ESCAPE OR State = CS#PUSH OR State = CS#RELIEVE;
+    CPusherDown := State = CS#LOWER_PUSH OR State = CS#OPEN_ESCAPE OR State = CS#PUSH OR State = CS#RELIEVE;
+    CFingersOut := State = CS#DROP OR State = CS#PRESS OR State = CS#UNLOAD OR State = CS#OPEN_GUIDES
+                   OR State = CS#LOWER_BODY_STOP OR State = CS#DONE;
+    CHeadDown := State = CS#PRESS;
+    CCreep := State = CS#CENTER AND NOT Indexed;
+    CSourceBelt := NOT SourceReady AND PusherHome AND PusherUp AND SourceStopUp;
+    CDeparture := State = CS#DONE AND BodyId = Body;
+    IF CHold THEN CSourceBelt := FALSE; CCreep := FALSE; CDeparture := FALSE; END_IF;
+    Step := TRUE;
+  END_METHOD
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK Filler
+  VAR_OUTPUT
+    State : INT := FS#IDLE;
+    Item : INT := 0;
+    SettleSince : LINT := -1;
+    ClampSince : LINT := -1;
+    Filtered : LREAL := 0.0;
+    NDone : INT := 0;
+    DoneItem : ARRAY[1..16] OF INT;
+    DoneTick : ARRAY[1..16] OF LINT;
+    DoneLoad : ARRAY[1..16] OF LREAL;
+    CClamp, CNozzle, CValve, CDeparture, CFeed : BOOL;
+  END_VAR
+
+  METHOD PUBLIC Step : BOOL
+    VAR_INPUT
+      Tick : LINT;
+      ItemId : INT;
+      Indexed, Stopped, ClampClosed, ClampOpen, NozzleDown, NozzleUp : BOOL;
+      LoadKg, NozzleFlow, ValvePosition : LREAL;
+    END_VAR
+    VAR
+      Stable, Quiet : BOOL;
+    END_VAR
+    Filtered := Filtered + (LoadKg - Filtered) * $fill_filter_gain$;
+    IF State = FS#IDLE AND ItemId <> 0 AND Indexed AND Stopped THEN
+      Item := ItemId; State := FS#CLAMP; Filtered := LoadKg;
+    END_IF;
+    IF State = FS#CLAMP THEN
+      Stable := ClampClosed AND Stopped;
+      IF Stable THEN
+        IF ClampSince < 0 THEN ClampSince := Tick; END_IF;
+      ELSE
+        ClampSince := -1;
+      END_IF;
+      IF ClampSince >= 0 AND Tick - ClampSince >= $fill_clamp_ticks$ THEN State := FS#LOWER; END_IF;
+    END_IF;
+    IF State = FS#LOWER AND NozzleDown THEN State := FS#FILL; END_IF;
+    IF State = FS#FILL AND Filtered >= $fill_early_close_kg$ THEN State := FS#TAIL; END_IF;
+    IF State = FS#TAIL THEN
+      Quiet := NozzleFlow < 1.0E-6 AND ValvePosition < 1.0E-4;
+      IF Quiet THEN
+        IF SettleSince < 0 THEN SettleSince := Tick; END_IF;
+      ELSE
+        SettleSince := -1;
+      END_IF;
+      IF SettleSince >= 0 AND Tick - SettleSince >= $fill_settle_ticks$ THEN State := FS#RAISE; END_IF;
+    END_IF;
+    IF State = FS#RAISE AND NozzleUp THEN State := FS#UNCLAMP; END_IF;
+    IF State = FS#UNCLAMP AND ClampOpen THEN
+      IF NDone < 16 THEN NDone := NDone + 1; DoneItem[NDone] := Item; DoneTick[NDone] := Tick; DoneLoad[NDone] := Filtered; END_IF;
+      State := FS#DONE;
+    END_IF;
+    IF State = FS#DONE AND ItemId <> Item THEN
+      State := FS#IDLE; Item := 0; SettleSince := -1; ClampSince := -1;
+    END_IF;
+    IF State <> FS#IDLE AND State <> FS#DONE AND (ItemId <> Item OR NOT Indexed
+       OR ((State = FS#LOWER OR State = FS#FILL OR State = FS#TAIL) AND NOT Stopped)) THEN
+      State := FS#FAULT;
+    END_IF;
+    CClamp := State = FS#CLAMP OR State = FS#LOWER OR State = FS#FILL OR State = FS#TAIL OR State = FS#RAISE;
+    CNozzle := State = FS#LOWER OR State = FS#FILL OR State = FS#TAIL;
+    CValve := State = FS#FILL;
+    CDeparture := State = FS#DONE AND ItemId = Item;
+    (* filling.protect_feed: the driver's independent interlock on the valve command *)
+    CFeed := CValve AND Indexed AND Stopped AND ItemId <> 0 AND ClampClosed AND NozzleDown AND LoadKg < 1.1;
+    Step := TRUE;
+  END_METHOD
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK Weigher
+  VAR_OUTPUT
+    Item : INT := 0;
+    Since : LINT := -1;
+    NSamples : INT := 0;
+    Gross : ARRAY[1..64] OF LREAL;
+    LidSeen : ARRAY[1..64] OF BOOL;
+    NClaims : INT := 0;
+    ClaimItem : ARRAY[1..16] OF INT;
+    ClaimTick : ARRAY[1..16] OF LINT;
+    ClaimGross : ARRAY[1..16] OF LREAL;
+    ClaimLid : ARRAY[1..16] OF BOOL;
+    ClaimOk : ARRAY[1..16] OF BOOL;
+    Permit : BOOL := FALSE;
+    Overflow : BOOL := FALSE;
+  END_VAR
+
+  METHOD PUBLIC Claimed : BOOL
+    VAR_INPUT
+      Code : INT;
+    END_VAR
+    VAR
+      K : INT;
+    END_VAR
+    Claimed := FALSE;
+    FOR K := 1 TO NClaims DO
+      IF ClaimItem[K] = Code THEN Claimed := TRUE; END_IF;
+    END_FOR;
+  END_METHOD
+
+  METHOD PUBLIC ClaimedGross : LREAL
+    VAR_INPUT
+      Code : INT;
+    END_VAR
+    VAR
+      K : INT;
+    END_VAR
+    ClaimedGross := 0.0;
+    FOR K := 1 TO NClaims DO
+      IF ClaimItem[K] = Code THEN ClaimedGross := ClaimGross[K]; END_IF;
+    END_FOR;
+  END_METHOD
+
+  METHOD PUBLIC Step : BOOL
+    VAR_INPUT
+      Tick : LINT;
+      BodyId : INT;
+      Indexed, Stopped : BOOL;
+      GrossKg : LREAL;
+      LidPresent : BOOL;
+    END_VAR
+    VAR
+      K : INT;
+      Sum : LREAL;
+      AllLid : BOOL;
+      Mean : LREAL;
+    END_VAR
+    IF BodyId = 0 OR NOT Indexed OR NOT Stopped THEN
+      Item := 0; Since := -1; NSamples := 0; Permit := FALSE;
+      Step := TRUE;
+      RETURN;
+    END_IF;
+    IF Claimed(Code := BodyId) THEN Permit := TRUE; Step := TRUE; RETURN; END_IF;
+    IF Item <> BodyId THEN Item := BodyId; Since := Tick; NSamples := 0; END_IF;
+    IF NSamples < 64 THEN
+      NSamples := NSamples + 1; Gross[NSamples] := GrossKg; LidSeen[NSamples] := LidPresent;
+    ELSE
+      Overflow := TRUE;
+    END_IF;
+    IF Tick - Since < $weigh_settle_ticks$ THEN Permit := FALSE; Step := TRUE; RETURN; END_IF;
+    Sum := 0.0; AllLid := TRUE;
+    FOR K := 1 TO NSamples DO
+      Sum := Sum + Gross[K];
+      AllLid := AllLid AND LidSeen[K];
+    END_FOR;
+    Mean := Sum / INT_TO_LREAL(NSamples);
+    IF NClaims < 16 THEN
+      NClaims := NClaims + 1; ClaimItem[NClaims] := Item; ClaimTick[NClaims] := Tick; ClaimGross[NClaims] := Mean;
+      ClaimLid[NClaims] := AllLid; ClaimOk[NClaims] := ABS(Mean - $weigh_nominal_kg$) <= $weigh_tolerance_kg$ AND AllLid;
+    ELSE
+      Overflow := TRUE;
+    END_IF;
+    Permit := TRUE;
+    Step := TRUE;
+  END_METHOD
+END_FUNCTION_BLOCK
