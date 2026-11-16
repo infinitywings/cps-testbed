@@ -677,6 +677,11 @@ were exported.
   - 0 mismatches on every compared output field, after every transaction;
   - in both fault runs, the latch holds for 20 block-S transactions.
 
+**R4-P1 result (16 November): PASS** (sources `3552c69`).
+- **`r4p1_replay`:** 25,490 of 25,490 transactions acknowledged with their own
+  block and tick, 0 mismatches. 10.1 ms per transaction.
+- **`r4p1_gap` and `r4p1_repeat`:** the latch held for 20 block-S transactions.
+
 ## 3. Phase C — wet and dry chains on one clock (completes G3)
 
 - **C1. Common clock.** Run the native wet owner (0.1 s ticks) and the Isaac physics
