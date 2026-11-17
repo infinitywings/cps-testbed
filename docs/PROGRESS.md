@@ -131,6 +131,43 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**[Gate C2: the dry filler requests, the wet PLC grants and meters](scenarios/PLANT_PLC_DOSE_GATE_C2_20261117_EN.md)
+(17 November): PASS (C2-P1, P1d, P1d2 replays; C2-P2 closed loop `c2_v1`).**
+- **Coupling inside the PLC.** The dosing heads are commanded by the plant
+  program:
+  - the dry fillers' feed request (`FA/FB.CFeed`) is read inside the PLC;
+  - `DoseGrant` grants it from the receiver (plan P / F1 rule, as a reservation)
+    and meters the dose from the head totaliser;
+  - the worker stages the PLC's head command unchanged.
+- **Replays.**
+  - C2-P1: a causal replay of `c1_v1` (dry and wet interleaved in cycle order)
+    reproduces every dry and wet image.
+  - C2-P1d (1.5 kg): both lanes wait 30 s with the heads closed.
+  - C2-P1d2 (2.5 kg): A is granted at once and B waits on the reservation.
+  - All three have 0 twin differences.
+- **C2-P2 (`c2_v1`).** Attempt 1 was a pre-activation startup failure (the native
+  plant endpoint was not ready); it was retried by policy and preserved.
+  Attempt 2: all seven readers pass:
+  - cycle reader 29/29;
+  - recording reader;
+  - ROS2 reader 7/7;
+  - dry PLC reader 12/12;
+  - job reader 7/7;
+  - wet reader 6/6;
+  - new dose reader 7/7.
+
+  The eight doses match their bodies: wet − contents is about −6e-8 kg, and
+  wet − dry filler is at most 2.7e-5 kg. The rows are identical to `c1_v1`'s.
+- **Declared before the gate runs.**
+  - The denial test was split after an arithmetic check.
+  - D6 was relaxed from 1e-9 to 1e-6 kg after the development replay showed
+    post-report tail drip.
+- **Not covered:**
+  - closed-loop starvation (S2; the dry filler has no request timeout);
+  - restarts and epochs (C3);
+  - gate C (dual-line campaign);
+  - G0–G7.
+
 **[Gate C1: wet and dry lines on one PLC and one clock](scenarios/PLANT_PLC_GATE_C1_20261117_EN.md)
 (17 November): PASS (C1-P1 replays, C1-P2 closed loop `c1_v1`).**
 - **On the PLC.** One plant program on the OpenPLC runtime:

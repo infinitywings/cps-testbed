@@ -1,0 +1,47 @@
+{
+  "case": "outputs\\plant_plc_c2_20261117\\dev_closed_smoke_v1\\attempt_1",
+  "checks": {
+    "D1_dose_coupling_twin_clean": true,
+    "D2_staged_heads_are_plc": true,
+    "D3_head_equals_request": true,
+    "D4_four_doses_per_lane": false,
+    "D5_doses_match_filler_completions": true,
+    "D6_wet_equals_contents_1e-6": true,
+    "D7_wet_vs_dry_1e-4": true
+  },
+  "passed": false,
+  "wet_transactions": 24896,
+  "join_tick": 23697,
+  "head_mismatches": 0,
+  "request_mismatches": 0,
+  "doses": {
+    "A": [
+      {
+        "item": "A000",
+        "open_tick": 24065,
+        "open_s": 36.9,
+        "completion_s": 75.6,
+        "wet_kg": 1.0044111482884546,
+        "contents_kg": 1.0044112099568112,
+        "dry_reported_kg": 1.004407475982387,
+        "wet_minus_contents": -6.166835664345172e-08,
+        "wet_minus_dry": 3.6723060674592745e-06
+      }
+    ],
+    "B": [
+      {
+        "item": "B000",
+        "open_tick": 24065,
+        "open_s": 36.9,
+        "completion_s": 75.6,
+        "wet_kg": 1.0044111482884546,
+        "contents_kg": 1.004411209956809,
+        "dry_reported_kg": 1.0043843536140842,
+        "wet_minus_contents": -6.166835442300567e-08,
+        "wet_minus_dry": 2.6794674370389515e-05
+      }
+    ]
+  },
+  "first_bad": [],
+  "reader_sha256": "68852b217575325c475c85b527579ba2436eb4b688ba1f50d8acd192ba739822"
+}

@@ -1,0 +1,113 @@
+{
+  "case": "outputs\\plant_plc_c2_20261117\\c2_v1\\attempt_2",
+  "checks": {
+    "D1_dose_coupling_twin_clean": true,
+    "D2_staged_heads_are_plc": true,
+    "D3_head_equals_request": true,
+    "D4_four_doses_per_lane": true,
+    "D5_doses_match_filler_completions": true,
+    "D6_wet_equals_contents_1e-6": true,
+    "D7_wet_vs_dry_1e-4": true
+  },
+  "passed": true,
+  "wet_transactions": 28794,
+  "join_tick": 23697,
+  "head_mismatches": 0,
+  "request_mismatches": 0,
+  "doses": {
+    "A": [
+      {
+        "item": "A000",
+        "open_tick": 24065,
+        "open_s": 36.9,
+        "completion_s": 75.6,
+        "wet_kg": 1.0044111482884546,
+        "contents_kg": 1.0044112099568112,
+        "dry_reported_kg": 1.004407475982387,
+        "wet_minus_contents": -6.166835664345172e-08,
+        "wet_minus_dry": 3.6723060674592745e-06
+      },
+      {
+        "item": "A001",
+        "open_tick": 24763,
+        "open_s": 106.7,
+        "completion_s": 146.2,
+        "wet_kg": 1.0055416934883397,
+        "contents_kg": 1.005541753859937,
+        "dry_reported_kg": 1.0055416758604179,
+        "wet_minus_contents": -6.037159727689811e-08,
+        "wet_minus_dry": 1.7627921788943013e-08
+      },
+      {
+        "item": "A002",
+        "open_tick": 25468,
+        "open_s": 177.2,
+        "completion_s": 217.5,
+        "wet_kg": 1.0053001361657152,
+        "contents_kg": 1.0053001951678868,
+        "dry_reported_kg": 1.0052983372409896,
+        "wet_minus_contents": -5.900217159293675e-08,
+        "wet_minus_dry": 1.798924725626705e-06
+      },
+      {
+        "item": "A003",
+        "open_tick": 26183,
+        "open_s": 248.7,
+        "completion_s": 289.8,
+        "wet_kg": 1.0035601966037575,
+        "contents_kg": 1.0035602541982906,
+        "dry_reported_kg": 1.0035619438353605,
+        "wet_minus_contents": -5.759453314269081e-08,
+        "wet_minus_dry": -1.7472316029554236e-06
+      }
+    ],
+    "B": [
+      {
+        "item": "B000",
+        "open_tick": 24065,
+        "open_s": 36.9,
+        "completion_s": 75.6,
+        "wet_kg": 1.0044111482884546,
+        "contents_kg": 1.004411209956809,
+        "dry_reported_kg": 1.0043843536140842,
+        "wet_minus_contents": -6.166835442300567e-08,
+        "wet_minus_dry": 2.6794674370389515e-05
+      },
+      {
+        "item": "B001",
+        "open_tick": 24763,
+        "open_s": 106.7,
+        "completion_s": 146.2,
+        "wet_kg": 1.0055416934883397,
+        "contents_kg": 1.0055417538598428,
+        "dry_reported_kg": 1.005537377219188,
+        "wet_minus_contents": -6.037150312998563e-08,
+        "wet_minus_dry": 4.316269151649621e-06
+      },
+      {
+        "item": "B002",
+        "open_tick": 25468,
+        "open_s": 177.2,
+        "completion_s": 217.5,
+        "wet_kg": 1.0053001361657152,
+        "contents_kg": 1.0053001951678877,
+        "dry_reported_kg": 1.0052968611527362,
+        "wet_minus_contents": -5.900217248111517e-08,
+        "wet_minus_dry": 3.275012979031544e-06
+      },
+      {
+        "item": "B003",
+        "open_tick": 26183,
+        "open_s": 248.7,
+        "completion_s": 289.8,
+        "wet_kg": 1.003560196602848,
+        "contents_kg": 1.0035602541982893,
+        "dry_reported_kg": 1.0035541531033747,
+        "wet_minus_contents": -5.759544130512495e-08,
+        "wet_minus_dry": 6.043499473307179e-06
+      }
+    ]
+  },
+  "first_bad": [],
+  "reader_sha256": "68852b217575325c475c85b527579ba2436eb4b688ba1f50d8acd192ba739822"
+}

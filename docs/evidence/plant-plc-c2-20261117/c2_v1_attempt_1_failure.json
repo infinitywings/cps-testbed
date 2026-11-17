@@ -1,0 +1,7 @@
+{
+  "component_expectation_met": false,
+  "case": "weak_closure",
+  "whole_testbed_qualified": false,
+  "development_unadmitted": false,
+  "error": "RuntimeError('FMU transaction rejected: {\\'sequence\\': 1, \\'ok\\': False, \\'error\\': \"RuntimeError(\\'Owned native endpoint not ready\\')\"}')"
+}

@@ -993,6 +993,19 @@ transactions ran with equal output images.
       24,065 / 24,763 / 25,468 / 26,183;
     - 1.5 kg: both lanes WAIT 300 ticks and are granted at 24,365;
     - 2.5 kg: A is granted at 24,065, and B waits until 24,365.
+- **C2 result: PASS.**
+  - The formal replays `c2p1_replay`, `c2p1d_deny` and `c2p1d2_deny` pass.
+  - The smoke `dev_closed_smoke_v1` (120 s) passed every check except the dose
+    count, as expected for its window.
+  - `path_preflight_r9` was admitted.
+  - `c2_v1`: attempt 1 was a startup failure (the native plant endpoint was not
+    ready, pre-activation), retried by policy and preserved. Attempt 2 was final
+    (77.3 min), and all seven readers pass: cycle 29/29, recording, ROS2 7/7, dry
+    PLC 12/12, job 7/7, wet 6/6 and dose 7/7.
+  - The rows are identical to `c1_v1`'s.
+
+  See [the C2 report](scenarios/PLANT_PLC_DOSE_GATE_C2_20261117_EN.md). **Next
+  is C3.**
   - **C2-P2 (closed loop).** `--cell-control plc_plant` on the C2 build.
     **Criteria:**
     - the R4-P2 reader set and the plant wet reader;
