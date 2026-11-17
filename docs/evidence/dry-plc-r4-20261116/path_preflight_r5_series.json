@@ -1,0 +1,33 @@
+{
+  "policy": "docs/PLAN_NEXT_STEPS_20261109_EN.md: Retry and censoring policy",
+  "cycle_args": [
+    "--case",
+    "nominal",
+    "--robot-path-preflight",
+    "--inspection-profile",
+    "configs/design/q502_retention_v8.json",
+    "--record-period-s",
+    "0.5",
+    "--record-before-s",
+    "3.0"
+  ],
+  "max_attempts": 3,
+  "attempts": [
+    {
+      "attempt": 1,
+      "output": "outputs\\dry_plc_r4_20261116\\path_preflight_r5\\attempt_1",
+      "started_utc": "2026-11-16T23:57:51.735203+00:00",
+      "finished_utc": "2026-11-16T23:59:33.394986+00:00",
+      "exit_code": 1,
+      "timed_out": false,
+      "outputs_written": [
+        "failure.json"
+      ],
+      "last_startup_stage": "cm_setup",
+      "activated": false,
+      "classification": "final"
+    }
+  ],
+  "final_attempt": 1,
+  "blocked_by_platform": false
+}

@@ -1,0 +1,109 @@
+{
+  "build": "C:\\Users\\missi\\OneDrive\\Desktop\\workspace\\CPS\\outputs\\dry_plc_r4_20261116\\plc_build_v2",
+  "build_receipt": {
+    "runtime_revision": "8d69d935a7915bef9b67bbea46cf87c68d112246",
+    "compiler_version": "0.7.0",
+    "compiler_revision": "fcccfbdf53704fad1f5e71dd2a05d440b9028b47",
+    "files": [
+      {
+        "path": "plc/dry_line/DryLineControl.st",
+        "sha256": "a811afb233d6e147dbf34750dfac1acaa66c0728f6372c79c8061290f5365a60",
+        "bytes": 172231
+      },
+      {
+        "path": "plc/dry_line/modbus_io.c",
+        "sha256": "4f3ef91817650298b7fb51e5b674c96e9311ce113ecc755d6ec9191e4fd464c9",
+        "bytes": 9107
+      },
+      {
+        "path": "external/openplc-runtime/build/plc_main",
+        "sha256": "2ad3997c890a8012d3c032defbfb12c0fa2537a41270a933f538f32fb7578079",
+        "bytes": 157920
+      },
+      {
+        "path": "outputs/dry_plc_r4_20261116/plc_build_v2/build/libplc_dry.so",
+        "sha256": "f793ca58da8d0ef1ab2d193120852e3e20d3398208b200621e4ca31434fe0e04",
+        "bytes": 844216
+      },
+      {
+        "path": "outputs/dry_plc_r4_20261116/plc_build_v2/build/cps_modbus.so",
+        "sha256": "96351e0b71e18cc504d34e6b7e2808282db82e2229335adb94c3ec15df6f28f3",
+        "bytes": 16984
+      },
+      {
+        "path": "outputs/dry_plc_r4_20261116/plc_build_v2/generated/compile_receipt.json",
+        "sha256": "37ea1e53ef9952c67d1a56a4550c9c50a512fdc7a87300408f379a954d075afe",
+        "bytes": 275
+      },
+      {
+        "path": "plc/dry_line/plan_constants.json",
+        "sha256": "ae8b3058c4d9d950ed3c34af751e5ca0ba104d6af7e225641ebf765cbc83a139",
+        "bytes": 5962
+      },
+      {
+        "path": "plc/robot_cell/RobotCellControl.st.in",
+        "sha256": "4eae12234ecc3bea13802c8ed613a14e1717e58a4670a11daa7f4bb2ee958cd3",
+        "bytes": 48626
+      },
+      {
+        "path": "plc/dry_line/Stations.st.in",
+        "sha256": "36080d21be8e9c0c680b8c409bfc077facfebe76338a3b1ba087b293df035c5d",
+        "bytes": 10581
+      },
+      {
+        "path": "plc/dry_line/Transport.st.in",
+        "sha256": "46a33adc8f24269da4bffd04265bdf55ddc47ba02f88fe40e1d9b65f60607df2",
+        "bytes": 10883
+      },
+      {
+        "path": "plc/dry_line/Outbound.st.in",
+        "sha256": "9dc4f6b7b867ba91ace9e899acbd513b188c6ca9d137c3377694c015158992e8",
+        "bytes": 6945
+      },
+      {
+        "path": "plc/dry_line/DryLineProgram.st.in",
+        "sha256": "4949fbb190e76f6c3765b6afc870070498467a8f575f8345dc9f83b9cce9bdaa",
+        "bytes": 15418
+      },
+      {
+        "path": "setup/gen_dry_plc.py",
+        "sha256": "a40654e6e6a1a0f94ffc33731f0c6cdb036776c3077b2abbcf0f106294561fa2",
+        "bytes": 14930
+      },
+      {
+        "path": "setup/gen_cell_plc.py",
+        "sha256": "e7ca5590347112dcb24db302558b21665255f0c887735540697fbd73a118c467",
+        "bytes": 8098
+      },
+      {
+        "path": "sim/materialflow/cell_plc.py",
+        "sha256": "647d97f3fc61b78f3e7229dba8b54fc9dcf8710bb4ea47163a4d60529bf18cb4",
+        "bytes": 35364
+      },
+      {
+        "path": "sim/materialflow/dry_io.py",
+        "sha256": "a9b7fc9b2ea2d5a61814f7ec6d6fbb57973d2a144bb59694c405d9c04165446d",
+        "bytes": 7323
+      }
+    ]
+  },
+  "ready": {
+    "pid": 32,
+    "runtime_revision": "8d69d935a7915bef9b67bbea46cf87c68d112246",
+    "run_dir": "/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/dry_plc_r4_20261116/r4c_v1/attempt_1/dry_plc_runtime"
+  },
+  "transactions": {
+    "K": 5465,
+    "C": 5465,
+    "S": 2732
+  },
+  "mismatched": 1,
+  "echo_errors": 0,
+  "safe_latches": 0,
+  "exchange_wall_s": 224.60297310329042,
+  "max_exchange_ms": 90.81080020405352,
+  "mean_exchange_ms": 16.44,
+  "divergence": "{\"frame\": 32790, \"block\": \"C\", \"diff\": {}, \"rebuilt_ok\": false, \"echo_ok\": true, \"safe_latched\": 0, \"clock_fault\": 0}",
+  "owner_exit": 0,
+  "owner_tail": "{\"runtime_exit\": 0}\n"
+}

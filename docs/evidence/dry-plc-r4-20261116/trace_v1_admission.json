@@ -1,0 +1,21 @@
+{
+  "case": "outputs\\dry_plc_r4_20261116\\trace_v1\\attempt_1",
+  "rows": 86674,
+  "calls": {
+    "cap_A": 10196,
+    "cap_B": 10196,
+    "outbound": 10196,
+    "weigh_A": 5098,
+    "weigh_B": 5098,
+    "fill_A": 5098,
+    "fill_B": 5098,
+    "inbound": 5098,
+    "inbound_endpoint": 4,
+    "outbound_endpoint": 4
+  },
+  "return_mismatches": 0,
+  "glue_mismatches": 0,
+  "first_mismatches": [],
+  "first_glue": [],
+  "admitted": true
+}

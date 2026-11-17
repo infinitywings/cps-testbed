@@ -757,6 +757,14 @@ transactions ran with equal output images.
 - **Next.** The gate reruns as `r4c_v2` on the corrected sources. The cycle
   sources change (`dry_plc_loop.py`), so `path_preflight_r7` is rerun first.
 
+**R4 result (17 November): R4 PASSES.** See
+[the gate report](scenarios/DRY_LINE_PLC_GATE_R4_20261116_EN.md).
+- **`r4c_v2`.** Attempt 1 was final, 76.9 min of wall time.
+- **Readers.** Cycle 29/29, recording PASS, ROS2 7/7, dry-line PLC 12/12, job 7/7.
+- **Report only.** Identical to `r3_v2` at every scan.
+- **Sub-phase R is complete.** The dry chain is commanded by the IEC PLC and
+  the UR10 moves through ROS2. Next is phase C, wet and dry on one clock.
+
 ## 3. Phase C — wet and dry chains on one clock (completes G3)
 
 - **C1. Common clock.** Run the native wet owner (0.1 s ticks) and the Isaac physics

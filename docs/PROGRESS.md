@@ -131,6 +131,30 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**[Gate R4: every dry-line controller on the IEC PLC](scenarios/DRY_LINE_PLC_GATE_R4_20261116_EN.md)
+(16–17 November): PASS (R4-P1 replay, R4-P2 closed loop `r4c_v2`).**
+- **On the PLC.** One OpenPLC program now commands the whole dry line: cappers,
+  fillers with the feed interlock, weighers, the 32-zone inbound transport, the
+  outbound transport and receiving book, and the R2 cell. The UR10 goals come from
+  the R3 job server.
+- **R4-P1.** 25,490 replayed transactions with 0 mismatches; the latch holds.
+- **R4-P2.** All five readers pass:
+  - cycle reader 29/29;
+  - recording reader;
+  - ROS2 reader 7/7;
+  - the new dry-line PLC reader 12/12;
+  - job reader 7/7.
+
+  Report only: identical to the Python-controlled `r3_v2` at every scan. Wall
+  time 77 min.
+- **On the way.**
+  - `path_preflight_r5` failed before activation; the retry policy was amended.
+  - The first gate run `r4c_v1` was stopped by a witness check defect (a quantized
+    outbound gross mass) and is preserved; then the fix, preflight r7 and
+    `r4c_v2`.
+- **Not covered:** wet and dry on one clock (phase C), fault paths in closed loop,
+  G0–G7.
+
 **[Gate R3: PLC commands become ROS2 goals with no Python decision in the simulator](scenarios/ROBOT_JOB_BRIDGE_GATE_R3_20261110_EN.md)
 (10–11 November): PASS (`r3_v2`).**
 - **What moved.** The robot adapter's motion decisions (targets, IK, paths,
