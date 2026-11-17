@@ -63,6 +63,9 @@ parser.add_argument('--robot-jobs',choices=['adapter','plc_bridge'],default='ada
     help='Who turns the cell command into ROS2 goals: the in-process adapter, or the external robot job server fed the PLC words (R3)')
 parser.add_argument('--dose-coupling',action='store_true',help='C2: the plant PLC build grants and meters the dry fillers\' dose requests (needs --cell-control plc_plant)')
 parser.add_argument('--dry-trace',action='store_true',help='R4-0: record every dry-line controller call and glue input in call order (dry_call_trace.jsonl.gz)')
+parser.add_argument('--c3-checkpoint-frame',type=int,help='C3 segment 1: coordinated checkpoint after block S of this macro frame (wet owner and worker state; the PLC by its journal)')
+parser.add_argument('--c3-crash-frame',type=int,help='C3 segment 1: declared crash (hard exit, no cleanup) after this frame; needs --c3-checkpoint-frame')
+parser.add_argument('--c3-resume',type=Path,help='C3 segment 2: restore every participant from this segment-1 attempt folder and re-execute Isaac to its checkpoint frame')
 parser.add_argument('--development-unadmitted',action='store_true',help='Development diagnostic only: skip the source-matched Q502 preflight gates; the episode carries no qualification credit')
 args=parser.parse_args();args.output.mkdir(parents=True,exist_ok=False)
 design_path=ROOT/'configs/design/material_chain_v2.json';plan_path=args.plan.resolve()
@@ -93,6 +96,19 @@ if cell_plc_mode and (args.robot_path_preflight or args.fixture_preflight or not
     raise ValueError('PLC cell control needs a full cycle (no preflight) and --cell-plc-build')
 if plant_mode and 'native_line' not in plan:raise ValueError('The plant PLC needs the native production-and-filling line')
 if args.dose_coupling and not plant_mode:raise ValueError('Dose coupling is a plant-PLC mode')
+# C3 (coordinated restart): segment 1 checkpoints at a macro frame and crashes later; segment 2 resumes from it.
+c3=None
+if args.c3_checkpoint_frame or args.c3_crash_frame or args.c3_resume:
+    if not (plant_mode and args.dose_coupling):raise ValueError('C3 restarts the C2/C3 plant configuration (plc_plant with dose coupling)')
+    if args.c3_resume and (args.c3_checkpoint_frame or args.c3_crash_frame):raise ValueError('A resumed segment takes no new checkpoint')
+    if not args.c3_resume:
+        if not args.c3_checkpoint_frame or args.c3_checkpoint_frame%12 or not args.c3_crash_frame or args.c3_crash_frame<=args.c3_checkpoint_frame:
+            raise ValueError('C3 segment 1 needs a macro checkpoint frame (multiple of 12) and a later crash frame')
+        c3={'segment':1,'checkpoint_frame':args.c3_checkpoint_frame,'crash_frame':args.c3_crash_frame}
+    else:
+        ck=json.loads((args.c3_resume/'c3_checkpoint.json').read_text())
+        if not (args.c3_resume/'c3_crash.json').exists():raise ValueError('The segment to resume did not end by its declared crash')
+        c3={'segment':2,'resume_from':str(args.c3_resume),'checkpoint':ck,'checkpoint_frame':ck['frame']}
 plan['maximum_simulation_s']=args.maximum_sim_s;plan['maximum_wall_s']=args.maximum_wall_s
 if args.fixture_preflight and not proof_plan:raise ValueError('Fixture preflight requires an inspection profile')
 if args.robot_path_preflight and not proof_plan:raise ValueError('Unloaded sweep requires the actual inspection fixture')
@@ -191,6 +207,7 @@ if plant_mode:sources += [ROOT/'plc/plant/PlantControl.st',ROOT/'plc/plant/modbu
     ROOT/'plc/wet_line/WetLineControl.st',ROOT/'sim/materialflow/wet_plc.py',ROOT/'sim/materialflow/recipe_plc.py',
     ROOT/'sim/materialflow/native_line_worker.py',ROOT/'sim/materialflow/native_line_bridge.py']
 if args.dose_coupling:sources += [ROOT/'plc/plant_c2/PlantControl.st',ROOT/'plc/plant_c2/plan_constants.json',ROOT/'sim/materialflow/dose_grant.py',ROOT/'setup/gen_plant_c2_plc.py']
+if c3:sources += [ROOT/'sim/materialflow/plc_restart.py',ROOT/'sim/processnet/native_checkpoint.py',ROOT/'setup/own_dry_plc.py',ROOT/'sim/materialflow/dry_plc_loop.py']
 manifest={'case':args.case,'scope':plan['scope'],'source_sha256':{p.relative_to(ROOT).as_posix():sha(p) for p in sources},
     'plan':plan,'zones':[asdict(z) for z in zones],'lane_paths':paths,'initial_locations':initial,
     'body_tare_kg':design['package']['body_tare_kg'],'body_size_m':design['package']['body_size_m'],
@@ -232,6 +249,7 @@ manifest['supported_export_requested']=not(args.fixture_preflight or args.robot_
 manifest['native_recording']={'period_s':args.record_period_s,'after_s':args.record_after_s,'before_s':args.record_before_s,'actual_viewport':True}
 manifest['joint_velocity_settling_sensor']=arm_plan.get('settling_velocity_sensor','solver_dof_velocity')
 manifest['requested_operations'] += ['same_body_Q_repick','actual_upright_yaw90','supported_GOOD_REJECT_receiving','supported_external_export']
+manifest['c3']=c3
 write('manifest.json',manifest)
 write('runtime_identity.json',{'pid':os.getpid(),'executable':sys.executable,
     'started_utc':datetime.now(timezone.utc).isoformat(),'case':args.case,'output':str(args.output.resolve())})
@@ -394,9 +412,19 @@ def main():
         if plant_mode:
             # C1: the plant PLC must serve its wet channel before the native line runs production.
             from sim.materialflow.dry_plc_loop import DryPLCLoop
-            dry_loop=DryPLCLoop(args.cell_plc_build,args.output,json.loads((args.output/'manifest.json').read_text()),plant=True)
+            c3_dry={}
+            if c3 and c3['segment']==1:c3_dry=dict(journal=True)
+            if c3 and c3['segment']==2:
+                c3_dry=dict(journal=True,redrive={'attempt':args.c3_resume,'frame':c3['checkpoint_frame']},
+                    replay={'journal':args.c3_resume/'dry_plc_journal.jsonl','until_frame':c3['checkpoint_frame']})
+            dry_loop=DryPLCLoop(args.cell_plc_build,args.output,json.loads((args.output/'manifest.json').read_text()),plant=True,**c3_dry)
             write('dry_plc_ready.json',dry_loop.start())
-            wet=NativeLineBridge(plan,args.output,wet_plc_port=15206,dose_grant=args.dose_coupling)
+            wet_resume=None
+            if c3 and c3['segment']==2:
+                wet_resume={'journal':args.c3_resume/'wet_transactions.jsonl','until_step':c3['checkpoint_frame']//12,'checkpoint':c3['checkpoint']['wet']}
+            wet=NativeLineBridge(plan,args.output,wet_plc_port=15206,dose_grant=args.dose_coupling,resume=wet_resume)
+            if wet_resume:write('c3_restore.json',{'plc':dry_loop.ready,'wet':wet.restored if isinstance(wet.restored,dict) else None,
+                'wet_restore':json.loads((args.output/'native_line'/'restore.json').read_text())})
         else:wet=(NativeLineBridge if native_line else WetBridge)(plan,args.output)
         write('wet_initial.json',wet.initial);wet_previous=wet.initial
         contents=Contents(item_ids,plan['cavity_volume_m3']*min(wet.initial[L]['nozzleDensity'] for L in plan['lanes']),
@@ -775,6 +803,24 @@ def main():
                 'global_control_locations':{**controller.locations,**handling.reported_owner,**outbound_control.transport.locations}},allow_nan=False)+'\n')
             samples+=1
             if recorder:recorder.capture(now,tick,{'cell_state':handling.state,'item_id':handling.item,'proof_state':proof_control.state,'supported_exports':list(outbound_observer.exported)})
+            if c3 and frames==c3['checkpoint_frame']:
+                if c3['segment']==1:
+                    # C3 coordinated checkpoint at this macro boundary (after block S): the wet owner and worker state; the
+                    # PLC's half is its journal up to here (a restored runtime is re-driven with this run's transactions).
+                    stream.flush();folder=args.output/'c3_checkpoint';folder.mkdir()
+                    t0=time.monotonic();wet_ck=wet.checkpoint(folder/'wet');plc_ck=dry_loop.checkpoint()
+                    write('c3_checkpoint.json',{'frame':frames,'tick':tick,'sim_s':now,'wet':wet_ck,'plc':plc_ck,
+                        'wet_bridge_sequence':wet.sequence,'dry_sequence':dry_loop.client.sequence,'dry_transactions':dry_loop.stats['transactions'],
+                        'wall_s':time.monotonic()-t0})
+                else:
+                    # C3 resume: every input up to this frame came from the journals; from here on the restored peers are live.
+                    if dry_loop.replayed!=len(dry_loop.replay_rows) or wet.replayed!=len(wet.replay):
+                        raise RuntimeError('C3 re-execution reached the checkpoint frame with journal entries left')
+                    write('c3_resumed_live.json',{'frame':frames,'tick':tick,'sim_s':now,'dry_replayed':dry_loop.replayed,'wet_replayed':wet.replayed})
+            if c3 and c3['segment']==1 and frames==c3['crash_frame']:
+                # C3 declared crash: no cleanup; the peers lose their owner, everything after the checkpoint is rolled back.
+                write('c3_crash.json',{'frame':frames,'tick':tick,'sim_s':now,'dry_sequence':dry_loop.client.sequence,'wet_bridge_sequence':wet.sequence})
+                stream.flush();os._exit(17)
             if samples%10==0:
                 stream.flush();write('progress.json',{'sim_s':now,'samples':samples,'first_cap_s':first_cap,
                     'filler_states':{L:f.state for L,f in fillers.items()},'completed_fills':{L:len(f.completed) for L,f in fillers.items()},

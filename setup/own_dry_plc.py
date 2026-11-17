@@ -2,6 +2,12 @@
 
 Starts the official runtime from the build in a fresh run directory, prints `READY <json>` and holds it until its
 standard input closes (the cycle process ended, normally or not), then stops it and prints its exit code.
+Phase C3 (--retain): the C3 plant build with the runtime's retain file store (sim/materialflow/plc_restart.py), optionally
+seeded from a coordinated checkpoint (--retain-from); a stdin line `CHECKPOINT <path>` copies the retained-state file
+and answers `CHECKPOINTED <json>`. (First C3 design; the pinned runtime cannot restore this program's retained state.)
+Phase C3, revised (--redrive-from RUN --redrive-frame F): before READY, the fresh runtime is re-driven with RUN's own
+PLC transactions up to macro frame F in the cycle's order (sim.materialflow.plc_restart.redrive_run); every output must
+equal RUN's record. READY then carries the re-drive report.
 """
 from __future__ import annotations
 
@@ -20,13 +26,33 @@ def main():
     p.add_argument('--build', type=Path, required=True)
     p.add_argument('--run-dir', type=Path, required=True)
     p.add_argument('--plant', action='store_true', help='phase C1: the plant program (dry + wet channels)')
+    p.add_argument('--retain', action='store_true', help='phase C3: retained state, file store, CHECKPOINT command')
+    p.add_argument('--retain-from', type=Path, help='phase C3: start from this retained-state file')
+    p.add_argument('--redrive-from', type=Path, help='phase C3: re-drive this run attempt folder ...')
+    p.add_argument('--redrive-frame', type=int, help='... up to this macro frame, before READY')
     a = p.parse_args()
-    runtime = (PlantPLCRuntime if a.plant else DryPLCRuntime)(a.build, a.run_dir)
-    receipt = runtime.start()
-    print('READY ' + json.dumps({'pid': runtime.process.pid, 'runtime_revision': receipt['runtime_revision'],
-                                 'run_dir': str(a.run_dir)}), flush=True)
+    if a.retain:
+        from sim.materialflow.plc_restart import RetainPlantRuntime
+        runtime = RetainPlantRuntime(a.build, a.run_dir)
+        receipt = runtime.start(seed=a.retain_from)
+    else:
+        runtime = (PlantPLCRuntime if a.plant else DryPLCRuntime)(a.build, a.run_dir)
+        receipt = runtime.start()
+    ready = {'pid': runtime.process.pid, 'runtime_revision': receipt['runtime_revision'], 'run_dir': str(a.run_dir)}
+    if a.redrive_from:
+        from sim.materialflow import dry_plc, wet_plc
+        from sim.materialflow.plc_restart import redrive_run
+        dry, wet = dry_plc.DryPLCClient(), wet_plc.WetPLCClient(port=15206)
+        try:
+            ready['redrive'] = redrive_run(a.redrive_from, a.redrive_frame, dry, wet)
+        finally:
+            dry.close()
+            wet.close()
+    print('READY ' + json.dumps(ready), flush=True)
     try:
-        sys.stdin.read()
+        for line in sys.stdin:
+            if a.retain and line.startswith('CHECKPOINT '):
+                print('CHECKPOINTED ' + json.dumps(runtime.checkpoint(Path(line.split(' ', 1)[1].strip()))), flush=True)
     finally:
         code = runtime.stop()
         print(json.dumps({'runtime_exit': code}), flush=True)

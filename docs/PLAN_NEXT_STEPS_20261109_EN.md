@@ -1019,6 +1019,202 @@ transactions ran with equal output images.
     - **Reported, not a criterion:** whether the rows equal `c1_v1`'s.
 - **C3. Restart and epochs.** Stop and restart each participant mid-campaign;
   transactions resume by epoch without loss or duplicates.
+  - **Scope (PI decision, 17 November).** Asked whether C3 restarts only the
+    control participants or also the physics owners, the PI answered "Include
+    physics owners" (RKA `jrn_01M7NFX4G1CCQ07653DSTKA8E6`). C3 therefore covers
+    the plant PLC, the native OpenModelica wet plant and the Isaac process (with
+    the robot job server and relays).
+  - **Facts the design rests on (surveyed 17 November).**
+    - OpenPLC v4 retains `VAR RETAIN` variables (STruC++ marshalling, the
+      runtime's file store `retain.conf`). The store saves every scan into memory
+      and flushes to disk every ≥ 1 s, so a crash can lose up to one flush period.
+      The official build enables the shim's retain exports only after its
+      capability probe (`-DSTRUCPP_SHIM_HAS_RETAIN`); our C1/C2 builds did not.
+    - The PLC program acts once per new `Req` and echoes it in `Ack`; a missing
+      or repeated tick latches the safe state.
+    - The OpenModelica runtime restores from a result file: `-iif/-iit` import
+      values, `-iim=none` keeps them. Symbolic initialisation instead re-applies
+      initial equations (tracer states and latched commands reset; development
+      probe `dev_ckpt_probe_v2`). `-iim=none` alone fails on parameters computed
+      at initialisation (`fixed=false`).
+    - Isaac is reproducible run to run: `c1_v1` and `c2_v1` have identical
+      per-frame controller targets on all 61,176 frames and the same activation
+      step count (2). Its other process peers (PLC, wet worker) are its child
+      processes and end with it.
+  - **Design.**
+    - **PLC.** The C3 build is the C2 program with its one program `VAR` block
+      declared `VAR RETAIN` (`setup/gen_plant_c3_plc.py`; superseded by the
+      revision below: located words are not retained), built with the official
+      retain probe and flag. The runtime runs with the file
+      store (`./retain.bin`, 1 s). The driver journals every transaction of both
+      channels in global order (`sim/materialflow/plc_restart.py`). After a
+      restart, the retained `Ack`s must name one journal prefix; the rest of the
+      journal is re-driven with its original sequence numbers and registers, and
+      every re-driven output image must equal the journaled one bit for bit. An
+      in-flight transaction (written, unread) is collected if its `Ack` was
+      retained, otherwise driven. Each transaction thus takes effect exactly once.
+    - **Wet physics owner.** A checkpoint reads every variable the plant's OPC UA
+      server publishes (6,942 at one tick boundary) and writes it as a one-instant
+      MAT file (`sim/processnet/native_checkpoint.py`). A restore starts a fresh
+      process of the same build with `-iif/-iit/-iim=none`, the start time and the
+      build step size. The build's own initialisation parameters are added to the
+      file, taken from one `-stopTime=0` run of the same executable. The owner
+      then rewrites the protocol inputs (payload, epoch, commit bit) to their
+      checkpoint values without a commit edge. Its epoch is the restored
+      `consumedEpoch`, so the next transaction takes the next epoch. The
+      integrator restarts its history, so the continuation is bounded, not bitwise.
+    - **Isaac.** Restart by deterministic re-execution: a fresh Isaac process
+      rebuilds the scene and re-executes frames 1..F with every PLC reply and wet
+      snapshot taken from the run's journals instead of the live peers. Every
+      image it would have written (dry registers, wet step commands) must equal
+      the journal bit for bit; a fresh robot job server serves it live, and its
+      controller targets must equal the journaled trace. At F it goes live.
+    - **Coordinated restart (closed loop).** Because the PLC and the wet worker
+      end with Isaac, the closed-loop restart is a rollback to a coordinated
+      checkpoint at a macro boundary F: the PLC's retain file copied after the
+      cell has been idle ≥ 2 flush periods (revised below: the PLC's journal
+      position, re-driven on restore), the wet owner's MAT checkpoint and the
+      worker's Python state, and the Isaac journals up to F. The cell then runs
+      on to F + Δ and every process is killed. The restart restores the PLC from
+      the copied file, the wet owner from the MAT file, re-executes Isaac to F, and
+      continues live; the work after F is redone, not duplicated.
+  - **C3-P1 (PLC, open loop).** `setup/check_plant_c3_restart_replay.py` replays
+    `c2_v1/attempt_2` through the C3 build (revised below: the C2 build) in the cycle's order, with restarts
+    `5000:stop`, `12000:kill`, `20000:inflight` (production, wet channel only)
+    and `30000:kill`, `40000:inflight`, `50000:stop` (both channels, coupled).
+    **Criteria:** every output image (dry, and wet including the heads) equals
+    the recording; each recovery names one journal prefix and re-drives it with
+    0 mismatches; the transactions applied equal the recording's count.
+  - **C3-W1 (wet owner, open loop).** The open-loop replay of `c2_v1`'s staged
+    transactions with a checkpoint/restore at ticks 6,400 (production), 12,000
+    (transfers) and 24,000 (dosing), 900 ticks each (`setup/probe_native_checkpoint.py`
+    as the checker). **Criteria:**
+    - the uninterrupted owner equals the recording bit for bit;
+    - every transaction in the window gets the same epoch in both owners and is
+      consumed with a matching receipt; the restored epoch equals the checkpoint's;
+    - over the window, |restored − uninterrupted| ≤ 1e-6 kg on every mass and
+      transferred mass, ≤ 1e-5 K on temperatures, ≤ 1 J on energies;
+    - discrete differences are allowed only in the restored process's pre-step
+      read (relations are evaluated at its first step) and are reported.
+  - **C3-P2 (coordinated restart, closed loop; Isaac re-execution included).**
+    The C2-P2 arguments on the C3 build, in two series:
+    - **Segment 1** (`c3_v1_seg1`): `--c3-checkpoint-frame 14400` (120 s after
+      the join) and `--c3-crash-frame 15600` (130 s). At the checkpoint, after
+      block S: the worker checkpoints the wet owner and pickles its own state;
+      the PLC's half is its journal position. At frame 15,600 the driver writes `c3_crash.json` and exits
+      hard (no cleanup). The wrapper classifies this as `c3_declared_crash`
+      (final, not retried).
+    - **Segment 2** (`c3_v1_seg2`, `--c3-resume`): a fresh PLC runtime is
+      re-driven with segment 1's transactions to F; the worker restores the owner from the MAT file and its state from the
+      pickle, copies segment 1's line rows and wet trace to the checkpoint tick and
+      checks the PLC's retained wet `Ack`; Isaac rebuilds the scene with a fresh
+      job server and router and re-executes frames 1–14,400 with every PLC reply
+      and wet snapshot served from segment 1's journals (`dry_plc_journal.jsonl`,
+      `wet_transactions.jsonl`), each request checked against the journal; from
+      frame 14,401 everything is live, to the end of the cycle.
+    - **Readers.** The C2-P2 reader set on segment 2 (cycle, recording, ROS2,
+      dry PLC, job, plant wet, dose), unchanged, and the new
+      `setup/audit_c3_restart.py`:
+      - R1 segment 1 ended by its declared crash after its checkpoint; segment 2
+        wrote `result.json` and went live at the checkpoint frame;
+      - R2 the PLC re-drive to F had 0 mismatches; afterwards its dry `Ack`
+        equals the journal's last sequence at F, its wet `Ack` the worker's
+        checkpoint sequence, and the owner reopened at the checkpoint epoch;
+      - R3 the replayed dry transactions equal segment 1's journal to F one for
+        one (frame, block, tick, sequence, registers, outputs) and the replayed
+        wet steps equal segment 1's (commands and snapshots);
+      - R4 every robot `plc_command` (frame, sim time, PLC words, measured
+        joints) and job reply up to F is identical in the two job-server traces;
+      - R5 after the restore no transaction is lost or applied twice: dry
+        sequences advance by one over the whole of segment 2; the wet PLC trace
+        has every tick once, sequences advancing by one; native epochs are
+        consecutive from 1, all consumed with matching receipts, the first after
+        the restore at the checkpoint epoch + 1.
+    - **Reported, not judged:** segment 1 against segment 2 between frames
+      14,400 and 15,600 (redone work), the owner's pre-step differences, and the
+      plant rows after the restore against segment 1.
+    - **Admission.** The driver changed, so a fresh `path_preflight_r10` (as
+      r9) admits the sources. A development smoke (`--development-unadmitted`,
+      checkpoint 1,200, crash 1,440, 60 s) runs first and is not evidence.
+  - **Owner restore revision (17 November, before any C3 gate run).** The
+    first smoke (`dev_c3_smoke_v1_seg1_refused`) was refused before the scene:
+    the F2 admission requires `sim/processnet/native_io.py` to equal its
+    F1-qualified hash, and the restore option had been added to it. The file is
+    back to its qualified bytes. The restore path is a subclass,
+    `native_checkpoint.RestoredNativeIOOwner`: it runs the qualified `open()`
+    with the parameter file, merge and restore flags added to the plant command
+    only, then writes the protocol inputs back and re-reads the snapshot.
+    `dev_ckpt_probe_v5` (tick 2,000, 100 ticks) passes W1–W5 with it.
+  - **Development smoke (not evidence).** `dev_c3_smoke_seg1` ended by its
+    declared crash at frame 1,440 (exit 17, `c3_declared_crash`) after its
+    checkpoint at 1,200; `dev_c3_smoke_seg2` resumed: the PLC owner re-drove
+    24,296 transactions (500 dry, 23,796 wet) in 244 s with 0 mismatches; the
+    500 dry transactions, 100 wet steps and 200 robot commands up to frame
+    1,200 were re-executed identically; epochs continued 29 → 30; the 40 robot
+    commands between 1,200 and 1,440 were redone identically. The C3 restart
+    reader passes R1–R5, and the unchanged dry-PLC and plant wet readers pass on
+    the resumed run.
+- **C3 frozen (17 November, before the formal runs, preflight and gate).**
+  - **PLC.** The C2 build `outputs/plant_plc_c2_20261117/plc_build_v1`,
+    unchanged. `sim/materialflow/plc_restart.py` `76c294f2…`,
+    `setup/own_dry_plc.py` `a239f13c…`, `sim/materialflow/dry_plc_loop.py`
+    `0fba5faf…`; the P1 checker `setup/check_plant_c3_restart_replay.py`
+    `f227d4a9…`.
+  - **Wet owner.** `sim/processnet/native_checkpoint.py` `bccbb20c…`
+    (`native_io.py` unchanged), `setup/probe_native_checkpoint.py`
+    `6cb8c795…`, the W1 reader `setup/audit_c3_wet_restore.py` `07dcb4a0…`;
+    worker `39e72d42…`, bridge `859a52bb…`.
+  - **Cycle.** Driver `96b96199…`, wrapper `e15b399e…` (`c3_declared_crash`),
+    the C3 restart reader `setup/audit_c3_restart.py` `baecda90…`, launcher
+    `setup/launch_c3_20261117.ps1` `52716abc…` (steps p1, w1, w1_audit, smoke,
+    preflight `path_preflight_r10`, preflight_audit, seg1, seg2, gate_audit).
+  - **Development results so far (not gate evidence).** `dev_ckpt_probe_v3`
+    (tick 2,000) and `dev_ckpt_probe_v4_k6400/k12000/k24000`: uninterrupted owner
+    bitwise equal to `c2_v1`; epochs 7–8, 15–19 and 30–32 identical and consumed;
+    worst mass difference 5.6e-8 kg, temperature 5e-7 K, energy 8e-3 J; one
+    boolean relation (`receiverHigh`) differs only in the pre-step read.
+    `dev_plc_restart_v1` stopped at its first restart: the build lacked the
+    retain flag (no store was active); fixed by the official probe.
+  - **PLC revision (17 November, after `dev_plc_restart_v2/v3`, before any C3
+    gate run).**
+    - Both runs passed the three production-phase restarts (stop, kill,
+      in-flight) and failed at the first coupled-phase kill: the restored dry
+      `Ack` read 0 while the wet one was right. The runtime log says why: retained
+      **located** words are written back through the runtime's debug-write queue
+      (128 entries per cycle) and the rest are dropped ("queue full (128) —
+      external write dropped"). With many nonzero located words, the dry `Ack`
+      was among them. Two restarted runtimes also aborted shortly after reaching
+      RUNNING; the launch now requires the log's RUNNING line, both Modbus ports
+      and a live process 0.5 s later, and retries a start that dies before that
+      (at most 3, recorded).
+    - A first revision retained no located word (each output became a
+      retained internal copied to its `%Q` word every scan; the request gates
+      ignored `Req = 0`). `dev_plc_restart_v4` failed in the same place with the
+      same queue message. Reading the pinned runtime's source settles it:
+      `plc_retain_read` restores **every** retained leaf through
+      `runtime_external_write`, i.e. the 128-entry debug-write queue, which is not
+      drained during the restore. The pinned runtime therefore cannot restore any
+      program with more than 128 retained leaves; ours has about 9,000. The
+      runtime stays unmodified.
+    - **Revised PLC design: recovery by journal re-execution.** The program is a
+      deterministic function of its transaction sequence (C1/C2 replays). A
+      restarted runtime starts from its initial values and the driver re-drives
+      the whole journal with the original sequences and registers, every output
+      checked bit for bit (`PLCJournal.recover`; for the closed loop,
+      `plc_restart.redrive_run`, run by the PLC owner before READY,
+      `own_dry_plc.py --redrive-from/--redrive-frame`). No retain and no program
+      change: **C3 uses the C2 build unchanged**
+      (`outputs/plant_plc_c2_20261117/plc_build_v1`). The retain generator,
+      `plc/plant_c3` and the dev builds stay as the record of this finding.
+    - C3-P1's criteria are unchanged; "the retained acknowledgements name one
+      journal prefix" now reads acknowledgements 0/0 (a fresh runtime), so every
+      restart re-drives the journal from its start.
+    - C3-P2: the PLC half of the checkpoint is the journal position at F (no
+      retain copy, no idle wait); segment 2's PLC owner re-drives a fresh runtime
+      with segment 1's transactions to F (its dry journal, native line rows and
+      wet PLC trace, in the cycle's order) before READY. R2 reads: the re-drive
+      had 0 mismatches and ended at the journal's last dry sequence and the
+      worker's checkpoint wet sequence.
 - **Gate C:** a dual-line campaign of at least two orders per line, with:
   - one causal trace;
   - signal and layer maps;

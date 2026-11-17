@@ -9,6 +9,13 @@ Every command reaching the plant is decoded from the PLC. The twin witness (dry_
 image; any output mismatch, rebuilt-command mismatch, echo error or safe latch raises DryPLCDivergence and the driver
 ends the run with failure.json. The twin's controller objects serve the driver's Python-format logs.
 Declared: belt speed targets reach the plant as their 2^-40 decoded value (for example 0.04 m/s within 1e-13).
+
+Phase C3 (coordinated restart; journal=True): every transaction is also written line-buffered to dry_plc_journal.jsonl
+(crash-safe). With redrive={'attempt': <checkpoint run>, 'frame': F} the owner re-drives a fresh runtime with that run's
+PLC transactions (both channels, the cycle's order) up to frame F before READY (sim.materialflow.plc_restart), and the
+PLC's dry acknowledgement must then equal the journal's last sequence up to F. With replay={'journal': <checkpoint run's
+journal>, 'until_frame': F} every transaction up to frame F is served from the journal: the image the driver builds must
+equal the journaled registers bit for bit, and the journaled outputs are returned. From frame F + 1 on it is live.
 """
 from __future__ import annotations
 
@@ -33,7 +40,9 @@ class DryPLCDivergence(RuntimeError):
 
 
 class DryPLCLoop:
-    def __init__(self, build, output, manifest, plant=False):
+    def __init__(self, build, output, manifest, plant=False, journal=False, redrive=None, replay=None):
+        self.journaled, self.redrive, self.replay_cfg = journal, redrive, replay
+        self.replay_rows, self.replayed = [], 0
         self.plant = plant  # phase C1: the plant program; its dry part is generated as R4's and its plan hashes must match
         if plant:
             pc = json.loads((ROOT / 'plc/plant/plan_constants.json').read_text())
@@ -66,6 +75,8 @@ class DryPLCLoop:
         run_dir = self.output / 'dry_plc_runtime'
         cmd = [WSL_PYTHON] if native else ['wsl.exe', '-d', DEFAULT_DISTRO, '--cd', _wsl_path(ROOT), '--', WSL_PYTHON]
         cmd += ['-u', 'setup/own_dry_plc.py', '--build', _wsl_path(self.build), '--run-dir', _wsl_path(run_dir)] + (['--plant'] if self.plant else [])
+        if self.redrive:
+            cmd += ['--redrive-from', _wsl_path(Path(self.redrive['attempt']).resolve()), '--redrive-frame', str(self.redrive['frame'])]
         self.owner_err = (self.output / 'dry_plc_owner_stderr.txt').open('wb')
         self.owner = subprocess.Popen(cmd, cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.owner_err,
                                       creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
@@ -83,13 +94,45 @@ class DryPLCLoop:
         relay = None if native else WslRelaySocket(dry_plc.PORT, _wsl_path(ROOT))
         self.client = dry_plc.DryPLCClient(dry_plc.PORT, relay=relay)
         self.log = gzip.open(self.output / 'dry_plc_trace.jsonl.gz', 'wt', encoding='utf-8')
+        self.journal = (self.output / 'dry_plc_journal.jsonl').open('x', buffering=1) if self.journaled else None
+        if self.replay_cfg:
+            F = self.replay_cfg['until_frame']
+            for raw in Path(self.replay_cfg['journal']).open():
+                r = json.loads(raw)
+                if r['frame'] > F:
+                    break
+                self.replay_rows.append(r)
+            ack = self.client.read(2048, 1)[0]
+            self.ready['restored_dry_ack'] = ack
+            self.ready['journal_last_seq'] = self.replay_rows[-1]['seq']
+            if ack != self.replay_rows[-1]['seq']:
+                raise RuntimeError(f"Restored PLC dry acknowledgement {ack} differs from the journal's {self.replay_rows[-1]['seq']} at frame {F}")
         return self.ready
+
+    def checkpoint(self):
+        """C3: the PLC half of a coordinated checkpoint is the journal itself; record where it stands."""
+        self.journal.flush()
+        return {'mode': 'journal', 'dry_sequence': self.client.sequence, 'dry_transactions': dict(self.stats['transactions'])}
 
     def _exchange(self, frame, block, values, run_twin, rebuilt_check):
         if self.divergence:
             raise DryPLCDivergence(self.divergence)
         t0 = time.perf_counter()
-        o, qw, ql, regs = self.client.exchange(values)
+        replayed = self.replayed < len(self.replay_rows)
+        if replayed:
+            rec = self.replay_rows[self.replayed]
+            self.replayed += 1
+            words, lints = dry_io.pack_inputs({**values, 'Req': [0]})
+            regs = dry_io.registers(words, lints)
+            if (rec['frame'], rec['block']) != (frame, block) or rec['written'] != regs:
+                self.divergence = json.dumps({'replay_divergence': True, 'frame': frame, 'block': block,
+                                              'journal': [rec['frame'], rec['block']], 'registers_equal': rec['written'] == regs})
+                raise DryPLCDivergence(self.divergence)
+            qw, ql = rec['qw'], rec['ql']
+            o = dry_io.unpack_outputs(qw, ql)
+            self.client.sequence = rec['seq']
+        else:
+            o, qw, ql, regs = self.client.exchange(values)
         ms = (time.perf_counter() - t0) * 1e3
         s = self.stats
         s['transactions'][block] += 1
@@ -102,9 +145,15 @@ class DryPLCLoop:
         s['mismatched'] += bool(diff) or not rebuilt_ok
         s['echo_errors'] += not echo_ok
         s['safe_latches'] += bool(o['SafeLatched'][0])
-        self.log.write(json.dumps({'frame': frame, 'block': block, 'tick': values['Tick'][0], 'seq': self.client.sequence,
-                                   'written': regs, 'qw': qw, 'ql': ql, 'exchange_ms': round(ms, 3), 'mismatch': sorted(diff),
-                                   'rebuilt_ok': rebuilt_ok, 'decoded': decoded}, separators=(',', ':'), default=str) + '\n')
+        row = {'frame': frame, 'block': block, 'tick': values['Tick'][0], 'seq': self.client.sequence,
+               'written': regs, 'qw': qw, 'ql': ql, 'exchange_ms': round(ms, 3), 'mismatch': sorted(diff),
+               'rebuilt_ok': rebuilt_ok, 'decoded': decoded}
+        if replayed:
+            row['replayed'] = True
+        line = json.dumps(row, separators=(',', ':'), default=str) + '\n'
+        self.log.write(line)
+        if self.journal:
+            self.journal.write(line)
         if diff or not rebuilt_ok or not echo_ok or o['SafeLatched'][0]:
             self.divergence = json.dumps({'frame': frame, 'block': block, 'diff': {k: [v[0][:20], v[1][:20]] for k, v in diff.items()},
                                           'rebuilt_ok': rebuilt_ok, 'echo_ok': echo_ok, 'safe_latched': o['SafeLatched'][0],
@@ -175,8 +224,11 @@ class DryPLCLoop:
         n = sum(s['transactions'].values())
         summary = {'build': str(self.build), 'build_receipt': self.receipt, 'ready': getattr(self, 'ready', None), **s,
                    'mean_exchange_ms': round(s['exchange_wall_s'] / max(n, 1) * 1e3, 3), 'divergence': self.divergence}
+        summary['replayed_transactions'] = self.replayed
         if self.log:
             self.log.close()
+        if getattr(self, 'journal', None):
+            self.journal.close()
         if self.client:
             try:
                 self.client.close()

@@ -41,7 +41,13 @@ def build(out: Path, source_dir: str = "plc/plant"):
     compilation = json.loads((gen / "compile_receipt.json").read_text())
     if compilation['source_sha256'] != hashlib.sha256(source.read_bytes()).hexdigest():
         raise RuntimeError('Generated ST code is stale; run setup/compile_plant_plc.mjs first')
-    run("g++", "-shared", "-Wl,--no-undefined", "-fPIC", "-std=c++17", "-O1", "-DSTRUCPP_THREADED", "-fno-gnu-unique",
+    retain = []
+    if source_dir == "plc/plant_c3":
+        # C3: the official build's retain capability probe (-fsyntax-only); the shim's retain exports only if it passes.
+        run("g++", "-fsyntax-only", "-std=c++17", "-I", gen, "-I", compiler_root / "src/runtime/include",
+            upstream / "core/strucpp_runtime/retain_probe.cpp")
+        retain = ["-DSTRUCPP_SHIM_HAS_RETAIN"]
+    run("g++", "-shared", "-Wl,--no-undefined", "-fPIC", "-std=c++17", "-O1", "-DSTRUCPP_THREADED", *retain, "-fno-gnu-unique",
         "-I", gen, "-I", compiler_root / "src/runtime/include",
         *sorted(gen.glob("*.cpp")), upstream / "core/strucpp_runtime/runtime_v4_entry.cpp",
         "-lpthread", "-lrt", "-o", binaries / "libplc_plant.so")
@@ -54,12 +60,14 @@ def build(out: Path, source_dir: str = "plc/plant"):
         run("gcc", *common, *[f"-D{k}={v}" for k, v in macros.items()], ROOT / "plc/plant/modbus_io.c", "-o", binaries / name)
     (out / "plugins.conf").write_text("cps_modbus,./build/cps_modbus.so,1,1,./io.conf,\ncps_wet,./build/cps_wet.so,1,1,./io.conf,\n")
     extra = [ROOT / "setup/gen_plant_c2_plc.py"] if source_dir != "plc/plant" else []
+    if source_dir == "plc/plant_c3":  # C3: the C2 program with its variables retained
+        extra.append(ROOT / "setup/gen_plant_c3_plc.py")
     files = [*extra, source, ROOT / "plc/plant/modbus_io.c", upstream / "build/plc_main",
              binaries / "libplc_plant.so", binaries / "cps_modbus.so", binaries / "cps_wet.so", gen / 'compile_receipt.json', ROOT / source_dir / 'plan_constants.json', ROOT / 'plc/wet_line/WetLineControl.st', ROOT / 'setup/gen_plant_plc.py',
              ROOT / 'plc/robot_cell/RobotCellControl.st.in', ROOT / 'plc/dry_line/Stations.st.in', ROOT / 'plc/dry_line/Transport.st.in',
              ROOT / 'plc/dry_line/Outbound.st.in', ROOT / 'plc/dry_line/DryLineProgram.st.in', ROOT / 'setup/gen_dry_plc.py',
              ROOT / 'setup/gen_cell_plc.py', ROOT / 'sim/materialflow/cell_plc.py', ROOT / 'sim/materialflow/dry_io.py']
-    receipt = {"runtime_revision": PIN, "compiler_version": "0.7.0", "compiler_revision": compilation['compiler_revision'], "files": [
+    receipt = {"runtime_revision": PIN, "compiler_version": "0.7.0", "compiler_revision": compilation['compiler_revision'], "retain_shim": bool(retain), "files": [
         {"path": str(p.relative_to(ROOT)), "sha256": hashlib.sha256(p.read_bytes()).hexdigest(), "bytes": p.stat().st_size}
         for p in files]}
     (out / "build_receipt.json").write_text(json.dumps(receipt, indent=2))
@@ -68,6 +76,6 @@ def build(out: Path, source_dir: str = "plc/plant"):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--source-dir", default="plc/plant", help="plc/plant (C1) or plc/plant_c2 (C2)")
+    parser.add_argument("--source-dir", default="plc/plant", help="plc/plant (C1), plc/plant_c2 (C2) or plc/plant_c3 (C3)")
     a = parser.parse_args()
     build(a.output.resolve(), a.source_dir)

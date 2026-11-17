@@ -98,7 +98,12 @@ def main():
         startup_exception=written==['failure.json'] and (out/'ros2_control_startup.json').exists() and not record['activated']
         if startup_exception:written=[]
         record['startup_exception']=startup_exception
-        record['classification']=('final' if written else 'refused_before_start' if refused else ('censored_after_activation' if record['activated'] else 'startup_failure'))
+        # C3 (17 November): a segment-1 attempt that wrote its checkpoint and then its declared crash marker ended as
+        # declared; it is final (the resume is a separate series), never retried as a crash.
+        declared_crash=not written and (out/'c3_checkpoint.json').exists() and (out/'c3_crash.json').exists()
+        if declared_crash:written=['c3_crash.json']
+        record['c3_declared_crash']=declared_crash
+        record['classification']=('c3_declared_crash' if declared_crash else 'final' if written else 'refused_before_start' if refused else ('censored_after_activation' if record['activated'] else 'startup_failure'))
         attempts.append(record);print(json.dumps(record),flush=True)
         if written:final=k;summary();break
         if refused:summary();break

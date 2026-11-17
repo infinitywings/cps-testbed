@@ -19,7 +19,15 @@ echo error raises and ends the run. Each transaction is logged with its tick (we
 Phase C2 (cfg dose_grant, with wet_plc_port): the plant program grants the dry fillers' feed requests itself (DoseGrant,
 read inside the PLC); the head commands are staged from the PLC, never overridden here. The request the driver passes is
 used only by the twin (sim.materialflow.dose_grant.DoseTwin), which must match the PLC's head image at every tick.
+
+Phase C3 (coordinated restart): operation 'checkpoint' captures the native owner (sim.processnet.native_checkpoint) and
+pickles this worker's own state (tick, staged payload, join, twins, wet PLC sequence and statistics, the owner's
+transactions). An 'initialize' whose payload carries 'restore' starts the owner from that checkpoint instead of
+running to the join, copies the checkpoint run's line rows and wet trace up to the checkpoint tick into the fresh
+output (the trace chain is recomputed over the copied lines, so it continues), reconnects the wet PLC channel and
+requires the PLC's retained wet acknowledgement to equal the checkpoint's sequence.
 """
+import pickle
 import asyncio
 import copy
 import csv
@@ -73,6 +81,59 @@ class NativeLine:
         (self.out/'join.json').write_text(json.dumps({'join_native_time_s':self.row['time'],'join_tick':self.tick,
             'receiver_kg':self.row['line[1].receiver.mass'],'phase':self.plc.lines[0].phase,'rule':cfg['join_receiver_kg']})+'\n')
         return self.read()
+
+    async def restore(self,cfg):
+        """C3: continue a checkpointed line in a fresh process (see the module docstring)."""
+        from sim.processnet.native_checkpoint import RestoredNativeIOOwner
+        r=cfg['restore'];folder=Path(r['folder']);state=pickle.loads((folder/'worker_state.pkl').read_bytes())
+        record=json.loads((folder/(r['label']+'.json')).read_text());src=Path(r['source_output'])
+        self.cfg=cfg;self.dt=.1;self.out=Path(cfg['output']);self.out.mkdir(parents=True,exist_ok=False)
+        self.spec,self.hw=thermal_line_spec(1,cip=True,filling=True,steady_local=cfg.get('steady_local',False))
+        self.public=list(dict.fromkeys(self.hw['public_controller_channels']+['hot.reservoirTemperature','cold.reservoirTemperature']))
+        restore={'file':str(folder/(r['label']+'.mat')),'time':record['native_time_s'],'inputs':record['inputs']}
+        self.owner=RestoredNativeIOOwner(Path(cfg['build']),self.out/'owner',self.spec,input_bridge=Path(cfg['input_bridge']),
+            request_timeout=cfg.get('step_wall_timeout_s',120),restore=restore)
+        for k in ('tick','payload','join_tick','base','row','plc','dose','request'):setattr(self,k,state[k])
+        self.previous_transactions=state['transactions'];self.previous_native_requests=state['native_requests']
+        self.wet=None;ack=None
+        if cfg.get('wet_plc_port'):
+            from sim.materialflow import wet_plc
+            self.wp=wet_plc;self.wet_cfg=wet_plc.config({'n_lines':1,'lines':[{'program':cfg['program'],'start_s':cfg['start_s']}],'purge':False})
+            self.wet=wet_plc.WetPLCClient(port=cfg['wet_plc_port']);self.wet.sequence=state['wet_sequence'];self.wet.transaction=state['wet_transaction']
+            ack=self.wet.read(wet_plc.QW_BASE,1)[0]
+            if ack!=state['wet_sequence']:raise RuntimeError(f"Restored PLC wet acknowledgement {ack} differs from the checkpoint sequence {state['wet_sequence']}")
+            self.wet_stats=state['wet_stats'];self.wet_chain=hashlib.sha256()
+            self.wet_log=(self.out/'wet_plc_trace.jsonl').open('x',buffering=1)
+            for line in (src/'wet_plc_trace.jsonl').open():
+                if json.loads(line)['tick']>=self.tick:break
+                self.wet_chain.update(line.rstrip('\n').encode());self.wet_log.write(line)
+        await self.owner.open()
+        if self.owner.epoch!=record['owner_epoch']:raise RuntimeError('Restored owner epoch differs from the checkpoint')
+        self.stream=(self.out/'line_res.csv').open('x',newline='',buffering=1)
+        self.stream.writelines((src/'line_res.csv').open().read().splitlines(keepends=True)[:self.tick+2])
+        self.writer=csv.DictWriter(self.stream,fieldnames=self.spec['read_channels'])
+        restored={k:self.owner.snapshot[k] for k in self.spec['read_channels']}
+        differing=sorted(k for k in restored if restored[k]!=self.row[k])
+        (self.out/'join.json').write_text((src/'join.json').read_text())
+        self.restore_record={'checkpoint':{k:record[k] for k in ('label','native_time_s','variables','mat_sha256','owner_epoch')},
+            'tick':self.tick,'wet_sequence':getattr(self.wet,'sequence',None),'wet_ack':ack,'pre_step_differing_channels':differing}
+        (self.out/'restore.json').write_text(json.dumps(self.restore_record,indent=1)+'\n')
+        return self.read()
+
+    async def checkpoint(self,folder):
+        """C3: capture the native owner at this tick boundary and pickle this worker's state beside it."""
+        from sim.processnet.native_checkpoint import capture
+        folder=Path(folder);label='tick%d'%self.tick
+        record,_=await capture(self.owner,folder,label)
+        state={'tick':self.tick,'payload':self.payload,'join_tick':self.join_tick,'base':self.base,'row':self.row,'plc':self.plc,
+            'dose':getattr(self,'dose',None),'request':getattr(self,'request',None),
+            'transactions':{**getattr(self,'previous_transactions',{}),**self.owner.transactions},
+            'native_requests':getattr(self,'previous_native_requests',0)+self.owner.native_requests}
+        if self.wet:state.update(wet_sequence=self.wet.sequence,wet_transaction=self.wet.transaction,wet_stats=self.wet_stats)
+        (folder/'worker_state.pkl').write_bytes(pickle.dumps(state))
+        return {'label':label,'folder':str(folder),'tick':self.tick,'native_time_s':record['native_time_s'],
+            'owner_epoch':record['owner_epoch'],'wet_sequence':state.get('wet_sequence'),'mat_sha256':record['mat_sha256'],
+            'source_output':str(self.out)}
 
     def joinable(self):
         # Same batch-complete rule as F1 v2: join once the batch is released and the buffer discharge has closed.
@@ -146,9 +207,11 @@ class NativeLine:
 
     async def close(self):
         if getattr(self,'stream',None):self.stream.close()
-        result={'transactions':self.owner.transactions,'native_requests':self.owner.native_requests,
+        txs={**getattr(self,'previous_transactions',{}),**self.owner.transactions}
+        result={'transactions':txs,'native_requests':getattr(self,'previous_native_requests',0)+self.owner.native_requests,
             'controller_log':[e for L in self.plc.lines for e in L.log],'final_phase':self.plc.lines[0].phase,
             'join_tick':getattr(self,'join_tick',None),'last_tick':self.tick,'whole_testbed_qualified':False}
+        if getattr(self,'restore_record',None):result['restored_from']=self.restore_record
         if getattr(self,'wet',None):
             self.wet_log.close()
             try:self.wet.close()
@@ -161,7 +224,7 @@ class NativeLine:
 
 def main():
     protocol=os.fdopen(os.dup(sys.stdout.fileno()),'w',buffering=1)
-    os.dup2(sys.stderr.fileno(),sys.stdout.fileno());loop=asyncio.new_event_loop();line=None;last=0;cached=None
+    os.dup2(sys.stderr.fileno(),sys.stdout.fileno());loop=asyncio.new_event_loop();line=None;last=0;cached=None;restored_sequence=None
     try:
         for text in sys.stdin:
             request=json.loads(text);seq=request['sequence'];op=request['operation'];payload=request['payload']
@@ -174,7 +237,12 @@ def main():
                     result=None
                     if op=='initialize':
                         if line:raise ValueError('Already initialized')
-                        line=NativeLine();result=loop.run_until_complete(line.open(payload))
+                        line=NativeLine()
+                        if payload.get('restore'):
+                            # C3: the bridge continues its own numbering from the checkpoint call.
+                            result=loop.run_until_complete(line.restore(payload));restored_sequence=payload['restore']['bridge_sequence']
+                        else:result=loop.run_until_complete(line.open(payload))
+                    elif op=='checkpoint':result=loop.run_until_complete(line.checkpoint(payload['folder']))
                     elif not line:raise ValueError('Not initialized')
                     elif op=='step':loop.run_until_complete(line.step(payload['commands']))
                     elif op=='close':loop.run_until_complete(line.close())
@@ -183,6 +251,7 @@ def main():
                 except Exception as exc:
                     traceback.print_exc();response={'sequence':seq,'ok':False,'error':repr(exc)}
                 last=seq;cached=(copy.deepcopy(request),response)
+                if restored_sequence is not None:last=restored_sequence;restored_sequence=None;cached=None
             protocol.write(json.dumps(response,allow_nan=False)+'\n')
             if op=='close' or not response['ok']:break
     finally:
