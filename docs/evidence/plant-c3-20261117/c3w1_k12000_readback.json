@@ -1,0 +1,60 @@
+{
+  "probe": "outputs\\plant_c3_20261117\\c3w1_k12000",
+  "checkpoint_tick": 12000,
+  "horizon": 900,
+  "checks": {
+    "W1_uninterrupted_equals_recording": true,
+    "W2_restored_epoch_and_commit": true,
+    "W3_window_transactions_same_epoch_consumed": true,
+    "W4_bounded_continuation": true,
+    "W5_discrete_only_pre_step": true
+  },
+  "passed": true,
+  "window_transactions": {
+    "native-line-12015": 15,
+    "native-line-12080": 16,
+    "native-line-12131": 17,
+    "native-line-12308": 18,
+    "native-line-12549": 19
+  },
+  "restore_open": {
+    "native_time_s": 1200.0,
+    "owner_epoch": 14,
+    "owner_commit_bit": false,
+    "checkpoint_epoch": 14,
+    "checkpoint_commit_bit": false
+  },
+  "worst_by_kind": {
+    "energy": {
+      "abs": 0.05144483037292957,
+      "channel": "hot.storedEnergy",
+      "time_s": 1200.4
+    },
+    "mass": {
+      "abs": 2.026318668413296e-09,
+      "channel": "line[1].mix1.mass",
+      "time_s": 1203.3
+    },
+    "other": {
+      "abs": 0.00030087381310295314,
+      "channel": "water.pressure",
+      "time_s": 1214.4
+    },
+    "temperature": {
+      "abs": 6.852579588212393e-06,
+      "channel": "hot.wall[1].T",
+      "time_s": 1243.4
+    }
+  },
+  "boolean_differences": {
+    "line[1].receiverHigh": [
+      0
+    ]
+  },
+  "bounds": {
+    "mass": 1e-06,
+    "temperature": 1e-05,
+    "energy": 1.0
+  },
+  "reader_sha256": "07dcb4a0857332c171ade8ba8a51f1c0c9c5869cc3c7aedcb6771501039b6c08"
+}

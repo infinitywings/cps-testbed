@@ -1,0 +1,144 @@
+{
+  "segment1": "outputs\\plant_c3_20261117\\dev_c3_smoke_seg1\\attempt_1",
+  "segment2": "outputs\\plant_c3_20261117\\dev_c3_smoke_seg2\\attempt_1",
+  "checkpoint_frame": 1200,
+  "crash_frame": 1440,
+  "checks": {
+    "R1_declared_crash_and_resume": true,
+    "R2_peers_restored_at_checkpoint": true,
+    "R3_reexecution_equals_journal": true,
+    "R4_isaac_deterministic_to_checkpoint": true,
+    "R5_no_loss_no_duplicate": true
+  },
+  "passed": true,
+  "detail": {
+    "dry_replayed": 500,
+    "dry_journal_to_F": 500,
+    "dry_equal": true,
+    "wet_replayed": 100,
+    "wet_equal": true,
+    "plc_commands_to_F": 200,
+    "dry_transactions_seg2": 3000,
+    "dry_sequence_continuous": true,
+    "wet_trace_continuous": true,
+    "wet_ticks": [
+      1,
+      24296
+    ],
+    "native_epochs": [
+      1,
+      30
+    ],
+    "epochs_ok": true,
+    "first_epoch_after_restore": 30,
+    "checkpoint_owner_epoch": 29,
+    "restore": {
+      "plc": {
+        "pid": 12,
+        "runtime_revision": "8d69d935a7915bef9b67bbea46cf87c68d112246",
+        "run_dir": "/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/plant_c3_20261117/dev_c3_smoke_seg2/attempt_1/dry_plc_runtime",
+        "redrive": {
+          "attempt": "/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/plant_c3_20261117/dev_c3_smoke_seg1/attempt_1",
+          "frame": 1200,
+          "re_driven": {
+            "dry": 500,
+            "wet": 23796
+          },
+          "last_sequence": {
+            "dry": 500,
+            "wet": 23796
+          },
+          "mismatches": 0,
+          "first_mismatch": null,
+          "wall_s": 244.01690261496697
+        },
+        "restored_dry_ack": 500,
+        "journal_last_seq": 500
+      },
+      "wet": {
+        "time": 10.0,
+        "native_time_s": 2379.7,
+        "dt": 0.1,
+        "solver_events": 0,
+        "root_counts": [],
+        "A": {
+          "bufferMass": 19.79749026572212,
+          "hoseMass": 0.03508190278051253,
+          "cupMass": 0.0,
+          "storedMass": 256.7676914282868,
+          "storedTracer": 0.00020141145706712582,
+          "storedEnergy": 44110374.30820951,
+          "valvePosition": 0.0,
+          "nozzleFlow": 0.0,
+          "nozzleFraction": 5.898737069282491e-07,
+          "nozzleEnthalpy": 0.0,
+          "nozzleDensity": 994.6306826358733,
+          "outletMass": 0.0,
+          "outletTracer": 0.0,
+          "outletEnergy": 0.0,
+          "inletMass": 0.0,
+          "inletTracer": 0.0,
+          "inletEnergy": 0.0,
+          "mechanicalExchange": 1243.2174479085952
+        },
+        "B": {
+          "bufferMass": 19.79749026572212,
+          "hoseMass": 0.03508190278051253,
+          "cupMass": 0.0,
+          "storedMass": 0.0,
+          "storedTracer": 0.0,
+          "storedEnergy": 0.0,
+          "valvePosition": 0.0,
+          "nozzleFlow": 0.0,
+          "nozzleFraction": 5.898737069282491e-07,
+          "nozzleEnthalpy": 0.0,
+          "nozzleDensity": 994.6306826358733,
+          "outletMass": 0.0,
+          "outletTracer": 0.0,
+          "outletEnergy": 0.0,
+          "inletMass": 0.0,
+          "inletTracer": 0.0,
+          "inletEnergy": 0.0,
+          "mechanicalExchange": 0.0
+        }
+      },
+      "wet_restore": {
+        "checkpoint": {
+          "label": "tick23797",
+          "native_time_s": 2379.7,
+          "variables": 6942,
+          "mat_sha256": "50f4e59805989a5119621513c538f423bbd35dd3d9b7a7596ecd8163de907824",
+          "owner_epoch": 29
+        },
+        "tick": 23797,
+        "wet_sequence": 23796,
+        "wet_ack": 23796,
+        "pre_step_differing_channels": [
+          "line[1].receiverHigh",
+          "line[1].recirculation.dischargeCheck.m_flow",
+          "line[1].toReactor.massFlow",
+          "line[1].waterFeed.massFlow"
+        ]
+      }
+    },
+    "redone_between_F_and_G": {
+      "plc_command_frames": 40,
+      "plc_command_equal": 40
+    },
+    "segment1_attempt": {
+      "attempt": 1,
+      "output": "outputs\\plant_c3_20261117\\dev_c3_smoke_seg1\\attempt_1",
+      "started_utc": "2026-11-17T20:33:31.376972+00:00",
+      "finished_utc": "2026-11-17T20:40:37.779836+00:00",
+      "exit_code": 17,
+      "timed_out": false,
+      "outputs_written": [],
+      "last_startup_stage": "motion_client_connected",
+      "activated": true,
+      "startup_exception": false,
+      "c3_declared_crash": true,
+      "classification": "c3_declared_crash"
+    }
+  },
+  "reader_sha256": "baecda904775fd4101f456703cb09a4f16c4a8785586c3170a17c1fcc9dbd324"
+}

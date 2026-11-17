@@ -1,0 +1,58 @@
+{
+  "probe": "outputs\\plant_c3_20261117\\c3w1_k24000",
+  "checkpoint_tick": 24000,
+  "horizon": 900,
+  "checks": {
+    "W1_uninterrupted_equals_recording": true,
+    "W2_restored_epoch_and_commit": true,
+    "W3_window_transactions_same_epoch_consumed": true,
+    "W4_bounded_continuation": true,
+    "W5_discrete_only_pre_step": true
+  },
+  "passed": true,
+  "window_transactions": {
+    "native-line-24065": 30,
+    "native-line-24415": 31,
+    "native-line-24763": 32
+  },
+  "restore_open": {
+    "native_time_s": 2400.0,
+    "owner_epoch": 29,
+    "owner_commit_bit": true,
+    "checkpoint_epoch": 29,
+    "checkpoint_commit_bit": true
+  },
+  "worst_by_kind": {
+    "mass": {
+      "abs": 5.641826561486596e-08,
+      "channel": "line[1].measuredReceiverMass",
+      "time_s": 2489.7
+    },
+    "energy": {
+      "abs": 0.008145080413669348,
+      "channel": "line[1].receiver.energy",
+      "time_s": 2489.7
+    },
+    "other": {
+      "abs": 0.00028711043705698103,
+      "channel": "stock.pressure",
+      "time_s": 2409.8
+    },
+    "temperature": {
+      "abs": 3.248197799621266e-08,
+      "channel": "hot.reservoirTemperature",
+      "time_s": 2452.0
+    }
+  },
+  "boolean_differences": {
+    "line[1].receiverHigh": [
+      0
+    ]
+  },
+  "bounds": {
+    "mass": 1e-06,
+    "temperature": 1e-05,
+    "energy": 1.0
+  },
+  "reader_sha256": "07dcb4a0857332c171ade8ba8a51f1c0c9c5869cc3c7aedcb6771501039b6c08"
+}

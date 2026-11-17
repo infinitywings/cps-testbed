@@ -1168,6 +1168,20 @@ transactions ran with equal output images.
     the C3 restart reader `setup/audit_c3_restart.py` `baecda90…`, launcher
     `setup/launch_c3_20261117.ps1` `52716abc…` (steps p1, w1, w1_audit, smoke,
     preflight `path_preflight_r10`, preflight_audit, seg1, seg2, gate_audit).
+- **C3-P1: PASS (17 November, `c3p1_replay`).** All 54,284 output images (25,490
+  dry, 28,794 wet) equal `c2_v1`'s. Six restarts: `stop` at 5,000 and 50,000,
+  `kill` at 12,000 and 30,000, `inflight` at 20,000 (wet, sequence 20,001) and
+  40,000 (dry, sequence 13,588). Each fresh runtime was ready in 1.6 s with no
+  startup failure, read `Ack`s 0/0 and was re-driven with the whole journal
+  (5,000 … 50,000 transactions, 157,000 in all, 100 per second) with 0
+  mismatches; both in-flight transactions were then driven, not duplicated.
+  Chain `61221753…`.
+- **C3-W1: PASS (17 November, `c3w1_k6400/k12000/k24000`).** W1–W5 pass at all
+  three ticks; the values equal the development probes'. Window epochs 7–8,
+  15–19 and 30–32 are identical and consumed in both owners. Worst differences:
+  mass 5.0e-8 / 2.0e-9 / 5.6e-8 kg, temperature 1.5e-6 / 6.9e-6 / 3.2e-8 K
+  (bound 1e-5 K), energy 8.5e-3 / 0.051 / 8.1e-3 J.
+- **Next:** `path_preflight_r10`, then C3-P2 (`c3_v1_seg1`, `c3_v1_seg2`).
   - **Development results so far (not gate evidence).** `dev_ckpt_probe_v3`
     (tick 2,000) and `dev_ckpt_probe_v4_k6400/k12000/k24000`: uninterrupted owner
     bitwise equal to `c2_v1`; epochs 7–8, 15–19 and 30–32 identical and consumed;

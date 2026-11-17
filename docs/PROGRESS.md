@@ -131,6 +131,40 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**Phase C3, restart and epochs, physics owners included (17 November): C3-P1 and
+C3-W1 PASS; C3-P2 (coordinated closed-loop restart) pending.** Declared, revised and
+frozen in [the plan](PLAN_NEXT_STEPS_20261109_EN.md), phase C3; evidence in
+[`docs/evidence/plant-c3-20261117`](evidence/plant-c3-20261117).
+- **Scope.** The PI chose to include the physics owners (RKA
+  `jrn_01M7NFX4G1CCQ07653DSTKA8E6`): the plant PLC, the native OpenModelica wet
+  plant and the Isaac process are each restarted.
+- **Finding: the PLC's retain cannot restore this program.** The pinned OpenPLC v4
+  restores every retained leaf through its 128-entry debug-write queue and drops
+  the rest ("queue full (128) — external write dropped"); ours has about 9,000.
+  Three development runs failed on it (`dev_plc_restart_v2..v4`, the dry `Ack`
+  lost). The runtime stays unmodified.
+- **PLC: recovery by journal re-execution.** A restarted runtime starts from its
+  initial values; the driver re-drives the whole transaction journal with the
+  original sequences and registers, every output checked bit for bit. The C2 build
+  is used unchanged. **C3-P1:** a causal replay of `c2_v1` with six restarts
+  (graceful stop, kill, kill with a transaction in flight, in production and in
+  the coupled phase): all 54,284 output images equal the recording; 157,000
+  re-driven transactions with 0 mismatches.
+- **Wet owner: checkpoint and restore.** Every published variable (6,942) is read
+  at a tick boundary and written as a one-instant MAT file; a fresh process of the
+  same build restarts from it (`-iif/-iit/-iim=none`, plus the build's own
+  initialisation parameters), the protocol inputs are written back, and the epoch
+  continues. The F1-qualified `native_io.py` is unchanged (a subclass carries the
+  restore). **C3-W1** at ticks 6,400, 12,000 and 24,000: the epochs continue with
+  none lost or repeated; the restored plant stays within 5.6e-8 kg and 6.9e-6 K of
+  the uninterrupted one. The integrator restarts, so this is bounded, not bitwise.
+- **Isaac: deterministic re-execution.** `c1_v1` and `c2_v1` have identical
+  per-frame controller targets on all 61,176 frames. A restarted Isaac re-executes
+  to the checkpoint with every PLC reply and wet snapshot served from the journals,
+  every request checked, then goes live. The development smoke of the coordinated
+  restart passed the C3 restart reader R1–R5 (not evidence).
+- **Open.** C3-P2 (the formal coordinated restart, closed loop), then gate C.
+
 **[Gate C2: the dry filler requests, the wet PLC grants and meters](scenarios/PLANT_PLC_DOSE_GATE_C2_20261117_EN.md)
 (17 November): PASS (C2-P1, P1d, P1d2 replays; C2-P2 closed loop `c2_v1`).**
 - **Coupling inside the PLC.** The dosing heads are commanded by the plant

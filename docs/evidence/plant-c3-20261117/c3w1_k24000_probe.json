@@ -1,0 +1,216 @@
+{
+ "reference": "outputs/plant_plc_c2_20261117/c2_v1/attempt_2/native_line",
+ "checkpoint_tick": 24000,
+ "horizon": 900,
+ "A_wall_to_checkpoint_s": 179.70073028700426,
+ "checkpoint": {
+  "label": "k24000",
+  "native_time_s": 2400.0,
+  "inputs": {
+   "requested[1]": 0.8,
+   "requested[2]": 0.8,
+   "requested[3]": 0.0,
+   "requested[4]": 0.0,
+   "requested[5]": 0.0,
+   "requested[6]": 0.0,
+   "requested[7]": 0.0,
+   "requested[8]": 0.0,
+   "requested[9]": 0.0,
+   "requested[10]": 0.8,
+   "requested[11]": 0.0,
+   "requested[12]": 0.8,
+   "requested[13]": 0.0,
+   "requested[14]": 0.0,
+   "requested[15]": 0.0,
+   "requested[16]": 0.0,
+   "requested[17]": 0.0,
+   "requestedEpoch": 29.0,
+   "commitRequest": 1.0
+  },
+  "variables": 6942,
+  "published_nodes": 6943,
+  "owner_epoch": 29,
+  "owner_commit_bit": true,
+  "owner_native_requests": 24000,
+  "mat_sha256": "cfcba33844a2265daa7b0fcf53dfd6e11d18fbf655648d0ed9b723150c235ae7"
+ },
+ "A_equals_recording": true,
+ "restore_open": {
+  "native_time_s": 2400.0,
+  "owner_epoch": 29,
+  "owner_commit_bit": true,
+  "checkpoint_epoch": 29,
+  "checkpoint_commit_bit": true
+ },
+ "restore_first_row_differences": {
+  "line[1].toReactor.massFlow": [
+   3.0695446184836323e-19,
+   0.0
+  ],
+  "line[1].receiverHigh": [
+   false,
+   true
+  ],
+  "line[1].recirculation.dischargeCheck.m_flow": [
+   -9.719646954760218e-14,
+   8.784656173488005e-16
+  ]
+ },
+ "B_transactions": {
+  "native-line-24065": {
+   "epoch": 30,
+   "status": "consumed"
+  },
+  "native-line-24415": {
+   "epoch": 31,
+   "status": "consumed"
+  },
+  "native-line-24763": {
+   "epoch": 32,
+   "status": "consumed"
+  }
+ },
+ "A_transactions_after_K": {
+  "native-line-24065": {
+   "epoch": 30,
+   "status": "consumed"
+  },
+  "native-line-24415": {
+   "epoch": 31,
+   "status": "consumed"
+  },
+  "native-line-24763": {
+   "epoch": 32,
+   "status": "consumed"
+  }
+ },
+ "worst_relative": {
+  "line[1].receiverHigh": [
+   1.0,
+   1000000000000.0,
+   2400.0
+  ],
+  "line[1].recirculation.dischargeCheck.m_flow": [
+   1.279953928931112e-11,
+   1.0140536639668254,
+   2478.9
+  ],
+  "line[1].toReactor.massFlow": [
+   3.623136990427155e-14,
+   0.03623136990427155,
+   2476.9
+  ],
+  "line[1].stockFeed.massFlow": [
+   4.57484929938758e-15,
+   0.0045748492993875805,
+   2409.8
+  ],
+  "line[1].waterFeed.massFlow": [
+   4.217554305796513e-15,
+   0.004217554305796513,
+   2409.8
+  ],
+  "line[1].toBuffer.massFlow": [
+   2.6453335522091944e-15,
+   0.0026453335522091943,
+   2409.8
+  ],
+  "line[1].fillB.massFlow": [
+   8.714646276069632e-08,
+   0.0019015511699995203,
+   2442.8
+  ],
+  "line[1].fillA.massFlow": [
+   8.712168407891115e-08,
+   0.0019010115226068636,
+   2442.8
+  ],
+  "stock.suction.mechanicalExchange": [
+   1.516657675383846e-15,
+   0.001516657675383846,
+   2436.1
+  ],
+  "water.suction.mechanicalExchange": [
+   1.0458369128208958e-15,
+   0.0010458369128208958,
+   2479.5
+  ],
+  "line[1].toReceiver.massFlow": [
+   5.3842589969767015e-15,
+   4.238233546921584e-05,
+   2409.8
+  ],
+  "hot.heatToLoad[1]": [
+   2.8456086436853822e-08,
+   2.0248404826570845e-05,
+   2476.3
+  ],
+  "cold.heatToLoad[1]": [
+   1.6510845947826508e-08,
+   1.1083669605806816e-05,
+   2451.9
+  ],
+  "line[1].suction.tracerMass": [
+   1.2902256666974119e-14,
+   1.1205109347934693e-06,
+   2490.0
+  ],
+  "line[1].fillA.tracerMass": [
+   8.786428662253267e-15,
+   4.3155235933682546e-07,
+   2410.1
+  ],
+  "line[1].fillB.tracerMass": [
+   8.78636400981659e-15,
+   4.3154918388137534e-07,
+   2410.1
+  ],
+  "line[1].fillA.drive.position": [
+   8.317240596245057e-08,
+   3.7275298093199094e-07,
+   2441.8
+  ],
+  "line[1].fillB.drive.position": [
+   8.317240596245057e-08,
+   3.7275298093199094e-07,
+   2441.8
+  ],
+  "line[1].equalizer.tracerMass": [
+   3.0117810844346534e-15,
+   1.3077907364205064e-07,
+   2476.4
+  ],
+  "line[1].fillA.energy": [
+   0.0005872695210200618,
+   1.1676134044495195e-07,
+   2410.1
+  ],
+  "line[1].fillB.energy": [
+   0.000587268050367129,
+   1.1676104804869726e-07,
+   2410.1
+  ],
+  "line[1].suction.mechanicalExchange": [
+   3.242939922925028e-20,
+   3.2429399229250285e-08,
+   2477.8
+  ],
+  "line[1].measuredFraction1": [
+   2.2046583186134704e-14,
+   3.238534273701564e-08,
+   2406.5
+  ],
+  "line[1].mix1.tracerMass": [
+   1.2788878990878415e-14,
+   3.202844113115788e-08,
+   2408.8
+  ],
+  "cold.ambientHeat": [
+   0.001012959677609615,
+   2.297902064786963e-08,
+   2452.0
+  ]
+ },
+ "channels_differing": 140,
+ "time_equal": true
+}

@@ -1,0 +1,2 @@
+[2026-11-17 19:52:50] [WARN] [debug-write] queue full (128) — external write dropped; applied next cycle once it drains
+[2026-11-17 19:52:51] [INFO] Unix socket client dterminate called without an active exception

@@ -1,0 +1,57 @@
+{
+  "probe": "outputs\\plant_c3_20261117\\c3w1_k6400",
+  "checkpoint_tick": 6400,
+  "horizon": 900,
+  "checks": {
+    "W1_uninterrupted_equals_recording": true,
+    "W2_restored_epoch_and_commit": true,
+    "W3_window_transactions_same_epoch_consumed": true,
+    "W4_bounded_continuation": true,
+    "W5_discrete_only_pre_step": true
+  },
+  "passed": true,
+  "window_transactions": {
+    "native-line-6418": 7,
+    "native-line-6432": 8
+  },
+  "restore_open": {
+    "native_time_s": 640.0,
+    "owner_epoch": 6,
+    "owner_commit_bit": false,
+    "checkpoint_epoch": 6,
+    "checkpoint_commit_bit": false
+  },
+  "worst_by_kind": {
+    "mass": {
+      "abs": 4.976627043795645e-08,
+      "channel": "line[1].mix1.mass",
+      "time_s": 648.6
+    },
+    "energy": {
+      "abs": 0.008485966827720404,
+      "channel": "line[1].reactor.energy",
+      "time_s": 679.3
+    },
+    "other": {
+      "abs": 1.2059463188052177e-05,
+      "channel": "stock.pressure",
+      "time_s": 643.8
+    },
+    "temperature": {
+      "abs": 1.4895118738422752e-06,
+      "channel": "hot.wall[1].T",
+      "time_s": 679.3
+    }
+  },
+  "boolean_differences": {
+    "line[1].receiverHigh": [
+      0
+    ]
+  },
+  "bounds": {
+    "mass": 1e-06,
+    "temperature": 1e-05,
+    "energy": 1.0
+  },
+  "reader_sha256": "07dcb4a0857332c171ade8ba8a51f1c0c9c5869cc3c7aedcb6771501039b6c08"
+}
