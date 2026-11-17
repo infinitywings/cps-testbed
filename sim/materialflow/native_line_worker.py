@@ -226,7 +226,11 @@ def main():
     protocol=os.fdopen(os.dup(sys.stdout.fileno()),'w',buffering=1)
     os.dup2(sys.stderr.fileno(),sys.stdout.fileno());loop=asyncio.new_event_loop();line=None;last=0;cached=None;restored_sequence=None
     try:
-        for text in sys.stdin:
+        while True:
+            # C3 revision (c3_v1_seg2): wait for the next request inside the event loop, so the OPC UA client's secure-channel
+            # renewal keeps running while the bridge is idle (the plant server times a channel out after 10 min).
+            text=loop.run_until_complete(loop.run_in_executor(None,sys.stdin.readline))
+            if not text:break
             request=json.loads(text);seq=request['sequence'];op=request['operation'];payload=request['payload']
             if cached and seq==last:
                 if cached[0]!=request:raise ValueError('Altered request replay')

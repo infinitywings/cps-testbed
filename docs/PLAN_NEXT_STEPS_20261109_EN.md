@@ -1181,7 +1181,33 @@ transactions ran with equal output images.
   15–19 and 30–32 are identical and consumed in both owners. Worst differences:
   mass 5.0e-8 / 2.0e-9 / 5.6e-8 kg, temperature 1.5e-6 / 6.9e-6 / 3.2e-8 K
   (bound 1e-5 K), energy 8.5e-3 / 0.051 / 8.1e-3 J.
-- **Next:** `path_preflight_r10`, then C3-P2 (`c3_v1_seg1`, `c3_v1_seg2`).
+- **`path_preflight_r10`: admitted** (attempt 1 final; path, idle and ROS2 readers
+  pass).
+- **C3-P2 v1.**
+  - **`c3_v1_seg1`: ended as declared.** Checkpoint at frame 14,400 (dry sequence
+    6,000, wet PLC sequence 24,896, owner epoch 32; 2.6 s), declared crash at
+    15,600 (exit 17, `c3_declared_crash`).
+  - **`c3_v1_seg2`: failed, preserved.** The PLC owner re-drove 30,896
+    transactions (6,000 dry, 24,896 wet) with 0 mismatches; Isaac re-executed to
+    frame 14,400 from the journals (6,000 dry and 1,200 wet replayed) and went
+    live. The first live wet step (frame 14,412, bridge sequence 1,203) failed:
+    "Connection is closed". The restored plant's OPC UA server log: the secure
+    channel opened at 22:08:29 and "SecureChannel has timed out" at 22:18:39. The
+    worker runs its asyncio loop only while serving a request, so the client's
+    channel renewal never ran during the 15 min of Isaac re-execution. (The smoke
+    idled under 10 min. Normal runs idle about 5 min during Isaac's startup,
+    close to the same edge.)
+- **Worker revision (17 November, after `c3_v1_seg2`, before its rerun).** The
+  worker waits for each request inside its event loop
+  (`run_in_executor(readline)`), so the OPC UA renewal and keep-alive tasks run
+  while idle. The protocol is unchanged. A development probe idles a native owner
+  12.5 min with its loop running and then steps it (`dev_idle_probe_v1`).
+  - **C3-P2 v2** reruns segment 2 only (`c3_v2_seg2`) from `c3_v1_seg1`, whose
+    checkpoint is independent of the fix (the revised worker restores the same
+    pickled state). Readers as declared; the launcher's seg2 and gate_audit steps
+    now name `c3_v2_*`.
+  - `dev_idle_probe_v1`: the channel survived 753 s idle and the owner stepped
+    on. Frozen: worker `673c27df…`, launcher `924ed6fd…`.
   - **Development results so far (not gate evidence).** `dev_ckpt_probe_v3`
     (tick 2,000) and `dev_ckpt_probe_v4_k6400/k12000/k24000`: uninterrupted owner
     bitwise equal to `c2_v1`; epochs 7–8, 15–19 and 30–32 identical and consumed;

@@ -1,0 +1,34 @@
+{
+  "frame": 14400,
+  "tick": 72000,
+  "sim_s": 120.0,
+  "wet": {
+    "label": "tick24897",
+    "folder": "/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/plant_c3_20261117/c3_v1_seg1/attempt_1/c3_checkpoint/wet",
+    "tick": 24897,
+    "native_time_s": 2489.7,
+    "owner_epoch": 32,
+    "wet_sequence": 24896,
+    "mat_sha256": "72ecc7b7a363b9483e363279ccb6aa65ec8cde0de7144b20c1b290aaf05b43cb",
+    "source_output": "/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/plant_c3_20261117/c3_v1_seg1/attempt_1/native_line",
+    "folder_windows": "C:\\Users\\missi\\OneDrive\\Desktop\\workspace\\CPS\\outputs\\plant_c3_20261117\\c3_v1_seg1\\attempt_1\\c3_checkpoint\\wet",
+    "source_output_windows": "C:\\Users\\missi\\OneDrive\\Desktop\\workspace\\CPS\\outputs\\plant_c3_20261117\\c3_v1_seg1\\attempt_1\\native_line"
+  },
+  "plc": {
+    "mode": "journal",
+    "dry_sequence": 6000,
+    "dry_transactions": {
+      "K": 2400,
+      "C": 2400,
+      "S": 1200
+    }
+  },
+  "wet_bridge_sequence": 1202,
+  "dry_sequence": 6000,
+  "dry_transactions": {
+    "K": 2400,
+    "C": 2400,
+    "S": 1200
+  },
+  "wall_s": 2.640000000130385
+}

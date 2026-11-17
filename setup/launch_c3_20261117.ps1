@@ -8,6 +8,7 @@
 #   preflight_audit  frozen robot-path and idle readers + the ROS2 trace reader
 #   seg1             C3-P2 segment 1: the C2-P2 arguments (C2 plant build, journaled), checkpoint at frame 14400, declared crash at 15600
 #   seg2             C3-P2 segment 2: the same arguments, every participant restored from segment 1
+#                    (c3_v1_seg2 failed on an OPC UA channel timeout; after the worker revision the series is c3_v2_seg2)
 #   gate_audit       the C2-P2 reader set on segment 2 + the C3 restart reader
 param([Parameter(Mandatory)][ValidateSet('p1','w1','w1_audit','smoke','preflight','preflight_audit','seg1','seg2','gate_audit')][string]$Step)
 Set-Location C:\Users\missi\OneDrive\Desktop\workspace\CPS
@@ -65,20 +66,20 @@ switch ($Step) {
   }
   'seg2' {
     $A=Final "$O/c3_v1_seg1"
-    & $Py setup/run_ros2_robot_cycle.py --series $O/c3_v1_seg2 --wall-timeout-s 9000 -- @Common @Gates `
+    & $Py setup/run_ros2_robot_cycle.py --series $O/c3_v2_seg2 --wall-timeout-s 9000 -- @Common @Gates `
       --maximum-sim-s 900 --maximum-wall-s 7800 --record-period-s 0.2 `
-      --c3-resume "$O/c3_v1_seg1/attempt_$A" *> "$O/c3_v1_seg2.log"
+      --c3-resume "$O/c3_v1_seg1/attempt_$A" *> "$O/c3_v2_seg2.log"
   }
   'gate_audit' {
-    $A1=Final "$O/c3_v1_seg1"; $A=Final "$O/c3_v1_seg2"; $C="$O/c3_v1_seg2/attempt_$A"
-    & $Reader setup/run_frozen_audit.py setup.audit_robot_cycle $C --output "$O/c3_v1_cycle_audit" *> "$O/c3_v1_cycle_audit.log"
-    & $Reader setup/run_frozen_audit.py setup.audit_native_recording $C --output "$O/c3_v1_recording_audit" *> "$O/c3_v1_recording_audit.log"
-    & $Reader setup/audit_ros2_robot_trace.py $C --client-trace "$O/c3_v1_seg2/attempt_${A}_motion_client_trace.jsonl" --output "$O/c3_v1_ros2_readback.json" *> "$O/c3_v1_ros2_readback.log"
-    & $Reader setup/audit_dry_plc_trace.py $C --output "$O/c3_v1_dry_plc_readback.json" *> "$O/c3_v1_dry_plc_readback.log"
-    & 'C:\cps-envs\robot-platform\.pixi\envs\default\python.exe' setup/audit_robot_job_trace.py $C --client-trace "$O/c3_v1_seg2/attempt_${A}_motion_client_trace.jsonl" --output "$O/c3_v1_job_readback.json" *> "$O/c3_v1_job_readback.log"
-    & $Reader setup/audit_plant_wet_trace.py $C --output "$O/c3_v1_wet_readback.json" *> "$O/c3_v1_wet_readback.log"
-    & $Reader setup/audit_dose_coupling.py $C --output "$O/c3_v1_dose_readback.json" *> "$O/c3_v1_dose_readback.log"
-    & $Reader setup/audit_c3_restart.py "$O/c3_v1_seg1/attempt_$A1" $C --output "$O/c3_v1_restart_readback.json" *> "$O/c3_v1_restart_readback.log"
+    $A1=Final "$O/c3_v1_seg1"; $A=Final "$O/c3_v2_seg2"; $C="$O/c3_v2_seg2/attempt_$A"
+    & $Reader setup/run_frozen_audit.py setup.audit_robot_cycle $C --output "$O/c3_v2_cycle_audit" *> "$O/c3_v2_cycle_audit.log"
+    & $Reader setup/run_frozen_audit.py setup.audit_native_recording $C --output "$O/c3_v2_recording_audit" *> "$O/c3_v2_recording_audit.log"
+    & $Reader setup/audit_ros2_robot_trace.py $C --client-trace "$O/c3_v2_seg2/attempt_${A}_motion_client_trace.jsonl" --output "$O/c3_v2_ros2_readback.json" *> "$O/c3_v2_ros2_readback.log"
+    & $Reader setup/audit_dry_plc_trace.py $C --output "$O/c3_v2_dry_plc_readback.json" *> "$O/c3_v2_dry_plc_readback.log"
+    & 'C:\cps-envs\robot-platform\.pixi\envs\default\python.exe' setup/audit_robot_job_trace.py $C --client-trace "$O/c3_v2_seg2/attempt_${A}_motion_client_trace.jsonl" --output "$O/c3_v2_job_readback.json" *> "$O/c3_v2_job_readback.log"
+    & $Reader setup/audit_plant_wet_trace.py $C --output "$O/c3_v2_wet_readback.json" *> "$O/c3_v2_wet_readback.log"
+    & $Reader setup/audit_dose_coupling.py $C --output "$O/c3_v2_dose_readback.json" *> "$O/c3_v2_dose_readback.log"
+    & $Reader setup/audit_c3_restart.py "$O/c3_v1_seg1/attempt_$A1" $C --output "$O/c3_v2_restart_readback.json" *> "$O/c3_v2_restart_readback.log"
   }
 }
 "step $Step exit $LASTEXITCODE"
