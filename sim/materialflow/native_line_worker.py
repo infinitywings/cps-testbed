@@ -15,6 +15,10 @@ Phase C1 (cfg wet_plc_port): the wet commands come from the plant PLC's wet chan
 Every scan after tick 0 is one wet PLC transaction on the observed row; its decoded commands are staged. RecipePLC runs
 as the twin witness on the same 2^-40 quantized row; any command difference (dosing heads excepted), latch, fault or
 echo error raises and ends the run. Each transaction is logged with its tick (wet_plc_trace.jsonl).
+
+Phase C2 (cfg dose_grant, with wet_plc_port): the plant program grants the dry fillers' feed requests itself (DoseGrant,
+read inside the PLC); the head commands are staged from the PLC, never overridden here. The request the driver passes is
+used only by the twin (sim.materialflow.dose_grant.DoseTwin), which must match the PLC's head image at every tick.
 """
 import asyncio
 import copy
@@ -54,6 +58,10 @@ class NativeLine:
             self.wet_stats={'transactions':0,'first_tick':None,'last_tick':None,'command_differences':0,'protocol_errors':0,
                 'phase_disagreements':0,'exchange_wall_s':0.,'max_exchange_ms':0.}
             self.wet_log=(self.out/'wet_plc_trace.jsonl').open('x',buffering=1)
+            self.dose=None;self.request={'A':0.,'B':0.}
+            if cfg.get('dose_grant'):
+                from sim.materialflow.dose_grant import DoseTwin
+                self.dose=DoseTwin();self.wet_stats['dose_differences']=0
         await self.owner.open()
         self.stream=(self.out/'line_res.csv').open('x',newline='',buffering=1)
         self.writer=csv.DictWriter(self.stream,fieldnames=self.spec['read_channels']);self.writer.writeheader()
@@ -74,9 +82,11 @@ class NativeLine:
     async def advance(self,fill=None):
         # Scan at the time of the observed row and apply from it, as setup/run_native_recipe does (F1-qualified timing).
         seen={k:self.row[k] for k in self.public}
+        dose=bool(self.wet and self.dose)
+        if dose:self.request={L:float(fill[L]) for L in LANES} if fill is not None else {'A':0.,'B':0.}
         if self.wet and self.tick:cmd=self.wet_scan(seen)
         else:cmd=self.plc.scan(self.tick*self.dt,seen,self.payload) if self.tick else None;cmd=dict(self.payload if cmd is None else cmd)
-        if fill is not None:cmd.update({f'line1_fill_{v}':float(fill[L]) for L,v in LANES.items()})
+        if fill is not None and not dose:cmd.update({f'line1_fill_{v}':float(fill[L]) for L,v in LANES.items()})
         if cmd!=self.payload:self.payload=cmd;await self.owner.stage(f'native-line-{self.tick}',dict(cmd))
         self.tick+=1;row=await self.owner.advance_to(self.tick*self.dt)
         self.row={k:row[k] for k in self.spec['read_channels']};self.writer.writerow(self.row)
@@ -94,14 +104,20 @@ class NativeLine:
         quantized={k:wp.dequantize(wp.quantize(v)) for k,v in seen.items()}
         scanned=self.plc.scan(self.tick*self.dt,quantized,self.payload);twin=dict(self.payload if scanned is None else scanned)
         diff={k:(plc[k],twin[k]) for k in twin if k not in HEADS and plc[k]!=twin[k]}
+        extra={}
+        if self.dose:
+            self.dose.scan(self.tick,self.plc,quantized,self.request);ddiff=self.dose.compare(cmd,status,numbers)
+            st['dose_differences']+=bool(ddiff);diff.update({'dose.'+k:v for k,v in ddiff.items()})
+            extra={'req':[self.request['A'],self.request['B']],'dose':[self.dose.lanes[L].state for L in LANES]}
         plc_phase=wp.PHASES[status['lines'][1]['phase']];twin_phase=self.plc.lines[0].phase
         st['protocol_errors']+=bool(bad);st['command_differences']+=bool(diff);st['phase_disagreements']+=plc_phase!=twin_phase
         line=json.dumps({'tick':self.tick,'seq':self.wet.sequence,'qw':qw,'ql':ql,'exchange_ms':round(ms,3),'diff':sorted(diff),
-            'plc_phase':plc_phase,'twin_phase':twin_phase},separators=(',',':'))
+            'plc_phase':plc_phase,'twin_phase':twin_phase,**extra},separators=(',',':'))
         self.wet_chain.update(line.encode());self.wet_log.write(line+'\n')
         if bad or diff:raise RuntimeError(f'Wet PLC divergence at tick {self.tick}: protocol_error={bool(bad)} diff={diff}')
         out=dict(plc)
-        for k in HEADS:out[k]=self.payload[k]  # the heads follow the dry fillers (set by advance), never the wet program
+        if not self.dose:
+            for k in HEADS:out[k]=self.payload[k]  # C1: the heads follow the dry fillers (set by advance), never the wet program
         return out
 
     def totals(self,r):

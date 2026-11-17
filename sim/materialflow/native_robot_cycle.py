@@ -61,6 +61,7 @@ parser.add_argument('--cell-control',choices=['python','plc_iec','plc_dry','plc_
 parser.add_argument('--cell-plc-build',type=Path,help='Robot-cell PLC build folder (setup/build_cell_plc.py); required by --cell-control plc_iec')
 parser.add_argument('--robot-jobs',choices=['adapter','plc_bridge'],default='adapter',
     help='Who turns the cell command into ROS2 goals: the in-process adapter, or the external robot job server fed the PLC words (R3)')
+parser.add_argument('--dose-coupling',action='store_true',help='C2: the plant PLC build grants and meters the dry fillers\' dose requests (needs --cell-control plc_plant)')
 parser.add_argument('--dry-trace',action='store_true',help='R4-0: record every dry-line controller call and glue input in call order (dry_call_trace.jsonl.gz)')
 parser.add_argument('--development-unadmitted',action='store_true',help='Development diagnostic only: skip the source-matched Q502 preflight gates; the episode carries no qualification credit')
 args=parser.parse_args();args.output.mkdir(parents=True,exist_ok=False)
@@ -91,6 +92,7 @@ if robot_jobs and not ((cell_plc_mode or dry_mode) and ros2_control):raise Value
 if cell_plc_mode and (args.robot_path_preflight or args.fixture_preflight or not args.cell_plc_build):
     raise ValueError('PLC cell control needs a full cycle (no preflight) and --cell-plc-build')
 if plant_mode and 'native_line' not in plan:raise ValueError('The plant PLC needs the native production-and-filling line')
+if args.dose_coupling and not plant_mode:raise ValueError('Dose coupling is a plant-PLC mode')
 plan['maximum_simulation_s']=args.maximum_sim_s;plan['maximum_wall_s']=args.maximum_wall_s
 if args.fixture_preflight and not proof_plan:raise ValueError('Fixture preflight requires an inspection profile')
 if args.robot_path_preflight and not proof_plan:raise ValueError('Unloaded sweep requires the actual inspection fixture')
@@ -188,6 +190,7 @@ sources += [ROOT/'sim/materialflow/inspect_handling.py',ROOT/'sim/materialflow/c
 if plant_mode:sources += [ROOT/'plc/plant/PlantControl.st',ROOT/'plc/plant/modbus_io.c',ROOT/'plc/plant/plan_constants.json',
     ROOT/'plc/wet_line/WetLineControl.st',ROOT/'sim/materialflow/wet_plc.py',ROOT/'sim/materialflow/recipe_plc.py',
     ROOT/'sim/materialflow/native_line_worker.py',ROOT/'sim/materialflow/native_line_bridge.py']
+if args.dose_coupling:sources += [ROOT/'plc/plant_c2/PlantControl.st',ROOT/'plc/plant_c2/plan_constants.json',ROOT/'sim/materialflow/dose_grant.py',ROOT/'setup/gen_plant_c2_plc.py']
 manifest={'case':args.case,'scope':plan['scope'],'source_sha256':{p.relative_to(ROOT).as_posix():sha(p) for p in sources},
     'plan':plan,'zones':[asdict(z) for z in zones],'lane_paths':paths,'initial_locations':initial,
     'body_tare_kg':design['package']['body_tare_kg'],'body_size_m':design['package']['body_size_m'],
@@ -196,7 +199,7 @@ manifest={'case':args.case,'scope':plan['scope'],'source_sha256':{p.relative_to(
     'handling_sensor_profile':'fixed fixture datums, joint encoders/FK, jaw encoders and summed contact load-cell image, source beam, Q502 tag/scale; no private custody/retainer control input',
     'source_inventory':'all bodies placed on declared external staging supports at reset',
     'requested_operations':['fill','finite_lid_feed','reference_closure','weigh_precheck','actual_UR10_contact_pick','supported_Q502_receive'],
-    'robot_transfer_plan':transfer_plan,'actual_ROS2_control':ros2_control,'cell_control':args.cell_control,'actual_PLC_cell_control':cell_plc_mode or dry_mode,'actual_PLC_dry_control':dry_mode,'actual_PLC_wet_control':plant_mode,'robot_job_bridge':robot_jobs,'Q502_inspection_performed':False,'prescribed_payload_force_boundaries':[],
+    'robot_transfer_plan':transfer_plan,'actual_ROS2_control':ros2_control,'cell_control':args.cell_control,'actual_PLC_cell_control':cell_plc_mode or dry_mode,'actual_PLC_dry_control':dry_mode,'actual_PLC_wet_control':plant_mode,'actual_PLC_dose_coupling':args.dose_coupling,'robot_job_bridge':robot_jobs,'Q502_inspection_performed':False,'prescribed_payload_force_boundaries':[],
     'production_or_robot_export_performed':False,'whole_testbed_qualified':False,
     'post_start_payload_pose_velocity_assignments':0,
     'mass_properties':'shell plus actual received liquid; quasi-static liquid block, no resolved slosh/jet',
@@ -393,7 +396,7 @@ def main():
             from sim.materialflow.dry_plc_loop import DryPLCLoop
             dry_loop=DryPLCLoop(args.cell_plc_build,args.output,json.loads((args.output/'manifest.json').read_text()),plant=True)
             write('dry_plc_ready.json',dry_loop.start())
-            wet=NativeLineBridge(plan,args.output,wet_plc_port=15206)
+            wet=NativeLineBridge(plan,args.output,wet_plc_port=15206,dose_grant=args.dose_coupling)
         else:wet=(NativeLineBridge if native_line else WetBridge)(plan,args.output)
         write('wet_initial.json',wet.initial);wet_previous=wet.initial
         contents=Contents(item_ids,plan['cavity_volume_m3']*min(wet.initial[L]['nozzleDensity'] for L in plan['lanes']),
@@ -800,7 +803,7 @@ def main():
             controller=controller.summary(),physical_items=observer.items,scope=plan['scope'],wet=wet_previous,
             handling=handling.summary(),robot=robot.current,actual_robot_handling_observed=any(tx['receiver']=='ROBOT' and tx['received_tick'] is not None for tx in observer.transfers.values()),
             original_assembly_seated_and_retained=assembly_valid,
-            actual_ROS2_control=ros2_control,actual_PLC_cell_control=cell_plc_mode or dry_mode,actual_PLC_dry_control=dry_mode,actual_PLC_wet_control=plant_mode,Q502_inspection_performed=bool(proof_control and proof_control.proof_since is not None or any(v['summary']['verdict'] is not None for v in inspection_histories.values())),q502_proof=proof_control.summary() if proof_control else None,
+            actual_ROS2_control=ros2_control,actual_PLC_cell_control=cell_plc_mode or dry_mode,actual_PLC_dry_control=dry_mode,actual_PLC_wet_control=plant_mode,actual_PLC_dose_coupling=args.dose_coupling,Q502_inspection_performed=bool(proof_control and proof_control.proof_since is not None or any(v['summary']['verdict'] is not None for v in inspection_histories.values())),q502_proof=proof_control.summary() if proof_control else None,
             maximum_robot_fixture_contact_N=maximum_robot_fixture_contact,unloaded_robot_path_preflight=args.robot_path_preflight,
             outbound=outbound_control.summary(),supported_exports=outbound_observer.exported,inspection_history=inspection_histories,
             inspection_records={**{uid:v['summary'] for uid,v in inspection_histories.items()},**({proof_control.item:proof_control.summary()} if proof_control.item else {})},

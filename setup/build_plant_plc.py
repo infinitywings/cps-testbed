@@ -20,7 +20,7 @@ PYTHON = Path("/opt/cps-modelica/python/cpython-3.13.13-linux-x86_64-gnu")
 def run(*args, env=None):
     subprocess.run([str(x) for x in args], check=True, cwd=ROOT, env=env)
 
-def build(out: Path):
+def build(out: Path, source_dir: str = "plc/plant"):
     upstream = ROOT / "external/openplc-runtime"
     actual = subprocess.check_output(["git", "-C", str(upstream), "rev-parse", "HEAD"], text=True).strip()
     if actual != PIN:
@@ -37,7 +37,7 @@ def build(out: Path):
     out.mkdir(parents=True, exist_ok=True)
     gen, binaries = out / "generated", out / "build"
     gen.mkdir(exist_ok=True); binaries.mkdir(exist_ok=True)
-    source = ROOT / "plc/plant/PlantControl.st"
+    source = ROOT / source_dir / "PlantControl.st"  # C2: plc/plant_c2
     compilation = json.loads((gen / "compile_receipt.json").read_text())
     if compilation['source_sha256'] != hashlib.sha256(source.read_bytes()).hexdigest():
         raise RuntimeError('Generated ST code is stale; run setup/compile_plant_plc.mjs first')
@@ -53,8 +53,9 @@ def build(out: Path):
     for name, macros in (("cps_modbus.so", dry), ("cps_wet.so", wet)):
         run("gcc", *common, *[f"-D{k}={v}" for k, v in macros.items()], ROOT / "plc/plant/modbus_io.c", "-o", binaries / name)
     (out / "plugins.conf").write_text("cps_modbus,./build/cps_modbus.so,1,1,./io.conf,\ncps_wet,./build/cps_wet.so,1,1,./io.conf,\n")
-    files = [source, ROOT / "plc/plant/modbus_io.c", upstream / "build/plc_main",
-             binaries / "libplc_plant.so", binaries / "cps_modbus.so", binaries / "cps_wet.so", gen / 'compile_receipt.json', ROOT / 'plc/plant/plan_constants.json', ROOT / 'plc/wet_line/WetLineControl.st', ROOT / 'setup/gen_plant_plc.py',
+    extra = [ROOT / "setup/gen_plant_c2_plc.py"] if source_dir != "plc/plant" else []
+    files = [*extra, source, ROOT / "plc/plant/modbus_io.c", upstream / "build/plc_main",
+             binaries / "libplc_plant.so", binaries / "cps_modbus.so", binaries / "cps_wet.so", gen / 'compile_receipt.json', ROOT / source_dir / 'plan_constants.json', ROOT / 'plc/wet_line/WetLineControl.st', ROOT / 'setup/gen_plant_plc.py',
              ROOT / 'plc/robot_cell/RobotCellControl.st.in', ROOT / 'plc/dry_line/Stations.st.in', ROOT / 'plc/dry_line/Transport.st.in',
              ROOT / 'plc/dry_line/Outbound.st.in', ROOT / 'plc/dry_line/DryLineProgram.st.in', ROOT / 'setup/gen_dry_plc.py',
              ROOT / 'setup/gen_cell_plc.py', ROOT / 'sim/materialflow/cell_plc.py', ROOT / 'sim/materialflow/dry_io.py']
@@ -67,4 +68,6 @@ def build(out: Path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, required=True)
-    build(parser.parse_args().output.resolve())
+    parser.add_argument("--source-dir", default="plc/plant", help="plc/plant (C1) or plc/plant_c2 (C2)")
+    a = parser.parse_args()
+    build(a.output.resolve(), a.source_dir)

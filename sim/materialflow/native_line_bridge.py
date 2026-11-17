@@ -9,7 +9,7 @@ from sim.processnet.bridge import ProcessBridge,linux_command,linux_path
 
 
 class NativeLineBridge(ProcessBridge):
-    def __init__(self,plan,output,wet_plc_port=None):
+    def __init__(self,plan,output,wet_plc_port=None,dose_grant=False):
         root=Path(__file__).resolve().parents[2];output=Path(output);cfg=plan['native_line']
         self.step_timeout=cfg.get('step_wall_timeout_s',120)+30;self.sequence=0;self.snapshot={};self.responses=queue.Queue();self.closed=False
         self.log=(output/'wet_worker.stderr.log').open('w',encoding='utf-8')
@@ -27,6 +27,7 @@ class NativeLineBridge(ProcessBridge):
             'program':cfg['program'],'start_s':cfg['start_s'],'join_receiver_kg':cfg['join_receiver_kg'],'maximum_join_s':cfg['maximum_join_s'],
             'steady_local':cfg.get('steady_local',False),'step_wall_timeout_s':cfg.get('step_wall_timeout_s',120)}
         if wet_plc_port:payload['wet_plc_port']=wet_plc_port  # phase C1: wet commands from the plant PLC
+        if dose_grant:payload['dose_grant']=True  # phase C2: the plant PLC grants the dry fillers' requests
         try:self.initial=self.call('initialize',payload,timeout=cfg['join_wall_timeout_s'])
         except BaseException:self.abort();raise
 

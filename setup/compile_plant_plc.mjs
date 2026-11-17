@@ -13,7 +13,7 @@ const compiler = resolve(root, 'external/strucpp');
 const revision = execFileSync('git', ['-C', compiler, 'rev-parse', 'HEAD'], {encoding: 'utf8'}).trim();
 if (revision !== 'fcccfbdf53704fad1f5e71dd2a05d440b9028b47') throw new Error('Compiler pin mismatch');
 if (execFileSync('git', ['-C', compiler, 'diff', '--name-only'], {encoding: 'utf8'}).trim()) throw new Error('Compiler source modified');
-const sourcePath = resolve(root, 'plc/plant/PlantControl.st');
+const sourcePath = resolve(root, process.argv[3] || 'plc/plant', 'PlantControl.st');  // C2: plc/plant_c2
 const bytes = readFileSync(sourcePath), source = bytes.toString('utf8');
 const md5 = createHash('md5').update(bytes).digest('hex');
 const result = compile(source, {fileName: 'PlantControl.st', headerFileName: 'generated.hpp',
