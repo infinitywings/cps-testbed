@@ -134,7 +134,11 @@ class DryPLCLoop:
             quantized = {**proof_command,
                          'gantry_y_target_m': cell_plc.dequantize(cell_plc.out_fixed(proof_command['gantry_y_target_m'])),
                          'pull_target_N': cell_plc.dequantize(cell_plc.out_fixed(proof_command['pull_target_N']))}
-            ok = cmd == command and proof == quantized and in_rebuilt == inbound and out_rebuilt == outbound
+            # r4c_v1: the request's gross mass leaves the PLC image as 2^-40 fixed point; the twin's message carries the
+            # weigher's exact mean (the PLC's own endpoint used the exact value internally). Compare it quantized.
+            outbound_q = [{**msg, 'payload': {**msg['payload'], 'gross_kg': cell_plc.dequantize(cell_plc.out_fixed(msg['payload']['gross_kg']))}}
+                          for msg in outbound]
+            ok = cmd == command and proof == quantized and in_rebuilt == inbound and out_rebuilt == outbound_q
             belts = {z: cell_plc.dequantize(o['OCmd'][k]) for k, z in enumerate(self.layout.outbound)}
             self.last_qw = qw
             self.lane_view.lane = cell_plc.name(cell_plc.LANES, qw[cell_plc.QW_FIELDS.index('load_lane')])

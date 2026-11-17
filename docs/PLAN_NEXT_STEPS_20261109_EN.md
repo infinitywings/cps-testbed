@@ -738,6 +738,25 @@ were exported.
 - **Next.** `path_preflight_r6` is a fresh preflight on the same sources, and the
   admission for R4-P2.
 
+**`path_preflight_r6`: admitted.** Attempt 1 was final; the robot-path, idle and
+ROS2 readers all pass.
+
+**`r4c_v1`: failed, preserved.** The witness stopped the run at frame 32,790
+(273 s, A000's outbound `reserve_original_body`). Up to then, 13,662
+transactions ran with equal output images.
+- **What the twin comparison found.** The PLC's output image equalled the twin's
+  (`diff {}`), but the rebuilt-message comparison failed.
+- **Cause.** The outbound request's gross mass leaves the PLC image as 2^-40
+  fixed point. The twin's message carries the weigher's exact mean, which the PLC
+  also used internally.
+  - In R2 the gross mass entered already quantized, so this never arose.
+  - The R4-P1 replay compared encoded outputs only.
+- **Declared fix.** [`dry_plc_loop.py`](../sim/materialflow/dry_plc_loop.py)
+  compares that field at 2^-40, as it already does for the Q502 floats. No
+  control logic changes.
+- **Next.** The gate reruns as `r4c_v2` on the corrected sources. The cycle
+  sources change (`dry_plc_loop.py`), so `path_preflight_r7` is rerun first.
+
 ## 3. Phase C — wet and dry chains on one clock (completes G3)
 
 - **C1. Common clock.** Run the native wet owner (0.1 s ticks) and the Isaac physics
