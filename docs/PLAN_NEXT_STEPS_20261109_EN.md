@@ -888,6 +888,80 @@ transactions ran with equal output images.
   - The wet PLC grants it from the receiver.
   - The dosing head meters into the body actually at FILL.
   - The package mass is measured on both sides.
+- **C2 findings and design (declared 17 November, before any C2 code or run).**
+  - **Today (C1).**
+    - The dry filler's `CFeed` (the R4 feed interlock) reaches the head valve
+      through Python: the driver passes it to the worker, which overrides
+      `line1_fill_a/b`.
+    - The wet side neither grants nor meters a dose.
+    - In `c1_v1` the head totaliser delta per dose equals the body's physical
+      contents to 4e-13 kg. The dry filler's filtered reading is within 2.7e-5 kg.
+    - The receiver holds 19.8 kg at the join, and 8 doses of about 1 kg are drawn.
+  - **Request.** The dry filler instances' `FA.CFeed` / `FB.CFeed`, read directly
+    by the wet statements inside `PlantControl`, with no Python relay.
+    - In the cycle, the order at a macro frame is K, C, wet transaction, S. So the
+      wet transaction sees the previous S scan's request, the same value the
+      driver passes today.
+  - **Grant and metering.** A new function block `DoseGrant` (instances `GA1`,
+    `GB1`) is added to the wet section. It replaces the disabled sequencers'
+    head outputs.
+    - **States.**
+      - 1 IDLE;
+      - 3 WAIT: requested, not granted;
+      - 2 DOSE: granted, head open;
+      - 4 TAIL: the request dropped and the head is closed, until the totaliser
+        has been quiet (< 1e-6 kg) for 0.5 s.
+    - **Grant rule (plan P/F1 sequencer rule, lane A evaluated before B).** On a
+      request, the grant is given when both hold:
+      - the line is open: `L1.Released > 0`, phase ≠ release, no buffer discharge;
+      - receiver ≥ 0.74775 + 1.0 × (lanes dosing, including this one) + 0.25 kg.
+    - **Once granted.** The grant holds until the request drops (a reservation).
+      The plant's local low-level protection still applies. A request during
+      TAIL waits for TAIL to end.
+    - **Metering.** At the grant, `StartKg` := totaliser. At the end of TAIL:
+      - `LastReportedKg` := totaliser − `StartKg`;
+      - `Dones` += 1;
+      - `LastOpenTick` := the grant tick.
+    - **Registers.** Outputs go to plan P's existing registers (`Q10/Q11`,
+      `S1A/BState`, `S1A/BDones`, `T1A/W1A`, `T1B/W1B`). The other head words
+      (primed, last kind, rejected, opens) stay at the disabled sequencers' value
+      0.
+  - **Worker, C2 mode.**
+    - The head commands are staged from the PLC; the Python head override is
+      removed.
+    - A Python `DoseGrantTwin` is fed:
+      - the request bits the driver passes (the decoded S feed bits);
+      - the quantized row;
+      - `RecipePLC`'s line state.
+    - Head command, state, dones, open tick and reported kg must equal the PLC's
+      at every tick, or the run raises.
+  - **C2-P1 (one causal replay, open loop).** Drive a fresh plant build with
+    `c1_v1`'s recorded transactions in the cycle's order:
+    - first wet ticks 1 to join − 1;
+    - then, per frame, K, C, the wet transaction at macro frames, and S.
+
+    Dry inputs come from the dry trace's written registers; wet inputs from the
+    line rows. **Criteria:**
+    - every dry output image equals `c1_v1`'s;
+    - the wet non-head commands equal `c1_v1`'s wet trace;
+    - head commands equal the twin and the recorded request (all granted);
+    - 4 doses per lane are metered, equal to the twin.
+  - **C2-P1d (denial, synthetic).** The same replay, with the receiver reading
+    replaced by 2.5 kg from the first request tick for 30 s. **Criteria:**
+    - WAIT is observed on both lanes, with the head closed throughout;
+    - the grant arrives at the first tick after the reading is restored;
+    - 0 twin differences.
+  - **C2-P2 (closed loop).** `--cell-control plc_plant` on the C2 build.
+    **Criteria:**
+    - the R4-P2 reader set and the plant wet reader;
+    - a new dose reader:
+      - every staged head command is the PLC's;
+      - every request is granted, and a head never opens without a request;
+      - 4 doses per lane, each matched to the filler completion of the body at
+        FILL;
+      - |wet metered − physical contents| ≤ 1e-9 kg;
+      - |wet metered − dry filler reported| ≤ 1e-4 kg.
+    - **Reported, not a criterion:** whether the rows equal `c1_v1`'s.
 - **C3. Restart and epochs.** Stop and restart each participant mid-campaign;
   transactions resume by epoch without loss or duplicates.
 - **Gate C:** a dual-line campaign of at least two orders per line, with:
