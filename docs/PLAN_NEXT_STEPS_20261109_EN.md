@@ -876,6 +876,13 @@ transactions ran with equal output images.
     - R3 job reader;
     - plant wet reader.
   - **Reported, not a criterion.** Whether the native-line rows equal `r4c_v2`'s.
+- **C1-P2 result: PASS.** `path_preflight_r8` was admitted. `c1_v1` attempt 1
+  was final (77.6 min), and all six readers pass: cycle 29/29, recording, ROS2 7/7,
+  dry PLC 12/12, job 7/7 and plant wet 6/6. The native-line rows and every
+  dry-PLC output image are identical to `r4c_v2`'s.
+
+  See [the C1 report](scenarios/PLANT_PLC_GATE_C1_20261117_EN.md). **C1 is
+  complete; next is C2.**
 - **C2. Filler permits as the coupling.**
   - The dry FILL station requests a dose.
   - The wet PLC grants it from the receiver.

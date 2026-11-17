@@ -1,0 +1,42 @@
+{
+  "case": "outputs\\plant_plc_c1_20261117\\dev_closed_smoke_v1\\attempt_1",
+  "checks": {
+    "W1_wet_plc_mode": true,
+    "W2_one_transaction_per_tick": true,
+    "W3_every_coupled_scan_at_its_tick": false,
+    "W4_images_acknowledged_no_latch": true,
+    "W5_twin_clean": true,
+    "W6_rows_and_hash": false
+  },
+  "passed": false,
+  "transactions": 24096,
+  "last_tick": 24096,
+  "join_tick": 23697,
+  "coupled_steps": 400,
+  "line_rows": 24098,
+  "sequence_first_last": [
+    1,
+    24096
+  ],
+  "bad_tick": 0,
+  "bad_sequence": 0,
+  "bad_images": 0,
+  "command_differences": 0,
+  "phase_disagreements": 0,
+  "first_bad": [],
+  "trace_sha256_chain": "d12fa5a9f861f4816c540d14d35e9d257cf43981b27cfe24c3e6cccca0e4d226",
+  "worker_wet_plc": {
+    "transactions": 24096,
+    "first_tick": 1,
+    "last_tick": 24096,
+    "command_differences": 0,
+    "protocol_errors": 0,
+    "phase_disagreements": 0,
+    "exchange_wall_s": 101.47571448097005,
+    "max_exchange_ms": 13.511770986951888,
+    "port": 15206,
+    "trace_sha256_chain": "d12fa5a9f861f4816c540d14d35e9d257cf43981b27cfe24c3e6cccca0e4d226",
+    "mean_exchange_ms": 4.211
+  },
+  "reader_sha256": "6bca1e2f06106cf52371f48daea068cdc333212f06aad33e3f9b225a76c9e0ff"
+}

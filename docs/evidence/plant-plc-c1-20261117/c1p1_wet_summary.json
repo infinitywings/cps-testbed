@@ -1,0 +1,117 @@
+{
+  "case": "outputs/dry_plc_r4_20261116/r4c_v2/attempt_1",
+  "build_receipt": {
+    "runtime_revision": "8d69d935a7915bef9b67bbea46cf87c68d112246",
+    "compiler_version": "0.7.0",
+    "compiler_revision": "fcccfbdf53704fad1f5e71dd2a05d440b9028b47",
+    "files": [
+      {
+        "path": "plc/plant/PlantControl.st",
+        "sha256": "d087ba05b86982c6040a4454de2107e1bb2bdcd212d87924ab6235e12d32b9bf",
+        "bytes": 201212
+      },
+      {
+        "path": "plc/plant/modbus_io.c",
+        "sha256": "3d04e22ae25ff33ec6cf03696d91f11cdf23d6f5d8e76517d2968a950785923f",
+        "bytes": 9864
+      },
+      {
+        "path": "external/openplc-runtime/build/plc_main",
+        "sha256": "2ad3997c890a8012d3c032defbfb12c0fa2537a41270a933f538f32fb7578079",
+        "bytes": 157920
+      },
+      {
+        "path": "outputs/plant_plc_c1_20261117/plc_build_v1/build/libplc_plant.so",
+        "sha256": "f30917f0c986ce86ba71d6715cae049598909cffb97e8b41fa907c2bda3eb66a",
+        "bytes": 905792
+      },
+      {
+        "path": "outputs/plant_plc_c1_20261117/plc_build_v1/build/cps_modbus.so",
+        "sha256": "c96973c293c7519760bfdd29ab3096ff0fd344ed0297d871f7adc2279237ee96",
+        "bytes": 16984
+      },
+      {
+        "path": "outputs/plant_plc_c1_20261117/plc_build_v1/build/cps_wet.so",
+        "sha256": "890aa15ed9b7106d37a05b0fd4b9fb8fcd7cc97ca5c442259f108e880540e832",
+        "bytes": 16984
+      },
+      {
+        "path": "outputs/plant_plc_c1_20261117/plc_build_v1/generated/compile_receipt.json",
+        "sha256": "476805e1f0008cf5548e1568293f2aa6bf630b0ef499c54c5ae71837963a2761",
+        "bytes": 275
+      },
+      {
+        "path": "plc/plant/plan_constants.json",
+        "sha256": "e95ac08b80695a4a931c6bcf5bda092b4ebd89c224eb511cc8dacd6c0af947d1",
+        "bytes": 8893
+      },
+      {
+        "path": "plc/wet_line/WetLineControl.st",
+        "sha256": "feaeeb0c03265583b837cc23b0fbee2799c90d455884bf721e82f93093c47db8",
+        "bytes": 27524
+      },
+      {
+        "path": "setup/gen_plant_plc.py",
+        "sha256": "a2ff6bd1ab3b75f2aa0c80689b882de5a8423bace9e6a9f0a72d20be3977e462",
+        "bytes": 6546
+      },
+      {
+        "path": "plc/robot_cell/RobotCellControl.st.in",
+        "sha256": "4eae12234ecc3bea13802c8ed613a14e1717e58a4670a11daa7f4bb2ee958cd3",
+        "bytes": 48626
+      },
+      {
+        "path": "plc/dry_line/Stations.st.in",
+        "sha256": "36080d21be8e9c0c680b8c409bfc077facfebe76338a3b1ba087b293df035c5d",
+        "bytes": 10581
+      },
+      {
+        "path": "plc/dry_line/Transport.st.in",
+        "sha256": "46a33adc8f24269da4bffd04265bdf55ddc47ba02f88fe40e1d9b65f60607df2",
+        "bytes": 10883
+      },
+      {
+        "path": "plc/dry_line/Outbound.st.in",
+        "sha256": "9dc4f6b7b867ba91ace9e899acbd513b188c6ca9d137c3377694c015158992e8",
+        "bytes": 6945
+      },
+      {
+        "path": "plc/dry_line/DryLineProgram.st.in",
+        "sha256": "4949fbb190e76f6c3765b6afc870070498467a8f575f8345dc9f83b9cce9bdaa",
+        "bytes": 15418
+      },
+      {
+        "path": "setup/gen_dry_plc.py",
+        "sha256": "a40654e6e6a1a0f94ffc33731f0c6cdb036776c3077b2abbcf0f106294561fa2",
+        "bytes": 14930
+      },
+      {
+        "path": "setup/gen_cell_plc.py",
+        "sha256": "e7ca5590347112dcb24db302558b21665255f0c887735540697fbd73a118c467",
+        "bytes": 8098
+      },
+      {
+        "path": "sim/materialflow/cell_plc.py",
+        "sha256": "647d97f3fc61b78f3e7229dba8b54fc9dcf8710bb4ea47163a4d60529bf18cb4",
+        "bytes": 35364
+      },
+      {
+        "path": "sim/materialflow/dry_io.py",
+        "sha256": "a9b7fc9b2ea2d5a61814f7ec6d6fbb57973d2a144bb59694c405d9c04165446d",
+        "bytes": 7323
+      }
+    ]
+  },
+  "program": "R1",
+  "start_s": 2.0,
+  "transactions": 28795,
+  "command_differences": 0,
+  "protocol_errors": 0,
+  "first_differences": [],
+  "wet_trace_sha256_chain": "89a812626879d3eeaf1475ec69b73c9a92aca87ad4d71f1d77d605bdae6584a6",
+  "wall_s": 288.1,
+  "final_twin_phase": "done",
+  "twin_log_entries": 10,
+  "passed": true,
+  "runtime_exit": 0
+}

@@ -131,6 +131,39 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**[Gate C1: wet and dry lines on one PLC and one clock](scenarios/PLANT_PLC_GATE_C1_20261117_EN.md)
+(17 November): PASS (C1-P1 replays, C1-P2 closed loop `c1_v1`).**
+- **On the PLC.** One plant program on the OpenPLC runtime:
+  - the R4 dry program, byte-identical;
+  - plan P's wet program, on a second Modbus channel (port 15206), with external
+    dosing declared: per-batch hold off, head sequencers disabled.
+- **Clock.** Every native-line tick (production and coupled window) is one wet
+  transaction, logged by tick. The dry trace is logged by physics frame, so the
+  cycle has one causal trace on one clock.
+- **C1-P1.**
+  - Wet replay on the `r4c_v2` rows: 28,795 transactions, 0 command differences.
+  - R4-P1 dry replay on the plant build: 0 mismatches, the same row hash.
+- **C1-P2 (`c1_v1`, 77.6 min).** All six readers pass:
+  - cycle reader 29/29;
+  - recording reader;
+  - ROS2 reader 7/7;
+  - dry-PLC reader 12/12;
+  - job reader 7/7;
+  - new plant wet reader 6/6 (28,794 transactions, 5,098 coupled scans each at
+    its tick, twin clean).
+
+  Report only: the native-line rows and every dry-PLC output image are identical
+  to `r4c_v2`'s.
+- **On the way.** The new wet reader had two off-by-one tick relations, caught on
+  the development smoke and fixed before freezing. While writing it, the plan-P
+  reader `audit_wet_plc_trace.py` was briefly overwritten; it was restored from
+  Git unchanged.
+- **Not covered:**
+  - wet-granted dosing permits (C2);
+  - restarts and epochs (C3);
+  - fault paths in closed loop;
+  - G0–G7.
+
 **[Gate R4: every dry-line controller on the IEC PLC](scenarios/DRY_LINE_PLC_GATE_R4_20261116_EN.md)
 (16–17 November): PASS (R4-P1 replay, R4-P2 closed loop `r4c_v2`).**
 - **On the PLC.** One OpenPLC program now commands the whole dry line: cappers,
