@@ -56,7 +56,7 @@ parser.add_argument('--record-after-s',type=float,default=0.)
 parser.add_argument('--record-before-s',type=float)
 parser.add_argument('--robot-control',choices=['native_motor_targets','ros2_control'],default='native_motor_targets',
     help='Arm actuation: adapter-written joint targets, or the in-process ros2_control JointTrajectoryController fed by the external motion client (sub-phase R1b)')
-parser.add_argument('--cell-control',choices=['python','plc_iec','plc_dry'],default='python',
+parser.add_argument('--cell-control',choices=['python','plc_iec','plc_dry','plc_plant'],default='python',
     help='Cell supervisor: in-process Python controllers, or the IEC 61131-3 program on the official OpenPLC runtime (sub-phase R2d)')
 parser.add_argument('--cell-plc-build',type=Path,help='Robot-cell PLC build folder (setup/build_cell_plc.py); required by --cell-control plc_iec')
 parser.add_argument('--robot-jobs',choices=['adapter','plc_bridge'],default='adapter',
@@ -82,13 +82,15 @@ transfer_plan['motion_durations_s'].update(unload_plan['motion_durations_s'])
 ros2_control=args.robot_control=='ros2_control'
 if ros2_control:transfer_plan['robot_control']='ros2_control'
 cell_plc_mode=args.cell_control=='plc_iec'
-dry_mode=args.cell_control=='plc_dry'  # R4c: every dry-line controller on the PLC
+plant_mode=args.cell_control=='plc_plant'  # C1: the plant program (dry line as R4c, wet line on its second channel)
+dry_mode=args.cell_control in ('plc_dry','plc_plant')  # R4c: every dry-line controller on the PLC
 if dry_mode and (args.robot_path_preflight or args.fixture_preflight or not args.cell_plc_build or args.case=='forged_press'):
     raise ValueError('The dry-line PLC needs a full cycle (no preflight, no forged case) and --cell-plc-build')
 robot_jobs=args.robot_jobs=='plc_bridge'
 if robot_jobs and not ((cell_plc_mode or dry_mode) and ros2_control):raise ValueError('The R3 job bridge needs --cell-control plc_iec and ROS2 control')
 if cell_plc_mode and (args.robot_path_preflight or args.fixture_preflight or not args.cell_plc_build):
     raise ValueError('PLC cell control needs a full cycle (no preflight) and --cell-plc-build')
+if plant_mode and 'native_line' not in plan:raise ValueError('The plant PLC needs the native production-and-filling line')
 plan['maximum_simulation_s']=args.maximum_sim_s;plan['maximum_wall_s']=args.maximum_wall_s
 if args.fixture_preflight and not proof_plan:raise ValueError('Fixture preflight requires an inspection profile')
 if args.robot_path_preflight and not proof_plan:raise ValueError('Unloaded sweep requires the actual inspection fixture')
@@ -183,6 +185,9 @@ sources += [ROOT/'sim/materialflow/inspect_handling.py',ROOT/'sim/materialflow/c
     ROOT/'sim/materialflow/robot_jobs.py',ROOT/'sim/materialflow/robot_job_server.py',ROOT/'sim/materialflow/call_trace.py',
     ROOT/'sim/materialflow/dry_io.py',ROOT/'sim/materialflow/dry_plc.py',ROOT/'sim/materialflow/dry_plc_loop.py',ROOT/'setup/own_dry_plc.py',
     ROOT/'plc/dry_line/DryLineControl.st',ROOT/'plc/dry_line/modbus_io.c',ROOT/'plc/dry_line/plan_constants.json']
+if plant_mode:sources += [ROOT/'plc/plant/PlantControl.st',ROOT/'plc/plant/modbus_io.c',ROOT/'plc/plant/plan_constants.json',
+    ROOT/'plc/wet_line/WetLineControl.st',ROOT/'sim/materialflow/wet_plc.py',ROOT/'sim/materialflow/recipe_plc.py',
+    ROOT/'sim/materialflow/native_line_worker.py',ROOT/'sim/materialflow/native_line_bridge.py']
 manifest={'case':args.case,'scope':plan['scope'],'source_sha256':{p.relative_to(ROOT).as_posix():sha(p) for p in sources},
     'plan':plan,'zones':[asdict(z) for z in zones],'lane_paths':paths,'initial_locations':initial,
     'body_tare_kg':design['package']['body_tare_kg'],'body_size_m':design['package']['body_size_m'],
@@ -191,7 +196,7 @@ manifest={'case':args.case,'scope':plan['scope'],'source_sha256':{p.relative_to(
     'handling_sensor_profile':'fixed fixture datums, joint encoders/FK, jaw encoders and summed contact load-cell image, source beam, Q502 tag/scale; no private custody/retainer control input',
     'source_inventory':'all bodies placed on declared external staging supports at reset',
     'requested_operations':['fill','finite_lid_feed','reference_closure','weigh_precheck','actual_UR10_contact_pick','supported_Q502_receive'],
-    'robot_transfer_plan':transfer_plan,'actual_ROS2_control':ros2_control,'cell_control':args.cell_control,'actual_PLC_cell_control':cell_plc_mode or dry_mode,'actual_PLC_dry_control':dry_mode,'robot_job_bridge':robot_jobs,'Q502_inspection_performed':False,'prescribed_payload_force_boundaries':[],
+    'robot_transfer_plan':transfer_plan,'actual_ROS2_control':ros2_control,'cell_control':args.cell_control,'actual_PLC_cell_control':cell_plc_mode or dry_mode,'actual_PLC_dry_control':dry_mode,'actual_PLC_wet_control':plant_mode,'robot_job_bridge':robot_jobs,'Q502_inspection_performed':False,'prescribed_payload_force_boundaries':[],
     'production_or_robot_export_performed':False,'whole_testbed_qualified':False,
     'post_start_payload_pose_velocity_assignments':0,
     'mass_properties':'shell plus actual received liquid; quasi-static liquid block, no resolved slosh/jet',
@@ -383,15 +388,24 @@ def main():
         handling_observer=HandlingObserver(observer,{**transfer_plan,'_gripper_geometry':grip_plan},package)
         outbound_observer=ReceivingObserver(observer,transfer_plan,package,outbound_plan,grip_plan)
         for item,path in zip(item_ids,body_paths):observer.admit(item,path,initial[item],now=0)
-        wet=(NativeLineBridge if native_line else WetBridge)(plan,args.output);write('wet_initial.json',wet.initial);wet_previous=wet.initial
+        if plant_mode:
+            # C1: the plant PLC must serve its wet channel before the native line runs production.
+            from sim.materialflow.dry_plc_loop import DryPLCLoop
+            dry_loop=DryPLCLoop(args.cell_plc_build,args.output,json.loads((args.output/'manifest.json').read_text()),plant=True)
+            write('dry_plc_ready.json',dry_loop.start())
+            wet=NativeLineBridge(plan,args.output,wet_plc_port=15206)
+        else:wet=(NativeLineBridge if native_line else WetBridge)(plan,args.output)
+        write('wet_initial.json',wet.initial);wet_previous=wet.initial
         contents=Contents(item_ids,plan['cavity_volume_m3']*min(wet.initial[L]['nozzleDensity'] for L in plan['lanes']),
             numerical_packet_limits=plan['numerical_packet_limits_kg_kg_J'],numerical_total_limits=plan['numerical_total_limits_kg_kg_J'])
         fillers={L:FillerControl(plan) for L in plan['lanes']};feed_commands={'A':0.,'B':0.}
         if dry_mode:
             # R4c: the dry-line PLC commands every dry controller; the twin witness's controllers serve the logs.
-            from sim.materialflow.dry_plc_loop import DryPLCLoop
-            dry_loop=DryPLCLoop(args.cell_plc_build,args.output,json.loads((args.output/'manifest.json').read_text()))
-            write('dry_plc_ready.json',dry_loop.start());tw=dry_loop.twin
+            if not plant_mode:
+                from sim.materialflow.dry_plc_loop import DryPLCLoop
+                dry_loop=DryPLCLoop(args.cell_plc_build,args.output,json.loads((args.output/'manifest.json').read_text()))
+                write('dry_plc_ready.json',dry_loop.start())
+            tw=dry_loop.twin
             cap_controls=tw.caps;weighers=tw.weighs;fillers=tw.fills;controller=tw.inbound;outbound_control=tw.outbound
             handling=tw.cell.cell;proof_control=tw.cell.proof;inspection_histories=tw.cell.inspection_histories
         if args.dry_trace:
@@ -786,7 +800,7 @@ def main():
             controller=controller.summary(),physical_items=observer.items,scope=plan['scope'],wet=wet_previous,
             handling=handling.summary(),robot=robot.current,actual_robot_handling_observed=any(tx['receiver']=='ROBOT' and tx['received_tick'] is not None for tx in observer.transfers.values()),
             original_assembly_seated_and_retained=assembly_valid,
-            actual_ROS2_control=ros2_control,actual_PLC_cell_control=cell_plc_mode or dry_mode,actual_PLC_dry_control=dry_mode,Q502_inspection_performed=bool(proof_control and proof_control.proof_since is not None or any(v['summary']['verdict'] is not None for v in inspection_histories.values())),q502_proof=proof_control.summary() if proof_control else None,
+            actual_ROS2_control=ros2_control,actual_PLC_cell_control=cell_plc_mode or dry_mode,actual_PLC_dry_control=dry_mode,actual_PLC_wet_control=plant_mode,Q502_inspection_performed=bool(proof_control and proof_control.proof_since is not None or any(v['summary']['verdict'] is not None for v in inspection_histories.values())),q502_proof=proof_control.summary() if proof_control else None,
             maximum_robot_fixture_contact_N=maximum_robot_fixture_contact,unloaded_robot_path_preflight=args.robot_path_preflight,
             outbound=outbound_control.summary(),supported_exports=outbound_observer.exported,inspection_history=inspection_histories,
             inspection_records={**{uid:v['summary'] for uid,v in inspection_histories.items()},**({proof_control.item:proof_control.summary()} if proof_control.item else {})},

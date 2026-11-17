@@ -12,15 +12,16 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from sim.materialflow.dry_plc import DryPLCRuntime  # noqa: E402
+from sim.materialflow.dry_plc import DryPLCRuntime, PlantPLCRuntime  # noqa: E402
 
 
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--build', type=Path, required=True)
     p.add_argument('--run-dir', type=Path, required=True)
+    p.add_argument('--plant', action='store_true', help='phase C1: the plant program (dry + wet channels)')
     a = p.parse_args()
-    runtime = DryPLCRuntime(a.build, a.run_dir)
+    runtime = (PlantPLCRuntime if a.plant else DryPLCRuntime)(a.build, a.run_dir)
     receipt = runtime.start()
     print('READY ' + json.dumps({'pid': runtime.process.pid, 'runtime_revision': receipt['runtime_revision'],
                                  'run_dir': str(a.run_dir)}), flush=True)

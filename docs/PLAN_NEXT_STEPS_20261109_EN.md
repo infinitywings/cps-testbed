@@ -833,6 +833,49 @@ transactions ran with equal output images.
   - **Development runs (not gate evidence).** `dev_wet_replay_v1` gave 28,795
     transactions with 0 differences. `dev_dry_replay_v1` gave 0 mismatches and the
     R4-P1 row hash `7795f3dd…`.
+- **C1-P1 result: PASS (`d41e44b`).** `c1p1_wet`: 28,795 transactions, 0 command
+  differences, 0 protocol errors, chain `89a81262…`. `c1p1_dry`: K 10,196 / C 10,196 /
+  S 5,098, 0 mismatches, 0 echo errors, row hash `7795f3dd…` (identical to R4-P1).
+- **C1-P2 frozen (17 November, before the preflight and the gate).**
+  - **Implementation.**
+    - `native_line_worker.py` gains a wet-PLC mode (`wet_plc_port`): from tick 1
+      every scan is one wet transaction. Its decoded commands are staged, with the
+      heads still set by the dry fillers. `RecipePLC` is the twin on the quantized
+      row. Any difference, latch, fault or echo error raises.
+    - `native_line_bridge.py` passes the port.
+    - The driver's `--cell-control plc_plant` starts the plant PLC (owner
+      `own_dry_plc.py --plant`) before the native line. Everything else is
+      `plc_dry`. The manifest records `actual_PLC_wet_control`.
+  - **New reader.** `setup/audit_plant_wet_trace.py`, checks W1–W6 (in its
+    docstring). The existing `setup/audit_wet_plc_trace.py` is plan P's and is
+    unchanged.
+  - **Development smoke (not gate evidence).**
+    - `dev_closed_smoke_v1` ran 40 s after the join: 24,096 wet transactions,
+      0 differences, 0 phase disagreements, mean 4.2 ms. The dry-PLC reader
+      passed.
+    - The plant reader passed after a declared development fix to two off-by-one
+      tick relations. A step at tick k scans row k and then advances, so coupled
+      step i scans `join_tick + i − 1`, and the CSV holds rows 0 to the last
+      scanned tick + 1.
+    - Its native-line rows are byte-identical to the first 24,099 lines of
+      `r4c_v2`.
+  - **Steps.** These are the `setup/launch_c1_20261117.ps1` steps, run in order:
+    1. `preflight`: robot-path preflight `path_preflight_r8`;
+    2. `preflight_audit`;
+    3. `gate`: series `c1_v1`, the same arguments as `r4c_v2` except
+       `--cell-control plc_plant --cell-plc-build outputs/plant_plc_c1_20261117/plc_build_v1`;
+    4. `gate_audit`.
+
+    The retry policy is unchanged from R4, including the startup-exception
+    amendment.
+  - **C1-P2 passes only if all of these pass:**
+    - cycle reader v2;
+    - recording reader;
+    - ROS2 reader;
+    - dry-line PLC reader;
+    - R3 job reader;
+    - plant wet reader.
+  - **Reported, not a criterion.** Whether the native-line rows equal `r4c_v2`'s.
 - **C2. Filler permits as the coupling.**
   - The dry FILL station requests a dose.
   - The wet PLC grants it from the receiver.

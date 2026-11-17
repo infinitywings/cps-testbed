@@ -33,7 +33,13 @@ class DryPLCDivergence(RuntimeError):
 
 
 class DryPLCLoop:
-    def __init__(self, build, output, manifest):
+    def __init__(self, build, output, manifest, plant=False):
+        self.plant = plant  # phase C1: the plant program; its dry part is generated as R4's and its plan hashes must match
+        if plant:
+            pc = json.loads((ROOT / 'plc/plant/plan_constants.json').read_text())
+            dc = json.loads((ROOT / 'plc/dry_line/plan_constants.json').read_text())
+            if pc['plan_sha256'] != dc['plan_sha256'] or pc['order_count'] != dc['order_count']:
+                raise ValueError('Plant PLC constants differ from the dry-line constants')
         constants = json.loads((ROOT / 'plc/dry_line/plan_constants.json').read_text())
         strip = lambda plan: {k: v for k, v in plan.items() if k not in ('maximum_simulation_s', 'maximum_wall_s')}
         actual = {k: cell_plc_hash(strip(manifest[k]) if k == 'plan' else manifest[k]) for k in constants['plan_sha256']}
@@ -59,7 +65,7 @@ class DryPLCLoop:
         native = os.name != 'nt'
         run_dir = self.output / 'dry_plc_runtime'
         cmd = [WSL_PYTHON] if native else ['wsl.exe', '-d', DEFAULT_DISTRO, '--cd', _wsl_path(ROOT), '--', WSL_PYTHON]
-        cmd += ['-u', 'setup/own_dry_plc.py', '--build', _wsl_path(self.build), '--run-dir', _wsl_path(run_dir)]
+        cmd += ['-u', 'setup/own_dry_plc.py', '--build', _wsl_path(self.build), '--run-dir', _wsl_path(run_dir)] + (['--plant'] if self.plant else [])
         self.owner_err = (self.output / 'dry_plc_owner_stderr.txt').open('wb')
         self.owner = subprocess.Popen(cmd, cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.owner_err,
                                       creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))

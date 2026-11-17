@@ -10,14 +10,21 @@ minus the join time, so the Isaac clock and the plant clock are one clock with a
 Lane snapshots keep the dosing worker's field names: outlet* are the head's integrated transfer (mass, tracer,
 enthalpy), stored* is the whole plant on lane A (zero on lane B; the plant is one stock), inlet* are zero (closed
 plant), mechanicalExchange is the declared energy exchange since the join.
+
+Phase C1 (cfg wet_plc_port): the wet commands come from the plant PLC's wet channel (plan P program, external dosing).
+Every scan after tick 0 is one wet PLC transaction on the observed row; its decoded commands are staged. RecipePLC runs
+as the twin witness on the same 2^-40 quantized row; any command difference (dosing heads excepted), latch, fault or
+echo error raises and ends the run. Each transaction is logged with its tick (wet_plc_trace.jsonl).
 """
 import asyncio
 import copy
 import csv
+import hashlib
 import json
 import os
 from pathlib import Path
 import sys
+import time
 import traceback
 
 from sim.materialflow.line_channels import thermal_line_spec
@@ -25,6 +32,7 @@ from sim.materialflow.recipe_plc import RecipePLC
 from sim.processnet.native_io import NativeIOOwner
 
 LANES={'A':'a','B':'b'}
+HEADS=('line1_fill_a','line1_fill_b')
 # sim.materialflow.wet_worker.FIELDS, repeated so this worker does not import the FMI stack.
 FIELDS=('bufferMass','hoseMass','cupMass','storedMass','storedTracer','storedEnergy',
         'valvePosition','nozzleFlow','nozzleFraction','nozzleEnthalpy','nozzleDensity',
@@ -38,6 +46,14 @@ class NativeLine:
         self.public=list(dict.fromkeys(self.hw['public_controller_channels']+['hot.reservoirTemperature','cold.reservoirTemperature']))  # setup/run_native_recipe.public_channels
         self.owner=NativeIOOwner(Path(cfg['build']),self.out/'owner',self.spec,input_bridge=Path(cfg['input_bridge']),request_timeout=cfg.get('step_wall_timeout_s',120))
         self.plc=RecipePLC([(cfg['program'],cfg['start_s'])]);self.payload={k:0. for k in self.spec['payload']};self.tick=0
+        self.wet=None
+        if cfg.get('wet_plc_port'):
+            from sim.materialflow import wet_plc
+            self.wp=wet_plc;self.wet_cfg=wet_plc.config({'n_lines':1,'lines':[{'program':cfg['program'],'start_s':cfg['start_s']}],'purge':False})
+            self.wet=wet_plc.WetPLCClient(port=cfg['wet_plc_port']);self.wet_chain=hashlib.sha256()
+            self.wet_stats={'transactions':0,'first_tick':None,'last_tick':None,'command_differences':0,'protocol_errors':0,
+                'phase_disagreements':0,'exchange_wall_s':0.,'max_exchange_ms':0.}
+            self.wet_log=(self.out/'wet_plc_trace.jsonl').open('x',buffering=1)
         await self.owner.open()
         self.stream=(self.out/'line_res.csv').open('x',newline='',buffering=1)
         self.writer=csv.DictWriter(self.stream,fieldnames=self.spec['read_channels']);self.writer.writeheader()
@@ -58,11 +74,35 @@ class NativeLine:
     async def advance(self,fill=None):
         # Scan at the time of the observed row and apply from it, as setup/run_native_recipe does (F1-qualified timing).
         seen={k:self.row[k] for k in self.public}
-        cmd=self.plc.scan(self.tick*self.dt,seen,self.payload) if self.tick else None;cmd=dict(self.payload if cmd is None else cmd)
+        if self.wet and self.tick:cmd=self.wet_scan(seen)
+        else:cmd=self.plc.scan(self.tick*self.dt,seen,self.payload) if self.tick else None;cmd=dict(self.payload if cmd is None else cmd)
         if fill is not None:cmd.update({f'line1_fill_{v}':float(fill[L]) for L,v in LANES.items()})
         if cmd!=self.payload:self.payload=cmd;await self.owner.stage(f'native-line-{self.tick}',dict(cmd))
         self.tick+=1;row=await self.owner.advance_to(self.tick*self.dt)
         self.row={k:row[k] for k in self.spec['read_channels']};self.writer.writerow(self.row)
+
+    def wet_scan(self,seen):
+        # C1: the PLC commands; RecipePLC is the twin witness on the same quantized row and the staged "current".
+        wp=self.wp;st=self.wet_stats;t0=time.perf_counter()
+        qw,ql,regs=self.wet.exchange(self.tick,self.wet_cfg,seen);ms=(time.perf_counter()-t0)*1e3
+        cmd,status,numbers=wp.decode(qw,ql,1)
+        st['transactions']+=1;st['last_tick']=self.tick;st['first_tick']=st['first_tick'] or self.tick
+        st['exchange_wall_s']+=ms/1e3;st['max_exchange_ms']=max(st['max_exchange_ms'],ms)
+        bad=(status['configured']!=1 or status['safe_latched'] or status['fault'] or ql[0]!=self.tick
+             or status['config_echo']!=[self.wet_cfg['lines'],self.wet_cfg['purge']]+self.wet_cfg['steps'])
+        plc={k:cmd[k]/1000 for k in self.payload}
+        quantized={k:wp.dequantize(wp.quantize(v)) for k,v in seen.items()}
+        scanned=self.plc.scan(self.tick*self.dt,quantized,self.payload);twin=dict(self.payload if scanned is None else scanned)
+        diff={k:(plc[k],twin[k]) for k in twin if k not in HEADS and plc[k]!=twin[k]}
+        plc_phase=wp.PHASES[status['lines'][1]['phase']];twin_phase=self.plc.lines[0].phase
+        st['protocol_errors']+=bool(bad);st['command_differences']+=bool(diff);st['phase_disagreements']+=plc_phase!=twin_phase
+        line=json.dumps({'tick':self.tick,'seq':self.wet.sequence,'qw':qw,'ql':ql,'exchange_ms':round(ms,3),'diff':sorted(diff),
+            'plc_phase':plc_phase,'twin_phase':twin_phase},separators=(',',':'))
+        self.wet_chain.update(line.encode());self.wet_log.write(line+'\n')
+        if bad or diff:raise RuntimeError(f'Wet PLC divergence at tick {self.tick}: protocol_error={bool(bad)} diff={diff}')
+        out=dict(plc)
+        for k in HEADS:out[k]=self.payload[k]  # the heads follow the dry fillers (set by advance), never the wet program
+        return out
 
     def totals(self,r):
         hw=self.hw;m=sum(r[x+'.mass'] for x in hw['nodes']);tr=sum(r[x+'.tracerMass'] for x in hw['nodes'])
@@ -93,6 +133,12 @@ class NativeLine:
         result={'transactions':self.owner.transactions,'native_requests':self.owner.native_requests,
             'controller_log':[e for L in self.plc.lines for e in L.log],'final_phase':self.plc.lines[0].phase,
             'join_tick':getattr(self,'join_tick',None),'last_tick':self.tick,'whole_testbed_qualified':False}
+        if getattr(self,'wet',None):
+            self.wet_log.close()
+            try:self.wet.close()
+            except OSError:pass
+            st=self.wet_stats;result['wet_plc']={**st,'port':self.cfg['wet_plc_port'],'trace_sha256_chain':self.wet_chain.hexdigest(),
+                'mean_exchange_ms':round(st['exchange_wall_s']/max(st['transactions'],1)*1e3,3)}
         await self.owner.close(graceful=True);result['native_process_exit_code']=self.owner.process.returncode
         (self.out/'result.json').write_text(json.dumps(result,indent=2,allow_nan=False,default=str)+'\n')
 
