@@ -723,6 +723,21 @@ were exported.
   - R3 job reader with the dry revision (7).
 - **Report only:** the comparison with `r3_v2` and the wall cost.
 
+**`path_preflight_r5`: not admitted, preserved.**
+- **What happened.** Attempt 1 raised `RuntimeError('spawner exit 1')`: the
+  ros2_control spawner failed in `cm_setup`, before activation, with no cycle
+  physics. The driver wrote `failure.json`, so under the letter of the retry
+  policy the attempt was final.
+- **Retry-policy amendment (declared before the gate).** A `failure.json`
+  written while the ROS2 startup had not reached `activated` is a platform
+  startup failure, retried like a crash. It is recorded in the series as
+  `startup_exception`.
+  - The launcher implements it in
+    [`run_ros2_robot_cycle.py`](../setup/run_ros2_robot_cycle.py).
+  - Attempts that reached activation are unchanged.
+- **Next.** `path_preflight_r6` is a fresh preflight on the same sources, and the
+  admission for R4-P2.
+
 ## 3. Phase C — wet and dry chains on one clock (completes G3)
 
 - **C1. Common clock.** Run the native wet owner (0.1 s ticks) and the Isaac physics

@@ -93,6 +93,11 @@ def main():
         # r1c_v1: a Python refusal before the scene exists (an admission check) is neither a crash nor a hang; it is final.
         text=(series/f'attempt_{k}.log').read_text(encoding='utf-8',errors='replace')
         refused=not (out/'ros2_control_startup.json').exists() and 'Traceback (most recent call last)' in text and 'Windows fatal exception' not in text and not timed_out
+        # path_preflight_r5 (16 November, declared before gate R4-P2): a failure.json written while the ROS2 startup had not
+        # reached 'activated' (e.g. 'spawner exit 1' in cm_setup) is a platform startup failure, retried like a crash.
+        startup_exception=written==['failure.json'] and (out/'ros2_control_startup.json').exists() and not record['activated']
+        if startup_exception:written=[]
+        record['startup_exception']=startup_exception
         record['classification']=('final' if written else 'refused_before_start' if refused else ('censored_after_activation' if record['activated'] else 'startup_failure'))
         attempts.append(record);print(json.dumps(record),flush=True)
         if written:final=k;summary();break
