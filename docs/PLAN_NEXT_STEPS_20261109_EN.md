@@ -773,6 +773,66 @@ transactions ran with equal output images.
     side has finished its frames, and vice versa.
   - The F2 bridge (`NativeLineBridge`) becomes a tick-locked participant instead of
     a replay.
+- **C1 findings and design (declared 17 November, before any C run).**
+  - **Already true.** Since F2, the native line worker advances the OpenModelica
+    plant exactly one 0.1 s tick per Isaac macro scan (12 physics frames). The
+    driver refuses a clock difference above 1e-7 s, so the bridge is already a
+    tick-locked participant, not a replay.
+  - **What is missing.**
+    - The wet controller in the coupled cycle is still the Python `RecipePLC`
+      inside the worker; plan P's IEC program was qualified only standalone.
+    - There is no single causal trace joining wet and dry control.
+  - **One runtime, two Modbus plugins.** OpenPLC allows one runtime per distro,
+    so the wet program joins the dry program in one plant program,
+    `PlantControl`.
+    - The R4 dry program is reused as generated.
+    - Plan P's `WetLineControl` is lifted verbatim as a second, independent
+      request channel. Its variables are prefixed `W_` and its located I/O is
+      offset (%IW600, %IL200, %QW400, %QL200).
+    - A second build of the same adapter source, with offset and port macros,
+      serves it on port 15206. The plan-P client is reused unchanged except for
+      the port.
+  - **External dosing (declared textual patches to the lifted wet body).** In the
+    coupled cycle the dosing heads follow the dry fillers' feed interlock, as
+    today. So the wet program's dosing sequencers do not run, and its per-batch
+    downstream hold is off, matching `RecipePLC` with `downstream_hold` False.
+    The head commands it would write are overridden by the worker exactly as
+    today.
+  - **Worker.** With `wet_plc`, every scan after tick 0 becomes one wet PLC
+    transaction, and its decoded commands are staged.
+    - `RecipePLC` runs as the twin witness on the dequantized row.
+    - Any command difference (head commands excepted), latch, fault or echo error
+      ends the run.
+    - The wet transactions are logged with their tick, so they join the dry trace
+      on the physics clock.
+  - **Gates.**
+    - **C1-P1:** replay of the wet block (external dosing) against `RecipePLC`,
+      on the `r4c_v2` native-line rows, from tick 1 to the end: 0 command
+      differences. Plus the R4-P1 dry replay rerun on the plant build: 0
+      mismatches.
+    - **C1-P2:** the coupled cycle with `--cell-control plc_plant`. All of these
+      must pass: the R4-P2 reader set and a wet-trace check (every coupled macro
+      scan has exactly one wet transaction at the same tick; twin clean; no
+      latch).
+- **C1-P1 frozen (17 November, before the gate runs).**
+  - **Build.** `outputs/plant_plc_c1_20261117/plc_build_v1`: `PlantControl.st`
+    `d087ba05…`, `modbus_io.c` `3d04e22a…`, `libplc_plant.so` `f30917f0…`,
+    `cps_modbus.so` `c96973c2…`, `cps_wet.so` `890aa15e…`, OpenPLC `8d69d93`,
+    STruC++ `fcccfbd`. The dry part of `PlantControl.st` is byte-identical to the
+    R4 `DryLineControl.st`.
+  - **Readers.**
+    - `setup/check_wet_external_replay.py` (`935daa82…`), run on
+      `outputs/dry_plc_r4_20261116/r4c_v2/attempt_1` into `c1p1_wet`.
+    - `setup/check_dry_plc_replay.py --plant` (`d90b121a…`), run on the R4-P1
+      case `trace_v1/attempt_1` into `c1p1_dry`.
+  - **Criteria.**
+    - Wet: every native-line row from tick 1 is one acknowledged transaction;
+      configured; no latch, fault or echo error; 0 differences on every staged
+      command except `line1_fill_a/b`.
+    - Dry: 25,490 transactions with 0 mismatches and 0 echo errors.
+  - **Development runs (not gate evidence).** `dev_wet_replay_v1` gave 28,795
+    transactions with 0 differences. `dev_dry_replay_v1` gave 0 mismatches and the
+    R4-P1 row hash `7795f3dd…`.
 - **C2. Filler permits as the coupling.**
   - The dry FILL station requests a dose.
   - The wet PLC grants it from the receiver.

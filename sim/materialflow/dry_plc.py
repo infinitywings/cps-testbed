@@ -399,6 +399,8 @@ class DryPLCClient:
 class DryPLCRuntime(cell_plc.CellPLCRuntime):
     """Same owner as the R2 runtime, for the dry-line library."""
 
+    LIBS = ('libplc_dry.so', 'cps_modbus.so')
+
     def __init__(self, build, run_dir, port=PORT):
         super().__init__(build, run_dir, port)
 
@@ -421,7 +423,7 @@ class DryPLCRuntime(cell_plc.CellPLCRuntime):
         cell_plc.CONTROL_SOCKET.parent.mkdir(parents=True, exist_ok=True)
         self.dir.mkdir(parents=True, exist_ok=False)
         (self.dir / 'build').mkdir()
-        for lib in ('libplc_dry.so', 'cps_modbus.so'):
+        for lib in self.LIBS:
             shutil.copyfile(self.build / 'build' / lib, self.dir / 'build' / lib)
         for f in ('plugins.conf', 'build_receipt.json'):
             shutil.copyfile(self.build / f, self.dir / f)
@@ -449,3 +451,8 @@ class DryPLCRuntime(cell_plc.CellPLCRuntime):
             time.sleep(.1)
         self.stop()
         raise RuntimeError('Official PLC did not enter RUNNING')
+
+
+class PlantPLCRuntime(DryPLCRuntime):
+    """Phase C1: the plant program (dry line + wet line) with both Modbus plugins (15205 dry, 15206 wet)."""
+    LIBS = ('libplc_plant.so', 'cps_modbus.so', 'cps_wet.so')

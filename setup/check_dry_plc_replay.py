@@ -91,15 +91,16 @@ def main():
     p.add_argument('--fault-scans', type=int, default=20)
     p.add_argument('--limit', type=int, default=0, help='development: stop after this many transactions')
     p.add_argument('--partial', action='store_true', help='development: read a trace still being written')
+    p.add_argument('--plant', action='store_true', help='phase C1: the build is the plant program (dry + wet channels)')
     a = p.parse_args()
     out = a.output
     out.mkdir(parents=True, exist_ok=False)
     m = json.loads((a.case / 'manifest.json').read_text())
     constants = json.loads((ROOT / 'plc/dry_line/plan_constants.json').read_text())
     layout = dry_plc.Layout(constants)
-    runtime = dry_plc.DryPLCRuntime(a.build, out / 'runtime')
+    runtime = (dry_plc.PlantPLCRuntime if a.plant else dry_plc.DryPLCRuntime)(a.build, out / 'runtime')
     receipt = runtime.start()
-    result = {'case': str(a.case), 'mode': a.fault or 'replay', 'build_receipt': receipt}
+    result = {'case': str(a.case), 'mode': a.fault or 'replay', 'plant': a.plant, 'build_receipt': receipt}
     client = None
     try:
         client = dry_plc.DryPLCClient()
