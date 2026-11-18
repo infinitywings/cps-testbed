@@ -1271,6 +1271,125 @@ transactions ran with equal output images.
   - command-to-physical-response witnesses.
 
   This is the G3 evidence.
+- **Gate C design (declared 18 November, before any gate-C code or run).**
+  - **"Line" is a wet production line** (the goal's dual-line preparation; G4's
+    "both lines"). The coupled cycle so far runs line 1 only.
+  - **Topology.** Line 1 (R1 at 2 s) feeds lane A through head 1A, and line 2
+    (R2 at 60 s, the RQ2/C3 stagger) feeds lane B through head 2B. Heads 1B and
+    2A stay closed. The plant is the dual SLM-2b
+    `CPSWetThermalSLMDual.DualFillingLineInputSLT`
+    (`outputs/native_requalify_slm2b_20261104/rq2_build_v1`).
+  - **GC-0, dual re-admission.** `sim/materialflow/line_channels.py` changed after
+    RQ2 v2 (DC1, TR), so the F2 admission would refuse the dual build. RQ2 v2's
+    arguments are rerun on today's sources (`rq2_run_v3`, with its replay
+    reference) and read by the unchanged F1 reader
+    (`setup/audit_native_line_filling.py`, equal to RQ2 v2's executed copy).
+    Criteria: `filling_gate_passed` and `inputs_unchanged`. The readback is the
+    native-line gate of the dual cycle.
+  - **Join.** Both lines released (phase done, discharge closed) and each
+    receiver ≥ 6 kg.
+  - **PLC.** A plant program variant generated from the C1 base for a manifest
+    with `order_count` 4. The dry part is generated as R4's for that manifest;
+    the wet part is plan P for two lines with external dosing, as in C1. The
+    C2 grant is applied per mapped head: `W_GA1` (request `FA.CFeed`, line-1
+    receiver and head-1A totaliser) and `W_GB2` (request `FB.CFeed`, line-2
+    receiver and head-2B totaliser); one head per line, so no reservation
+    against another head. Heads 1B and 2A are commanded 0.
+  - **No start-up purge in the cycle.** Each hose starts with its 35 g of water,
+    which goes into that line's first body; the composition is reported, not
+    judged (it is not a cycle criterion).
+  - **Worker.** Two lines; lane snapshots from the mapped head and its line's
+    receiver; `RecipePLC` with both programmes and the `DoseGrant` twin per
+    mapped head stay the twin witnesses.
+  - **Cycle.** `--order-count 4` (two orders per lane, so two per line).
+  - **Evidence deliverables** (tools declared in full before their freeze):
+    1. **One causal trace.** The run's PLC, native, robot-job and physics records
+       merged on the common clock, each record with its layer, its source
+       sequence and its causal parent.
+    2. **Signal and layer maps.** Generated from the frozen contracts (dry and
+       wet register maps, the native I/O contract, the ROS2 topics): every signal
+       with its producer, consumer, layer, register and period.
+    3. **Command-to-physical-response witnesses.** For every actuator command
+       class, each command change paired with the first physical response in the
+       recorded truth, against a declared latency bound.
+  - **Readers.** The C2 reader set made dual where it reads one line (the wet and
+    dose readers take the lane-to-head map), plus a gate-C reader for the three
+    deliverables. The changes are declared before the freeze.
+- **GC-0: PASS (18 November, `setup/launch_gc0_rq2v3.sh`).** `rq2_run_v3` (RQ2 v2's
+  arguments on today's sources), its replay reference to 3,325 s and the unchanged F1
+  reader: `filling_gate_passed` and `inputs_unchanged`; 34 packages; balances,
+  reference, protection, recipe, receipts and packages all pass. The launcher first
+  passed the reader a file path; the reader takes a folder, so the readback landed
+  nested (`rq2_audit_v3_nested`, preserved). The audit rerun into `rq2_audit_v3` is
+  byte-identical.
+- **Gate C tools and reader revisions (declared 18 November, before the freeze).**
+  - **Worker.** `cfg['lines']` and `cfg['lane_heads']` give two lines and the
+    lane-to-head map; without them it is the single-line worker, unchanged in
+    behaviour. In dose mode the unmapped heads must read 0 from the PLC (a twin
+    difference otherwise); the twin compares every line's phase.
+  - **Dose twin.** `DoseTwin(lane_heads)`; the default is C2's.
+  - **Dry PLC loop.** A plant build whose receipt names `plc/plant_gc/...plan_constants.json`
+    uses those constants (order count 4, the dual plan's hash); C1/C2 builds are
+    unchanged.
+  - **Wet reader.** Two-line images, configuration echo and per-line phases for a
+    dual run; regression on `c2_v1` 6/6.
+  - **Dose reader.** Lane-to-head map; for a dual run D4 reads "each lane's doses
+    equal its filler completions, at least two per lane"; regression on `c2_v1` 7/7.
+  - **Evidence tool `setup/gate_c_evidence.py`** writes the causal trace, the signal
+    and layer maps, and the witnesses. **Witnesses are the first physical response**
+    to each command change, with bounds:
+    - belt target → drive speed moves ≥ 1e-6 m/s toward it within 0.2 s;
+    - filler goal → jaw or nozzle moves ≥ 1 mm toward it within 0.3 s;
+    - feed bit → open: nozzle flow > 1e-6 kg/s with rising outlet mass; close:
+      flow ≥ 1 % below its value; within 0.3 s of the wet transaction that
+      applies it;
+    - native command → receipt within one 0.1 s tick, then the routed flow moves
+      toward the command within 1.0 s (thermal and pump commands are receipt-only);
+    - robot goal → controller target leaves hold within ±1 frame of the start, and
+      the measured joints move ≥ 1e-5 rad within 0.5 s (goals spanning < 1e-4 rad
+      are receipt-only).
+
+    Settling (belts reaching the target, flows below 1 %) is reported, not judged.
+    The definitions were calibrated on `c2_v1` (development,
+    `dev_evidence_c2v1`). There, settling-based bounds failed only by
+    construction: short belt stops are superseded, and flows drain for 2.1–2.5 s.
+  - **Gate-C reader `setup/audit_gate_c.py`** (G1 causal trace, G2 maps, G3
+    witnesses, as declared above): passes on `c2_v1`'s development evidence
+    (98,448 records; 397 required signals present; witnesses recounted from the
+    raw records and all within bounds).
+  - **Admission.** `dry_plc_loop.py` changed, so `path_preflight_r11` admits the
+    sources.
+- **Constants revision (18 November, before the freeze).** `dev_gc_smoke_v1` was
+  refused before the scene ("Dry-line plans differ from the PLC build constants"):
+  the generator had hashed the bare plan file, but the driver writes its own scope
+  text into the run's plan. As for R4, C1 and C2, the constants now come from a run
+  manifest (`--manifest`, here `dev_gc_smoke_v1`'s, written with the gate-C
+  arguments). The program text is unchanged (`3278f49a…`).
+- **Development smoke `dev_gc_smoke_v2` (120 s, not evidence).**
+  - Both lines joined at 2,927.4 s native (receivers 19.8 and 17.8 kg). The wet
+    reader passes 6/6, with both lines' phases matching the twin.
+  - Lane A's first dose came from head 1A (1.00366 kg) and lane B's from head 2B
+    (1.00562 kg), each within 6.3e-8 kg of the contents and 4.7e-6 kg of the dry
+    filler. The dry PLC reader passes.
+  - The gate-C reader passes G1 and G2; the active heads are `line1_fill_a` and
+    `line2_fill_b`.
+  - As expected for a 120 s window, the dose reader's D4 (at least two per lane)
+    and G3's "at least one judged robot goal" fail.
+- **Gate C frozen (18 November, before the preflight and the gate).**
+  - **PLC.** `outputs/plant_gc_20261118/plc_build_v1`: `plc/plant_gc/PlantControl.st`
+    `3278f49a…`, `plan_constants.json` `8d9ca36d…` (from `dev_gc_smoke_v1`'s
+    manifest), `libplc_plant.so` `281ca183…`; generator
+    `setup/gen_plant_gc_plc.py` `0f7166b4…`.
+  - **Integration.** Worker `200a31ec…`, bridge `3a76f242…`, dose twin
+    `e2e992e6…`, dry PLC loop `6f4a969f…`, plan
+    `configs/design/robot_packaging_native_line_dual_v1.json` `f44eeb39…`,
+    driver unchanged `96b96199…`.
+  - **Readers and tools.** Wet reader `8bbd50a7…`, dose reader `33a1565f…`,
+    evidence tool `setup/gate_c_evidence.py` `7531a50d…`, gate-C reader
+    `setup/audit_gate_c.py` `f10ef681…`.
+  - **Launchers.** `setup/launch_gc_20261118.ps1` `a7d8d09f…` (build, smoke,
+    preflight `path_preflight_r11`, preflight_audit, gate `gc_v1`, gate_audit)
+    and `setup/launch_gc0_rq2v3.sh` `8e4008d5…`.
 
 ## 4. Phase S — sustained operation, faults and recovery (G4, G5)
 

@@ -26,6 +26,10 @@ transactions). An 'initialize' whose payload carries 'restore' starts the owner 
 running to the join, copies the checkpoint run's line rows and wet trace up to the checkpoint tick into the fresh
 output (the trace chain is recomputed over the copied lines, so it continues), reconnects the wet PLC channel and
 requires the PLC's retained wet acknowledgement to equal the checkpoint's sequence.
+
+Gate C (cfg 'lines' and 'lane_heads'): two production lines in one plant (the dual SLM-2b); each dry lane is served by one
+mapped head, {'A': [1, 'A'], 'B': [2, 'B']}. The join waits for every line. Without 'lines' the worker is the single-line
+worker above, unchanged in behaviour (lane A and lane B on line 1's heads A and B).
 """
 import pickle
 import asyncio
@@ -43,8 +47,6 @@ from sim.materialflow.line_channels import thermal_line_spec
 from sim.materialflow.recipe_plc import RecipePLC
 from sim.processnet.native_io import NativeIOOwner
 
-LANES={'A':'a','B':'b'}
-HEADS=('line1_fill_a','line1_fill_b')
 # sim.materialflow.wet_worker.FIELDS, repeated so this worker does not import the FMI stack.
 FIELDS=('bufferMass','hoseMass','cupMass','storedMass','storedTracer','storedEnergy',
         'valvePosition','nozzleFlow','nozzleFraction','nozzleEnthalpy','nozzleDensity',
@@ -52,24 +54,36 @@ FIELDS=('bufferMass','hoseMass','cupMass','storedMass','storedTracer','storedEne
 
 
 class NativeLine:
+    def configure(self,cfg):
+        """Lines, lane -> (line, head) map and command names; single-line defaults as before gate C."""
+        self.lines=[(x['program'],x['start_s']) for x in cfg['lines']] if cfg.get('lines') else [(cfg['program'],cfg['start_s'])]
+        self.n_lines=len(self.lines)
+        self.lane_heads={L:(int(v[0]),v[1]) for L,v in cfg['lane_heads'].items()} if cfg.get('lane_heads') else {'A':(1,'A'),'B':(1,'B')}
+        self.heads={L:f'line{n}_fill_{H.lower()}' for L,(n,H) in self.lane_heads.items()}
+        self.all_heads=tuple(f'line{n}_fill_{h}' for n in range(1,self.n_lines+1) for h in 'ab')
+        self.spec,self.hw=thermal_line_spec(self.n_lines,cip=True,filling=True,steady_local=cfg.get('steady_local',False))
+        self.public=list(dict.fromkeys(self.hw['public_controller_channels']+['hot.reservoirTemperature','cold.reservoirTemperature']))
+
+    def plc_config(self):
+        return self.wp.config({'n_lines':self.n_lines,'lines':[{'program':p,'start_s':t} for p,t in self.lines],'purge':False})
+
     async def open(self,cfg):
         self.cfg=cfg;self.dt=.1;self.out=Path(cfg['output']);self.out.mkdir(parents=True,exist_ok=False)
-        self.spec,self.hw=thermal_line_spec(1,cip=True,filling=True,steady_local=cfg.get('steady_local',False))
-        self.public=list(dict.fromkeys(self.hw['public_controller_channels']+['hot.reservoirTemperature','cold.reservoirTemperature']))  # setup/run_native_recipe.public_channels
+        self.configure(cfg)
         self.owner=NativeIOOwner(Path(cfg['build']),self.out/'owner',self.spec,input_bridge=Path(cfg['input_bridge']),request_timeout=cfg.get('step_wall_timeout_s',120))
-        self.plc=RecipePLC([(cfg['program'],cfg['start_s'])]);self.payload={k:0. for k in self.spec['payload']};self.tick=0
+        self.plc=RecipePLC(list(self.lines));self.payload={k:0. for k in self.spec['payload']};self.tick=0
         self.wet=None
         if cfg.get('wet_plc_port'):
             from sim.materialflow import wet_plc
-            self.wp=wet_plc;self.wet_cfg=wet_plc.config({'n_lines':1,'lines':[{'program':cfg['program'],'start_s':cfg['start_s']}],'purge':False})
+            self.wp=wet_plc;self.wet_cfg=self.plc_config()
             self.wet=wet_plc.WetPLCClient(port=cfg['wet_plc_port']);self.wet_chain=hashlib.sha256()
             self.wet_stats={'transactions':0,'first_tick':None,'last_tick':None,'command_differences':0,'protocol_errors':0,
                 'phase_disagreements':0,'exchange_wall_s':0.,'max_exchange_ms':0.}
             self.wet_log=(self.out/'wet_plc_trace.jsonl').open('x',buffering=1)
-            self.dose=None;self.request={'A':0.,'B':0.}
+            self.dose=None;self.request={L:0. for L in self.lane_heads}
             if cfg.get('dose_grant'):
                 from sim.materialflow.dose_grant import DoseTwin
-                self.dose=DoseTwin();self.wet_stats['dose_differences']=0
+                self.dose=DoseTwin(self.lane_heads);self.wet_stats['dose_differences']=0
         await self.owner.open()
         self.stream=(self.out/'line_res.csv').open('x',newline='',buffering=1)
         self.writer=csv.DictWriter(self.stream,fieldnames=self.spec['read_channels']);self.writer.writeheader()
@@ -79,7 +93,9 @@ class NativeLine:
             await self.advance()
         self.join_tick=self.tick;self.base=self.totals(self.row)
         (self.out/'join.json').write_text(json.dumps({'join_native_time_s':self.row['time'],'join_tick':self.tick,
-            'receiver_kg':self.row['line[1].receiver.mass'],'phase':self.plc.lines[0].phase,'rule':cfg['join_receiver_kg']})+'\n')
+            'receiver_kg':self.row['line[1].receiver.mass'],'phase':self.plc.lines[0].phase,'rule':cfg['join_receiver_kg'],
+            **({'lines':[{'line':i,'receiver_kg':self.row[f'line[{i}].receiver.mass'],'phase':self.plc.lines[i-1].phase}
+                for i in range(1,self.n_lines+1)],'lane_heads':self.lane_heads} if self.n_lines>1 else {})})+'\n')
         return self.read()
 
     async def restore(self,cfg):
@@ -88,8 +104,7 @@ class NativeLine:
         r=cfg['restore'];folder=Path(r['folder']);state=pickle.loads((folder/'worker_state.pkl').read_bytes())
         record=json.loads((folder/(r['label']+'.json')).read_text());src=Path(r['source_output'])
         self.cfg=cfg;self.dt=.1;self.out=Path(cfg['output']);self.out.mkdir(parents=True,exist_ok=False)
-        self.spec,self.hw=thermal_line_spec(1,cip=True,filling=True,steady_local=cfg.get('steady_local',False))
-        self.public=list(dict.fromkeys(self.hw['public_controller_channels']+['hot.reservoirTemperature','cold.reservoirTemperature']))
+        self.configure(cfg)
         restore={'file':str(folder/(r['label']+'.mat')),'time':record['native_time_s'],'inputs':record['inputs']}
         self.owner=RestoredNativeIOOwner(Path(cfg['build']),self.out/'owner',self.spec,input_bridge=Path(cfg['input_bridge']),
             request_timeout=cfg.get('step_wall_timeout_s',120),restore=restore)
@@ -98,7 +113,7 @@ class NativeLine:
         self.wet=None;ack=None
         if cfg.get('wet_plc_port'):
             from sim.materialflow import wet_plc
-            self.wp=wet_plc;self.wet_cfg=wet_plc.config({'n_lines':1,'lines':[{'program':cfg['program'],'start_s':cfg['start_s']}],'purge':False})
+            self.wp=wet_plc;self.wet_cfg=self.plc_config()
             self.wet=wet_plc.WetPLCClient(port=cfg['wet_plc_port']);self.wet.sequence=state['wet_sequence'];self.wet.transaction=state['wet_transaction']
             ack=self.wet.read(wet_plc.QW_BASE,1)[0]
             if ack!=state['wet_sequence']:raise RuntimeError(f"Restored PLC wet acknowledgement {ack} differs from the checkpoint sequence {state['wet_sequence']}")
@@ -137,17 +152,17 @@ class NativeLine:
 
     def joinable(self):
         # Same batch-complete rule as F1 v2: join once the batch is released and the buffer discharge has closed.
-        return (self.plc.lines[0].phase=='done' and not self.plc.discharge[1]['open']
-            and self.row['line[1].measuredReceiverMass']>=self.cfg['join_receiver_kg'])
+        return all(self.plc.lines[i-1].phase=='done' and not self.plc.discharge[i]['open']
+            and self.row[f'line[{i}].measuredReceiverMass']>=self.cfg['join_receiver_kg'] for i in range(1,self.n_lines+1))
 
     async def advance(self,fill=None):
         # Scan at the time of the observed row and apply from it, as setup/run_native_recipe does (F1-qualified timing).
         seen={k:self.row[k] for k in self.public}
         dose=bool(self.wet and self.dose)
-        if dose:self.request={L:float(fill[L]) for L in LANES} if fill is not None else {'A':0.,'B':0.}
+        if dose:self.request={L:float(fill[L]) for L in self.lane_heads} if fill is not None else {L:0. for L in self.lane_heads}
         if self.wet and self.tick:cmd=self.wet_scan(seen)
         else:cmd=self.plc.scan(self.tick*self.dt,seen,self.payload) if self.tick else None;cmd=dict(self.payload if cmd is None else cmd)
-        if fill is not None and not dose:cmd.update({f'line1_fill_{v}':float(fill[L]) for L,v in LANES.items()})
+        if fill is not None and not dose:cmd.update({self.heads[L]:float(fill[L]) for L in self.lane_heads})
         if cmd!=self.payload:self.payload=cmd;await self.owner.stage(f'native-line-{self.tick}',dict(cmd))
         self.tick+=1;row=await self.owner.advance_to(self.tick*self.dt)
         self.row={k:row[k] for k in self.spec['read_channels']};self.writer.writerow(self.row)
@@ -156,7 +171,7 @@ class NativeLine:
         # C1: the PLC commands; RecipePLC is the twin witness on the same quantized row and the staged "current".
         wp=self.wp;st=self.wet_stats;t0=time.perf_counter()
         qw,ql,regs=self.wet.exchange(self.tick,self.wet_cfg,seen);ms=(time.perf_counter()-t0)*1e3
-        cmd,status,numbers=wp.decode(qw,ql,1)
+        cmd,status,numbers=wp.decode(qw,ql,self.n_lines)
         st['transactions']+=1;st['last_tick']=self.tick;st['first_tick']=st['first_tick'] or self.tick
         st['exchange_wall_s']+=ms/1e3;st['max_exchange_ms']=max(st['max_exchange_ms'],ms)
         bad=(status['configured']!=1 or status['safe_latched'] or status['fault'] or ql[0]!=self.tick
@@ -164,21 +179,26 @@ class NativeLine:
         plc={k:cmd[k]/1000 for k in self.payload}
         quantized={k:wp.dequantize(wp.quantize(v)) for k,v in seen.items()}
         scanned=self.plc.scan(self.tick*self.dt,quantized,self.payload);twin=dict(self.payload if scanned is None else scanned)
-        diff={k:(plc[k],twin[k]) for k in twin if k not in HEADS and plc[k]!=twin[k]}
+        diff={k:(plc[k],twin[k]) for k in twin if k not in self.all_heads and plc[k]!=twin[k]}
+        if self.dose:diff.update({k:(plc[k],0.) for k in self.all_heads if k not in self.heads.values() and plc[k]!=0.})  # unmapped heads stay closed
         extra={}
         if self.dose:
             self.dose.scan(self.tick,self.plc,quantized,self.request);ddiff=self.dose.compare(cmd,status,numbers)
             st['dose_differences']+=bool(ddiff);diff.update({'dose.'+k:v for k,v in ddiff.items()})
-            extra={'req':[self.request['A'],self.request['B']],'dose':[self.dose.lanes[L].state for L in LANES]}
+            extra={'req':[self.request[L] for L in self.lane_heads],'dose':[self.dose.lanes[L].state for L in self.lane_heads]}
         plc_phase=wp.PHASES[status['lines'][1]['phase']];twin_phase=self.plc.lines[0].phase
-        st['protocol_errors']+=bool(bad);st['command_differences']+=bool(diff);st['phase_disagreements']+=plc_phase!=twin_phase
+        if self.n_lines>1:
+            phases=[wp.PHASES[status['lines'][i]['phase']] for i in range(1,self.n_lines+1)];twins=[x.phase for x in self.plc.lines]
+            extra={**extra,'plc_phases':phases,'twin_phases':twins};disagree=phases!=twins
+        else:disagree=plc_phase!=twin_phase
+        st['protocol_errors']+=bool(bad);st['command_differences']+=bool(diff);st['phase_disagreements']+=disagree
         line=json.dumps({'tick':self.tick,'seq':self.wet.sequence,'qw':qw,'ql':ql,'exchange_ms':round(ms,3),'diff':sorted(diff),
             'plc_phase':plc_phase,'twin_phase':twin_phase,**extra},separators=(',',':'))
         self.wet_chain.update(line.encode());self.wet_log.write(line+'\n')
         if bad or diff:raise RuntimeError(f'Wet PLC divergence at tick {self.tick}: protocol_error={bool(bad)} diff={diff}')
         out=dict(plc)
         if not self.dose:
-            for k in HEADS:out[k]=self.payload[k]  # C1: the heads follow the dry fillers (set by advance), never the wet program
+            for k in self.all_heads:out[k]=self.payload[k]  # C1: the heads follow the dry fillers (set by advance), never the wet program
         return out
 
     def totals(self,r):
@@ -190,12 +210,12 @@ class NativeLine:
 
     def read(self):
         r=self.row;tot=self.totals(r);lanes={}
-        for L,v in LANES.items():
-            h=f'line[1].fill{L}.';plant=L=='A'
-            lanes[L]={'bufferMass':r['line[1].receiver.mass'],'hoseMass':r[h+'mass'],'cupMass':0.,
+        for L,(n,H) in self.lane_heads.items():
+            h=f'line[{n}].fill{H}.';plant=L=='A'
+            lanes[L]={'bufferMass':r[f'line[{n}].receiver.mass'],'hoseMass':r[h+'mass'],'cupMass':0.,
                 'storedMass':tot['mass'] if plant else 0.,'storedTracer':tot['tracer'] if plant else 0.,'storedEnergy':tot['energy'] if plant else 0.,
                 'valvePosition':r[h+'drive.position'],'nozzleFlow':r[h+'massFlow'],
-                'nozzleFraction':r['line[1].receiver.tracerMass']/r['line[1].receiver.mass'],'nozzleEnthalpy':0.,'nozzleDensity':r['line[1].productDensity'],
+                'nozzleFraction':r[f'line[{n}].receiver.tracerMass']/r[f'line[{n}].receiver.mass'],'nozzleEnthalpy':0.,'nozzleDensity':r[f'line[{n}].productDensity'],
                 'outletMass':r[h+'transferredMass'],'outletTracer':r[h+'transferredTracer'],'outletEnergy':r[h+'transferredEnthalpy'],
                 'inletMass':0.,'inletTracer':0.,'inletEnergy':0.,'mechanicalExchange':tot['exchange']-self.base['exchange'] if plant else 0.}
             if set(lanes[L])!=set(FIELDS):raise ValueError('Lane snapshot does not match the dosing contract')

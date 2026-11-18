@@ -44,12 +44,18 @@ class DryPLCLoop:
         self.journaled, self.redrive, self.replay_cfg = journal, redrive, replay
         self.replay_rows, self.replayed = [], 0
         self.plant = plant  # phase C1: the plant program; its dry part is generated as R4's and its plan hashes must match
+        constants = json.loads((ROOT / 'plc/dry_line/plan_constants.json').read_text())
         if plant:
             pc = json.loads((ROOT / 'plc/plant/plan_constants.json').read_text())
-            dc = json.loads((ROOT / 'plc/dry_line/plan_constants.json').read_text())
+            dc = constants
             if pc['plan_sha256'] != dc['plan_sha256'] or pc['order_count'] != dc['order_count']:
                 raise ValueError('Plant PLC constants differ from the dry-line constants')
-        constants = json.loads((ROOT / 'plc/dry_line/plan_constants.json').read_text())
+            # Gate C: a plant build generated for its own manifest (plc/plant_gc) carries its own plan constants; the
+            # build receipt names them. C1/C2 builds name constants equal to the dry line's, so nothing changes for them.
+            own = [r['path'] for r in json.loads((Path(build) / 'build_receipt.json').read_text())['files']
+                   if r['path'].replace(chr(92), '/').startswith('plc/plant_gc/') and r['path'].endswith('plan_constants.json')]
+            if own:
+                constants = json.loads((ROOT / own[0]).read_text())
         strip = lambda plan: {k: v for k, v in plan.items() if k not in ('maximum_simulation_s', 'maximum_wall_s')}
         actual = {k: cell_plc_hash(strip(manifest[k]) if k == 'plan' else manifest[k]) for k in constants['plan_sha256']}
         if actual != constants['plan_sha256'] or manifest['order_count'] != constants['order_count']:

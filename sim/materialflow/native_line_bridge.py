@@ -36,8 +36,10 @@ class NativeLineBridge(ProcessBridge):
             finally:self.responses.put(EOFError('Native line owner closed'))
         self.reader=threading.Thread(target=reader,daemon=True);self.reader.start()
         payload={'build':linux_path(root/cfg['build']),'input_bridge':linux_path(root/cfg['input_bridge']),'output':linux_path(output/'native_line'),
-            'program':cfg['program'],'start_s':cfg['start_s'],'join_receiver_kg':cfg['join_receiver_kg'],'maximum_join_s':cfg['maximum_join_s'],
+            'join_receiver_kg':cfg['join_receiver_kg'],'maximum_join_s':cfg['maximum_join_s'],
             'steady_local':cfg.get('steady_local',False),'step_wall_timeout_s':cfg.get('step_wall_timeout_s',120)}
+        if cfg.get('lines'):payload.update(lines=cfg['lines'],lane_heads=cfg['lane_heads'])  # gate C: two lines, one mapped head per lane
+        else:payload.update(program=cfg['program'],start_s=cfg['start_s'])
         if wet_plc_port:payload['wet_plc_port']=wet_plc_port  # phase C1: wet commands from the plant PLC
         if dose_grant:payload['dose_grant']=True  # phase C2: the plant PLC grants the dry fillers' requests
         self.replay=[];self.replayed=0;self.resume=resume

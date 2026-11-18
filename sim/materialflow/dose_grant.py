@@ -51,29 +51,36 @@ class DoseGrant:
 
 
 class DoseTwin:
-    """Both lanes of line 1, called as the plant program calls W_GA1 then W_GB1 after the recipe scan."""
+    """The plant program's grant blocks, called in lane order after the recipe scan.
 
-    def __init__(self):
-        self.lanes = {'A': DoseGrant(), 'B': DoseGrant()}
+    lane_heads maps each dry lane to its (line, head). The default is C2's: both lanes on line 1 (W_GA1, W_GB1), each
+    reserving against the other. Gate C: {'A': (1, 'A'), 'B': (2, 'B')} (W_GA1, W_GB2), one head per line, so no
+    reservation against another head."""
+
+    def __init__(self, lane_heads=None):
+        self.lane_heads = dict(lane_heads or {'A': (1, 'A'), 'B': (1, 'B')})
+        self.lanes = {L: DoseGrant() for L in self.lane_heads}
 
     def scan(self, tick, recipe, row, request):
-        """recipe: the RecipePLC twin after this tick's scan; row: the quantized public row; request: {'A','B'} bools."""
-        line = recipe.lines[0]
-        line_open = line.released > 0 and line.phase != 'release' and not recipe.discharge[1]['open']
+        """recipe: the RecipePLC twin after this tick's scan; row: the quantized public row; request: lane -> bool."""
         now = float(tick) * 0.1
-        receiver = row['line[1].measuredReceiverMass']
-        a, b = self.lanes['A'], self.lanes['B']
-        a(bool(request['A']), line_open, b.state == 2, now, row['line[1].fillA.transferredMass'], receiver, tick)
-        b(bool(request['B']), line_open, a.state == 2, now, row['line[1].fillB.transferredMass'], receiver, tick)
+        for L, (n, H) in self.lane_heads.items():
+            line = recipe.lines[n - 1]
+            line_open = line.released > 0 and line.phase != 'release' and not recipe.discharge[n]['open']
+            other = any(self.lanes[M].state == 2 for M, (m, _) in self.lane_heads.items() if M != L and m == n)
+            self.lanes[L](bool(request[L]), line_open, other, now, row[f'line[{n}].fill{H}.transferredMass'],
+                          row[f'line[{n}].measuredReceiverMass'], tick)
 
     def compare(self, cmd, status, numbers):
-        """Differences between the PLC's decoded line-1 head image and the twin (reported kg within one 2^-40 step)."""
+        """Differences between the PLC's decoded head image and the twin (reported kg within one 2^-40 step)."""
         diff = {}
         for L, g in self.lanes.items():
+            n, H = self.lane_heads[L]
+            k_ = f'{n}{H}'
             want = g.image()
-            got = {'state': status['heads'][f'1{L}']['state'], 'fill': cmd[f'line1_fill_{L.lower()}'],
-                   'dones': status['heads'][f'1{L}']['dones'], 'last_open_tick': numbers[f'1{L}']['last_open_tick'],
-                   'last_reported_kg': numbers[f'1{L}']['last_reported_kg']}
+            got = {'state': status['heads'][k_]['state'], 'fill': cmd[f'line{n}_fill_{H.lower()}'],
+                   'dones': status['heads'][k_]['dones'], 'last_open_tick': numbers[k_]['last_open_tick'],
+                   'last_reported_kg': numbers[k_]['last_reported_kg']}
             for k in want:
                 ok = abs(got[k] - want[k]) <= 2. ** -40 if k == 'last_reported_kg' else got[k] == want[k]
                 if not ok:

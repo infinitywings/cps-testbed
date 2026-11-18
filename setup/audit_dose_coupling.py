@@ -10,6 +10,9 @@ Reads the attempt folder only. Criteria:
      completion and follows the previous completion;
   D6 |wet metered - physical contents of that body| <= 1e-6 kg (revised: post-report tail drip, about 6e-8 kg);
   D7 |wet metered - dry filler reported load| <= 1e-4 kg.
+Gate C: with the plan's lane_heads (lane A from line 1 head A, lane B from line 2 head B) each lane is read on its own
+head of its own line, and D4 becomes: each lane's doses equal its filler completions, at least two per lane (two orders
+per line). Without lane_heads the reader is the C2 reader, unchanged.
 """
 from __future__ import annotations
 
@@ -23,7 +26,6 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from sim.materialflow import wet_plc  # noqa: E402
 
-HEADS = {'A': 'line1_fill_a', 'B': 'line1_fill_b'}
 
 
 def main():
@@ -38,31 +40,37 @@ def main():
     res = json.loads((nl / 'result.json').read_text())
     wp = res.get('wet_plc') or {}
     jt = json.loads((nl / 'join.json').read_text())['join_tick']
+    cfg = m['plan']['native_line']
+    lane_heads = {L: (int(v[0]), v[1]) for L, v in cfg['lane_heads'].items()} if cfg.get('lane_heads') else {'A': (1, 'A'), 'B': (1, 'B')}
+    heads = {L: f'line{n}_fill_{H.lower()}' for L, (n, H) in lane_heads.items()}
+    n_lines = len(cfg.get('lines') or [0])
+    dual = bool(cfg.get('lane_heads'))
     staged_at = {}
     for tid, tx in res['transactions'].items():
         staged_at[int(tid.rsplit('-', 1)[1])] = tx['payload']
-    staged = {L: 0. for L in HEADS}
+    staged = {L: 0. for L in heads}
     head_mismatch = request_mismatch = n = 0
-    doses = {L: [] for L in HEADS}
-    last = {L: (0, 0, 0.) for L in HEADS}
+    doses = {L: [] for L in heads}
+    last = {L: (0, 0, 0.) for L in heads}
     first = []
     for raw in (nl / 'wet_plc_trace.jsonl').open():
         t = json.loads(raw)
         n += 1
         tick = t['tick']
-        cmd, status, numbers = wet_plc.decode(t['qw'], t['ql'], 1)
+        cmd, status, numbers = wet_plc.decode(t['qw'], t['ql'], n_lines)
         if tick in staged_at:  # staged at this tick's scan, applied from this tick on
-            staged = {L: staged_at[tick][HEADS[L]] for L in HEADS}
-        req = dict(zip('AB', t.get('req', [None, None])))
-        for L in HEADS:
-            plc = cmd[HEADS[L]] / 1000
+            staged = {L: staged_at[tick][heads[L]] for L in heads}
+        req = dict(zip(heads, t.get('req', [None] * len(heads))))
+        for L in heads:
+            plc = cmd[heads[L]] / 1000
             if plc != staged[L]:
                 head_mismatch += 1
                 if len(first) < 5:
                     first.append({'tick': tick, 'lane': L, 'plc': plc, 'staged': staged[L]})
             if req[L] is None or (plc == 1.) != bool(req[L]):
                 request_mismatch += 1
-            h, num = status['heads'][f'1{L}'], numbers[f'1{L}']
+            ln, H = lane_heads[L]
+            h, num = status['heads'][f'{ln}{H}'], numbers[f'{ln}{H}']
             if h['dones'] != last[L][0]:
                 doses[L].append({'dones': h['dones'], 'open_tick': num['last_open_tick'], 'kg': num['last_reported_kg'], 'reported_tick': tick})
             last[L] = (h['dones'], num['last_open_tick'], num['last_reported_kg'])
@@ -70,7 +78,7 @@ def main():
     contents = r.get('contents', {}).get('items', {})
     matches = {}
     ok5 = ok6 = ok7 = True
-    for L in HEADS:
+    for L in heads:
         items = sorted(completed.get(L, {}).get('completed', {}).items(), key=lambda kv: kv[1]['tick'])
         rows = []
         prev_s = 0.
@@ -92,7 +100,8 @@ def main():
         'D1_dose_coupling_twin_clean': m.get('actual_PLC_dose_coupling') is True and wp.get('dose_differences') == 0 and wp.get('command_differences') == 0,
         'D2_staged_heads_are_plc': n > 0 and head_mismatch == 0,
         'D3_head_equals_request': request_mismatch == 0,
-        'D4_four_doses_per_lane': all(len(doses[L]) == 4 for L in HEADS),
+        **({'D4_doses_equal_fills_at_least_two': all(len(doses[L]) == len(completed.get(L, {}).get('completed', {})) >= 2 for L in heads)}
+           if dual else {'D4_four_doses_per_lane': all(len(doses[L]) == 4 for L in heads)}),
         'D5_doses_match_filler_completions': ok5,
         'D6_wet_equals_contents_1e-6': ok6,
         'D7_wet_vs_dry_1e-4': ok7,

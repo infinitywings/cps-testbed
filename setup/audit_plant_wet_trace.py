@@ -8,6 +8,8 @@ native_line/line_res.csv, wet_transactions.jsonl). Criteria:
   W4 every decoded image: acknowledged tick, configured, no safe latch, no fault, configuration echoed;
   W5 twin clean: 0 command differences (dosing heads excepted) and 0 PLC/twin phase disagreements;
   W6 the line rows are ticks 0 .. last scanned tick + 1 and the recomputed trace hash chain equals the worker's.
+Gate C: a dual-line run (plan native_line 'lines') is read with its two lines: the configuration echo and the decoded
+images are two-line, and W5 compares every line's PLC phase with the twin's (plc_phases / twin_phases).
 """
 from __future__ import annotations
 
@@ -35,7 +37,9 @@ def main():
     join = json.loads((nl / 'join.json').read_text())
     wp = result.get('wet_plc') or {}
     plan = m['plan']['native_line']
-    cfg = wet_plc.config({'n_lines': 1, 'lines': [{'program': plan['program'], 'start_s': plan['start_s']}], 'purge': False})
+    lines = plan.get('lines') or [{'program': plan['program'], 'start_s': plan['start_s']}]
+    n_lines = len(lines)
+    cfg = wet_plc.config({'n_lines': n_lines, 'lines': [{'program': x['program'], 'start_s': x['start_s']} for x in lines], 'purge': False})
     steps = 0
     for line in (c / 'wet_transactions.jsonl').open(encoding='utf-8'):
         steps += json.loads(line)['request']['operation'] == 'step'
@@ -57,13 +61,18 @@ def main():
             bad_seq += 1
         first_seq = r['seq'] if first_seq is None else first_seq
         prev_seq = r['seq']
-        cmd, status, _ = wet_plc.decode(r['qw'], r['ql'], 1)
+        cmd, status, _ = wet_plc.decode(r['qw'], r['ql'], n_lines)
         image_bad = (status['configured'] != 1 or status['safe_latched'] or status['fault'] or r['ql'][0] != r['tick']
                      or status['config_echo'] != [cfg['lines'], cfg['purge']] + cfg['steps'])
         bad_image += bool(image_bad)
         diffs += bool(r['diff'])
-        phases += r['plc_phase'] != r['twin_phase'] or wet_plc.PHASES[status['lines'][1]['phase']] != r['plc_phase']
-        if (image_bad or r['diff'] or r['plc_phase'] != r['twin_phase']) and len(first_bad) < 5:
+        decoded = [wet_plc.PHASES[status['lines'][i]['phase']] for i in range(1, n_lines + 1)]
+        if n_lines > 1:
+            phase_bad = r.get('plc_phases') != r.get('twin_phases') or decoded != r.get('plc_phases')
+        else:
+            phase_bad = r['plc_phase'] != r['twin_phase'] or decoded[0] != r['plc_phase']
+        phases += phase_bad
+        if (image_bad or r['diff'] or phase_bad) and len(first_bad) < 5:
             first_bad.append(r | {'qw': None, 'ql': None})
     last_tick = expected_tick - 1
     with (nl / 'line_res.csv').open(newline='') as f:
