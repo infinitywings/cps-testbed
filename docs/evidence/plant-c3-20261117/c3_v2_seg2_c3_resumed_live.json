@@ -1,0 +1,7 @@
+{
+  "frame": 14400,
+  "tick": 72000,
+  "sim_s": 120.0,
+  "dry_replayed": 6000,
+  "wet_replayed": 1200
+}

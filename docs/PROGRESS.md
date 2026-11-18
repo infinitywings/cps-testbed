@@ -131,8 +131,8 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
-**Phase C3, restart and epochs, physics owners included (17 November): C3-P1 and
-C3-W1 PASS; C3-P2 (coordinated closed-loop restart) pending.** Declared, revised and
+**[Gate C3: restart and epochs, physics owners included](scenarios/PLANT_RESTART_GATE_C3_20261117_EN.md)
+(17 November): PASS (C3-P1, C3-W1, C3-P2 v2).** Declared, revised and
 frozen in [the plan](PLAN_NEXT_STEPS_20261109_EN.md), phase C3; evidence in
 [`docs/evidence/plant-c3-20261117`](evidence/plant-c3-20261117).
 - **Scope.** The PI chose to include the physics owners (RKA
@@ -163,7 +163,14 @@ frozen in [the plan](PLAN_NEXT_STEPS_20261109_EN.md), phase C3; evidence in
   to the checkpoint with every PLC reply and wet snapshot served from the journals,
   every request checked, then goes live. The development smoke of the coordinated
   restart passed the C3 restart reader R1–R5 (not evidence).
-- **Open.** C3-P2 (the formal coordinated restart, closed loop), then gate C.
+- **C3-P2 (coordinated closed-loop restart).** Segment 1 checkpointed at frame
+  14,400 and crashed as declared at 15,600. Segment 2 restored every process (PLC
+  re-drive 30,896 transactions, 0 mismatches; wet owner from its MAT checkpoint;
+  Isaac re-executed to the checkpoint identically) and finished the cycle. All
+  eight readers pass. The first segment-2 attempt failed on an OPC UA channel
+  timeout during the 15 min of re-execution and is preserved; the worker now waits
+  inside its event loop.
+- **Open.** Gate C (dual-line campaign), G0–G7.
 
 **[Gate C2: the dry filler requests, the wet PLC grants and meters](scenarios/PLANT_PLC_DOSE_GATE_C2_20261117_EN.md)
 (17 November): PASS (C2-P1, P1d, P1d2 replays; C2-P2 closed loop `c2_v1`).**

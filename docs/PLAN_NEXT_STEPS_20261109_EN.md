@@ -1209,6 +1209,16 @@ transactions ran with equal output images.
   - `dev_idle_probe_v1`: the channel survived 753 s idle and the owner stepped
     on. Frozen: worker `673c27df…`, launcher `924ed6fd…`.
   - **Development results so far (not gate evidence).** `dev_ckpt_probe_v3`
+- **C3-P2 v2: PASS (`c3_v2_seg2`, 75 min).** All eight readers pass: cycle
+  29/29, recording 11/11, ROS2 7/7, dry PLC 12/12, job 7/7, wet 6/6, dose 7/7 and
+  the C3 restart reader R1–R5. The PLC re-drive covered 30,896 transactions in
+  310 s with 0 mismatches. 6,000 dry transactions, 1,200 wet steps and 2,400 robot
+  commands up to F were identical. Epochs ran 1–37, the first after the restore
+  being 33. Reported: the 200 commands between F and the crash were redone
+  identically; the plant after the restore is within 1.2e-7 kg / 1.1e-7 K of
+  `c2_v1`; the cycle completes at 509.7 s (`c2_v1` 509.8 s).
+- **C3 result: PASS.** See [the C3 report](scenarios/PLANT_RESTART_GATE_C3_20261117_EN.md).
+  **Next is gate C.**
     (tick 2,000) and `dev_ckpt_probe_v4_k6400/k12000/k24000`: uninterrupted owner
     bitwise equal to `c2_v1`; epochs 7–8, 15–19 and 30–32 identical and consumed;
     worst mass difference 5.6e-8 kg, temperature 5e-7 K, energy 8e-3 J; one

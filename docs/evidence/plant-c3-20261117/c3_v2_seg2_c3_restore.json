@@ -1,0 +1,87 @@
+{
+  "plc": {
+    "pid": 12,
+    "runtime_revision": "8d69d935a7915bef9b67bbea46cf87c68d112246",
+    "run_dir": "/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/plant_c3_20261117/c3_v2_seg2/attempt_1/dry_plc_runtime",
+    "redrive": {
+      "attempt": "/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS/outputs/plant_c3_20261117/c3_v1_seg1/attempt_1",
+      "frame": 14400,
+      "re_driven": {
+        "dry": 6000,
+        "wet": 24896
+      },
+      "last_sequence": {
+        "dry": 6000,
+        "wet": 24896
+      },
+      "mismatches": 0,
+      "first_mismatch": null,
+      "wall_s": 309.6840596529655
+    },
+    "restored_dry_ack": 6000,
+    "journal_last_seq": 6000
+  },
+  "wet": {
+    "time": 120.0,
+    "native_time_s": 2489.7,
+    "dt": 0.1,
+    "solver_events": 0,
+    "root_counts": [],
+    "A": {
+      "bufferMass": 17.042614070128376,
+      "hoseMass": 0.0349968641920235,
+      "cupMass": 0.0,
+      "storedMass": 254.01264514920646,
+      "storedTracer": 0.00019982771549010976,
+      "storedEnergy": 43696938.2286471,
+      "valvePosition": 0.9999999999994982,
+      "nozzleFlow": 0.028153351027695974,
+      "nozzleFraction": 5.898737069496144e-07,
+      "nozzleEnthalpy": 0.0,
+      "nozzleDensity": 994.6306845706476,
+      "outletMass": 1.3775231394101621,
+      "outletTracer": 7.9187078859773e-07,
+      "outletEnergy": 197469.74788802877,
+      "inletMass": 0.0,
+      "inletTracer": 0.0,
+      "inletEnergy": 0.0,
+      "mechanicalExchange": -17253.366400619387
+    },
+    "B": {
+      "bufferMass": 17.042614070128376,
+      "hoseMass": 0.0349968641920235,
+      "cupMass": 0.0,
+      "storedMass": 0.0,
+      "storedTracer": 0.0,
+      "storedEnergy": 0.0,
+      "valvePosition": 0.9999999999994982,
+      "nozzleFlow": 0.028153351027695974,
+      "nozzleFraction": 5.898737069496144e-07,
+      "nozzleEnthalpy": 0.0,
+      "nozzleDensity": 994.6306845706476,
+      "outletMass": 1.3775231394100662,
+      "outletTracer": 7.918707885976748e-07,
+      "outletEnergy": 197469.74788801165,
+      "inletMass": 0.0,
+      "inletTracer": 0.0,
+      "inletEnergy": 0.0,
+      "mechanicalExchange": 0.0
+    }
+  },
+  "wet_restore": {
+    "checkpoint": {
+      "label": "tick24897",
+      "native_time_s": 2489.7,
+      "variables": 6942,
+      "mat_sha256": "72ecc7b7a363b9483e363279ccb6aa65ec8cde0de7144b20c1b290aaf05b43cb",
+      "owner_epoch": 32
+    },
+    "tick": 24897,
+    "wet_sequence": 24896,
+    "wet_ack": 24896,
+    "pre_step_differing_channels": [
+      "line[1].receiverHigh",
+      "line[1].recirculation.dischargeCheck.m_flow"
+    ]
+  }
+}
