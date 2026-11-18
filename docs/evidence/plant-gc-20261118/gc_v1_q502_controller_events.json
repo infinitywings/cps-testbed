@@ -1,0 +1,84 @@
+[
+  {
+    "tick": 312750,
+    "from": "IDLE",
+    "to": "CLAMP",
+    "item_id": "A001"
+  },
+  {
+    "tick": 313740,
+    "from": "CLAMP",
+    "to": "DOCK",
+    "item_id": "A001"
+  },
+  {
+    "tick": 315840,
+    "from": "DOCK",
+    "to": "LOWER",
+    "item_id": "A001"
+  },
+  {
+    "tick": 320490,
+    "from": "LOWER",
+    "to": "HOOK",
+    "item_id": "A001"
+  },
+  {
+    "tick": 320910,
+    "from": "HOOK",
+    "to": "SEEK",
+    "item_id": "A001"
+  },
+  {
+    "tick": 322800,
+    "from": "SEEK",
+    "to": "PROOF",
+    "item_id": "A001"
+  },
+  {
+    "tick": 323040,
+    "event": "proof_verdict",
+    "verdict": "REJECT",
+    "reason": "lid_relative_separation",
+    "item_id": "A001",
+    "lid_id": "LA001"
+  },
+  {
+    "tick": 323040,
+    "from": "PROOF",
+    "to": "SCRAP_LIFT",
+    "item_id": "A001"
+  },
+  {
+    "tick": 327720,
+    "from": "SCRAP_LIFT",
+    "to": "SCRAP_TRAVEL",
+    "item_id": "A001"
+  },
+  {
+    "tick": 329820,
+    "from": "SCRAP_TRAVEL",
+    "to": "SCRAP_LOWER",
+    "item_id": "A001"
+  },
+  {
+    "tick": 334170,
+    "from": "SCRAP_LOWER",
+    "to": "SCRAP_RELEASE",
+    "item_id": "A001"
+  },
+  {
+    "tick": 345000,
+    "event": "proof_verdict",
+    "verdict": "INDETERMINATE",
+    "reason": "reject_recovery_timeout:SCRAP_RELEASE",
+    "item_id": "A001",
+    "lid_id": "LA001"
+  },
+  {
+    "tick": 345000,
+    "from": "SCRAP_RELEASE",
+    "to": "FAULT_HELD",
+    "item_id": "A001"
+  }
+]

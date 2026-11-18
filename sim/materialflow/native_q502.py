@@ -359,11 +359,16 @@ class ProofScene:
             inside=bool(np.all(b>wlo) and np.all(a<whi));clear &= not inside
             bounds[path]={'pose':s,'min_m':a.tolist(),'max_m':b.tolist(),'intersects_work_volume':inside}
         lid_states=dict(zip(self.lid_ids,BodyGripper.states(self.lids)))
-        scrap=[];sx,sy=self.plan['scrap_outer_size_m'];hy=self.center[1]+self.plan['gantry_home_y_offset_m']
+        # Scrap tray as a load-cell instrument (gate C revision, after gc_v1): the lids inside the tray volume, counted up to
+        # the tray's total vertical support load / (0.8 lid weight), lowest first. A lid resting on another scrapped lid loads
+        # the tray through it. For a single lid this is the earlier per-lid rule.
+        sx,sy=self.plan['scrap_outer_size_m'];hy=self.center[1]+self.plan['gantry_home_y_offset_m'];inside=[];tray_force=0.
         for i,uid in enumerate(self.lid_ids):
-            pos=lid_states[uid]['p'];force=sum((ln+lf)[i,j,2] for j in range(2,2+len(self.bin_paths)))
-            if abs(pos[0]-self.center[0])<(sx-self.package['lid_size_m'][0])/2-.005 and abs(pos[1]-hy)<(sy-self.package['lid_size_m'][1])/2-.005 and self.plan['scrap_floor_z_m']-.003<pos[2]<self.plan['scrap_floor_z_m']+.04 and force>.8*self.package['lid_tare_kg']*self.plan['gravity_m_s2']:
-                scrap.append(uid)
+            pos=lid_states[uid]['p'];tray_force+=sum((ln+lf)[i,j,2] for j in range(2,2+len(self.bin_paths)))
+            if abs(pos[0]-self.center[0])<(sx-self.package['lid_size_m'][0])/2-.005 and abs(pos[1]-hy)<(sy-self.package['lid_size_m'][1])/2-.005 and self.plan['scrap_floor_z_m']-.003<pos[2]<self.plan['scrap_floor_z_m']+.04:
+                inside.append((pos[2],uid))
+        supported=int(tray_force//(.8*self.package['lid_tare_kg']*self.plan['gravity_m_s2'])) if tray_force>0 else 0
+        scrap=[uid for _,uid in sorted(inside)[:min(len(inside),supported)]]
         encoder_velocity=(enc['FineZ']-self.current['encoders_m']['FineZ'])/dt if self.current is not None else 0.
         self.current={'frame':frame,'axis_states':state,'encoders_m':enc,'lid_pull_N':lid_pull,
                       'fine_velocity_m_s':encoder_velocity,'fine_encoder_velocity_m_s':encoder_velocity,

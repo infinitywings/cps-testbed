@@ -1392,6 +1392,32 @@ transactions ran with equal output images.
     and `setup/launch_gc0_rq2v3.sh` `8e4008d5…`.
 - **`path_preflight_r11`: admitted** (attempt 1 final; path, idle and ROS2 readers
   pass). The gate run `gc_v1` started 18 November.
+- **`gc_v1`: failed, preserved.**
+  - Attempt 1 was a startup failure: a native heap-corruption crash
+    (0xc0000374) during the ROS2 controller-manager setup, before activation. It
+    was retried by policy.
+  - Attempt 2 was final, 89 min. Both lines joined at 2,927.4 s native; 4 fills
+    per lane. A000 was rejected and exported on REJECT, B000 passed and was
+    exported on GOOD.
+  - The third order, A001 (lane A again), was correctly rejected by Q502 (weak
+    closure, lid separation). Its reject recovery then timed out in
+    `SCRAP_RELEASE` at 575 s (`unexpected_or_indeterminate_Q502_proof`).
+  - **Cause, from the recorded physics.** Lid LA001 lies at rest on LA000 inside
+    the scrap tray (z 0.9045 against 0.9015 m; the lid is 3 mm thick). The tray
+    instrument counted a lid only if that lid itself carried ≥ 0.8 of its weight
+    on the tray floor, so a lid resting on another scrapped lid was never counted.
+    The tray's total load was 0.2739 N, twice the lid weight of 0.1369 N.
+  - Earlier runs had at most one reject, so this is the first time the
+    instrument met a second lid. The physical recovery worked; the instrument
+    definition was wrong.
+- **Scrap-tray revision (18 November, after `gc_v1`, before its rerun).**
+  - `sim/materialflow/native_q502.py` models the tray as a load-cell instrument:
+    the lids inside the tray volume, counted up to the tray's total vertical
+    support load ÷ (0.8 lid weight), lowest first. For one lid this equals the
+    earlier rule; on `gc_v1`'s final state it counts LA000 and LA001.
+  - The scrap capacity (3) and the reject-recovery logic are unchanged.
+  - Q502 sources changed, so `path_preflight_r12` admits them. The gate reruns
+    as `gc_v2`, with the arguments otherwise unchanged.
 
 ## 3b. Phase Q — stress testing with the LAN Qwen model (PI decision, 18 November)
 
