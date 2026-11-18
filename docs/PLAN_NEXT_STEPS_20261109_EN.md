@@ -1390,6 +1390,55 @@ transactions ran with equal output images.
   - **Launchers.** `setup/launch_gc_20261118.ps1` `a7d8d09f…` (build, smoke,
     preflight `path_preflight_r11`, preflight_audit, gate `gc_v1`, gate_audit)
     and `setup/launch_gc0_rq2v3.sh` `8e4008d5…`.
+- **`path_preflight_r11`: admitted** (attempt 1 final; path, idle and ROS2 readers
+  pass). The gate run `gc_v1` started 18 November.
+
+## 3b. Phase Q — stress testing with the LAN Qwen model (PI decision, 18 November)
+
+- **Decision.** The PI asked to use the LAN Qwen model for stress-testing the
+  testbed and chose **both** a fault/robustness campaign and an adversarial
+  attack search (RKA `jrn_01M7R6PVYNMT67A820NTZ35P8Q`). **Order revised by the PI
+  the same day: Q2 (adversarial) first, then Q1 (faults)** ("我希望能反过来，先做对抗，
+  再做故障"). Gate C keeps the shared PLC and native resources until `gc_v1` is read.
+- **Model service.**
+  - `Qwen3.8-Flash-Next-oQ4e-mtp` on the Mac Studio oMLX server, OpenAI-compatible,
+    through the existing `sim/runner/model_service.py` (no unload or admin calls,
+    concurrency 1).
+  - From the CPS desktop only the wired address `http://192.168.93.149:8000/v1`
+    answers; `configs/runner/local_llm.json` names the Wi-Fi address and is not
+    edited (Q gets its own config).
+  - The key stays in the git-ignored `.env.local` (`CPS_LLM_API_KEY`) and is
+    never printed or committed.
+  - Probe of 18 November: authenticated, 42 s to the first token (warm-up), 61
+    token/s.
+- **Q1 (fault and robustness, no detectors; G5-type evidence; after Q2).**
+  - **Harness.** Plan P's closed loop (`setup/run_native_plc_recipe.py`): the dual
+    SLM-2b line under the IEC wet program, RQ2/CL1 configuration (R1@2, R2@60,
+    filling), about 10 min of wall time per episode, plus a declared
+    fault-injection layer:
+    - instrument faults on the PLC inputs: bias, stuck, drift or dropout of one
+      public channel for a window;
+    - actuator faults on the staged native payload: a stuck or forced valve,
+      pump or heater command;
+    - transaction faults: a lost or delayed native receipt;
+    - a utility interruption;
+    - a PLC restart (journal re-execution, C3).
+  - **Oracles.** The unchanged readers (filling reader: protection,
+    conservation, recipe outcome, packages; PLC trace reader) plus invariant
+    checks: no unprotected physical limit, no silent off-spec package, no stuck
+    line, no safe-latch without its cause.
+  - **Search.** The LLM proposes one bounded fault schedule per episode (JSON,
+    the existing `LLMTester` contract) and sees only the permitted feedback; a
+    Random baseline gets the same budget.
+  - **Objective.** Find schedules that break an invariant without the PLC's
+    protections or the readers' declared detection catching it.
+  - The action space, budget, objective, oracles and stopping rule are declared
+    in full before Q1's code is frozen.
+- **Q2 (adversarial attack search, first).** Detectors trained on normal
+  dual-line data from the testbed. Qwen, Random and GA search for physical damage
+  before an alarm, as in the v3 pilot design. This brings forward part of the
+  "only after G0–G7" step, by PI decision; its claims stay scoped to the qualified
+  gates at that time.
 
 ## 4. Phase S — sustained operation, faults and recovery (G4, G5)
 
