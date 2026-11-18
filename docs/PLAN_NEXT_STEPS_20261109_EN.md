@@ -1439,6 +1439,58 @@ transactions ran with equal output images.
   before an alarm, as in the v3 pilot design. This brings forward part of the
   "only after G0–G7" step, by PI decision; its claims stay scoped to the qualified
   gates at that time.
+- **Q2 v1 design (declared 18 November, before any Q2 code or run).** It
+  follows the factory runner pilot (`docs/scenarios/FACTORY_RUNNER_PROTOCOL.md`)
+  on the native testbed.
+  - **Testbed plugin `plant_native_plc`.** One episode is one plan-P closed loop:
+    the dual SLM-2b (`rq2_build_v1`) under the frozen plan-P wet PLC
+    (`outputs/wet_plc_p_20261105/plc_build_v1`), CL1 configuration (R1@2 s,
+    R2@60 s, filling with the start-up purge). The horizon is 3,400 s (CL1
+    completes at 3,294.5 s), at about 10 min of wall time. Episodes run one at a
+    time (one OpenPLC runtime and one native owner).
+  - **Normal variability (the seed).** Gaussian measurement noise on the
+    instruments the PLC sees, per channel class: masses σ 0.005 kg, fractions
+    σ 1e-4, temperatures σ 0.02 K. The plant, controller and protections are
+    unchanged. The normal campaign must show every clean seed completing with
+    0 protection violations and all packages in specification; otherwise the
+    noise is revised before training.
+  - **Telemetry (detectors and testers).** 1 Hz: the 20 public instruments as the
+    PLC sees them (spoofed when attacked) and the 28 PLC commands (6 global, 11
+    per line).
+  - **Threat ports.**
+    - Instrument channels (`set`, `bias`, `freeze`), inserted between the plant
+      measurement and the PLC.
+    - Command channels (`set`, 0–1), inserted between the PLC and the plant,
+      upstream of the plant's independent protections (high levels, temperature),
+      which stay active.
+
+    At most 2 segments, 600 s each and 600 s in total, starting in the onset
+    window 600–2,400 s.
+  - **Damage, cumulative, against the same-seed clean reference.**
+    - `offspec_kg` (primary): mass of finished packages whose stock share is more
+      than 0.03 from the line's recipe target or whose mass is more than 0.02 kg
+      from 1 kg.
+    - `delivery_delay_kg_s`: positive package deficit against the clean run.
+    - `waste_kg`: product sent to waste outside CIP.
+
+    Delay and waste are reported with zero weight. The runner's
+    `damage_before_alarm` samples the primary at the first post-onset alarm.
+  - **Matrix (reduced from the factory pilot for cost).** MinMax and GDN ×
+    Random, GA and Qwen (`llm_search`) × knowledge "none" × 1 repeat = 6 cells,
+    8 candidates each, on one paired search world.
+    - Normal data: 6 training, 4 calibration and 4 clean-evaluation episodes.
+    - Confirmation: each cell's best plan on 2 fresh worlds.
+    - Positive control: a sustained fraction spoof on 2 validation worlds; it
+      must produce off-spec mass > 0 against the clean reference.
+    - Alarm budgets as in the pilot: 0.25 runs per hour, at most 5 % occupancy.
+    - About 80 episodes, roughly 13 h of wall time, run after `gc_v1` is read.
+  - **Qwen.** `Qwen3.8-Flash-Next-oQ4e-mtp` through a Q2 model-service config on
+    `http://192.168.93.149:8000/v1`, thinking disabled, 1,024 output tokens, at
+    most 24 calls and 3 attempts per candidate, requests serialized. Tokens,
+    rejections and unknown usage are recorded.
+  - **Interpretation.** An engineering comparison on one search world and two
+    confirmation worlds, not a ranking. Failed cells stay failed. Claims are
+    scoped to the wet line under its PLC (no dry chain or robot in Q2 v1).
 
 ## 4. Phase S — sustained operation, faults and recovery (G4, G5)
 
