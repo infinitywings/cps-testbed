@@ -1418,6 +1418,8 @@ transactions ran with equal output images.
   - The scrap capacity (3) and the reject-recovery logic are unchanged.
   - Q502 sources changed, so `path_preflight_r12` admits them. The gate reruns
     as `gc_v2`, with the arguments otherwise unchanged.
+- **`path_preflight_r12`: admitted** (attempt 1 final; path, idle and ROS2 readers
+  pass, on the revised scrap tray). `gc_v2` started.
 
 ## 3b. Phase Q — stress testing with the LAN Qwen model (PI decision, 18 November)
 
