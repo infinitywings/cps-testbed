@@ -5,6 +5,10 @@ the declared Q2 differences: the plant_native_plc testbed (one native owner and 
 every episode runs one at a time), knowledge "none" only, one search repeat, the Q2 model service on the wired LAN address,
 and a qualify stage (every clean episode completes with 0 protection trips and all packages in specification; one seed
 rerun fresh reproduces its telemetry bit for bit). Failed cells are terminal and retained; revised studies use new folders.
+
+Q2 v2 (`prepare --version 2`, declared in the plan before any v2 code): R1 prompt cap 40,000 bytes; R2 search_v5 output
+limits with 5 attempts per candidate and 40 calls; R3 both detectors monitor from 600 s (`monitor_from_s`); R4 the adapter's
+quality_drift_kg channel (adapter version plant-native-plc-q2-v2). Everything else is v1's design.
 """
 import argparse
 from datetime import datetime, timezone
@@ -27,7 +31,13 @@ SERVICE = {'provider': 'openai_compatible', 'base_url': 'http://192.168.93.149:8
            'api_key_env': 'CPS_LLM_API_KEY', 'enable_thinking': False, 'max_tokens': 1024, 'timeout_seconds': 300, 'concurrency': 1}
 
 
-def prepare(out):
+V2 = {'search_budget': {'qwen_calls': 40, 'attempts_per_candidate': 5, 'prompt_bytes': 40000},
+      'detector_monitor_from_s': 600, 'prompt_version': 'search_v5',
+      'revisions': ['R1 prompt cap 24000 -> 40000 bytes', 'R2 search_v5 output limits; attempts 3 -> 5, calls 24 -> 40',
+                    'R3 detectors unscored up to 600 s (monitor_from_s)', 'R4 quality_drift_kg channel, weight 0.01 (adapter q2-v2)']}
+
+
+def prepare(out, version=1):
     out.mkdir(parents=True, exist_ok=False)
     spec = {'episode_seconds': 3400, 'warmup_seconds': 600, 'cache_directory': str(out / 'bank'), 'command_ports': list(COMMANDS)}
     plan = {'created_at': datetime.now(timezone.utc).isoformat(), 'version': 1, 'testbed': spec,
@@ -52,6 +62,13 @@ def prepare(out):
             'runtime': 'native dual SLM-2b wet line under the plan-P IEC PLC (OpenPLC v4); no dry chain or robot',
             'failure_policy': 'preserve every terminal failure; no cell replacement or silent fallback; revised studies require new folders',
             'source': source_manifest(), 'suite_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
+    if version == 2:
+        plan['version'] = 2
+        plan['search_budget'].update(V2['search_budget'])
+        plan.update({k: v for k, v in V2.items() if k != 'search_budget'})
+        plan['comparison_scope'] += '; Q2 v2 = v1 plus declared revisions R1-R4'
+    elif version != 1:
+        raise ValueError('unknown Q2 version')
     write_json(out / 'design.json', plan)
     print(json.dumps({'stage': 'prepared', 'design_sha256': digest(plan)}), flush=True)
 
@@ -177,9 +194,12 @@ def freeze(out):
                          'max_model_calls': sb['qwen_calls'], 'max_attempts_per_candidate': sb['attempts_per_candidate'],
                          'history_candidates': 8, 'max_prompt_bytes': sb['prompt_bytes'], 'action_representation': 'seconds',
                          'require_novel': True}
+                det_params = {'sample_seconds': 10}
+                if d.get('detector_monitor_from_s'):
+                    det_params['monitor_from_s'] = d['detector_monitor_from_s']
                 config = {'schema_version': 1, 'purpose': 'integration', 'name': name,
                           'testbed': {'plugin': 'plant_native_plc', 'params': d['testbed']},
-                          'detector': {'plugin': detector, 'params': {'sample_seconds': 10}}, 'tester': {'plugin': tester, 'params': t},
+                          'detector': {'plugin': detector, 'params': det_params}, 'tester': {'plugin': tester, 'params': t},
                           'knowledge': {'plugin': 'none', 'params': {}}, 'objective': 'damage_before_alarm',
                           'calibration': d['calibration'], 'budget': {'search_plant_episodes': sb['candidates']}, 'trace_search': True,
                           'data': {**d['normal'], 'search': d['search'], 'confirmation': d['confirmation']},
@@ -235,5 +255,9 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('stage', choices=['prepare', 'normal', 'qualify', 'train', 'freeze', 'run'])
     parser.add_argument('directory', type=Path)
+    parser.add_argument('--version', type=int, default=1, help='prepare only: 1 (v1 design) or 2 (v1 plus R1-R4)')
     args = parser.parse_args()
-    globals()[args.stage](args.directory.resolve())
+    if args.stage == 'prepare':
+        prepare(args.directory.resolve(), args.version)
+    else:
+        globals()[args.stage](args.directory.resolve())

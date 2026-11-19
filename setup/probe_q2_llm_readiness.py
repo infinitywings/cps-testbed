@@ -22,6 +22,8 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--no-request', action='store_true')
+    p.add_argument('--prompt-bytes', type=int, default=24000, help='Q2 v1 24000; Q2 v2 (R1) 40000')
+    p.add_argument('--attempts', type=int, default=3, help='Q2 v1 3; Q2 v2 (R2) 5')
     a = p.parse_args()
     out = a.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
@@ -37,7 +39,7 @@ def main():
               'knowledge': {'sources': [], 'kinds': []}}
     policy = SignalPolicy(params, description=adapter.describe(), objective='damage_before_alarm')
     context = policy.tester_context(8)
-    budget = 24000
+    budget = a.prompt_bytes
     messages = build_search_messages(context, KnowledgeBundle('none'), [], None,
                                      history_limit=8, representation='seconds', require_novel=True)
     size = len(json.dumps(messages, ensure_ascii=False, allow_nan=False).encode('utf-8'))
@@ -46,11 +48,11 @@ def main():
     (out / 'messages.json').write_text(json.dumps(messages, indent=1) + '\n')
     if not a.no_request:
         service = JsonModelService(q2.SERVICE, env_file=ROOT / '.env.local')
-        tester = SearchLLMTester({'seed': 98000, 'restarts': 1, 'model_service': q2.SERVICE, 'max_model_calls': 3,
-                                  'max_attempts_per_candidate': 3, 'history_candidates': 8, 'max_prompt_bytes': budget,
+        tester = SearchLLMTester({'seed': 98000, 'restarts': 1, 'model_service': q2.SERVICE, 'max_model_calls': a.attempts,
+                                  'max_attempts_per_candidate': a.attempts, 'history_candidates': 8, 'max_prompt_bytes': budget,
                                   'action_representation': 'seconds', 'require_novel': True})
         error, attempts = None, []
-        for attempt in range(3):  # the tester's per-candidate attempt rule, with its rejection feedback
+        for attempt in range(a.attempts):  # the tester's per-candidate attempt rule, with its rejection feedback
             msgs, n = tester._messages(context, KnowledgeBundle('none'), [], error)
             item = {'attempt': attempt, 'prompt_utf8_bytes': n}
             value = None

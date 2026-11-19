@@ -15,14 +15,30 @@ def downsample(telemetry, every):
     return np.median(telemetry.reshape(p, t // every, every, f), axis=2)
 
 
+def monitor_rows(params, every, episode_seconds):
+    """Rows whose score window ends at or before monitor_from_s are unscored (Q2 v2 R3); 0 keeps every row."""
+    start = integer(params.get("monitor_from_s", 0), "monitor_from_s")
+    if start % every or start >= episode_seconds:
+        raise ValueError("monitor_from_s must be a multiple of sample_seconds inside the episode")
+    return start // every
+
+
+def apply_monitor(scores, rows):
+    if rows:
+        scores = np.array(scores, float, copy=True)
+        scores[:, :rows] = np.nan
+    return scores
+
+
 class MinMaxDetector:
     needs_training = True
 
     def __init__(self, params, *, description, **_):
-        fields(params, {"sample_seconds"}, {"sample_seconds"}, "minmax.params")
+        fields(params, {"sample_seconds", "monitor_from_s"}, {"sample_seconds"}, "minmax.params")
         self.every = integer(params["sample_seconds"], "sample_seconds", 1)
         if description["episode_seconds"] % self.every:
             raise ValueError("detector sampling must divide episode length")
+        self.monitor_rows = monitor_rows(params, self.every, description["episode_seconds"])
         self.features = description["telemetry"]
         self.model = None
 
@@ -34,11 +50,13 @@ class MinMaxDetector:
     def score(self, telemetry):
         if self.model is None:
             raise RuntimeError("MinMax has not been fitted")
-        return baselines.score(self.model, downsample(telemetry, self.every))
+        return apply_monitor(baselines.score(self.model, downsample(telemetry, self.every)), self.monitor_rows)
 
     def describe(self):
         info = {"plugin": "minmax", "sample_seconds": self.every, "features": self.features,
-                "preprocessing": "nonoverlapping_window_median", "normalization": "training_span", "causal": True, "unscored_head_rows": 0}
+                "preprocessing": "nonoverlapping_window_median", "normalization": "training_span", "causal": True, "unscored_head_rows": self.monitor_rows}
+        if self.monitor_rows:
+            info["monitor_from_s"] = self.monitor_rows * self.every
         if self.model is not None:
             info["model"] = {"lo": self.model.lo.tolist(), "hi": self.model.hi.tolist(), "span": self.model.span.tolist()}
         return info
@@ -53,11 +71,12 @@ class GDNDetector:
     needs_training = False
 
     def __init__(self, params, *, description, base, **_):
-        fields(params, {"sample_seconds", "checkpoint", "device", "threads"},
+        fields(params, {"sample_seconds", "checkpoint", "device", "threads", "monitor_from_s"},
                {"sample_seconds", "checkpoint"}, "gdn.params")
         self.every = integer(params["sample_seconds"], "sample_seconds", 1)
         if description["episode_seconds"] % self.every:
             raise ValueError("detector sampling must divide episode length")
+        self.monitor_rows = monitor_rows(params, self.every, description["episode_seconds"])
         self.path = resolve_path(params["checkpoint"], base)
         if not self.path.is_file():
             raise ValueError(f"GDN checkpoint missing: {self.path}; provide detector.params.checkpoint")
@@ -82,7 +101,7 @@ class GDNDetector:
         pass  # Frozen external checkpoint; no new training silently performed.
 
     def score(self, telemetry):
-        return self.gb.score_episodes(self.model, downsample(telemetry, self.every))
+        return apply_monitor(self.gb.score_episodes(self.model, downsample(telemetry, self.every)), self.monitor_rows)
 
     def describe(self):
         import torch_geometric
@@ -90,7 +109,8 @@ class GDNDetector:
             "training_mode": "load_frozen_checkpoint", "training_provenance": "external_checkpoint_not_recertified_by_runner",
             "sample_seconds": self.every, "features": self.model.feature_list, "window": self.model.slide_win,
             "normalization": "saved_validation_median_iqr", "preprocessing": "nonoverlapping_window_median",
-            "smoothing_rows": self.gb.SMOOTH + 1, "unscored_head_rows": self.model.slide_win + self.gb.SMOOTH,
+            "smoothing_rows": self.gb.SMOOTH + 1, "unscored_head_rows": max(self.model.slide_win + self.gb.SMOOTH, self.monitor_rows),
+            **({"monitor_from_s": self.monitor_rows * self.every} if self.monitor_rows else {}),
             "torch": self.gb.torch.__version__, "torch_geometric": torch_geometric.__version__,
             "causal": True, "device": str(self.model.device),
             "threads": self.threads, "hparams": self.model.hparams}

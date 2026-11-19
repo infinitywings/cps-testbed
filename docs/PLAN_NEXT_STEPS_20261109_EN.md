@@ -1969,6 +1969,42 @@ transactions ran with equal output images.
     v1 launcher pattern (`setup/launch_q2_v2.ps1`).
   - **Interpretation.** Unchanged from v1: an engineering pilot on one search world
     and two confirmation worlds, with no ranking. A v2 cell that fails stays failed.
+- **Q2 v2 development checks and one pre-freeze revision (19 November, not
+  evidence).** Results are in `outputs/q2_dev_20261119/v2_checks.json` (script
+  `setup/dev_q2_v2_checks.py`) and `llm_readiness_v6`.
+  - **R3 masking passes for both detectors.** `monitor_from_s` = 0 gives the default
+    scores, and 600 leaves exactly the first 60 rows as NaN. Rows after that are
+    unchanged.
+  - **R1 passes.** The first `search_v5` prompt is 15,030 bytes. At the maximum
+    history (7 of v1's real candidates plus its largest rejection) it is 26,417 bytes.
+    That leaves a 34 % margin under the 40,000-byte cap.
+  - **R2 live probe.** Qwen's first `search_v5` proposal was valid: 2 segments, 600 s
+    in total. v1's first proposals had 3–4 segments. This is one sample.
+  - **R4 revised before the freeze.** The declared formula failed its own sense check.
+    - **The problem.** The declared deviation took the larger of the share and mass
+      terms and compared each package to its line's mean in the clean run. A clean
+      run scored against itself then gave 1.42 kg. That is more than two v1 attacks
+      that did no harm (0.61 and 0.66 kg). Filler mass noise (0.983–1.009 kg)
+      dominates the mass term, and comparing to a mean credits above-mean noise.
+    - **Revision.** The deviation is now composition only:
+      `min(1, |share − target| / 0.03)`. Each package adds
+      `true_kg × max(0, deviation − the largest deviation on its line in the
+      same-seed clean run)`. Mass errors are still judged by `offspec_kg`. The weight
+      (0.01) and the cap are unchanged.
+    - **Result on v1's search-world episodes.**
+      - A clean run scores 0 against itself.
+      - Harmless plans score 0–0.019 kg.
+      - The off-spec plans score 7.8, 14.4 and 23.4 kg.
+      - Every series is monotone. In clean runs, the composition deviation is
+        identical across packages of a line to about 1e-5.
+  - **R3 what-if on v1's recorded scores.** It does not rescue GDN; this is recorded
+    here as the expectation before the run.
+    - MinMax's threshold is unchanged (0.00171), and so are its alarms.
+    - GDN's threshold falls from 38.909 to 32.022, with 0 clean-evaluation events.
+    - The three v1 Qwen off-spec attacks still raise no GDN alarm.
+    - New GDN alarms appear at about 3,350–3,360 s on four plans that did no harm.
+    - So GDN's blindness to inlet-command attacks is not only a calibration artefact.
+      v2 runs as declared, and its result is read as it comes.
 
 ## 4. Phase S — sustained operation, faults and recovery (G4, G5)
 

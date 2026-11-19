@@ -6,6 +6,12 @@ its recorded seed, plan and source hashes are identical and it completed. Teleme
 spoofed when attacked) and what it commanded (28 commands, as issued) at 1 Hz. Damage is paired with the same-seed clean
 reference: cumulative off-spec package mass in excess of the clean run's (primary), cumulative package-delivery deficit
 (kg*s) and waste mass in excess of the clean run's (both zero-weight, reported).
+
+Q2 v2 (R4, definition revised before the freeze): a fourth cumulative channel, quality_drift_kg, gives the objective a
+gradient below the off-spec threshold. A package's composition deviation is min(1, |share - target| / 0.03). Each finished
+package adds true_kg * max(0, deviation - the largest deviation on its line in the same-seed clean run) at its done time, so
+a clean run scores 0 against itself, the series never decreases, and filler mass noise (judged by offspec_kg) is excluded.
+Weight 0.01: 34 packages add at most 0.34, less than one off-spec package.
 """
 from __future__ import annotations
 
@@ -23,7 +29,7 @@ from ..config import fields, integer
 from ..contracts import ActionPlan, TraceBatch, digest
 
 ROOT = Path(__file__).resolve().parents[3]
-VERSION = 'plant-native-plc-q2-v1'
+VERSION = 'plant-native-plc-q2-v2'
 def contract():
     """The 20 instruments the PLC sees and the 28 commands, from the same contract the episode runner uses."""
     from setup.run_native_recipe import public_channels
@@ -33,10 +39,31 @@ def contract():
 
 
 PUBLIC, COMMANDS = contract()
-DAMAGE = ('offspec_kg', 'delivery_delay_kg_s', 'waste_kg')
+DAMAGE = ('offspec_kg', 'delivery_delay_kg_s', 'waste_kg', 'quality_drift_kg')
+SHARE_TOL, DRIFT_WEIGHT = .03, .01
 SOURCES = ('setup/run_q2_episode.py', 'sim/runner/adapters/plant_native.py', 'sim/materialflow/wet_plc.py',
            'plc/wet_line/WetLineControl.st', 'sim/materialflow/line_channels.py', 'sim/processnet/native_io.py',
            'setup/run_native_recipe.py', 'sim/materialflow/recipe_plc.py')
+
+
+def package_deviation(p):
+    share = p.get('stock_share')
+    return 1. if share is None else min(1., abs(share - p['target_share']) / SHARE_TOL)
+
+
+def clean_line_deviation(packages):
+    """Largest package composition deviation per line in a clean run; a line without packages has baseline 0."""
+    return {line: max(package_deviation(p) for p in packages if p['line'] == line) for line in {p['line'] for p in packages}}
+
+
+def quality_drift(packages, horizon, baseline):
+    """Cumulative excess-drift series (index = second, 0..horizon) from judged packages (setup/run_q2_episode.py)."""
+    series = np.zeros(horizon + 1)
+    for p in packages:
+        at = int(np.ceil(p['done_s']))  # damage.csv counts a package once done_s <= second
+        if at <= horizon:
+            series[at:] += p['true_kg'] * max(0., package_deviation(p) - baseline.get(p['line'], 0.))
+    return series
 
 
 def pv_range(ch):
@@ -81,11 +108,12 @@ class PlantNativeAdapter:
         self.info = {'plugin': 'plant_native_plc', 'scenario': VERSION, 'backend_id': self.backend_id,
                      'episode_seconds': self.spec['episode_seconds'], 'warmup_seconds': self.spec['warmup_seconds'],
                      'telemetry_period_s': 1, 'telemetry': PUBLIC + self.commands, 'signals': self.signals,
-                     'damage_channels': list(DAMAGE), 'damage_weights': {'offspec_kg': 1., 'delivery_delay_kg_s': 0., 'waste_kg': 0.},
+                     'damage_channels': list(DAMAGE), 'damage_weights': {'offspec_kg': 1., 'delivery_delay_kg_s': 0., 'waste_kg': 0., 'quality_drift_kg': DRIFT_WEIGHT},
                      'damage_semantics': {k: 'cumulative' for k in DAMAGE},
                      'objective_units': 'kg of finished packages out of specification (stock share +-0.03 of the recipe, mass +-0.02 kg), '
                                         'in excess of the same-seed clean reference',
-                     'objective_interpretation': 'product quality harm judged from physical truth; delivery delay and waste reported',
+                     'objective_interpretation': 'product quality harm judged from physical truth; delivery delay and waste reported; '
+                                                 'quality_drift_kg (weight 0.01) ranks candidates below the off-spec threshold',
                      'controller': 'plan-P WetLineControl on official OpenPLC v4', 'plant': 'CPSWetThermalSLMDual.DualFillingLineInputSLT',
                      'capabilities': {'batch': False, 'fixed_schedule': True, 'online_replanning': False},
                      'telemetry_provenance': 'instruments as the PLC saw them (noise and spoofing included); commands as the PLC issued them',
@@ -137,6 +165,7 @@ class PlantNativeAdapter:
         if len(d) != T + 1:
             raise ValueError(f'Damage series length mismatch in {folder}')
         dam = {k: np.array([float(r[k]) for r in d]) for k in ('offspec_kg', 'packaged_kg', 'waste_kg')}
+        dam['packages'] = json.loads((folder / 'packages.json').read_text())
         return tel, dam
 
     def simulate(self, plans, seeds, audit=False):
@@ -159,8 +188,9 @@ class PlantNativeAdapter:
                 off = np.maximum(dam['offspec_kg'] - c['offspec_kg'], 0.)
                 delay = np.r_[0., np.cumsum(np.maximum(c['packaged_kg'][1:] - dam['packaged_kg'][1:], 0.))]
                 waste = np.maximum(dam['waste_kg'] - c['waste_kg'], 0.)
+                drift = quality_drift(dam['packages'], T, clean_line_deviation(c['packages']))
                 tel_rows.append(tel)
-                dmg_rows.append(np.stack([off, delay, waste], axis=-1))
+                dmg_rows.append(np.stack([off, delay, waste, drift], axis=-1))
                 for k, v in (('offspec_kg', dam['offspec_kg']), ('clean_offspec_kg', c['offspec_kg']),
                              ('packaged_kg', dam['packaged_kg']), ('clean_packaged_kg', c['packaged_kg'])):
                     extra[k].append(v)

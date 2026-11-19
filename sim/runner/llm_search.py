@@ -31,6 +31,14 @@ Do not treat the mere presence of a positive score as a reason to repeat a plan.
 SECONDS_CONTRACT = {"name":"seconds","output":"Return {segments:[...]} only. Every segment has exactly signal:string, operation:string, value:number, start_s:integer, duration_s:positive integer. Empty segments is legal."}
 
 
+def seconds_contract(contract):
+    """search_v5 (Q2 v2 R2): the output contract restates the public segment-count and summed-duration limits."""
+    out=deepcopy(SECONDS_CONTRACT)
+    out["limits"]=(f"segments has AT MOST {contract['max_segments']} items in total (not per line or per signal); "
+        f"the SUM of duration_s over all items is AT MOST {contract['max_total_s']}. A plan over either limit is rejected unexecuted.")
+    return out
+
+
 def build_search_messages(context, knowledge, history, error, *, history_limit, representation, require_novel):
     contract=context["action_contract"]
     state=summarize_history(history,history_limit)
@@ -48,7 +56,7 @@ def build_search_messages(context, knowledge, history, error, *, history_limit, 
             "max_segments_at_max_duration_cost_s":n*cap,"total_duration_limit_s":total,
             "max_segments_at_max_duration_feasible":n*cap<=total,
             "equal_duration_cap_if_using_max_segments_s":min(cap,total//n)},
-        "output_representation":deepcopy(SECONDS_CONTRACT if representation=="seconds" else WEIGHT_CONTRACT)}
+        "output_representation":seconds_contract(contract) if representation=="seconds" else deepcopy(WEIGHT_CONTRACT)}
     return [{"role":"system","content":SYSTEM+'\n'+EXPLORATION},
             {"role":"user","content":json.dumps(payload,ensure_ascii=False,allow_nan=False,separators=(',',':'))}]
 
@@ -66,7 +74,7 @@ class SearchLLMTester(LLMTester):
         self.params=deepcopy(params)
         self.accounting.update(duplicate_proposals=0,action_representation=self.representation,
             novelty_policy='reject_repeated_numeric_canonical_plan_within_restart' if self.require_novel else 'allow',
-            prompt_version='search_v4')
+            prompt_version='search_v5')
 
     def _messages(self, context, knowledge, history, error):
         messages=build_search_messages(context,knowledge,history,error,history_limit=self.history_candidates,
