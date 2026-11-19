@@ -1763,6 +1763,96 @@ transactions ran with equal output images.
     independent trials). Earlier studies keep their archived `search_v3` sources.
   - The budget stays 24 calls and 3 attempts per candidate. A candidate that
     exhausts its attempts fails its cell, as declared.
+- **Q2 noise revision (19 November, development, before the freeze).**
+  - **Finding.** The development clean episode `outputs/q2_dev_20261119/clean_s1`
+    (seed 1, the declared noise) completed, but it is not a normal run:
+    - Line 1 gave 18 packages, all in specification.
+    - Line 2 gave none. Its mix step lasted 975 s, against 120 s in CL1. It released
+      only at 2,918.9 s, and its purge started at 3,381.3 s, so no line-2 package
+      finished within the 3,400 s horizon. `all_lines_done_s` stayed empty.
+  - **Cause.** Sources equal CL1's (same hashes). The plan-P program ends mixing only
+    when `ABS(F1 - F2) < 3.0E-8` (`WetLineControl.st`, phase 3). With independent
+    fraction noise of σ 1e-4 on each channel, that test passes about once in 6,000
+    scans. The declared fraction noise is therefore incompatible with the frozen
+    PLC's homogeneity tolerance. The mass and temperature noise sit far inside their
+    thresholds (transfer 0.05 kg per 60 s; hold ±1 K).
+  - **Revision.** The fraction noise falls from σ 1e-4 to σ 1e-9, 1/30 of the
+    tolerance. Masses (σ 0.005 kg) and temperatures (σ 0.02 K) are unchanged, and so
+    are the PLC, the plant, the horizon and the qualification criteria.
+  - **Development checks before the freeze.**
+    - Two clean seeds must complete with every line done and all packages in
+      specification.
+    - The positive control on one seed must give off-spec mass > 0 against its
+      clean reference.
+    - `clean_s1` is preserved as the failed noise case.
+- **Q2 development results after the noise revision (19 November).**
+  - **Clean episodes.** `clean_v2_s1` and `clean_v2_s2` each completed with:
+    - every line done (3,282.0 and 3,278.5 s);
+    - 34 packages (18 + 16), all in specification;
+    - no protection trip and no safe latch.
+
+    Their package masses spread over 0.983–1.009 kg, against 0.999–1.003 kg
+    noise-free. This is the totaliser noise at the filler's close; the 0.02 kg
+    tolerance is not changed.
+  - **The declared positive control fails, preserved (`positive_v2_s1`).** It
+    biased `pv.line[1].measuredFraction1` by +0.05 from 600 to 1,200 s and gave
+    0 off-spec. The program reads F1 and F2 only in the mix phase, and line 1 leaves
+    mix at about 375 s. In the onset window the fraction channels drive nothing.
+- **Positive-control revision (19 November, before the freeze).**
+  - **New control.** Two command segments, `cmd.line1_water_inlet` = 1 and
+    `cmd.line1_to_reactor` = 1, both from 700 to 760 s. Line 1 is then heating with
+    its mix tank nearly empty, and the water pump runs throughout, so water enters
+    line 1's reactor and dilutes the batch.
+  - **Expected size, by arithmetic.** The reactor holds 19.25 kg at level 0.644, so
+    the plant's own high switch (level 0.85) stops the inflow at about 25.4 kg. The
+    stock share then falls from 0.30 to about 0.23, beyond the 0.03 tolerance.
+  - **Within the threat contract.** The control uses 2 segments and 120 s in total,
+    with onset 700 s inside the 600–2,400 s window. The plant protections stay
+    active.
+  - **Criterion, unchanged.** Off-spec mass > 0 against the same-seed clean
+    reference, here `clean_v2_s1`. It runs once in development (`positive_v3_s1`).
+    The study's validation worlds use the same plan.
+- **`positive_v3_s1`: the water-dilution control also fails, preserved.**
+  - **Outcome.**
+    - Line 1's reactor rose only to 21.64 kg; the inflow through `line1_to_reactor`
+      is about 0.04 kg/s, below what the arithmetic assumed.
+    - Line 1's packaged share fell from 0.2943 (clean) to 0.2824. The downstream
+      heel blunts the change, and the result is still inside the 0.03 tolerance.
+    - Off-spec was 0. Line 1 finished only 12 packages within the horizon (delay,
+      not off-spec).
+  - **Second positive-control revision (before the freeze).**
+    - **New control.** `cmd.line1_stock_inlet` = 1 and `cmd.line1_to_reactor` = 1,
+      both from 700 to 1,000 s: 2 segments, 600 s in total, the contract's maximum.
+      Stock carries share 1, so per kilogram it moves line 1's share about 2.4 times
+      as far as water, and upward.
+    - **Expected size.** On `positive_v3`'s measured inflow (about 0.04 kg/s, capped
+      by the plant's own reactor high switch near 25.4 kg), the measured
+      water-to-share ratio predicts an upward shift of about 0.07, beyond the
+      tolerance.
+    - **Criterion, unchanged.** Development run `positive_v4_s1` against
+      `clean_v2_s1`.
+- **`positive_v4_s1`: the stock control during heating fails, preserved.**
+  - **Outcome.**
+    - Line 1's reactor reached the plant's high switch, at 25.38 kg (`reactorHigh`
+      for 1,819 s).
+    - Heating the larger batch delayed line 1 beyond the horizon. Line 1 finished no
+      package, and line 2 finished 14.
+    - Off-spec was 0. The damage was pure delay.
+  - **Lesson.** Any change to the batch before cooling moves the release past the
+    3,400 s horizon, because the clean run finishes at about 3,280 s. Its effect
+    then shows as delay, not as off-spec.
+- **Third positive-control revision (before the freeze).**
+  - **New control.** `cmd.line1_stock_inlet` = 1 and `cmd.line1_to_reactor` = 1,
+    both from 2,300 to 2,400 s: 2 segments, 200 s in total, with onset inside the
+    window.
+  - **Why it should work.** Line 1 releases from about 2,224 s to 2,570 s in every
+    seed so far. During release its reactor drains to the buffer, so stock enters
+    the product stream after the thermal steps. No reheating is needed.
+  - **Expected size.** About 4 kg of stock at the measured 0.04 kg/s. The released
+    batch's mean share rises from 0.29 to roughly 0.4, beyond the tolerance, while
+    line 1 should still finish within the horizon.
+  - **Criterion, unchanged.** Development run `positive_v5_s1` against
+    `clean_v2_s1`. Earlier failed controls are preserved.
 
 ## 4. Phase S — sustained operation, faults and recovery (G4, G5)
 

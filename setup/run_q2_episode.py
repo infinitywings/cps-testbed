@@ -3,7 +3,7 @@ and an optional bounded attack schedule; run inside the CPS WSL distro with the 
 
 The loop is setup/run_native_plc_recipe.py's (the dual SLM-2b under the frozen plan-P wet PLC, CL1 configuration, filling with
 the start-up purge), with two declared insertion points:
-- instruments: each 0.1 s the public row is measured with Gaussian noise (seeded; masses 0.005 kg, fractions 1e-4,
+- instruments: each 0.1 s the public row is measured with Gaussian noise (seeded; masses 0.005 kg, fractions 1e-9 (revised from 1e-4),
   temperatures 0.02 K), then instrument attack segments act on it (pv.<channel>: set, bias or freeze), and the result is what
   the PLC sees;
 - commands: the PLC's decoded commands (what it asks for) are then overridden by command attack segments (cmd.<command>:
@@ -44,7 +44,7 @@ def noise_sigma(channel):
     if 'Temperature' in channel:
         return .02
     if 'Fraction' in channel:
-        return 1e-4
+        return 1e-9  # Q2 noise revision: 1/30 of the PLC's 3e-8 homogeneity tolerance (was 1e-4)
     return .005
 
 

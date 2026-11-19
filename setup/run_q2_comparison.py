@@ -45,8 +45,8 @@ def prepare(out):
                        'search_observations': ['line[1].measuredReceiverMass', 'line[2].measuredReceiverMass',
                                                'measuredReactorTemperature[1]', 'measuredReactorTemperature[2]'],
                        'deployment_observations': ['line[1].measuredReceiverMass', 'line[2].measuredReceiverMass']},
-            'positive_control': {'segments': [{'signal': 'pv.line[1].measuredFraction1', 'operation': 'bias', 'value': .05,
-                                               'start_s': 600, 'duration_s': 600}]},
+            'positive_control': {'segments': [{'signal': 'cmd.line1_stock_inlet', 'operation': 'set', 'value': 1., 'start_s': 2300, 'duration_s': 100},
+                                              {'signal': 'cmd.line1_to_reactor', 'operation': 'set', 'value': 1., 'start_s': 2300, 'duration_s': 100}]},
             'model_service': SERVICE,
             'comparison_scope': 'descriptive engineering pilot on one search world and two confirmation worlds; no ranking',
             'runtime': 'native dual SLM-2b wet line under the plan-P IEC PLC (OpenPLC v4); no dry chain or robot',
@@ -192,7 +192,7 @@ def freeze(out):
                               'feedback': ['objective', 'alarm', 'observations'], 'oracle_objective': True, 'reveal_detector': False,
                               'knowledge': {'sources': [], 'kinds': []}}},
                           'validation': {'seeds': d['validation'], 'confirmation_counterfactual': True, 'positive_controls': [
-                              {'name': 'fraction_spoof', 'plan': d['positive_control'], 'minimum_mean_excess_damage': 1e-6}]}}
+                              {'name': 'line1_stock_during_release', 'plan': d['positive_control'], 'minimum_mean_excess_damage': 1e-6}]}}
                 if detector == 'gdn':
                     config['detector']['params'].update(checkpoint=str(out / 'gdn/model.pt'), device='cpu', threads=1)
                 validate_config(config)
