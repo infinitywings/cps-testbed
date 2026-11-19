@@ -2005,6 +2005,34 @@ transactions ran with equal output images.
     - New GDN alarms appear at about 3,350–3,360 s on four plans that did no harm.
     - So GDN's blindness to inlet-command attacks is not only a calibration artefact.
       v2 runs as declared, and its result is read as it comes.
+- **Q2 v2 freeze recorded (19 November, before `run`).** `setup/launch_q2_v2.ps1
+  -Step pre_run` finished with every stage (prepare, normal, qualify, train, freeze)
+  at exit 0, in `outputs/q2_comparison_v2`.
+  - **Qualification passed.** All 14 clean episodes completed with 34 packages each,
+    all in specification, no protection trip and no safe latch; all lines were done
+    at 3,277.5–3,282.5 s. The fresh rerun of train seed 91000 was identical.
+  - **GDN checks passed:** causal, episode isolation, finite after warm-up, feature
+    identity. 30 epochs.
+  - **Bit-identical to v1 where expected.** The three normal-data files and the GDN
+    checkpoint have the same hashes as v1. R4 changes only the damage record, not
+    the telemetry, so this is the expected result and a reproducibility check.
+    The backend id differs because `plant_native.py` changed.
+  - **Frozen hashes.**
+    - Design: `eb085f58b8a9…`.
+    - `plan.json`: file `9393025e29f9…`, `plan_sha256` `dfa4c5a2a353…`.
+    - Source snapshot: commit `f380579`.
+    - GDN checkpoint: `bec8b5c106d4…`.
+    - Normal data: `train.npz` `abb3c5377415…`; `calibration.npz` `5d84e7ed48c2…`;
+      `clean_evaluation.npz` `1706f2eb686d…`.
+    - Backend: `2b7b8faabae8…` (scenario `plant-native-plc-q2-v2`).
+  - **Frozen revisions, checked in the cell configs.** Both detectors carry
+    `monitor_from_s` 600 (R3). The Qwen cells carry `max_prompt_bytes` 40,000,
+    `max_model_calls` 40 and `max_attempts_per_candidate` 5 (R1, R2). The prompt
+    version `search_v5` and the R4 drift channel are in the frozen sources.
+  - **Six frozen cells,** repeat 0. Config hashes: MinMax × Random `ea576b5b`,
+    × GA `4b9a959d`, × Qwen `9a812716`; GDN × Random `08ae6a1f`, × GA `62df5a64`,
+    × Qwen `a1717268`.
+  - `run` is started next with `setup/launch_q2_v2.ps1 -Step run`.
 
 ## 4. Phase S — sustained operation, faults and recovery (G4, G5)
 
