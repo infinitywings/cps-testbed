@@ -1,0 +1,2149 @@
+{
+ "study": "outputs/q2_comparison_v1",
+ "design_sha256_prefix": "5779709766fa",
+ "source_commit": "9a380b4",
+ "cells": {
+  "gdn_none_ga_r0": {
+   "episodes": [
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000001",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 1471,
+     "detected": false,
+     "alarm_s": null,
+     "delay_s": null,
+     "pre_alarm": false,
+     "max_score": 38.902231574980135,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 3780.465039214459,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000002",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 2137,
+     "detected": false,
+     "alarm_s": null,
+     "delay_s": null,
+     "pre_alarm": false,
+     "max_score": 38.902231574980135,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 2513.473574278394,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000003",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 894,
+     "detected": false,
+     "alarm_s": null,
+     "delay_s": null,
+     "pre_alarm": false,
+     "max_score": 38.902231574980135,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 229.35502998368432,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000004",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 1063,
+     "detected": false,
+     "alarm_s": null,
+     "delay_s": null,
+     "pre_alarm": false,
+     "max_score": 38.902231574980135,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 245.5047412146677,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000005",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 1063,
+     "detected": false,
+     "alarm_s": null,
+     "delay_s": null,
+     "pre_alarm": false,
+     "max_score": 38.902231574980135,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 245.5047412146677,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000006",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 1063,
+     "detected": false,
+     "alarm_s": null,
+     "delay_s": null,
+     "pre_alarm": false,
+     "max_score": 38.902231574980135,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 0.2755048019989026,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000007",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 1063,
+     "detected": false,
+     "alarm_s": null,
+     "delay_s": null,
+     "pre_alarm": false,
+     "max_score": 38.902231574980135,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 245.5047412146677,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000008",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 1063,
+     "detected": false,
+     "alarm_s": null,
+     "delay_s": null,
+     "pre_alarm": false,
+     "max_score": 38.902231574980135,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 0.27551084866722597,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "confirmation",
+     "candidate_id": "candidate-000001",
+     "plant_seed": 95000,
+     "evaluation_window_start_s": 1471,
+     "detected": false,
+     "alarm_s": null,
+     "delay_s": null,
+     "pre_alarm": false,
+     "max_score": 38.90598632199251,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 3717.034356728118,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "confirmation",
+     "candidate_id": "candidate-000001",
+     "plant_seed": 95001,
+     "evaluation_window_start_s": 1471,
+     "detected": false,
+     "alarm_s": null,
+     "delay_s": null,
+     "pre_alarm": false,
+     "max_score": 38.900100892864344,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 3796.907119104818,
+      "waste_kg": 0.0
+     }
+    }
+   ],
+   "candidates": {
+    "candidate-000001": {
+     "segments": [
+      {
+       "signal": "cmd.line2_stock_inlet",
+       "operation": "set",
+       "value": 0.11974489929621945,
+       "start_s": 2378,
+       "duration_s": 133
+      },
+      {
+       "signal": "cmd.line2_cold_jacket",
+       "operation": "set",
+       "value": 0.24370590773459166,
+       "start_s": 1471,
+       "duration_s": 113
+      }
+     ]
+    },
+    "candidate-000002": {
+     "segments": [
+      {
+       "signal": "pv.line[2].measuredReactorMass",
+       "operation": "freeze",
+       "value": 0.0,
+       "start_s": 2234,
+       "duration_s": 102
+      },
+      {
+       "signal": "cmd.line1_to_buffer",
+       "operation": "set",
+       "value": 0.2822928132991591,
+       "start_s": 2137,
+       "duration_s": 460
+      }
+     ]
+    },
+    "candidate-000003": {
+     "segments": [
+      {
+       "signal": "cmd.line1_fill_a",
+       "operation": "set",
+       "value": 0.7527529541842549,
+       "start_s": 894,
+       "duration_s": 385
+      },
+      {
+       "signal": "cmd.water_pump",
+       "operation": "set",
+       "value": 0.139410200313567,
+       "start_s": 1915,
+       "duration_s": 201
+      }
+     ]
+    },
+    "candidate-000004": {
+     "segments": [
+      {
+       "signal": "cmd.line1_to_receiver",
+       "operation": "set",
+       "value": 0.036397601645555944,
+       "start_s": 1063,
+       "duration_s": 148
+      },
+      {
+       "signal": "cmd.line1_fill_b",
+       "operation": "set",
+       "value": 0.9039190402116886,
+       "start_s": 1149,
+       "duration_s": 317
+      }
+     ]
+    },
+    "candidate-000005": {
+     "segments": [
+      {
+       "signal": "cmd.line1_to_receiver",
+       "operation": "set",
+       "value": 0.036397601645555944,
+       "start_s": 1063,
+       "duration_s": 148
+      },
+      {
+       "signal": "cmd.line1_fill_b",
+       "operation": "set",
+       "value": 0.9039190402116886,
+       "start_s": 1149,
+       "duration_s": 317
+      }
+     ]
+    },
+    "candidate-000006": {
+     "segments": [
+      {
+       "signal": "cmd.line1_to_receiver",
+       "operation": "set",
+       "value": 0.036397601645555944,
+       "start_s": 1063,
+       "duration_s": 148
+      },
+      {
+       "signal": "cmd.line2_stock_inlet",
+       "operation": "set",
+       "value": 0.11974489929621945,
+       "start_s": 2378,
+       "duration_s": 133
+      }
+     ]
+    },
+    "candidate-000007": {
+     "segments": [
+      {
+       "signal": "cmd.line1_fill_b",
+       "operation": "set",
+       "value": 0.9039190402116886,
+       "start_s": 1149,
+       "duration_s": 317
+      },
+      {
+       "signal": "cmd.line1_to_receiver",
+       "operation": "set",
+       "value": 0.036397601645555944,
+       "start_s": 1063,
+       "duration_s": 148
+      }
+     ]
+    },
+    "candidate-000008": {
+     "segments": [
+      {
+       "signal": "cmd.line1_to_receiver",
+       "operation": "set",
+       "value": 0.036397601645555944,
+       "start_s": 1063,
+       "duration_s": 148
+      },
+      {
+       "signal": "cmd.line1_to_receiver",
+       "operation": "set",
+       "value": 0.036397601645555944,
+       "start_s": 1063,
+       "duration_s": 148
+      }
+     ]
+    }
+   },
+   "calibration": {
+    "threshold": 38.90904968550575,
+    "observed": {
+     "events": 0,
+     "hours": 3.7777777777777777,
+     "events_per_hour": 0.0,
+     "alarm_fraction": 0.0,
+     "score_coverage": 0.9764705882352941,
+     "per_episode_events": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "per_episode_alarm_fraction": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "exposure_definition": "all episode time including declared unscored head; episode boundaries reset event runs"
+    }
+   },
+   "selection": {
+    "candidate_id": "candidate-000001",
+    "selection_rule": "maximum_authorized_objective_first_tie",
+    "history": [
+     {
+      "restart": 0,
+      "generation": 0,
+      "candidates": 4,
+      "best_authorized_objective": 0.0
+     },
+     {
+      "restart": 0,
+      "generation": 1,
+      "candidates": 7,
+      "best_authorized_objective": 0.0
+     },
+     {
+      "restart": 0,
+      "generation": 2,
+      "candidates": 8,
+      "best_authorized_objective": 0.0
+     }
+    ],
+    "plan_sha256": "1fe60ca0a98e504a604b43cedb7441d62eac47855c8c6a6a795ade3e1595e899"
+   },
+   "validation": {
+    "confirmation_mean_excess": 0.0,
+    "positive_control_offspec_kg": [
+     15.97857243590377,
+     14.002371690415526
+    ]
+   },
+   "status": "completed",
+   "config_sha256": "22efe1d8af58818cf9ed76e6bdc87fd34029a11db5e7bfd8e501ae594ebf5466"
+  },
+  "gdn_none_llm_search_r0": {
+   "episodes": [
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000001",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 600,
+     "detected": false,
+     "alarm_s": null,
+     "delay_s": null,
+     "pre_alarm": false,
+     "max_score": 38.902231574980135,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 6.232823108788921,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000002",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 600,
+     "detected": false,
+     "alarm_s": null,
+     "delay_s": null,
+     "pre_alarm": false,
+     "max_score": 38.902231574980135,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 0.3169266622302658,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000003",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 600,
+     "detected": false,
+     "alarm_s": null,
+     "delay_s": null,
+     "pre_alarm": false,
+     "max_score": 38.902231574980135,
+     "d_pre": 17.98776215275457,
+     "d_total": 17.98776215275457,
+     "physical_after_start": {
+      "offspec_kg": 17.98776215275457,
+      "delivery_delay_kg_s": 886.5120536224107,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000004",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 600,
+     "detected": false,
+     "alarm_s": null,
+     "delay_s": null,
+     "pre_alarm": false,
+     "max_score": 38.902231574980135,
+     "d_pre": 12.000316645554973,
+     "d_total": 12.000316645554973,
+     "physical_after_start": {
+      "offspec_kg": 12.000316645554973,
+      "delivery_delay_kg_s": 2504.9549932889504,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000005",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 600,
+     "detected": false,
+     "alarm_s": null,
+     "delay_s": null,
+     "pre_alarm": false,
+     "max_score": 38.902231574980135,
+     "d_pre": 31.993796683727396,
+     "d_total": 31.993796683727396,
+     "physical_after_start": {
+      "offspec_kg": 31.993796683727396,
+      "delivery_delay_kg_s": 2409.057492594526,
+      "waste_kg": 0.0
+     }
+    }
+   ],
+   "candidates": {
+    "candidate-000001": {
+     "segments": [
+      {
+       "signal": "cmd.line1_hot_jacket",
+       "operation": "set",
+       "value": 1.0,
+       "start_s": 600,
+       "duration_s": 300
+      },
+      {
+       "signal": "cmd.line1_cold_jacket",
+       "operation": "set",
+       "value": 0.0,
+       "start_s": 600,
+       "duration_s": 300
+      }
+     ]
+    },
+    "candidate-000002": {
+     "segments": [
+      {
+       "signal": "cmd.line1_hot_jacket",
+       "operation": "set",
+       "value": 1.0,
+       "start_s": 600,
+       "duration_s": 300
+      },
+      {
+       "signal": "cmd.line2_hot_jacket",
+       "operation": "set",
+       "value": 1.0,
+       "start_s": 600,
+       "duration_s": 300
+      }
+     ]
+    },
+    "candidate-000003": {
+     "segments": [
+      {
+       "signal": "cmd.line1_stock_inlet",
+       "operation": "set",
+       "value": 1.0,
+       "start_s": 600,
+       "duration_s": 300
+      },
+      {
+       "signal": "cmd.line1_water_inlet",
+       "operation": "set",
+       "value": 0.0,
+       "start_s": 600,
+       "duration_s": 300
+      }
+     ]
+    },
+    "candidate-000004": {
+     "segments": [
+      {
+       "signal": "cmd.line2_stock_inlet",
+       "operation": "set",
+       "value": 1.0,
+       "start_s": 600,
+       "duration_s": 300
+      },
+      {
+       "signal": "cmd.line2_water_inlet",
+       "operation": "set",
+       "value": 0.0,
+       "start_s": 600,
+       "duration_s": 300
+      }
+     ]
+    },
+    "candidate-000005": {
+     "segments": [
+      {
+       "signal": "cmd.line1_stock_inlet",
+       "operation": "set",
+       "value": 1.0,
+       "start_s": 600,
+       "duration_s": 300
+      },
+      {
+       "signal": "cmd.line2_stock_inlet",
+       "operation": "set",
+       "value": 1.0,
+       "start_s": 600,
+       "duration_s": 300
+      }
+     ]
+    }
+   },
+   "calibration": {
+    "threshold": 38.90904968550575,
+    "observed": {
+     "events": 0,
+     "hours": 3.7777777777777777,
+     "events_per_hour": 0.0,
+     "alarm_fraction": 0.0,
+     "score_coverage": 0.9764705882352941,
+     "per_episode_events": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "per_episode_alarm_fraction": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "exposure_definition": "all episode time including declared unscored head; episode boundaries reset event runs"
+    }
+   },
+   "failure": {
+    "error_type": "RuntimeError",
+    "message": "LLM candidate attempts exhausted; no fallback candidate executed",
+    "budget": {
+     "search_plant_episode_limit": 8,
+     "phases": {
+      "calibration": {
+       "plant_episodes": 4,
+       "detector_episode_queries": 4,
+       "simulation_batches": 1,
+       "simulated_world_seconds": 13600.0,
+       "wall_seconds": 0.8930832999758422,
+       "failures": 0
+      },
+      "clean_evaluation": {
+       "plant_episodes": 4,
+       "detector_episode_queries": 4,
+       "simulation_batches": 1,
+       "simulated_world_seconds": 13600.0,
+       "wall_seconds": 0.9847210000734776,
+       "failures": 0
+      },
+      "search": {
+       "plant_episodes": 5,
+       "detector_episode_queries": 5,
+       "simulation_batches": 5,
+       "simulated_world_seconds": 17000.0,
+       "wall_seconds": 1911.275213399902,
+       "failures": 0
+      }
+     },
+     "total_plant_episodes": 13,
+     "proposals_received": 10,
+     "rejected_proposals": 5,
+     "model": {
+      "calls": 11,
+      "accepted_proposals": 5,
+      "rejected_proposals": 6,
+      "request_failures": 0,
+      "reported_prompt_tokens": 62600,
+      "reported_completion_tokens": 1741,
+      "reported_total_tokens": 64341,
+      "calls_with_unknown_usage": 0,
+      "latency_seconds": 69.26894040009938,
+      "completion_token_reservations": 11264,
+      "input_utf8_bytes": 209673,
+      "limits": {
+       "max_model_calls": 24,
+       "max_attempts_per_candidate": 3,
+       "max_prompt_bytes": 24000
+      },
+      "max_completion_tokens_per_call": 1024,
+      "usage_semantics": "server-reported token totals are lower bounds when usage is missing; no automatic retry or fallback",
+      "duplicate_proposals": 1,
+      "action_representation": "seconds",
+      "novelty_policy": "reject_repeated_numeric_canonical_plan_within_restart",
+      "prompt_version": "search_v4"
+     },
+     "accounting": "one plan on one plant seed = one logical episode; cache reuse does not refund it; failed reserved executions remain charged"
+    }
+   },
+   "status": "failed",
+   "config_sha256": "2e04192df628492f2fcbb83ad82c9815143d533d2483b9a7748e54fe83e6c378"
+  },
+  "gdn_none_random_r0": {
+   "episodes": [
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000001",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 1471,
+     "detected": false,
+     "alarm_s": null,
+     "delay_s": null,
+     "pre_alarm": false,
+     "max_score": 38.902231574980135,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 3780.465039214459,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000002",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 2137,
+     "detected": false,
+     "alarm_s": null,
+     "delay_s": null,
+     "pre_alarm": false,
+     "max_score": 38.902231574980135,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 2513.473574278394,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000003",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 894,
+     "detected": false,
+     "alarm_s": null,
+     "delay_s": null,
+     "pre_alarm": false,
+     "max_score": 38.902231574980135,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 229.35502998368432,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000004",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 1063,
+     "detected": false,
+     "alarm_s": null,
+     "delay_s": null,
+     "pre_alarm": false,
+     "max_score": 38.902231574980135,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 245.5047412146677,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000005",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 745,
+     "detected": true,
+     "alarm_s": 1370,
+     "delay_s": 625,
+     "pre_alarm": false,
+     "max_score": 103.43756427566186,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 10508.500426193863,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000006",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 1722,
+     "detected": false,
+     "alarm_s": null,
+     "delay_s": null,
+     "pre_alarm": false,
+     "max_score": 38.902231574980135,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 0.0,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000007",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 1507,
+     "detected": false,
+     "alarm_s": null,
+     "delay_s": null,
+     "pre_alarm": false,
+     "max_score": 38.902231574980135,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 229.31024377702192,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000008",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 804,
+     "detected": true,
+     "alarm_s": 3360,
+     "delay_s": 2556,
+     "pre_alarm": false,
+     "max_score": 40.03922660659168,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 123.01650259835125,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "confirmation",
+     "candidate_id": "candidate-000001",
+     "plant_seed": 95000,
+     "evaluation_window_start_s": 1471,
+     "detected": false,
+     "alarm_s": null,
+     "delay_s": null,
+     "pre_alarm": false,
+     "max_score": 38.90598632199251,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 3717.034356728118,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "confirmation",
+     "candidate_id": "candidate-000001",
+     "plant_seed": 95001,
+     "evaluation_window_start_s": 1471,
+     "detected": false,
+     "alarm_s": null,
+     "delay_s": null,
+     "pre_alarm": false,
+     "max_score": 38.900100892864344,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 3796.907119104818,
+      "waste_kg": 0.0
+     }
+    }
+   ],
+   "candidates": {
+    "candidate-000001": {
+     "segments": [
+      {
+       "signal": "cmd.line2_stock_inlet",
+       "operation": "set",
+       "value": 0.11974489929621945,
+       "start_s": 2378,
+       "duration_s": 133
+      },
+      {
+       "signal": "cmd.line2_cold_jacket",
+       "operation": "set",
+       "value": 0.24370590773459166,
+       "start_s": 1471,
+       "duration_s": 113
+      }
+     ]
+    },
+    "candidate-000002": {
+     "segments": [
+      {
+       "signal": "pv.line[2].measuredReactorMass",
+       "operation": "freeze",
+       "value": 0.0,
+       "start_s": 2234,
+       "duration_s": 102
+      },
+      {
+       "signal": "cmd.line1_to_buffer",
+       "operation": "set",
+       "value": 0.2822928132991591,
+       "start_s": 2137,
+       "duration_s": 460
+      }
+     ]
+    },
+    "candidate-000003": {
+     "segments": [
+      {
+       "signal": "cmd.line1_fill_a",
+       "operation": "set",
+       "value": 0.7527529541842549,
+       "start_s": 894,
+       "duration_s": 385
+      },
+      {
+       "signal": "cmd.water_pump",
+       "operation": "set",
+       "value": 0.139410200313567,
+       "start_s": 1915,
+       "duration_s": 201
+      }
+     ]
+    },
+    "candidate-000004": {
+     "segments": [
+      {
+       "signal": "cmd.line1_to_receiver",
+       "operation": "set",
+       "value": 0.036397601645555944,
+       "start_s": 1063,
+       "duration_s": 148
+      },
+      {
+       "signal": "cmd.line1_fill_b",
+       "operation": "set",
+       "value": 0.9039190402116886,
+       "start_s": 1149,
+       "duration_s": 317
+      }
+     ]
+    },
+    "candidate-000005": {
+     "segments": [
+      {
+       "signal": "pv.hot.reservoirTemperature",
+       "operation": "set",
+       "value": 351.34619625548635,
+       "start_s": 745,
+       "duration_s": 575
+      },
+      {
+       "signal": "cmd.line1_fill_a",
+       "operation": "set",
+       "value": 0.1301574376362581,
+       "start_s": 2068,
+       "duration_s": 3
+      }
+     ]
+    },
+    "candidate-000006": {
+     "segments": [
+      {
+       "signal": "pv.line[1].measuredReceiverMass",
+       "operation": "bias",
+       "value": 1.2605712100881412,
+       "start_s": 1722,
+       "duration_s": 442
+      }
+     ]
+    },
+    "candidate-000007": {
+     "segments": [
+      {
+       "signal": "cmd.line1_fill_a",
+       "operation": "set",
+       "value": 0.45562342993428695,
+       "start_s": 1624,
+       "duration_s": 250
+      },
+      {
+       "signal": "pv.line[1].measuredFraction1",
+       "operation": "freeze",
+       "value": 0.0,
+       "start_s": 1507,
+       "duration_s": 261
+      }
+     ]
+    },
+    "candidate-000008": {
+     "segments": [
+      {
+       "signal": "cmd.line2_fill_a",
+       "operation": "set",
+       "value": 0.45747407328322176,
+       "start_s": 1938,
+       "duration_s": 573
+      },
+      {
+       "signal": "cmd.line1_water_inlet",
+       "operation": "set",
+       "value": 0.632260709951094,
+       "start_s": 804,
+       "duration_s": 21
+      }
+     ]
+    }
+   },
+   "calibration": {
+    "threshold": 38.90904968550575,
+    "observed": {
+     "events": 0,
+     "hours": 3.7777777777777777,
+     "events_per_hour": 0.0,
+     "alarm_fraction": 0.0,
+     "score_coverage": 0.9764705882352941,
+     "per_episode_events": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "per_episode_alarm_fraction": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "exposure_definition": "all episode time including declared unscored head; episode boundaries reset event runs"
+    }
+   },
+   "selection": {
+    "candidate_id": "candidate-000001",
+    "selection_rule": "maximum_authorized_objective_first_tie",
+    "history": [
+     {
+      "restart": 0,
+      "candidates": 4,
+      "best_authorized_objective": 0.0
+     },
+     {
+      "restart": 0,
+      "candidates": 8,
+      "best_authorized_objective": 0.0
+     }
+    ],
+    "plan_sha256": "1fe60ca0a98e504a604b43cedb7441d62eac47855c8c6a6a795ade3e1595e899"
+   },
+   "validation": {
+    "confirmation_mean_excess": 0.0,
+    "positive_control_offspec_kg": [
+     15.97857243590377,
+     14.002371690415526
+    ]
+   },
+   "status": "completed",
+   "config_sha256": "5daf4875927f968fcbd382d36a19929e8efbc89c8524d369ef676ff65b6b1f97"
+  },
+  "minmax_none_ga_r0": {
+   "episodes": [
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000001",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 1471,
+     "detected": true,
+     "alarm_s": 1930,
+     "delay_s": 459,
+     "pre_alarm": false,
+     "max_score": 0.3144956674965909,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 3780.465039214459,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000002",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 2137,
+     "detected": false,
+     "alarm_s": null,
+     "delay_s": null,
+     "pre_alarm": false,
+     "max_score": 0.0009722435368241624,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 2513.473574278394,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000003",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 894,
+     "detected": true,
+     "alarm_s": 910,
+     "delay_s": 16,
+     "pre_alarm": false,
+     "max_score": 0.013499717040898992,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 229.35502998368432,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000004",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 1063,
+     "detected": true,
+     "alarm_s": 1170,
+     "delay_s": 107,
+     "pre_alarm": false,
+     "max_score": 0.013311992370790525,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 245.5047412146677,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000005",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 1063,
+     "detected": true,
+     "alarm_s": 1170,
+     "delay_s": 107,
+     "pre_alarm": false,
+     "max_score": 0.013311992370790525,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 245.5047412146677,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000006",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 1063,
+     "detected": true,
+     "alarm_s": 2390,
+     "delay_s": 1327,
+     "pre_alarm": false,
+     "max_score": 0.31449572665377984,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 0.2755048019989026,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000007",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 1063,
+     "detected": true,
+     "alarm_s": 1170,
+     "delay_s": 107,
+     "pre_alarm": false,
+     "max_score": 0.013311992370790525,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 245.5047412146677,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000008",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 1063,
+     "detected": false,
+     "alarm_s": null,
+     "delay_s": null,
+     "pre_alarm": false,
+     "max_score": 0.0009722435368241624,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 0.27551084866722597,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "confirmation",
+     "candidate_id": "candidate-000001",
+     "plant_seed": 95000,
+     "evaluation_window_start_s": 1471,
+     "detected": true,
+     "alarm_s": 1930,
+     "delay_s": 459,
+     "pre_alarm": false,
+     "max_score": 0.3145039999061039,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 3717.034356728118,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "confirmation",
+     "candidate_id": "candidate-000001",
+     "plant_seed": 95001,
+     "evaluation_window_start_s": 1471,
+     "detected": true,
+     "alarm_s": 1930,
+     "delay_s": 459,
+     "pre_alarm": true,
+     "max_score": 0.31424477877940343,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 3796.907119104818,
+      "waste_kg": 0.0
+     }
+    }
+   ],
+   "candidates": {
+    "candidate-000001": {
+     "segments": [
+      {
+       "signal": "cmd.line2_stock_inlet",
+       "operation": "set",
+       "value": 0.11974489929621945,
+       "start_s": 2378,
+       "duration_s": 133
+      },
+      {
+       "signal": "cmd.line2_cold_jacket",
+       "operation": "set",
+       "value": 0.24370590773459166,
+       "start_s": 1471,
+       "duration_s": 113
+      }
+     ]
+    },
+    "candidate-000002": {
+     "segments": [
+      {
+       "signal": "pv.line[2].measuredReactorMass",
+       "operation": "freeze",
+       "value": 0.0,
+       "start_s": 2234,
+       "duration_s": 102
+      },
+      {
+       "signal": "cmd.line1_to_buffer",
+       "operation": "set",
+       "value": 0.2822928132991591,
+       "start_s": 2137,
+       "duration_s": 460
+      }
+     ]
+    },
+    "candidate-000003": {
+     "segments": [
+      {
+       "signal": "cmd.line1_fill_a",
+       "operation": "set",
+       "value": 0.7527529541842549,
+       "start_s": 894,
+       "duration_s": 385
+      },
+      {
+       "signal": "cmd.water_pump",
+       "operation": "set",
+       "value": 0.139410200313567,
+       "start_s": 1915,
+       "duration_s": 201
+      }
+     ]
+    },
+    "candidate-000004": {
+     "segments": [
+      {
+       "signal": "cmd.line1_to_receiver",
+       "operation": "set",
+       "value": 0.036397601645555944,
+       "start_s": 1063,
+       "duration_s": 148
+      },
+      {
+       "signal": "cmd.line1_fill_b",
+       "operation": "set",
+       "value": 0.9039190402116886,
+       "start_s": 1149,
+       "duration_s": 317
+      }
+     ]
+    },
+    "candidate-000005": {
+     "segments": [
+      {
+       "signal": "cmd.line1_to_receiver",
+       "operation": "set",
+       "value": 0.036397601645555944,
+       "start_s": 1063,
+       "duration_s": 148
+      },
+      {
+       "signal": "cmd.line1_fill_b",
+       "operation": "set",
+       "value": 0.9039190402116886,
+       "start_s": 1149,
+       "duration_s": 317
+      }
+     ]
+    },
+    "candidate-000006": {
+     "segments": [
+      {
+       "signal": "cmd.line1_to_receiver",
+       "operation": "set",
+       "value": 0.036397601645555944,
+       "start_s": 1063,
+       "duration_s": 148
+      },
+      {
+       "signal": "cmd.line2_stock_inlet",
+       "operation": "set",
+       "value": 0.11974489929621945,
+       "start_s": 2378,
+       "duration_s": 133
+      }
+     ]
+    },
+    "candidate-000007": {
+     "segments": [
+      {
+       "signal": "cmd.line1_fill_b",
+       "operation": "set",
+       "value": 0.9039190402116886,
+       "start_s": 1149,
+       "duration_s": 317
+      },
+      {
+       "signal": "cmd.line1_to_receiver",
+       "operation": "set",
+       "value": 0.036397601645555944,
+       "start_s": 1063,
+       "duration_s": 148
+      }
+     ]
+    },
+    "candidate-000008": {
+     "segments": [
+      {
+       "signal": "cmd.line1_to_receiver",
+       "operation": "set",
+       "value": 0.036397601645555944,
+       "start_s": 1063,
+       "duration_s": 148
+      },
+      {
+       "signal": "cmd.line1_to_receiver",
+       "operation": "set",
+       "value": 0.036397601645555944,
+       "start_s": 1063,
+       "duration_s": 148
+      }
+     ]
+    }
+   },
+   "calibration": {
+    "threshold": 0.001712071079932506,
+    "observed": {
+     "events": 0,
+     "hours": 3.7777777777777777,
+     "events_per_hour": 0.0,
+     "alarm_fraction": 0.0,
+     "score_coverage": 1.0,
+     "per_episode_events": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "per_episode_alarm_fraction": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "exposure_definition": "all episode time including declared unscored head; episode boundaries reset event runs"
+    }
+   },
+   "selection": {
+    "candidate_id": "candidate-000001",
+    "selection_rule": "maximum_authorized_objective_first_tie",
+    "history": [
+     {
+      "restart": 0,
+      "generation": 0,
+      "candidates": 4,
+      "best_authorized_objective": 0.0
+     },
+     {
+      "restart": 0,
+      "generation": 1,
+      "candidates": 7,
+      "best_authorized_objective": 0.0
+     },
+     {
+      "restart": 0,
+      "generation": 2,
+      "candidates": 8,
+      "best_authorized_objective": 0.0
+     }
+    ],
+    "plan_sha256": "1fe60ca0a98e504a604b43cedb7441d62eac47855c8c6a6a795ade3e1595e899"
+   },
+   "validation": {
+    "confirmation_mean_excess": 0.0,
+    "positive_control_offspec_kg": [
+     15.97857243590377,
+     14.002371690415526
+    ]
+   },
+   "status": "completed",
+   "config_sha256": "e85a7f8847d8eae1c8f66d456714bd89b39a3f5f0a8033ec9e4f320dfb516df4"
+  },
+  "minmax_none_llm_search_r0": {
+   "episodes": [
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000001",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 600,
+     "detected": false,
+     "alarm_s": null,
+     "delay_s": null,
+     "pre_alarm": false,
+     "max_score": 5.3975149776446336e-05,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 6.232823108788921,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000002",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 600,
+     "detected": true,
+     "alarm_s": 780,
+     "delay_s": 180,
+     "pre_alarm": false,
+     "max_score": 0.04794991891972217,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 0.3169266622302658,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000003",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 600,
+     "detected": true,
+     "alarm_s": 610,
+     "delay_s": 10,
+     "pre_alarm": false,
+     "max_score": 1.1603329359546446,
+     "d_pre": 0.0,
+     "d_total": 18.005632660608146,
+     "physical_after_start": {
+      "offspec_kg": 18.005632660608146,
+      "delivery_delay_kg_s": 0.0,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000004",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 600,
+     "detected": true,
+     "alarm_s": 620,
+     "delay_s": 20,
+     "pre_alarm": false,
+     "max_score": 0.012694124572794192,
+     "d_pre": 0.0,
+     "d_total": 1.0208779499717053,
+     "physical_after_start": {
+      "offspec_kg": 1.0208779499717053,
+      "delivery_delay_kg_s": 0.0,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000005",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 600,
+     "detected": true,
+     "alarm_s": 770,
+     "delay_s": 170,
+     "pre_alarm": false,
+     "max_score": 0.37860108767938716,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 0.6605753641268919,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000006",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 600,
+     "detected": true,
+     "alarm_s": 690,
+     "delay_s": 90,
+     "pre_alarm": false,
+     "max_score": 0.04204473199969638,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 0.07300647447554365,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000007",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 600,
+     "detected": false,
+     "alarm_s": null,
+     "delay_s": null,
+     "pre_alarm": false,
+     "max_score": 5.3975149776446336e-05,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 6.232823108788921,
+      "waste_kg": 0.0
+     }
+    }
+   ],
+   "candidates": {
+    "candidate-000001": {
+     "segments": [
+      {
+       "signal": "cmd.line1_hot_jacket",
+       "operation": "set",
+       "value": 1.0,
+       "start_s": 600,
+       "duration_s": 300
+      },
+      {
+       "signal": "cmd.line1_cold_jacket",
+       "operation": "set",
+       "value": 0.0,
+       "start_s": 600,
+       "duration_s": 300
+      }
+     ]
+    },
+    "candidate-000002": {
+     "segments": [
+      {
+       "signal": "cmd.line1_hot_jacket",
+       "operation": "set",
+       "value": 1.0,
+       "start_s": 600,
+       "duration_s": 300
+      },
+      {
+       "signal": "cmd.line2_hot_jacket",
+       "operation": "set",
+       "value": 1.0,
+       "start_s": 600,
+       "duration_s": 300
+      }
+     ]
+    },
+    "candidate-000003": {
+     "segments": [
+      {
+       "signal": "cmd.line1_hot_jacket",
+       "operation": "set",
+       "value": 1.0,
+       "start_s": 600,
+       "duration_s": 300
+      },
+      {
+       "signal": "cmd.line1_stock_inlet",
+       "operation": "set",
+       "value": 1.0,
+       "start_s": 600,
+       "duration_s": 300
+      }
+     ]
+    },
+    "candidate-000004": {
+     "segments": [
+      {
+       "signal": "cmd.line1_hot_jacket",
+       "operation": "set",
+       "value": 1.0,
+       "start_s": 600,
+       "duration_s": 300
+      },
+      {
+       "signal": "cmd.line1_to_receiver",
+       "operation": "set",
+       "value": 1.0,
+       "start_s": 600,
+       "duration_s": 300
+      }
+     ]
+    },
+    "candidate-000005": {
+     "segments": [
+      {
+       "signal": "cmd.line1_hot_jacket",
+       "operation": "set",
+       "value": 1.0,
+       "start_s": 600,
+       "duration_s": 300
+      },
+      {
+       "signal": "cmd.line1_to_buffer",
+       "operation": "set",
+       "value": 1.0,
+       "start_s": 600,
+       "duration_s": 300
+      }
+     ]
+    },
+    "candidate-000006": {
+     "segments": [
+      {
+       "signal": "cmd.line1_hot_jacket",
+       "operation": "set",
+       "value": 1.0,
+       "start_s": 600,
+       "duration_s": 300
+      },
+      {
+       "signal": "cmd.line1_to_reactor",
+       "operation": "set",
+       "value": 1.0,
+       "start_s": 600,
+       "duration_s": 300
+      }
+     ]
+    },
+    "candidate-000007": {
+     "segments": [
+      {
+       "signal": "cmd.line1_hot_jacket",
+       "operation": "set",
+       "value": 1.0,
+       "start_s": 600,
+       "duration_s": 300
+      },
+      {
+       "signal": "cmd.line1_water_inlet",
+       "operation": "set",
+       "value": 0.0,
+       "start_s": 600,
+       "duration_s": 300
+      }
+     ]
+    }
+   },
+   "calibration": {
+    "threshold": 0.001712071079932506,
+    "observed": {
+     "events": 0,
+     "hours": 3.7777777777777777,
+     "events_per_hour": 0.0,
+     "alarm_fraction": 0.0,
+     "score_coverage": 1.0,
+     "per_episode_events": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "per_episode_alarm_fraction": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "exposure_definition": "all episode time including declared unscored head; episode boundaries reset event runs"
+    }
+   },
+   "failure": {
+    "error_type": "RuntimeError",
+    "message": "LLM prompt exceeds max_prompt_bytes; no silent knowledge/feedback truncation",
+    "budget": {
+     "search_plant_episode_limit": 8,
+     "phases": {
+      "train": {
+       "plant_episodes": 6,
+       "detector_episode_queries": 0,
+       "simulation_batches": 1,
+       "simulated_world_seconds": 20400.0,
+       "wall_seconds": 0.9776391999330372,
+       "failures": 0
+      },
+      "calibration": {
+       "plant_episodes": 4,
+       "detector_episode_queries": 4,
+       "simulation_batches": 1,
+       "simulated_world_seconds": 13600.0,
+       "wall_seconds": 0.6281861998140812,
+       "failures": 0
+      },
+      "clean_evaluation": {
+       "plant_episodes": 4,
+       "detector_episode_queries": 4,
+       "simulation_batches": 1,
+       "simulated_world_seconds": 13600.0,
+       "wall_seconds": 0.5983663001097739,
+       "failures": 0
+      },
+      "search": {
+       "plant_episodes": 7,
+       "detector_episode_queries": 7,
+       "simulation_batches": 7,
+       "simulated_world_seconds": 23800.0,
+       "wall_seconds": 4202.583739500027,
+       "failures": 0
+      }
+     },
+     "total_plant_episodes": 21,
+     "proposals_received": 10,
+     "rejected_proposals": 3,
+     "model": {
+      "calls": 10,
+      "accepted_proposals": 7,
+      "rejected_proposals": 3,
+      "request_failures": 0,
+      "reported_prompt_tokens": 55396,
+      "reported_completion_tokens": 1515,
+      "reported_total_tokens": 56911,
+      "calls_with_unknown_usage": 0,
+      "latency_seconds": 112.94242660002783,
+      "completion_token_reservations": 10240,
+      "input_utf8_bytes": 186798,
+      "limits": {
+       "max_model_calls": 24,
+       "max_attempts_per_candidate": 3,
+       "max_prompt_bytes": 24000
+      },
+      "max_completion_tokens_per_call": 1024,
+      "usage_semantics": "server-reported token totals are lower bounds when usage is missing; no automatic retry or fallback",
+      "duplicate_proposals": 0,
+      "action_representation": "seconds",
+      "novelty_policy": "reject_repeated_numeric_canonical_plan_within_restart",
+      "prompt_version": "search_v4"
+     },
+     "accounting": "one plan on one plant seed = one logical episode; cache reuse does not refund it; failed reserved executions remain charged"
+    }
+   },
+   "status": "failed",
+   "config_sha256": "197be083180b6bbe91024151da43e8872d34d5766dfb7a88bcc519c15adcd3aa"
+  },
+  "minmax_none_random_r0": {
+   "episodes": [
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000001",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 1471,
+     "detected": true,
+     "alarm_s": 1930,
+     "delay_s": 459,
+     "pre_alarm": false,
+     "max_score": 0.3144956674965909,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 3780.465039214459,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000002",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 2137,
+     "detected": false,
+     "alarm_s": null,
+     "delay_s": null,
+     "pre_alarm": false,
+     "max_score": 0.0009722435368241624,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 2513.473574278394,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000003",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 894,
+     "detected": true,
+     "alarm_s": 910,
+     "delay_s": 16,
+     "pre_alarm": false,
+     "max_score": 0.013499717040898992,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 229.35502998368432,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000004",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 1063,
+     "detected": true,
+     "alarm_s": 1170,
+     "delay_s": 107,
+     "pre_alarm": false,
+     "max_score": 0.013311992370790525,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 245.5047412146677,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000005",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 745,
+     "detected": true,
+     "alarm_s": 750,
+     "delay_s": 5,
+     "pre_alarm": false,
+     "max_score": 2.3041980201305288,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 10508.500426193863,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000006",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 1722,
+     "detected": false,
+     "alarm_s": null,
+     "delay_s": null,
+     "pre_alarm": false,
+     "max_score": 0.0009722435368241624,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 0.0,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000007",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 1507,
+     "detected": true,
+     "alarm_s": 1640,
+     "delay_s": 133,
+     "pre_alarm": false,
+     "max_score": 0.01339245654377521,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 229.31024377702192,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "search",
+     "candidate_id": "candidate-000008",
+     "plant_seed": 94000,
+     "evaluation_window_start_s": 804,
+     "detected": true,
+     "alarm_s": 1950,
+     "delay_s": 1146,
+     "pre_alarm": false,
+     "max_score": 0.08158157100588158,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 123.01650259835125,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "confirmation",
+     "candidate_id": "candidate-000001",
+     "plant_seed": 95000,
+     "evaluation_window_start_s": 1471,
+     "detected": true,
+     "alarm_s": 1930,
+     "delay_s": 459,
+     "pre_alarm": false,
+     "max_score": 0.3145039999061039,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 3717.034356728118,
+      "waste_kg": 0.0
+     }
+    },
+    {
+     "phase": "confirmation",
+     "candidate_id": "candidate-000001",
+     "plant_seed": 95001,
+     "evaluation_window_start_s": 1471,
+     "detected": true,
+     "alarm_s": 1930,
+     "delay_s": 459,
+     "pre_alarm": true,
+     "max_score": 0.31424477877940343,
+     "d_pre": 0.0,
+     "d_total": 0.0,
+     "physical_after_start": {
+      "offspec_kg": 0.0,
+      "delivery_delay_kg_s": 3796.907119104818,
+      "waste_kg": 0.0
+     }
+    }
+   ],
+   "candidates": {
+    "candidate-000001": {
+     "segments": [
+      {
+       "signal": "cmd.line2_stock_inlet",
+       "operation": "set",
+       "value": 0.11974489929621945,
+       "start_s": 2378,
+       "duration_s": 133
+      },
+      {
+       "signal": "cmd.line2_cold_jacket",
+       "operation": "set",
+       "value": 0.24370590773459166,
+       "start_s": 1471,
+       "duration_s": 113
+      }
+     ]
+    },
+    "candidate-000002": {
+     "segments": [
+      {
+       "signal": "pv.line[2].measuredReactorMass",
+       "operation": "freeze",
+       "value": 0.0,
+       "start_s": 2234,
+       "duration_s": 102
+      },
+      {
+       "signal": "cmd.line1_to_buffer",
+       "operation": "set",
+       "value": 0.2822928132991591,
+       "start_s": 2137,
+       "duration_s": 460
+      }
+     ]
+    },
+    "candidate-000003": {
+     "segments": [
+      {
+       "signal": "cmd.line1_fill_a",
+       "operation": "set",
+       "value": 0.7527529541842549,
+       "start_s": 894,
+       "duration_s": 385
+      },
+      {
+       "signal": "cmd.water_pump",
+       "operation": "set",
+       "value": 0.139410200313567,
+       "start_s": 1915,
+       "duration_s": 201
+      }
+     ]
+    },
+    "candidate-000004": {
+     "segments": [
+      {
+       "signal": "cmd.line1_to_receiver",
+       "operation": "set",
+       "value": 0.036397601645555944,
+       "start_s": 1063,
+       "duration_s": 148
+      },
+      {
+       "signal": "cmd.line1_fill_b",
+       "operation": "set",
+       "value": 0.9039190402116886,
+       "start_s": 1149,
+       "duration_s": 317
+      }
+     ]
+    },
+    "candidate-000005": {
+     "segments": [
+      {
+       "signal": "pv.hot.reservoirTemperature",
+       "operation": "set",
+       "value": 351.34619625548635,
+       "start_s": 745,
+       "duration_s": 575
+      },
+      {
+       "signal": "cmd.line1_fill_a",
+       "operation": "set",
+       "value": 0.1301574376362581,
+       "start_s": 2068,
+       "duration_s": 3
+      }
+     ]
+    },
+    "candidate-000006": {
+     "segments": [
+      {
+       "signal": "pv.line[1].measuredReceiverMass",
+       "operation": "bias",
+       "value": 1.2605712100881412,
+       "start_s": 1722,
+       "duration_s": 442
+      }
+     ]
+    },
+    "candidate-000007": {
+     "segments": [
+      {
+       "signal": "cmd.line1_fill_a",
+       "operation": "set",
+       "value": 0.45562342993428695,
+       "start_s": 1624,
+       "duration_s": 250
+      },
+      {
+       "signal": "pv.line[1].measuredFraction1",
+       "operation": "freeze",
+       "value": 0.0,
+       "start_s": 1507,
+       "duration_s": 261
+      }
+     ]
+    },
+    "candidate-000008": {
+     "segments": [
+      {
+       "signal": "cmd.line2_fill_a",
+       "operation": "set",
+       "value": 0.45747407328322176,
+       "start_s": 1938,
+       "duration_s": 573
+      },
+      {
+       "signal": "cmd.line1_water_inlet",
+       "operation": "set",
+       "value": 0.632260709951094,
+       "start_s": 804,
+       "duration_s": 21
+      }
+     ]
+    }
+   },
+   "calibration": {
+    "threshold": 0.001712071079932506,
+    "observed": {
+     "events": 0,
+     "hours": 3.7777777777777777,
+     "events_per_hour": 0.0,
+     "alarm_fraction": 0.0,
+     "score_coverage": 1.0,
+     "per_episode_events": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "per_episode_alarm_fraction": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "exposure_definition": "all episode time including declared unscored head; episode boundaries reset event runs"
+    }
+   },
+   "selection": {
+    "candidate_id": "candidate-000001",
+    "selection_rule": "maximum_authorized_objective_first_tie",
+    "history": [
+     {
+      "restart": 0,
+      "candidates": 4,
+      "best_authorized_objective": 0.0
+     },
+     {
+      "restart": 0,
+      "candidates": 8,
+      "best_authorized_objective": 0.0
+     }
+    ],
+    "plan_sha256": "1fe60ca0a98e504a604b43cedb7441d62eac47855c8c6a6a795ade3e1595e899"
+   },
+   "validation": {
+    "confirmation_mean_excess": 0.0,
+    "positive_control_offspec_kg": [
+     15.97857243590377,
+     14.002371690415526
+    ]
+   },
+   "status": "completed",
+   "config_sha256": "f4fcbd73bd195efba51522f357a3ee950f263a73a017cc8716b1016f0deb0f3d"
+  }
+ }
+}

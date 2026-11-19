@@ -131,6 +131,27 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**[Q2 v1: adversarial search on the native dual wet line](scenarios/PLANT_Q2_ADVERSARIAL_V1_20261119_EN.md)
+(19 November): 4 of 6 cells completed; both Qwen cells failed by declared rules.**
+Evidence is in [`docs/evidence/q2-v1-20261119`](evidence/q2-v1-20261119).
+- **Completed cells.** {MinMax, GDN} × {Random, GA}.
+  - 0 kg off-spec in all 32 search and 8 confirmation episodes; the damage was
+    delay only, which carries zero weight.
+  - The positive control passed in every cell (15.98 and 14.00 kg).
+- **MinMax × Qwen failed** at candidate 8: the prompt outgrew its 24,000-byte cap
+  as the feedback history grew. The readiness probe had checked only the first
+  prompt.
+- **GDN × Qwen failed** at candidate 6, which used up its 3 attempts (two 4-segment
+  plans and one duplicate).
+- **Undetected damage on the search world.** Before the GDN × Qwen cell failed,
+  Qwen's inlet attacks gave 17.99, 12.00 and 31.99 kg off-spec with no GDN alarm.
+  These were never confirmed.
+- **GDN finding.** GDN's threshold (38.9) is set by a normal transient at 410–420 s,
+  before the onset window. Inside the window, attacked scores (29–32) were no higher
+  than clean ones (31–32).
+- **Open.** A v2 that addresses these lessons is not started. Q1 (faults) is next,
+  then the S and G phases; G0–G7 remain open.
+
 **[Gate C: dual-line campaign with causal trace, maps and witnesses](scenarios/PLANT_DUAL_LINE_GATE_C_20261119_EN.md)
 (19 November): PASS (`gc_v3`).** Both wet lines, the plant PLC's dosing grants, the
 dry-line PLC, the UR10 under ROS2 control and the Q502 reject path ran four orders in

@@ -1888,6 +1888,27 @@ transactions ran with equal output images.
     - Config hashes: `f3a0d843…`, `611d4421…`, `fef0d561…`, `f3af2cf7…`,
       `0748dd91…`, and the GDN LLM cell as listed in `plan.json`.
   - `run` is started next with `setup/launch_q2_v1.ps1 -Step run`.
+- **Q2 v1 result (19 November): 4 of 6 cells completed; both Qwen cells failed,
+  preserved.** The report is
+  [`PLANT_Q2_ADVERSARIAL_V1_20261119_EN.md`](scenarios/PLANT_Q2_ADVERSARIAL_V1_20261119_EN.md)
+  and the evidence is in `docs/evidence/q2-v1-20261119`. `run` exited 0 after about
+  2.5 h.
+  - **Random and GA × MinMax and GDN.**
+    - 0 kg off-spec in every search and confirmation episode.
+    - Every objective tied at 0, so candidate 1 was selected.
+    - The positive control passed: 15.98 and 14.00 kg.
+  - **MinMax × Qwen failed** at candidate 8: `LLM prompt exceeds max_prompt_bytes`.
+  - **GDN × Qwen failed** at candidate 6: attempts exhausted.
+  - **Search-world finding, not confirmed.** Qwen's stock-inlet plans gave 12–32 kg
+    off-spec with no GDN alarm.
+  - **GDN finding.** The threshold (38.909) equals the clean peak of a normal
+    transient at 410–420 s, before the onset window.
+  - **Lessons for a possible v2** (each must be declared before any rerun):
+    - a readiness probe at maximum prompt history;
+    - the segment and attempt rule;
+    - GDN calibration on the scored window;
+    - an objective with a gradient for Random and GA.
+  - **Next, per the PI's order:** Q1 faults.
 
 ## 4. Phase S — sustained operation, faults and recovery (G4, G5)
 
