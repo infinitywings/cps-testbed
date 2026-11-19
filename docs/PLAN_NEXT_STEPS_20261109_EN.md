@@ -1603,6 +1603,22 @@ transactions ran with equal output images.
        set.
   - **Failure handling.** If r13 or the smoke fails because of B, it is preserved
     and the gate returns to a declared decision. B is not dropped silently.
+- **`path_preflight_r13`: admitted (19 November, Isaac stack).**
+  - Attempt 1 was final: activated at 14.1 s, swept to 284.9 s simulated, and
+    `component_expectation_met`. It is the first full post-activation run on B.
+  - The path reader (scope `unloaded_actual_Q502_outbound_cycle_path_only`), the
+    idle reader and the ROS2 reader (47 goals) pass.
+  - Module origins at activation: rcl, rmw_zenoh, controller_manager and JTC all
+    come from Isaac's bundle. The only native message is the known non-fatal
+    0xc0000139.
+- **`dev_gc_smoke_v3` (development, Isaac stack): as expected.**
+  - Attempt 1 ran 120 s after the join. Wet and dry PLC readers pass; gate-C G1
+    and G2 pass.
+  - D4 and G3 fail by construction (no robot goal in 120 s), as in
+    `dev_gc_smoke_v2`.
+  - The witness counts equal v2's exactly: belts 268, fillers 18, dosing 6, valves
+    26.
+  - `gc_v3` started.
 
 ## 3b. Phase Q — stress testing with the LAN Qwen model (PI decision, 18 November)
 
