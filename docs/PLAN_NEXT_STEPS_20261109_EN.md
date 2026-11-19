@@ -1866,6 +1866,28 @@ transactions ran with equal output images.
     here.
   - **Sources.** Commit `944a8ba`: the revised noise and positive control. The plan
     is otherwise as declared above.
+- **Q2 v1 freeze recorded (19 November, before `run`).** `pre_run` finished with
+  every stage at exit 0.
+  - **Qualification passed.** All 14 clean episodes (train 6, calibration 4, clean
+    evaluation 4) completed. Every episode had 34 packages, all in specification.
+    There were no protection trips and no safe latch; all lines were done at
+    3,277.5–3,282.5 s. The fresh WSL rerun of train seed 91000 was identical.
+  - **GDN checks passed:** causal, episode isolation, finite after warm-up, feature
+    identity. 30 epochs.
+  - **Frozen hashes.**
+    - Design: `5779709766fa…`.
+    - `plan.json`: file `86e9b1ffbdb8…`, `plan_sha256` `cc0d386095f2…`.
+    - Source snapshot: commit `9a380b4`.
+    - GDN checkpoint: `bec8b5c106d4…`.
+    - Normal data:
+      - `train.npz` `abb3c5377415…`;
+      - `calibration.npz` `5d84e7ed48c2…`;
+      - `clean_evaluation.npz` `1706f2eb686d…`.
+    - Backend: `8ed41e24816b…`.
+  - **Six frozen cells:** {MinMax, GDN} × {random, GA, LLM search}, repeat 0.
+    - Config hashes: `f3a0d843…`, `611d4421…`, `fef0d561…`, `f3af2cf7…`,
+      `0748dd91…`, and the GDN LLM cell as listed in `plan.json`.
+  - `run` is started next with `setup/launch_q2_v1.ps1 -Step run`.
 
 ## 4. Phase S — sustained operation, faults and recovery (G4, G5)
 
