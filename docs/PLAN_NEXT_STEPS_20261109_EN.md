@@ -1554,6 +1554,28 @@ transactions ran with equal output images.
   - **Adoption is separate.** Adopting B for gate runs would need its own declared
     revision and a full preflight under B, because B's post-activation behaviour is
     not tested here.
+- **Startup A/B `ab_v1`: result (19 November).**
+
+  | Arm | Activated | Native crashes |
+  |---|---|---|
+  | A (today's mixed stack) | 36 / 40 | 4 / 40 |
+  | B (Isaac's coherent stack) | 40 / 40 | 0 / 40 |
+
+  - **Arm A crashes.** All four are access violations at the historical sites:
+    - trials 41 and 55 after "Registering statistics for : root_joint";
+    - trials 17 and 71 after `arm_controller` configure.
+  - **Arm B.** No crash, hang or other exit.
+  - **Module origins.** The recorded origins were constant within each arm. Every
+    B trial logged the declared non-fatal 0xc0000139.
+  - **Startup time.** Median time to activation is 14.2 s (A) and 14.3 s (B).
+  - **Verdict under the declared criteria: not met.**
+    - The one-sided Fisher p is 0.058, above 0.05. B activated in every trial.
+    - A had more than 3 crashes, so the test is not declared underpowered. B's
+      rate is not similar to A's, so the hypothesis is not rejected.
+    - The result points the declared way but is not significant. It is reported as
+      such.
+    - A's 10 % rate is below the historical 20 %. Pooling the earlier attempts after
+      the fact is not the declared test and is not claimed.
 
 ## 3b. Phase Q — stress testing with the LAN Qwen model (PI decision, 18 November)
 

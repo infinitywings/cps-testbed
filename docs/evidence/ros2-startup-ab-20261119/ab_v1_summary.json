@@ -1,0 +1,19 @@
+{
+ "A": {
+  "trials": 40,
+  "activated": 36,
+  "native_crash": 4,
+  "exit_before_activation": 0,
+  "hang": 0,
+  "harness_error": 0
+ },
+ "B": {
+  "trials": 40,
+  "activated": 40,
+  "native_crash": 0,
+  "exit_before_activation": 0,
+  "hang": 0,
+  "harness_error": 0
+ },
+ "fisher_one_sided_p_B_fewer_native_crashes": 0.057783988163735
+}
