@@ -4,12 +4,14 @@
 #   smoke            development only (unadmitted, 120 s after the join): the dual path end to end
 #   preflight        ros2-mode unloaded robot-path / idle-fixture sweep on the final sources (admission gates only)
 #   preflight_audit  frozen robot-path and idle readers + the ROS2 trace reader
-#   gate             gc_v2 (gc_v1 failed on the scrap-tray instrument; preflight r12 after the revision): weak closure, dual plan, order count 4, the gate-C PLC build, dose coupling, robot job server
+#   gate             gc_v3 (gc_v1 failed on the scrap-tray instrument, preflight r12 after its revision; gc_v2 failed on the cycle reader's
+#                    single-lid tray rule, reader revised): weak closure, dual plan, order count 4, the gate-C PLC build, dose coupling, robot job server
 #   gate_audit       the C2-P2 reader set (dual-aware wet and dose readers) + the gate-C evidence and reader
 param([Parameter(Mandatory)][ValidateSet('build','smoke','preflight','preflight_audit','gate','gate_audit')][string]$Step)
 Set-Location C:\Users\missi\OneDrive\Desktop\workspace\CPS
 $O='outputs/plant_gc_20261118'
 $B="$O/plc_build_v1"
+$G='gc_v3'
 $Py='.venv/Scripts/python.exe'
 $Reader='C:\cps-envs\gdn\Scripts\python.exe'
 $Common=@('--case','weak_closure','--plan','configs/design/robot_packaging_native_line_dual_v1.json',
@@ -38,21 +40,21 @@ switch ($Step) {
     & $Reader setup/audit_ros2_robot_trace.py $C --client-trace "$O/path_preflight_r12/attempt_${A}_motion_client_trace.jsonl" --output "$O/path_preflight_r12_ros2_readback.json" *> "$O/path_preflight_r12_ros2_readback.log"
   }
   'gate' {
-    & $Py setup/run_ros2_robot_cycle.py --series $O/gc_v2 --wall-timeout-s 14400 -- @Common --cell-plc-build $B `
+    & $Py setup/run_ros2_robot_cycle.py --series $O/$G --wall-timeout-s 14400 -- @Common --cell-plc-build $B `
       --fixture-gate "$O/path_preflight_r12_idle_audit/readback.json" --robot-path-gate "$O/path_preflight_r12_path_audit/readback.json" `
-      --maximum-sim-s 1800 --maximum-wall-s 13800 --record-period-s 0.2 *> "$O/gc_v2.log"
+      --maximum-sim-s 1800 --maximum-wall-s 13800 --record-period-s 0.2 *> "$O/$G.log"
   }
   'gate_audit' {
-    $A=Final "$O/gc_v2"; $C="$O/gc_v2/attempt_$A"; $T="$O/gc_v2/attempt_${A}_motion_client_trace.jsonl"
-    & $Reader setup/run_frozen_audit.py setup.audit_robot_cycle $C --output "$O/gc_v2_cycle_audit" *> "$O/gc_v2_cycle_audit.log"
-    & $Reader setup/run_frozen_audit.py setup.audit_native_recording $C --output "$O/gc_v2_recording_audit" *> "$O/gc_v2_recording_audit.log"
-    & $Reader setup/audit_ros2_robot_trace.py $C --client-trace $T --output "$O/gc_v2_ros2_readback.json" *> "$O/gc_v2_ros2_readback.log"
-    & $Reader setup/audit_dry_plc_trace.py $C --output "$O/gc_v2_dry_plc_readback.json" *> "$O/gc_v2_dry_plc_readback.log"
-    & 'C:\cps-envs\robot-platform\.pixi\envs\default\python.exe' setup/audit_robot_job_trace.py $C --client-trace $T --output "$O/gc_v2_job_readback.json" *> "$O/gc_v2_job_readback.log"
-    & $Reader setup/audit_plant_wet_trace.py $C --output "$O/gc_v2_wet_readback.json" *> "$O/gc_v2_wet_readback.log"
-    & $Reader setup/audit_dose_coupling.py $C --output "$O/gc_v2_dose_readback.json" *> "$O/gc_v2_dose_readback.log"
-    & $Reader setup/gate_c_evidence.py $C --client-trace $T --output "$O/gc_v2_evidence" *> "$O/gc_v2_evidence.log"
-    & $Reader setup/audit_gate_c.py $C --client-trace $T --evidence "$O/gc_v2_evidence" --output "$O/gc_v2_gate_c_readback.json" *> "$O/gc_v2_gate_c_readback.log"
+    $A=Final "$O/$G"; $C="$O/$G/attempt_$A"; $T="$O/$G/attempt_${A}_motion_client_trace.jsonl"
+    & $Reader setup/run_frozen_audit.py setup.audit_robot_cycle $C --output "$O/${G}_cycle_audit" *> "$O/${G}_cycle_audit.log"
+    & $Reader setup/run_frozen_audit.py setup.audit_native_recording $C --output "$O/${G}_recording_audit" *> "$O/${G}_recording_audit.log"
+    & $Reader setup/audit_ros2_robot_trace.py $C --client-trace $T --output "$O/${G}_ros2_readback.json" *> "$O/${G}_ros2_readback.log"
+    & $Reader setup/audit_dry_plc_trace.py $C --output "$O/${G}_dry_plc_readback.json" *> "$O/${G}_dry_plc_readback.log"
+    & 'C:\cps-envs\robot-platform\.pixi\envs\default\python.exe' setup/audit_robot_job_trace.py $C --client-trace $T --output "$O/${G}_job_readback.json" *> "$O/${G}_job_readback.log"
+    & $Reader setup/audit_plant_wet_trace.py $C --output "$O/${G}_wet_readback.json" *> "$O/${G}_wet_readback.log"
+    & $Reader setup/audit_dose_coupling.py $C --output "$O/${G}_dose_readback.json" *> "$O/${G}_dose_readback.log"
+    & $Reader setup/gate_c_evidence.py $C --client-trace $T --output "$O/${G}_evidence" *> "$O/${G}_evidence.log"
+    & $Reader setup/audit_gate_c.py $C --client-trace $T --evidence "$O/${G}_evidence" --output "$O/${G}_gate_c_readback.json" *> "$O/${G}_gate_c_readback.log"
   }
 }
 "step $Step exit $LASTEXITCODE"

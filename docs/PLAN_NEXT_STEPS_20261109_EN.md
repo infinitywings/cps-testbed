@@ -1420,6 +1420,140 @@ transactions ran with equal output images.
     as `gc_v2`, with the arguments otherwise unchanged.
 - **`path_preflight_r12`: admitted** (attempt 1 final; path, idle and ROS2 readers
   pass, on the revised scrap tray). `gc_v2` started.
+- **`gc_v2`: failed on one reader check, preserved (19 November).**
+  - **Startup.** Attempts 1 and 2 were startup failures in the ROS2
+    controller-manager setup (`cm_setup`), before activation, and were retried by
+    policy. Attempt 3 was final: 817.7 s simulated in 2 h 05 min wall time.
+  - **Run.** All four orders were completed and exported, with no falls or
+    overlaps:
+    - A000 and A001 were rejected by Q502 (lid separation) and their lids
+      scrapped; both bodies were exported on REJECT.
+    - B000 and B001 passed and were exported on GOOD.
+  - **Scrap tray.** LA001 came to rest on LA000 in the tray (z 0.9045 against
+    0.9015 m), and the revised load-cell instrument counted both lids.
+  - **Readers that pass:**
+    - Recording, ROS2 (73 goals), dry PLC, job (73 jobs, 16,354 scans), wet (6/6)
+      and dose readers.
+    - Gate-C reader G1–G3:
+      - G1: 140,437 causal-trace records, with no missing parent links.
+      - G2: 578 required signals, all present.
+      - G3: witnesses for belts 644, fillers 48, dosing heads 16, wet valves 36
+        judged, robot goals 72 judged, all within their bounds.
+  - **The frozen cycle reader (`setup.audit_robot_cycle`) fails one check.** In
+    `independent_every_body_Q502_proof`, job A001 fails
+    `lid_in_tray_at_reported_scrap` and `lid_in_tray_at_end`.
+  - **Cause.** The independent reader (`setup/audit_cycle_q502.py`, `in_tray`)
+    still counted a lid only if that lid itself carried ≥ 0.8 of its weight on
+    the tray. This is the single-lid assumption that `gc_v1` exposed in the
+    instrument. The scrap-tray revision changed the instrument but not this
+    reader. The run's physics and its recovery are as intended; the reader
+    definition is wrong for a stacked second lid.
+- **Cycle-reader revision (19 November, after `gc_v2`, before its rerun).**
+  - `setup/audit_cycle_q502.py` now recomputes the tray from the raw contact rows,
+    with the instrument's load-cell rule. The lids counted are those inside the tray
+    volume, lowest first, up to the total vertical support of the floor and walls
+    (summed over all lid contact rows) ÷ (0.8 lid weight).
+  - It never reads the instrument's count, and it still requires that the
+    instrument's `scrap_lid_ids` name the lid. For a single lid this is the
+    earlier rule.
+  - **Regression.** The revised reader must give the same check results on the
+    reject and normal runs it has passed: `f2r_v1`, `c3_v2_seg2`, `c2_v1` and
+    `c1_v1`.
+  - **`gc_v2` re-read.** `gc_v2` is re-read with the revised reader for reporting
+    only (`reader_rev1/gc_v2_report_only`), following the `r3_v1` precedent. It is
+    not the gate result.
+  - **Rerun.** The reader is not in `path_preflight_r12`'s admitted source set, so
+    that preflight stays valid. The gate reruns as `gc_v3` with unchanged
+    arguments and is read by the revised reader set.
+- **Startup-crash investigation (19 November, diagnosis, no change yet).**
+  - **Incidence.**
+    - 9 of the 46 recorded attempts that reached ROS2 startup crashed natively.
+      Six were access violations, two were heap corruption (0xc0000374), and one
+      (`path_preflight_r2` 1) came just after activation.
+    - Every crash falls between `backend_ready` and `configured`, except
+      `path_preflight_r2` 1. The window is inside `Ros2ControlManager.setup`
+      (right after "Registering statistics for : root_joint") or during the
+      spawner's load and configure.
+    - Short preflights (ROS2 ready at about 4 s) crash too, so the long dual-line
+      wait is not the cause. The earlier dual-line explanation is withdrawn.
+      `gc`'s 3 in 8 is consistent with the roughly 20 % base rate.
+  - **Dumps.** WER full dumps exist for the heap-corruption cases: `gc_v1` 1, and
+    `path_preflight_r5` plus the R1a series of 9 November.
+    - A symbol-free stack scan puts the detection on Isaac's main thread in
+      `isaacsim.ros2.control.jazzy.dll` → `rclcpp`. `gc_v1` 1's detection is on a
+      `zenohc` thread.
+    - Access violations leave no dump; only Python's faulthandler output remains.
+      The faulting thread is a native thread with no Python frames, while the main
+      thread is blocked in the spawner `subprocess.run`.
+  - **Mixed ROS2 builds in the Isaac process (from the dump's module list).**
+    - Isaac's in-process host `isaacsim.ros2.control.jazzy.dll`, which also holds
+      the `IsaacSimSystem` hardware plugin, was built against Isaac's bundled
+      stack: controller_manager 4.43.0, hardware_interface 4.45.1,
+      realtime_tools 3.11.0, pal_statistics 2.7.0, rclcpp 28.1.18.
+    - It runs against the pixi (RoboStack) stack in `Library\bin`:
+      controller_manager, hardware_interface and controller_interface 4.49.0,
+      realtime_tools 3.13.0, pal_statistics 2.8.2, rclcpp 28.1.22.
+    - The DLL imports the `ControllerManager` constructor. It therefore allocates
+      the object with the 4.43 class size while the 4.49 constructor initialises
+      it.
+    - The upstream changelogs record member changes in this range: 4.44 protects
+      controller switching; 4.49 replaces the RT buffer with a realtime-thread-safe
+      box and fixes a data race in the overrun-warning parameter. hardware_interface
+      4.46 adds `read_only` to JointInfo/ActuatorInfo; this run has no
+      transmissions.
+    - Some message typesupport DLLs also come from Isaac's bundle. Their message
+      definitions are identical, so that part is a hygiene issue only.
+  - **Hypothesis.** A C++ ABI mismatch between Isaac's ros2_control host (4.43/4.45
+    headers) and the 4.49 runtime corrupts memory during controller-manager
+    construction and controller load. Whether it crashes depends on heap layout and
+    thread timing. The R1a heap corruption attributed to the latched
+    `/robot_description` fits the same mechanism.
+  - **Not yet tested.** The hypothesis needs an A/B startup stress test: repeated
+    short startup-only runs on today's stack against runs whose Isaac process
+    loads Isaac's bundled ros2_control stack, or a pixi stack pinned to it.
+- **Startup A/B test (declared 19 November, before its runs; development
+  diagnostic, no gate depends on it).**
+  - **Tools.**
+    - `setup/ros2_stack_wrapper.py` runs the unchanged
+      `native_robot_cycle.py`. With `--stack isaac` it first puts
+      `isaacsim.ros2.control/jazzy` and `isaacsim.ros2.core/jazzy` first on PATH
+      and on `AMENT_PREFIX_PATH`, inside the process.
+    - In both arms it records the loaded module paths at `activated`.
+    - `setup/probe_ros2_startup_ab.py` gives each trial a fresh router and motion
+      client. It runs the `path_preflight_r12` cycle arguments and ends the trial
+      at `activated`. Arms alternate A, B, ….
+  - **Development smokes.**
+    - `dev_smoke_v1`: the module list was empty (a ctypes prototype bug, fixed).
+    - `dev_smoke_v2`: both arms activated.
+      - **Arm A (today).** controller_manager, hardware_interface,
+        controller_interface, pal_statistics, realtime_tools, rclcpp, rcl and
+        rmw_zenoh come from pixi `Library\bin` (4.49). The controller plugins
+        `joint_trajectory_controller` and `joint_state_broadcaster` come from
+        Isaac's bundle (built against 4.45). The mismatch therefore runs both
+        ways.
+      - **Arm B.** The whole ros2_control stack, rcl, rmw_zenoh and zenohc come
+        from Isaac's bundle; no pixi ROS library is loaded.
+      - **B's one side effect.** B logs one non-fatal 0xc0000139 (entry point not
+        found) while pixi's rclpy creates its node. Two introspection typesupport
+        DLLs (rcl_interfaces, service_msgs) are then absent. Activation and the
+        motion-client connection succeed.
+    - **Scope of the comparison.** B also changes rcl and rmw_zenoh (0.2.9 against
+      0.2.11). The test therefore compares today's mixed in-process stack with
+      Isaac's coherent bundled stack, not ros2_control alone.
+  - **Design (`outputs/ros2_startup_ab_20261119/ab_v1`).** 40 trials per arm.
+    Trials end at activation, so post-activation crashes are out of scope.
+  - **Outcomes and criteria.**
+    - The outcome is a native crash before activation.
+    - The hypothesis is supported if B has fewer native crashes than A with a
+      one-sided Fisher exact p < 0.05, and B activates in every trial without
+      other failures. With A's historical rate of about 20 %, that is about 8
+      crashes in 40.
+    - If A shows fewer than 3 crashes, the test is underpowered and is reported as
+      inconclusive.
+    - If B crashes at a rate similar to A, the ABI hypothesis is rejected.
+  - **Adoption is separate.** Adopting B for gate runs would need its own declared
+    revision and a full preflight under B, because B's post-activation behaviour is
+    not tested here.
 
 ## 3b. Phase Q — stress testing with the LAN Qwen model (PI decision, 18 November)
 
@@ -1519,6 +1653,27 @@ transactions ran with equal output images.
   - **Interpretation.** An engineering comparison on one search world and two
     confirmation worlds, not a ranking. Failed cells stay failed. Claims are
     scoped to the wet line under its PLC (no dry chain or robot in Q2 v1).
+
+- **Q2 readiness and pre-freeze revision `search_v4` (18 November, development,
+  not evidence).** While `gc_v2` held the shared runtime, a probe
+  (`setup/probe_q2_llm_readiness.py`; no simulator or fitness query) built the
+  first `llm_search` prompt from the Q2 threat contract and sent it to the LAN
+  Qwen with the tester's own attempt and rejection rule.
+  - The prompt is 14,845 bytes against the 24,000-byte budget (48 writable
+    channels). The service answered in 6.5–32 s with about 4.1k tokens.
+  - Qwen's first proposals broke the contract: 3–4 command segments totalling
+    900–1,200 s against at most 2 segments and 600 s in total. The `search_v3`
+    rejection reported the duration arithmetic but only "invalid plan or too many
+    segments" for the count; a valid plan came on the third and last attempt
+    (`outputs/q2_dev_20261118/llm_readiness_v2`).
+  - Revision, declared before Q2 is frozen: `SearchLLMTester.rejection` also
+    returns the segment count against `max_segments` (public-contract arithmetic,
+    the same kind as the duration check) and the prompt version becomes
+    `search_v4`. With the same request seeds the valid plan came on the second
+    attempt (`llm_readiness_v3`–`v5`; repeated seeds, so one comparison, not three
+    independent trials). Earlier studies keep their archived `search_v3` sources.
+  - The budget stays 24 calls and 3 attempts per candidate. A candidate that
+    exhausts its attempts fails its cell, as declared.
 
 ## 4. Phase S — sustained operation, faults and recovery (G4, G5)
 

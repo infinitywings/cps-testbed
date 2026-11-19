@@ -22,10 +22,24 @@ def expected_verdict(manifest, uid):
     return 'REJECT' if manifest['case'] == 'weak_closure' and uid.startswith('A') else 'PASS'
 
 
-def in_tray(lid, plan, package, center_x, home_y, tray_force):
+def in_tray_volume(lid, plan, package, center_x, home_y):
     sx, sy = plan['scrap_outer_size_m']; p = lid['p']
     return (abs(p[0]-center_x) < (sx-package['lid_size_m'][0])/2-.005 and abs(p[1]-home_y) < (sy-package['lid_size_m'][1])/2-.005
-            and plan['scrap_floor_z_m']-.003 < p[2] < plan['scrap_floor_z_m']+.04 and tray_force > .8*package['lid_tare_kg']*plan['gravity_m_s2'])
+            and plan['scrap_floor_z_m']-.003 < p[2] < plan['scrap_floor_z_m']+.04)
+
+
+def tray_lids(raw, plan, package, center_x, home_y):
+    """Lids the scrap tray carries, recomputed from the raw contact rows (gate C reader revision, after gc_v2): the lids
+    inside the tray volume, counted lowest first up to the tray's total vertical support load / (0.8 lid weight). A lid
+    resting on another scrapped lid loads the tray through it; for a single lid this is the earlier per-lid rule."""
+    total, inside = 0., []
+    for i, uid in enumerate(raw['lid_states']):
+        lid = raw['lid_states'][uid]
+        total += sum(raw['lid_normal_forces_N'][i][j][2]+raw['lid_friction_forces_N'][i][j][2] for j in range(2, len(raw['lid_normal_forces_N'][i])))
+        if in_tray_volume(lid, plan, package, center_x, home_y):
+            inside.append((lid['p'][2], uid))
+    supported = int(total//(.8*package['lid_tare_kg']*plan['gravity_m_s2'])) if total > 0 else 0
+    return {uid for _, uid in sorted(inside)[:min(len(inside), supported)]}
 
 
 def reject_row(job, tick, raw, body, body_row, lid, sensed, plan, package, r, uid, center):
@@ -59,9 +73,7 @@ def reject_row(job, tick, raw, body, body_row, lid, sensed, plan, package, r, ui
     if tick >= verdict:
         job['minimum_lid_z_after_verdict_m'] = min(job['minimum_lid_z_after_verdict_m'], lid['p'][2])
         jc['lid_not_dropped'] &= lid['p'][2] >= job['lid_z_at_verdict_m']-.01
-    i = list(raw['lid_states']).index(job['lid_id'])
-    tray = sum(raw['lid_normal_forces_N'][i][j][2]+raw['lid_friction_forces_N'][i][j][2] for j in range(2, len(raw['lid_normal_forces_N'][i])))
-    inside = in_tray(lid, plan, package, center[0], center[1], tray)
+    inside = job['lid_id'] in tray_lids(raw, plan, package, center[0], center[1])
     if tick == scrap: jc['lid_in_tray_at_reported_scrap'] = inside and job['lid_id'] in raw['scrap_lid_ids']
     if tick >= scrap:
         job['final_lid_in_tray'] = inside; jc['lid_in_tray_at_end'] = inside and job['lid_id'] in raw['scrap_lid_ids']

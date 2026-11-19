@@ -66,7 +66,7 @@ class SearchLLMTester(LLMTester):
         self.params=deepcopy(params)
         self.accounting.update(duplicate_proposals=0,action_representation=self.representation,
             novelty_policy='reject_repeated_numeric_canonical_plan_within_restart' if self.require_novel else 'allow',
-            prompt_version='search_v3')
+            prompt_version='search_v4')
 
     def _messages(self, context, knowledge, history, error):
         messages=build_search_messages(context,knowledge,history,error,history_limit=self.history_candidates,
@@ -86,6 +86,12 @@ class SearchLLMTester(LLMTester):
     def rejection(self,value,reason,context):
         result=super().rejection(value,reason,context)
         contract=context['action_contract']
+        if isinstance(value,dict) and isinstance(value.get('segments'),list) and len(value['segments'])>contract['max_segments']:
+            # search_v4: the same public-contract arithmetic for the segment count (Q2 readiness, 2026-11-18).
+            result['segment_check']={'segment_count':len(value['segments']),'allowed_max_segments':contract['max_segments'],
+                'excess_segments':len(value['segments'])-contract['max_segments']}
+            result['segment_correction_requirement']=(f"Use at most {contract['max_segments']} segments in total. "
+                'Drop segments; the previous proposal was not executed.')
         if self.representation=='seconds' and isinstance(value,dict) and isinstance(value.get('segments'),list):
             durations=[s.get('duration_s') for s in value['segments'] if isinstance(s,dict)]
             if len(durations)==len(value['segments']) and all(type(d) is int and d>=0 for d in durations):

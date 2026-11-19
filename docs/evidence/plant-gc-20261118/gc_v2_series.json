@@ -1,0 +1,81 @@
+{
+  "policy": "docs/PLAN_NEXT_STEPS_20261109_EN.md: Retry and censoring policy",
+  "cycle_args": [
+    "--case",
+    "weak_closure",
+    "--plan",
+    "configs/design/robot_packaging_native_line_dual_v1.json",
+    "--inspection-profile",
+    "configs/design/q502_retention_v8.json",
+    "--native-line-gate",
+    "outputs/plant_gc_20261118/rq2_audit_v3/readback.json",
+    "--order-count",
+    "4",
+    "--cell-control",
+    "plc_plant",
+    "--dose-coupling",
+    "--robot-jobs",
+    "plc_bridge",
+    "--cell-plc-build",
+    "outputs/plant_gc_20261118/plc_build_v1",
+    "--fixture-gate",
+    "outputs/plant_gc_20261118/path_preflight_r12_idle_audit/readback.json",
+    "--robot-path-gate",
+    "outputs/plant_gc_20261118/path_preflight_r12_path_audit/readback.json",
+    "--maximum-sim-s",
+    "1800",
+    "--maximum-wall-s",
+    "13800",
+    "--record-period-s",
+    "0.2"
+  ],
+  "max_attempts": 3,
+  "attempts": [
+    {
+      "attempt": 1,
+      "output": "outputs\\plant_gc_20261118\\gc_v2\\attempt_1",
+      "started_utc": "2026-11-18T23:27:15.387806+00:00",
+      "finished_utc": "2026-11-18T23:35:21.815059+00:00",
+      "exit_code": 1,
+      "timed_out": false,
+      "outputs_written": [],
+      "last_startup_stage": "cm_setup",
+      "activated": false,
+      "startup_exception": false,
+      "c3_declared_crash": false,
+      "classification": "startup_failure"
+    },
+    {
+      "attempt": 2,
+      "output": "outputs\\plant_gc_20261118\\gc_v2\\attempt_2",
+      "started_utc": "2026-11-18T23:35:31.830032+00:00",
+      "finished_utc": "2026-11-18T23:43:38.384716+00:00",
+      "exit_code": 1,
+      "timed_out": false,
+      "outputs_written": [],
+      "last_startup_stage": "cm_setup",
+      "activated": false,
+      "startup_exception": false,
+      "c3_declared_crash": false,
+      "classification": "startup_failure"
+    },
+    {
+      "attempt": 3,
+      "output": "outputs\\plant_gc_20261118\\gc_v2\\attempt_3",
+      "started_utc": "2026-11-18T23:43:48.400552+00:00",
+      "finished_utc": "2026-11-19T01:48:30.561172+00:00",
+      "exit_code": 0,
+      "timed_out": false,
+      "outputs_written": [
+        "result.json"
+      ],
+      "last_startup_stage": "closed",
+      "activated": true,
+      "startup_exception": false,
+      "c3_declared_crash": false,
+      "classification": "final"
+    }
+  ],
+  "final_attempt": 3,
+  "blocked_by_platform": false
+}
