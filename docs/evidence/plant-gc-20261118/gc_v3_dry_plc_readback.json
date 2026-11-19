@@ -1,0 +1,30 @@
+{
+  "passed": true,
+  "checks": {
+    "manifest_declares_dry_plc": true,
+    "build_receipt_matches_recorded_sources": true,
+    "one_transaction_per_block_scan_in_order": true,
+    "every_transaction_acknowledged": true,
+    "no_safe_latch": true,
+    "twin_witness_clean": true,
+    "applied_handling_command_is_plc_command": true,
+    "handling_command_changes_only_at_a_transaction": true,
+    "applied_station_and_belt_commands_are_plc_commands": true,
+    "applied_outbound_belts_are_plc_commands": true,
+    "outbound_requests_are_plc_messages": true,
+    "inbound_messages_are_plc_messages": true
+  },
+  "transactions": {
+    "K": 16354,
+    "C": 16354,
+    "S": 8177
+  },
+  "outbound_messages": 8,
+  "inbound_messages": 8,
+  "exchange_ms": {
+    "mean": 15.88359041213159,
+    "max": 199.033
+  },
+  "auditor_sha256": "fb3cd7e68ec7ce12352953d1f81245759c1676423378b81b9fab4ca405cd7cc6",
+  "scope": "Dry-line PLC transactions and the commands applied; plant physics are judged by the cycle reader."
+}

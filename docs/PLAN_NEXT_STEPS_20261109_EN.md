@@ -1619,6 +1619,30 @@ transactions ran with equal output images.
   - The witness counts equal v2's exactly: belts 268, fillers 18, dosing 6, valves
     26.
   - `gc_v3` started.
+- **`gc_v3`: PASS — gate C passes (19 November, Isaac stack;
+  [report](scenarios/PLANT_DUAL_LINE_GATE_C_20261119_EN.md)).**
+  - **Run.** Attempt 1 was final: activated with no startup failure, 817.7 s
+    simulated in 2 h 05 min, 73 goals. The only native message was the known
+    0xc0000139. All in-process ROS2 libraries came from Isaac's bundle.
+  - **Orders.**
+    - A000 and A001 were rejected by Q502; their lids were scrapped (tray count
+      0 → 1 → 2), and both bodies were exported on REJECT.
+    - B000 and B001 passed and were exported on GOOD.
+    - There were 4 PLC-granted doses per lane.
+  - **Readers.** All pass:
+    - cycle, with the revised Q502 reader `0a2dcbe9…`, all checks;
+    - recording;
+    - ROS2 (73 goals);
+    - dry PLC;
+    - job (73 jobs);
+    - wet (W1–W6);
+    - dose (D1–D7);
+    - gate C:
+      - G1: 140,437 records, 0 missing links;
+      - G2: 578 required signals present;
+      - G3: belts 644, fillers 48, dosing 16, valves 36 judged, robot 72 judged, all
+        within bounds.
+  - **Next:** phase Q2.
 
 ## 3b. Phase Q — stress testing with the LAN Qwen model (PI decision, 18 November)
 

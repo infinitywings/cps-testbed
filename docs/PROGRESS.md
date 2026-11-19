@@ -131,6 +131,28 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**[Gate C: dual-line campaign with causal trace, maps and witnesses](scenarios/PLANT_DUAL_LINE_GATE_C_20261119_EN.md)
+(19 November): PASS (`gc_v3`).** Both wet lines, the plant PLC's dosing grants, the
+dry-line PLC, the UR10 under ROS2 control and the Q502 reject path ran four orders in
+one closed loop. Evidence is in
+[`docs/evidence/plant-gc-20261118`](evidence/plant-gc-20261118).
+- **Readers.** All pass: cycle, recording, ROS2, dry PLC, job, wet, dose, and the
+  gate-C reader:
+  - G1: one causal trace of 140,437 records;
+  - G2: signal and layer maps, 578 required signals;
+  - G3: every command class has a physical response within its bound.
+- **Earlier runs, preserved.**
+  - `gc_v1` failed on the scrap-tray instrument's single-lid rule; the tray was
+    revised to a load-cell instrument.
+  - `gc_v2` failed because the independent cycle reader kept the same rule; the
+    reader was revised and its regression is unchanged.
+- **Startup crashes.** About 20 % of runs crashed natively at startup. The cause
+  traced to a mixed ros2_control ABI in the Isaac process. The A/B test gave A 4/40
+  against B 0/40 crashes, p = 0.058, which does not meet the declared criterion. The
+  PI adopted Isaac's coherent stack (`--ros2-stack isaac`); `path_preflight_r13` and
+  `gc_v3` ran on it with no startup failure.
+- **Open.** Q2 (adversarial, LAN Qwen), Q1 (faults), S and G phases; G0–G7.
+
 **[Gate C3: restart and epochs, physics owners included](scenarios/PLANT_RESTART_GATE_C3_20261117_EN.md)
 (17 November): PASS (C3-P1, C3-W1, C3-P2 v2).** Declared, revised and
 frozen in [the plan](PLAN_NEXT_STEPS_20261109_EN.md), phase C3; evidence in
@@ -170,7 +192,7 @@ frozen in [the plan](PLAN_NEXT_STEPS_20261109_EN.md), phase C3; evidence in
   eight readers pass. The first segment-2 attempt failed on an OPC UA channel
   timeout during the 15 min of re-execution and is preserved; the worker now waits
   inside its event loop.
-- **Open.** Gate C (dual-line campaign), G0–G7.
+- **Open.** Gate C (dual-line campaign; passed 19 November), G0–G7.
 
 **[Gate C2: the dry filler requests, the wet PLC grants and meters](scenarios/PLANT_PLC_DOSE_GATE_C2_20261117_EN.md)
 (17 November): PASS (C2-P1, P1d, P1d2 replays; C2-P2 closed loop `c2_v1`).**
