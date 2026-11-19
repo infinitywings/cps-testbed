@@ -1909,6 +1909,66 @@ transactions ran with equal output images.
     - GDN calibration on the scored window;
     - an objective with a gradient for Random and GA.
   - **Next, per the PI's order:** Q1 faults.
+- **PI decision (19 November): "先做 Q2 v2"** — a declared Q2 v2 runs before Q1.
+- **Q2 v2 design (declared 19 November, before any v2 code or run).** Q2 v2 is
+  Q2 v1 with four revisions, one for each v1 lesson. Everything else is unchanged:
+  - plant, PLC, noise, horizon and threat contract;
+  - every seed list (normal, search 94000, confirmation 95000–95001, validation
+    96000–96001);
+  - the matrix ({MinMax, GDN} × {Random, GA, Qwen}, knowledge "none", one repeat);
+  - 8 candidates per cell, the alarm budgets and the positive control;
+  - the Qwen model and service settings, the GDN training recipe, the
+    qualification criteria and the failure policy.
+
+  It runs in the new folder `outputs/q2_comparison_v2`; v1 stays as it is.
+  - **R1. Prompt budget.**
+    - **Change.** `max_prompt_bytes` rises from 24,000 to 40,000.
+    - **Why this size.** In v1 the prompt grew by about 1.5 kB per evaluated
+      candidate, from 14,845 bytes on the first call to 23,700 on the tenth.
+    - **Readiness check, development.** Build the `search_v5` prompt at the maximum
+      history: 7 evaluated candidates, using v1's real feedback records, plus the
+      largest v1 rejection. It must fit with at least 10 % margin.
+    - **Rule unchanged.** There is still no truncation and no fallback.
+  - **R2. Segment and attempt rule.**
+    - **Prompt `search_v5`.** The output contract also states the public limits:
+      at most `max_segments` segments, with summed durations at most `max_total_s`.
+    - **Budgets.** Attempts per candidate rise from 3 to 5, and total model calls
+      from 24 to 40 (5 × 8).
+    - **Rule unchanged.** A candidate that uses up its attempts still fails its cell.
+    - **Live readiness check, development, not evidence.** One first-candidate request
+      with the rejection loop, against the LAN Qwen.
+  - **R3. Detector monitoring starts at 600 s,** the start of the onset window.
+    - **Scope.** For both detectors, score rows ending at or before 600 s are
+      unscored (NaN). This applies to calibration, clean evaluation, search,
+      confirmation and validation. A pre-attack alarm then means an alarm between
+      600 s and onset.
+    - **Training unchanged.** MinMax fitting and GDN training stay as in v1.
+    - **Why.** In v1, GDN's threshold was set by a normal transient at 410–420 s,
+      before any attack could begin.
+  - **R4. An objective with a gradient.**
+    - **New damage channel `quality_drift_kg`.** Each finished package adds
+      `true_kg × min(1, max(|share − target| / 0.03, |true_kg − 1| / 0.02))`.
+      The channel is cumulative, taken in excess of the same-seed clean run and
+      floored at 0, like `offspec_kg`.
+    - **Weights.** Off-spec keeps weight 1; drift gets weight 0.01, and delay and
+      waste stay at 0. The most drift can add for all 34 packages is 0.34, which is
+      less than one off-spec package, so off-spec still decides the ranking.
+    - **Reporting.** The report keeps `offspec_kg` as the primary physical result.
+    - **Adapter version** becomes `plant-native-plc-q2-v2`. Its backend identity
+      therefore changes, and the normal data, qualification and every episode are
+      simulated afresh, under the same seeds and criteria.
+  - **Development checks before the freeze** (not evidence):
+    - a unit check that `monitor_from_s` = 0 leaves both detectors' scores
+      unchanged, and that 600 masks exactly the first 60 rows;
+    - `quality_drift_kg` computed on v1 episode folders: 0 on a clean run against
+      itself, and positive on the v1 GDN × Qwen candidate 3;
+    - the R1 maximum-history prompt size and the R2 live readiness probe;
+    - an offline what-if on v1's traces: the thresholds and alarms R3 would give.
+      This is reported as development only.
+  - **Cost.** About 55–60 new episodes, roughly 10 h, run in the background with the
+    v1 launcher pattern (`setup/launch_q2_v2.ps1`).
+  - **Interpretation.** Unchanged from v1: an engineering pilot on one search world
+    and two confirmation worlds, with no ranking. A v2 cell that fails stays failed.
 
 ## 4. Phase S — sustained operation, faults and recovery (G4, G5)
 
