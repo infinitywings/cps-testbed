@@ -1853,6 +1853,19 @@ transactions ran with equal output images.
     line 1 should still finish within the horizon.
   - **Criterion, unchanged.** Development run `positive_v5_s1` against
     `clean_v2_s1`. Earlier failed controls are preserved.
+- **`positive_v5_s1`: the positive control works (development).**
+  - Line 1's packages carry share 0.412 against 0.294 clean. All 18 are off-spec
+    (18.04 kg); line 2 stays in specification (16 packages).
+  - Line 1's done time fell past the end of the run, but its packages finished
+    within the horizon.
+  - The dev summary is in `docs/evidence/q2-dev-20261119`.
+- **Q2 v1 study started (19 November).**
+  - **Folder.** `outputs/q2_comparison_v1`.
+  - **Launcher.** `setup/launch_q2_v1.ps1`. `pre_run` runs prepare, normal,
+    qualify, train and freeze; `run` is started only after the freeze is recorded
+    here.
+  - **Sources.** Commit `944a8ba`: the revised noise and positive control. The plan
+    is otherwise as declared above.
 
 ## 4. Phase S — sustained operation, faults and recovery (G4, G5)
 
