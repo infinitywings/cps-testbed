@@ -1576,6 +1576,33 @@ transactions ran with equal output images.
       such.
     - A's 10 % rate is below the historical 20 %. Pooling the earlier attempts after
       the fact is not the declared test and is not claimed.
+- **ROS2-stack revision for gate C (PI decision 19 November: "Adopt B, preflight,
+  then gc_v3"; declared before the runs).**
+  - **Revision.** The series launcher `setup/run_ros2_robot_cycle.py` (`b0612aa2…`)
+    gains `--ros2-stack {pixi,isaac}`.
+    - The default `pixi` launches as before.
+    - `isaac` runs the unchanged cycle (driver `96b96199…`) through
+      `setup/ros2_stack_wrapper.py` (`dc1e3a4f…`), as arm B of `ab_v1`.
+    - `series.json` records the stack; each attempt records `loaded_modules.json`
+      at activation.
+  - **Unchanged.** The cycle, the PLC build, the plan, the profiles, the readers and
+    the retry policy (3 attempts) are unchanged. Launcher
+    `setup/launch_gc_20261118.ps1` is `9e8cb832…`.
+  - **Basis.** This is an engineering decision on `ab_v1`'s directional result
+    (0/40 against 4/40, p 0.058) and the mechanism. It is not a claim that the
+    hypothesis was confirmed.
+  - **Sequence.**
+    1. `path_preflight_r13` on the Isaac stack. This is the full unloaded path and
+       idle sweep, the first test of B after activation. It is admitted by the
+       unchanged path, idle and ROS2 readers.
+    2. `dev_gc_smoke_v3`: development, unadmitted, 120 s after the join. It checks
+       the dual line, PLC, dosing and robot-job path on B before the gate.
+       Criteria are the same as `dev_gc_smoke_v2` (wet reader, dry PLC reader, G1
+       and G2); D4 and G3 fail by construction.
+    3. `gc_v3` with the r13 gates, on the Isaac stack, read by the revised reader
+       set.
+  - **Failure handling.** If r13 or the smoke fails because of B, it is preserved
+    and the gate returns to a declared decision. B is not dropped silently.
 
 ## 3b. Phase Q — stress testing with the LAN Qwen model (PI decision, 18 November)
 

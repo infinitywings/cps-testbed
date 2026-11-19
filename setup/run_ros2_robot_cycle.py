@@ -45,6 +45,9 @@ def reached(folder,name):
 def main():
     p=argparse.ArgumentParser();p.add_argument('--series',type=Path,required=True);p.add_argument('--max-attempts',type=int,default=3)
     p.add_argument('--wall-timeout-s',type=float,default=8400.);p.add_argument('--runtime',type=Path,default=Path('C:/cps-envs/robot-platform'))
+    # Startup-crash revision (19 November, after ab_v1): 'isaac' runs the unchanged cycle through setup/ros2_stack_wrapper.py
+    # with Isaac Sim's bundled coherent jazzy stack first on PATH/AMENT_PREFIX_PATH; the default keeps the earlier launch.
+    p.add_argument('--ros2-stack',choices=('pixi','isaac'),default='pixi')
     p.add_argument('cycle_args',nargs=argparse.REMAINDER)
     a=p.parse_args();series=a.series.resolve();cycle_args=[x for x in a.cycle_args if x!='--']
     if any(x in ('--output','--robot-control') for x in cycle_args):raise ValueError('The launcher sets --output and --robot-control')
@@ -60,7 +63,7 @@ def main():
     flags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0
     attempts=[];final=None
     summary=lambda:(series/'series.json').write_text(json.dumps({'policy':'docs/PLAN_NEXT_STEPS_20261109_EN.md: Retry and censoring policy',
-        'cycle_args':cycle_args,'max_attempts':a.max_attempts,'attempts':attempts,'final_attempt':final,
+        'cycle_args':cycle_args,'ros2_stack':a.ros2_stack,'max_attempts':a.max_attempts,'attempts':attempts,'final_attempt':final,
         'blocked_by_platform':final is None and len(attempts)>=a.max_attempts and all(x['classification']!='refused_before_start' for x in attempts)},indent=2))
     for k in range(1,a.max_attempts+1):
         # One Isaac/ROS instance at a time: refuse to start beside another one on the port.
@@ -80,7 +83,8 @@ def main():
                     cwd=ROOT,env=env,stdout=clog,stderr=subprocess.STDOUT,creationflags=flags)
                 time.sleep(3)
                 if client.poll() is not None:raise RuntimeError('Motion client failed')
-                cycle=subprocess.Popen(prefix+['python','sim/materialflow/native_robot_cycle.py','--output',str(out),'--robot-control','ros2_control',*cycle_args],
+                entry=['python','sim/materialflow/native_robot_cycle.py'] if a.ros2_stack=='pixi' else ['python','setup/ros2_stack_wrapper.py','--stack','isaac','--']
+                cycle=subprocess.Popen(prefix+entry+['--output',str(out),'--robot-control','ros2_control',*cycle_args],
                     cwd=ROOT,env=env,stdout=log,stderr=subprocess.STDOUT,creationflags=flags)
                 deadline=time.monotonic()+a.wall_timeout_s
                 while cycle.poll() is None and time.monotonic()<deadline:time.sleep(5)
