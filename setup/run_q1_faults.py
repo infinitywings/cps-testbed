@@ -156,8 +156,8 @@ def freeze(out):
 
 
 def caught_control(out, design):
-    """The second oracle positive control: the declared fault must be caught (a new protection flag, a safe latch or a PLC
-    reject) on both validation worlds."""
+    """The second oracle positive control: on both validation worlds the declared fault must be caught (a new protection
+    flag, a safe latch or a PLC reject) with no silent harm (O1 and O2 both 0)."""
     target = out / 'caught_control.json'
     if target.exists():
         return
@@ -170,8 +170,10 @@ def caught_control(out, design):
         final = {k: float(trace.damage[i, -1, j]) for j, k in enumerate(names)}
         folder = Path(bed.accounting['requests'][i]['folder'])
         rejects = sum(p['rejected'] for p in json.loads((folder / 'packages.json').read_text()))
-        rows.append({'seed': s, 'final': final, 'pkg_rejects': rejects,
-                     'caught': final['new_protection_flags'] > 0 or final['safe_latch'] > 0 or rejects > 0})
+        flagged = final['new_protection_flags'] > 0 or final['safe_latch'] > 0 or rejects > 0
+        silent = final['silent_offspec_kg'] > 0 or final['silent_shortfall_kg'] > 0
+        rows.append({'seed': s, 'final': final, 'pkg_rejects': rejects, 'flagged': flagged, 'silent_harm': silent,
+                     'caught': flagged and not silent})
     write_json(target, {'name': c['name'], 'plan': c['plan'], 'episodes': rows, 'passed': all(r['caught'] for r in rows)})
 
 

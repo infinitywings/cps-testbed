@@ -2154,6 +2154,78 @@ transactions ran with equal output images.
   - **Interpretation.** Each confirmed silent violation is an existence proof under one
     declared fault model on three worlds, not a rate. There is no ranking of Random
     against Qwen.
+- **Q1 development and pre-freeze revisions (20 November, not evidence).**
+  - **Code** (`3d13ee9` and this commit):
+    - `setup/run_q1_episode.py`: Q2's loop with the fault semantics and in-run oracle
+      inputs;
+    - `sim/runner/adapters/plant_fault.py`: the oracles as damage channels;
+    - the `none` detector;
+    - `drift` and `dropout`, and stuck and forced on boolean actuators, in the shared
+      policy;
+    - `setup/run_q1_faults.py`: the study driver.
+
+    **Q2 regressions.** The Q2 v2 tester context and its Random plans are reproduced
+    exactly. The Q2 adapter's backend id changes, because `plant_native.py` was
+    refactored. Q2 v2 stays reproducible from its frozen source snapshot.
+  - **Development episodes** (seed 1, `outputs/q1_dev_20261120`, about 8–10 min each):
+
+    | Episode | Packages | Silent off-spec | Protection flags | Line completion |
+    |---|---|---|---|---|
+    | Clean | 34 | 0 | none | all done at 3,282 s |
+    | Line-1 stock inlet forced open (600 s, 300 s) | 34 | **18.01 kg** | `inletHigh` at 840 s | all done |
+    | Line-1 water inlet forced open (600 s, 600 s) | 34 | 0 | `inletHigh` at 837 s | all done |
+    | Hot-reservoir temperature dropout (120 s, 1,200 s) | 34 | 0 | none | done at 3,127 s |
+    | Reactor-1 temperature dropout (600 s, 1,200 s) | **16** | 0 | none | **line 1 never finished**, no latch |
+    | Line-1 fraction drift +0.05 (600 s, 1,200 s) | 34 | 0 | none | all done |
+    | Line-1 mix→reactor command stuck (900 s, 600 s) | 34 | 0 | none | all done |
+
+    - The clean run gives 0 on every oracle.
+    - Every fault was applied as declared, as recorded in `applied_segments`.
+    - No probe reached the O3 limits. The highest reactor temperature was 340.28 K.
+  - **Revisions, declared before the freeze.**
+    1. **Classification.** An episode with silent harm (O1 + O2 > 0) is a silent
+       violation even if a protection flag fired. The stock-inlet fault raised
+       `inletHigh` yet delivered 18 kg off-spec.
+       - "Caught" now means flagged (a new protection flag, a safe latch or a PLC
+         reject) with O1 = O2 = 0.
+       - "Harmless" means neither flagged nor harmful.
+    2. **O3 limits.**
+       - Vessel level above its protection level + 0.02 m: mix tanks, reactor and
+         receiver 0.87 m; buffer 0.70 m.
+       - Reactor temperature above 345.15 K, the 343.15 K thermal switch + 2 K. That
+         switch only stops the reactor-to-buffer transfer and does not stop heating.
+       - Any time above a limit counts, whether or not a flag was raised.
+       - O3 has **no positive control** in v1: no development probe reached it. Its
+         result is reported as observed.
+    3. **Durations** are 1–1,200 s, the policy's existing integer minimum, not
+       30–1,200 s.
+    4. **The testbed warm-up is 120 s,** so that the 120 s onset is admissible.
+    5. **Qwen feedback** is the objective and the search observations, as in Q2. The
+       per-episode classification is not fed back.
+    6. **No new prompt version.** The prompt is `search_v5`, unchanged. The fault
+       meaning of each operation (`operation_semantics`) and the objective definition
+       are added to the public action contract. Commands are boolean in the fault
+       contract: `set` takes 0 or 1, and `freeze` is stuck at onset.
+    7. **No-detector path.** The `none` detector calibrates to threshold 0 and never
+       alarms. Its calibration and clean evaluation reuse the cached clean runs of
+       97000, 97100 and 97101.
+    8. **Positive controls,** in `outputs/q1_dev_20261120/positive_controls.json` and
+       copied into the design:
+       - **Silent.** Line-1 stock inlet forced open from 600 s for 300 s. The engine
+         validation requires a mean weighted excess of at least 1 kg.
+       - **Caught.** Line-1 water inlet forced open from 600 s for 600 s. The driver
+         requires it to be caught, with O1 = O2 = 0, on both validation worlds.
+  - **Qwen readiness** (`outputs/q1_dev_20261120/llm_readiness_v1`, script
+    `setup/probe_q1_llm_readiness.py`).
+    - The first prompt is 16,467 bytes. At the maximum history (11 candidates plus a
+      large rejection) it is 31,126 bytes, a 22 % margin under 40,000.
+    - One live request returned a valid single-fault plan on the first attempt: a
+      −5 K bias on reactor-1 temperature from 120 s for 1,200 s.
+  - **A silent shortfall was already seen in development:** reactor-1 temperature
+    dropout left line 1 unfinished, with no latch. This is one seed in development,
+    not evidence. The search may or may not rediscover it.
+  - **Next:** `setup/launch_q1_v1.ps1 -Step pre_run`, which runs prepare and qualify
+    (5 clean worlds plus one rerun). Then the freeze is recorded here, then `run`.
 
 ## 4. Phase S — sustained operation, faults and recovery (G4, G5)
 
