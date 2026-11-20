@@ -30,14 +30,19 @@ from sim.runner.adapters.plant_native import PUBLIC, COMMANDS  # noqa: E402
 SERVICE = {'provider': 'openai_compatible', 'base_url': 'http://192.168.93.149:8000/v1', 'model': 'Qwen3.8-Flash-Next-oQ4e-mtp',
            'api_key_env': 'CPS_LLM_API_KEY', 'enable_thinking': False, 'max_tokens': 1024, 'timeout_seconds': 300, 'concurrency': 1}
 CONTROLS_FILE = ROOT / 'outputs/q1_dev_20261120/positive_controls.json'  # chosen in development; copied into the design
+# v1b (freeze-time revision): the episode bank of the stopped v1 folder is shared; episodes are content-addressed and reused only
+# when seed, plan and source hashes match and the episode completed.
+BANK = ROOT / 'outputs/q1_faults_v1/bank'
 
 
 def prepare(out):
     out.mkdir(parents=True, exist_ok=False)
     controls = read_json(CONTROLS_FILE)
-    spec = {'episode_seconds': 3400, 'warmup_seconds': 120, 'cache_directory': str(out / 'bank'), 'command_ports': list(COMMANDS)}
+    spec = {'episode_seconds': 3400, 'warmup_seconds': 120, 'cache_directory': str(BANK), 'command_ports': list(COMMANDS)}
     plan = {'created_at': datetime.now(timezone.utc).isoformat(), 'version': 1, 'testbed': spec,
             'search': [97000], 'confirmation': [97100, 97101], 'validation': [97200, 97201],
+            # v1b: the none detector's own clean worlds (seed partitions must be distinct); train is never simulated.
+            'none_detector': {'train': [97400], 'calibration': [97300], 'clean_evaluation': [97301]},
             'search_budget': {'candidates': 12, 'restarts': 1, 'qwen_calls': 60, 'attempts_per_candidate': 5, 'max_tokens': 1024,
                               'prompt_bytes': 40000, 'history_candidates': 12},
             'tester_seeds': {'random': 99100, 'llm_search': 99200},
@@ -131,10 +136,9 @@ def freeze(out):
                       'knowledge': {'plugin': 'none', 'params': {}}, 'objective': 'damage_before_alarm',
                       'calibration': {'alarm_runs_per_hour': .25, 'max_alarm_fraction': .05},
                       'budget': {'search_plant_episodes': sb['candidates']}, 'trace_search': True,
-                      # The none detector needs no training; its calibration and clean evaluation reuse the cached clean
-                      # references of the search and confirmation worlds.
-                      'data': {'train': d['search'], 'calibration': d['search'], 'clean_evaluation': d['confirmation'],
-                               'search': d['search'], 'confirmation': d['confirmation']},
+                      # The none detector needs no training (train is never simulated); calibration and clean evaluation
+                      # use its own clean worlds 97300 and 97301 (v1b).
+                      'data': {**d['none_detector'], 'search': d['search'], 'confirmation': d['confirmation']},
                       'threat': {'plugin': 'bounded_signals', 'params': {'name': 'plant_native_plc_single_fault_v1',
                           'write_channels': th['write_channels'], 'operations': th['operations'], 'window_s': th['window_s'],
                           'max_segments': th['max_segments'], 'max_duration_s': th['max_duration_s'], 'max_total_s': th['max_total_s'],

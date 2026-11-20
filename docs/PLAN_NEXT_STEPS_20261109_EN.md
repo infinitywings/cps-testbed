@@ -2226,6 +2226,32 @@ transactions ran with equal output images.
     not evidence. The search may or may not rediscover it.
   - **Next:** `setup/launch_q1_v1.ps1 -Step pre_run`, which runs prepare and qualify
     (5 clean worlds plus one rerun). Then the freeze is recorded here, then `run`.
+- **Q1 v1 pre-run (20 November): qualification passed, freeze failed, preserved in
+  `outputs/q1_faults_v1`.**
+  - **Prepare and qualify** exited 0. All 5 clean Q1 worlds completed:
+    - 34 packages each, all in specification;
+    - no protection flag, no time above the O3 limits, no safe latch;
+    - the fresh rerun of 97000 was identical.
+  - **Freeze** raised `seed partitions must be distinct uint32 values`. The runner
+    requires distinct seeds for train, calibration, clean evaluation, search and
+    confirmation. Revision 7 had reused 97000, 97100 and 97101 for the `none`
+    detector's calibration and clean evaluation.
+- **Q1 v1b revision (declared before any cell config is frozen).** Only the
+  `none` detector's data split changes:
+  - **Seeds.** Calibration on clean world 97300 and clean evaluation on 97301. The
+    declared training world 97400 is never simulated, because `none` needs no
+    training.
+  - **Cost.** These two clean worlds add two episodes. They are not part of the
+    oracle qualification, because they carry no oracle or fault.
+  - **Folder.** The study runs in `outputs/q1_faults_v1b`. The driver changed, so v1's
+    prepared folder no longer matches its suite hash.
+  - **Shared episode bank.** v1b uses `outputs/q1_faults_v1/bank`. Episodes are
+    content-addressed, and a cached episode is reused only if its seed, plan and
+    source hashes match and it completed. The adapter's backend id does not include
+    the driver.
+  - **Unchanged:** everything else, including the search, confirmation and validation
+    worlds, the budgets and the positive controls.
+  - **Dry run.** A freeze in a scratch folder produced both cell configs.
 
 ## 4. Phase S — sustained operation, faults and recovery (G4, G5)
 
