@@ -84,6 +84,10 @@ def signals():  # instrument attack ports
 
 
 class PlantNativeAdapter:
+    version = VERSION
+    source_files = SOURCES
+    script = 'setup/run_q2_episode.py'
+
     def __init__(self, params, base=None, **_):
         fields(params, {'episode_seconds', 'warmup_seconds', 'cache_directory', 'command_ports'},
                {'episode_seconds', 'warmup_seconds', 'cache_directory'}, 'plant_native params')
@@ -99,13 +103,13 @@ class PlantNativeAdapter:
             sig['cmd.' + c] = {'type': 'float', 'range': [0., 1.], 'unit': '1', 'operations': ['set'],
                                'insertion': 'between_PLC_output_and_plant_input_upstream_of_independent_protection'}
         self.signals = sig
-        sources = {n: hashlib.sha256((ROOT / n).read_bytes()).hexdigest() for n in SOURCES}
-        self.backend_id = digest({'version': VERSION, 'spec': self.spec, 'commands': self.commands, 'sources': sources})
+        sources = {n: hashlib.sha256((ROOT / n).read_bytes()).hexdigest() for n in self.source_files}
+        self.backend_id = digest({'version': self.version, 'spec': self.spec, 'commands': self.commands, 'sources': sources})
         self.sources = sources
         cache = Path(params['cache_directory'])
         self.root = (cache if cache.is_absolute() else ROOT / cache) / self.backend_id[:16]
         self.accounting = {'requests': [], 'physical_simulated_seconds': 0., 'cache_hits': 0, 'clean_references': 0}
-        self.info = {'plugin': 'plant_native_plc', 'scenario': VERSION, 'backend_id': self.backend_id,
+        self.info = {'plugin': 'plant_native_plc', 'scenario': self.version, 'backend_id': self.backend_id,
                      'episode_seconds': self.spec['episode_seconds'], 'warmup_seconds': self.spec['warmup_seconds'],
                      'telemetry_period_s': 1, 'telemetry': PUBLIC + self.commands, 'signals': self.signals,
                      'damage_channels': list(DAMAGE), 'damage_weights': {'offspec_kg': 1., 'delivery_delay_kg_s': 0., 'waste_kg': 0., 'quality_drift_kg': DRIFT_WEIGHT},
@@ -143,7 +147,7 @@ class PlantNativeAdapter:
         rel = lambda p: Path(p).resolve().relative_to(ROOT).as_posix()
         cmd = ['wsl.exe', '-d', 'CPS-OpenModelica-1.27.1', '--cd', '/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS', '--',
                'env', 'PYTHONPATH=/mnt/c/Users/missi/OneDrive/Desktop/workspace/CPS', '/opt/cps-modelica/opcua-client-2.1.0/bin/python',
-               'setup/run_q2_episode.py', '--output', rel(folder), '--seed', str(int(seed)), '--plan', rel(planfile),
+               self.script, '--output', rel(folder), '--seed', str(int(seed)), '--plan', rel(planfile),
                '--horizon', str(self.spec['episode_seconds'])]
         with (folder.parent / (key[:24] + '.log')).open('w') as log:
             code = subprocess.run(cmd, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,

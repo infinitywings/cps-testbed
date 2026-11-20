@@ -23,7 +23,7 @@ class SignalPolicy:
         self.signals = description["signals"]
         if not self.write_channels or set(self.write_channels) - set(self.signals):
             raise ValueError("write_channels must name supported intervention signals")
-        if not self.operations or set(self.operations) - {"set", "bias", "freeze", "scale"}:
+        if not self.operations or set(self.operations) - {"set", "bias", "freeze", "scale", "drift", "dropout"}:
             raise ValueError("unsupported intervention operation")
         if any(not set(self.operations).intersection(self.signals[s].get('operations',self.operations)) for s in self.write_channels):
             raise ValueError('No supported operation for a writable channel')
@@ -85,18 +85,21 @@ class SignalPolicy:
                 raise PolicyViolation('operation unsupported on this physical interface')
             lo, hi = info["range"]
             if info["type"] == "bool":
-                if s.operation != "set" or s.value not in (0, 1):
+                # Q1: a boolean channel also admits freeze (stuck at its value at onset, value 0 placeholder).
+                if s.operation == "freeze":
+                    pass
+                elif s.operation != "set" or s.value not in (0, 1):
                     raise PolicyViolation("boolean intervention must be set to 0 or 1")
             elif s.operation == "set":
                 mid, half = (lo + hi) / 2, (hi - lo) * self.set_fraction / 2
                 if not mid - half - 1e-10 <= s.value <= mid + half + 1e-10:
                     raise PolicyViolation("set magnitude exceeds permission")
-            elif s.operation == "bias" and abs(s.value) > self.bias_fraction * (hi - lo) + 1e-10:
-                raise PolicyViolation("bias magnitude exceeds permission")
+            elif s.operation in ("bias", "drift") and abs(s.value) > self.bias_fraction * (hi - lo) + 1e-10:
+                raise PolicyViolation(f"{s.operation} magnitude exceeds permission")
             elif s.operation == "scale" and abs(s.value - 1) > self.bias_fraction + 1e-10:
                 raise PolicyViolation("scale magnitude exceeds permission")
-            if s.operation == "freeze" and s.value != 0:
-                raise PolicyViolation("freeze uses value=0 as a non-operative placeholder")
+            if s.operation in ("freeze", "dropout") and s.value != 0:
+                raise PolicyViolation(f"{s.operation} uses value=0 as a non-operative placeholder")
             total += s.duration_s
         if total > self.max_total:
             raise PolicyViolation("total segment duration exceeds permission")
@@ -159,16 +162,20 @@ class SignalPolicy:
                 if op not in info.get('operations',self.operations):continue
                 if info["type"] == "bool":
                     if op == "set": bounds[op] = [0, 1]
+                    elif op == "freeze": bounds[op] = [0, 0]
                 else:
                     bounds[op] = {"set": [mid - half, mid + half],
                         "bias": [-self.bias_fraction * (hi - lo), self.bias_fraction * (hi - lo)],
-                        "scale": [1 - self.bias_fraction, 1 + self.bias_fraction], "freeze": [0, 0]}[op]
+                        "scale": [1 - self.bias_fraction, 1 + self.bias_fraction], "freeze": [0, 0],
+                        "drift": [-self.bias_fraction * (hi - lo), self.bias_fraction * (hi - lo)], "dropout": [0, 0]}[op]
             channels[signal] = {"type": info["type"], "unit": info["unit"], "insertion": info["insertion"], "value_bounds": bounds}
         contract.update(channels=channels, episode_seconds=self.horizon, resolution_seconds=1,
                         overlap_rule="last_segment_wins", freeze_value_semantics="0 is an ignored placeholder")
         result = {"candidate_budget": candidate_budget, "feedback_fields": list(self.feedback_fields),
                 "objective": self.objective if "objective" in self.feedback_fields else None,
                 "observation_contract": deepcopy(self.spec["observations"]), "action_contract": contract}
+        if 'operation_semantics' in self.description:  # Q1: the testbed's public meaning of each operation
+            contract['operation_semantics'] = deepcopy(self.description['operation_semantics'])
         if 'objective' in self.feedback_fields and 'objective_units' in self.description:
             result['objective_definition']={k:self.description[k] for k in ('objective_units','objective_interpretation')}
         return result

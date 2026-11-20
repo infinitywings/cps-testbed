@@ -30,6 +30,28 @@ def apply_monitor(scores, rows):
     return scores
 
 
+class NullDetector:
+    """Q1 (fault testing without a detector): a constant zero score. Calibration then sets threshold 0, and because an
+    alarm needs score > threshold, it never alarms; damage before alarm equals total damage."""
+    needs_training = False
+
+    def __init__(self, params, *, description, **_):
+        fields(params, {"sample_seconds"}, {"sample_seconds"}, "none.params")
+        self.every = integer(params["sample_seconds"], "sample_seconds", 1)
+        if description["episode_seconds"] % self.every:
+            raise ValueError("detector sampling must divide episode length")
+
+    def score(self, telemetry):
+        p, t, _ = telemetry.shape
+        return np.zeros((p, t // self.every))
+
+    def describe(self):
+        return {"plugin": "none", "sample_seconds": self.every, "semantics": "constant zero score; never alarms", "causal": True}
+
+    def snapshot_model(self, directory):
+        return None
+
+
 class MinMaxDetector:
     needs_training = True
 

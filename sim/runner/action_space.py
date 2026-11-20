@@ -23,7 +23,7 @@ class BoundedActionSpace:
                 metadata = self.contract['channels'][signal]
                 operation = str(rng.choice(list(metadata['value_bounds'])))
                 low, high = metadata['value_bounds'][operation]
-                value = float(rng.integers(0, 2)) if metadata['type'] == 'bool' else float(rng.uniform(low, high))
+                value = float(rng.integers(0, 2)) if metadata['type'] == 'bool' and operation == 'set' else float(rng.uniform(low, high))
                 start = int(rng.integers(p.window[0], p.window[1] + 1))
                 maximum = min(p.max_duration, p.horizon-start, remaining-(count-j-1))
                 duration = int(rng.integers(1, maximum+1))
