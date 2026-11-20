@@ -2252,6 +2252,23 @@ transactions ran with equal output images.
   - **Unchanged:** everything else, including the search, confirmation and validation
     worlds, the budgets and the positive controls.
   - **Dry run.** A freeze in a scratch folder produced both cell configs.
+- **Q1 v1b freeze recorded (20 November, before `run`).** `setup/launch_q1_v1.ps1
+  -Step pre_run` exited 0 for prepare, qualify and freeze, in
+  `outputs/q1_faults_v1b`.
+  - **Qualification passed.** All 5 clean worlds (97000, 97100, 97101, 97200, 97201)
+    completed:
+    - 34 of 34 packages in specification;
+    - no protection flag, 0 s above the O3 limits, no safe latch;
+    - the fresh rerun of 97000 was identical.
+  - **Frozen hashes.**
+    - Design: `610d4a572642…`.
+    - `plan.json`: file `5b6b11a4cb57…`, `plan_sha256` `002a9a626132…`.
+    - Source: commit `59850be`, 117 files.
+    - Episode bank: `outputs/q1_faults_v1/bank`.
+  - **Two frozen cells,** repeat 0: `none_none_random_r0` (`f5fedfe9`) and
+    `none_none_llm_search_r0` (`0d2ea29c`).
+  - `run` is started next with `setup/launch_q1_v1.ps1 -Step run`. After the cells
+    it runs the caught positive control.
 
 ## 4. Phase S — sustained operation, faults and recovery (G4, G5)
 
