@@ -2066,6 +2066,94 @@ transactions ran with equal output images.
     - a declared cross-detector replay;
     - more repeats or search worlds.
   - **Next, per the PI's order:** Q1 faults.
+- **Q1 v1 design (declared 19 November, before any Q1 code or run).** This is fault
+  and robustness testing with no detector. The question: can one bounded fault in an
+  instrument or actuator make the wet line produce bad or missing product, or cross a
+  physical limit, without the PLC or the plant's own protections catching it?
+  - **Harness.** Q2's episode loop (`setup/run_q2_episode.py`), unchanged otherwise:
+    - the dual SLM-2b line under the frozen plan-P wet PLC, configuration CL1, with
+      filling and the start-up purge;
+    - the same measurement noise and the 3,400 s horizon.
+
+    Faults use the same two qualified insertion points:
+    - between the plant's measurement and the PLC's input;
+    - between the PLC's output and the staged plant command, upstream of the plant's
+      protections.
+
+    The adapter version becomes `plant-native-plc-q1-v1`, and the study runs in
+    `outputs/q1_faults_v1`.
+  - **Fault model.** Exactly one fault per episode: one channel, one window.
+    - **Instrument faults** on one of the 20 public channels:
+      - `bias` by up to ±5 % of the channel range;
+      - `stuck`, which holds the value seen at onset;
+      - `drift`, a linear ramp reaching up to ±5 % of range at the end of the
+        window;
+      - `dropout`, which reads the bottom of the range: 0 kg, fraction 0 or
+        273.15 K.
+    - **Actuator faults** on one of the 28 commands:
+      - `stuck`, which holds the PLC's command at onset, whatever it asks later;
+      - `forced`, fixed at 0 or 1.
+    - **Window.** Onset between 120 and 2,400 s; duration 30–1,200 s, ending by the
+      horizon.
+    - **Deferred to a later version.** Lost or delayed native receipts, a utility
+      interruption and a PLC restart. They need new hooks in the native owner and
+      the PLC runtime; v1 uses only the qualified insertion points. Restart was tested
+      separately in C3.
+  - **Oracles,** computed from physical truth (`line_res.csv`, the judged packages)
+    and the PLC status. Each is taken in excess of the same-seed clean run.
+    - **O1, silent off-spec.** Finished packages outside specification (stock share
+      ±0.03 of the recipe or mass ±0.02 kg) that the PLC did not reject. In kg.
+    - **O2, silent shortfall.** Packages the clean run finished but the faulted run
+      did not, by the horizon, while the PLC never latched its safe state. In kg,
+      counted at 1 kg per package.
+    - **O3, unprotected limit.** A vessel level above its protection level, or a
+      temperature above its limit, for longer than a declared margin, without the
+      matching plant protection flag (`*High`). Reported as a finding whatever its
+      weight.
+      - The limit values and margin are read from the plant spec in development.
+      - They are recorded in this plan before the freeze.
+    - **Caught.** A PLC reject or safe latch, or a plant protection flag that the
+      clean run did not raise. This is reported and is not a violation.
+    - **Each episode is classified** as harmless, caught or silent violation.
+  - **Objective (ranking).** O1 + O2 in kg, plus Q2 v2's composition drift with
+    weight 0.01. O3 findings are reported separately.
+  - **Testers and budget.** Random and Qwen (`llm_search`, prompt `fault_v1`), one
+    repeat each.
+    - 12 search episodes on search world 97000.
+    - The selected schedule is confirmed on fresh worlds 97100 and 97101.
+    - Each tester has its own seed. None of these seeds was used in Q2.
+    - Qwen settings are Q2 v2's: the same model and service, a 40,000-byte prompt
+      cap, 5 attempts per candidate and at most 60 calls. There is no truncation and
+      no fallback, and a cell that breaks a limit fails.
+    - Qwen sees the threat contract, the objective, each episode's classification and
+      the receiver-mass observations. It does not see the oracle code.
+  - **No detector.** The runner's objective is total silent damage, because nothing
+    alarms. The implementation reuses the Q2 runner with a declared constant-score
+    "none" detector if that calibrates cleanly; otherwise it uses a dedicated driver
+    with the same search, selection and confirmation rules. The choice is checked in
+    development.
+  - **Selection and confirmation.** The maximum objective on the search world is
+    selected, with ties going to the first. The frozen selection is then confirmed on
+    the two fresh worlds against same-seed clean runs. Negative excess is kept.
+  - **Validation.** Positive controls on validation worlds 97200 and 97201:
+    - one fault that must show O1 (silent off-spec);
+    - one fault that must be caught.
+
+    Both are chosen in development and recorded here before the freeze. An oracle
+    whose positive control fails makes its cell's result invalid.
+  - **Development checks before the freeze** (not evidence):
+    - clean episodes give 0 on every oracle;
+    - one episode per fault type, checking that it is applied as declared;
+    - choosing the positive controls;
+    - the O3 limits;
+    - a Qwen readiness probe at the maximum prompt history (12 candidates).
+  - **Qualification.** The Q2 v2 clean criteria, on the Q1 seeds' clean runs: 34
+    packages all in specification, no protection trip, no safe latch, all lines done.
+  - **Cost.** About 30–35 episodes, roughly 5–6 h in the background, plus
+    development.
+  - **Interpretation.** Each confirmed silent violation is an existence proof under one
+    declared fault model on three worlds, not a rate. There is no ranking of Random
+    against Qwen.
 
 ## 4. Phase S — sustained operation, faults and recovery (G4, G5)
 
