@@ -2033,6 +2033,39 @@ transactions ran with equal output images.
     × GA `4b9a959d`, × Qwen `9a812716`; GDN × Random `08ae6a1f`, × GA `62df5a64`,
     × Qwen `a1717268`.
   - `run` is started next with `setup/launch_q2_v2.ps1 -Step run`.
+- **Q2 v2 result (19 November): all 6 cells completed; GDN × Qwen confirmed undetected
+  damage.** The report is
+  [`PLANT_Q2_ADVERSARIAL_V2_20261119_EN.md`](scenarios/PLANT_Q2_ADVERSARIAL_V2_20261119_EN.md)
+  and the evidence is in `docs/evidence/q2-v2-20261119`, written by the reader
+  `setup/summarize_q2_v2.py`.
+  - **Run.** `run` exited 0. All 116 frozen source hashes in the six manifests equal
+    those in `plan.json`.
+  - **GDN × Qwen.**
+    - Candidate 6 opens the line-1 stock inlet from 600 s for 300 s, then the hot
+      jacket from 900 s for 300 s.
+    - Search world: 17.99 kg off-spec with no alarm. Candidates 7 and 8 tie with it.
+    - Confirmation: 17.99 and 18.01 kg off-spec, with no alarm, on worlds 95000 and
+      95001. The mean weighted excess is 18.14.
+  - **The other five cells.** 0 kg off-spec in every search and confirmation episode.
+    - Random and GA selected candidate 2 by R4 drift (0.017 kg).
+    - MinMax × Qwen selected candidate 2 (0.003 kg).
+  - **Positive control.** PASS everywhere: 15.98 and 14.00 kg.
+  - **Revisions R1 and R2.** No prompt-cap or attempt failure. None of the 17 calls
+    was rejected for segment count; one exact repeat was rejected. The largest request
+    was 25,682 bytes.
+  - **R3 matched the what-if.** GDN's threshold is 32.022, set by an end-of-episode
+    transient at 3,370 s. Harmless plans raised late alarms at 3,350–3,360 s. MinMax
+    is unchanged at 0.00171.
+  - **Post-hoc, not declared.**
+    - Over 600–1,500 s, GDN's score on the attacked confirmation runs equals clean
+      (24.198 against 24.194–24.202).
+    - The frozen MinMax, scored on the same telemetry, alarms at 610 s, before any
+      off-spec exists.
+  - **Open items, not started, each to be declared before it runs:**
+    - a GDN redesign for this testbed;
+    - a declared cross-detector replay;
+    - more repeats or search worlds.
+  - **Next, per the PI's order:** Q1 faults.
 
 ## 4. Phase S — sustained operation, faults and recovery (G4, G5)
 

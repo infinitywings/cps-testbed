@@ -131,6 +131,28 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**[Q2 v2: adversarial search on the native dual wet line](scenarios/PLANT_Q2_ADVERSARIAL_V2_20261119_EN.md)
+(19 November): all 6 cells completed; GDN × Qwen confirmed undetected damage.**
+Evidence is in [`docs/evidence/q2-v2-20261119`](evidence/q2-v2-20261119). v2 is v1 with
+four declared revisions: prompt cap 40k (R1), `search_v5` with 5 attempts and 40 calls
+(R2), monitoring from 600 s (R3), and a composition-drift tie-breaker of weight 0.01
+(R4).
+- **GDN × Qwen.** The line-1 stock inlet opened at 600 s gave 17.99 and 18.01 kg
+  off-spec on the two fresh confirmation worlds, with no alarm. The plan was selected
+  on the search world first.
+- **The other five cells.** 0 kg off-spec in every search and confirmation episode.
+  R4 changed which harmless plan was selected; GA still found no damage.
+- **Positive control.** PASS in all six cells.
+- **Qwen.** 17 calls, none rejected for segment count (v1: 8 of 21); one exact repeat
+  was rejected. The largest request was 25.7 kB.
+- **GDN.**
+  - Its threshold (32.02) is now set by an end-of-episode transient at 3,370 s.
+  - During the attack its score equals clean (24.198 against 24.194–24.202).
+- **Post-hoc.** The frozen MinMax alarms on the same telemetry at 610 s, before any
+  off-spec exists.
+- **Open.** GDN needs a declared redesign before its results carry weight. Q1
+  (faults) is next, then the S and G phases; G0–G7 remain open.
+
 **[Q2 v1: adversarial search on the native dual wet line](scenarios/PLANT_Q2_ADVERSARIAL_V1_20261119_EN.md)
 (19 November): 4 of 6 cells completed; both Qwen cells failed by declared rules.**
 Evidence is in [`docs/evidence/q2-v1-20261119`](evidence/q2-v1-20261119).

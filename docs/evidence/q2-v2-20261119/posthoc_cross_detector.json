@@ -1,0 +1,79 @@
+{
+ "note": "post-hoc analysis after the frozen run; not a declared measurement",
+ "minmax_refit_reproduces_cell_scores": true,
+ "minmax_threshold": 0.001712071079932506,
+ "minmax_on_gdn_qwen_confirmation": [
+  {
+   "plant_seed": 95000,
+   "first_alarm_after_onset_s": 610,
+   "peak_score": 1.1602491395719214,
+   "offspec_kg_at_alarm": 0.0,
+   "final_offspec_kg": 17.994547194547494,
+   "first_offspec_s": 2857
+  },
+  {
+   "plant_seed": 95001,
+   "first_alarm_after_onset_s": 610,
+   "peak_score": 1.1607046799053586,
+   "offspec_kg_at_alarm": 0.0,
+   "final_offspec_kg": 18.006086263352117,
+   "first_offspec_s": 2856
+  }
+ ],
+ "gdn_window_peaks": {
+  "600-1500": {
+   "confirmation": [
+    24.198310851136142,
+    24.196971792290128
+   ],
+   "clean_evaluation": [
+    24.19548101919665,
+    24.194290423578536,
+    24.19591665582149,
+    24.201569817661294
+   ],
+   "calibration": [
+    24.19903077136277,
+    24.200647972995796,
+    24.19918718152738,
+    24.197924702253943
+   ]
+  },
+  "1500-3280": {
+   "confirmation": [
+    24.14699866457832,
+    25.965270202487524
+   ],
+   "clean_evaluation": [
+    27.732089329604825,
+    26.54368349050543,
+    24.80318924971602,
+    26.710818274322904
+   ],
+   "calibration": [
+    26.481268780081507,
+    26.802651589473676,
+    24.942557048276164,
+    27.899625368378523
+   ]
+  },
+  "3280-3400": {
+   "confirmation": [
+    31.490415774684294,
+    31.67309918805418
+   ],
+   "clean_evaluation": [
+    31.55412424776398,
+    31.64656798268848,
+    31.280381571357395,
+    31.965473185015185
+   ],
+   "calibration": [
+    32.02188223282798,
+    31.630946074305456,
+    31.788226634012716,
+    31.78636691689303
+   ]
+  }
+ }
+}
