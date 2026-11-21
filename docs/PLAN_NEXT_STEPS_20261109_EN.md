@@ -2380,6 +2380,33 @@ transactions ran with equal output images.
   - **Frozen cells:** `none_none_random_r0` (`4eed95e8`) and `none_none_llm_search_r0`
     (`b84758c6`).
   - `run` is started next with `setup/launch_q1_v1.ps1 -Step run -Version 3`.
+- **Q1 v3 result (21 November): both cells completed. Each confirmed one silent-harm
+  actuator fault, and every positive control passed.** The report is
+  [`PLANT_Q1_FAULTS_V3_20261121_EN.md`](scenarios/PLANT_Q1_FAULTS_V3_20261121_EN.md),
+  with evidence in `docs/evidence/q1-v3-20261121`.
+  - **Random.** Candidate 1, the line-2 cold jacket forced on from 779 s for 718 s.
+    Confirmation on 97100 and 97101: line 2 stalled at 8 of 16 packages, with no flag,
+    no latch and no reject. Mean excess 8.00.
+  - **Qwen.** 8 candidates, then the declared convergence stop. It selected candidate
+    8, the line-2 stock inlet forced open from 120 s for 1,200 s.
+    - Confirmation: line 2 made 4 and 5 of 16 packages, all off-spec (share 0.467),
+      and the PLC still reported "all done". `inletHigh` fired at about 295 s, with no
+      reject and no latch.
+    - Mean excess 16.03.
+  - **Positive controls.**
+    - Silent: line-1 stock inlet, 18.00 and 18.04 kg on 97200 and 97201, in both cells.
+    - Caught: line-1 water inlet raised `inletHigh` with no silent harm.
+  - **Other observations.**
+    - 35 episodes, none failed.
+    - No PLC runtime stopped itself, so V3-1 was never needed.
+    - O3 was never reached.
+    - Qwen's search reproduced v1b and v2 exactly.
+  - **Q1 is complete for the declared single-fault model.** Open items, not started:
+    - repeats or more worlds;
+    - the deferred fault classes;
+    - an O3 positive control;
+    - PLC safeguards for the two confirmed faults, which would be a PLC design change.
+  - **Next, per the PI's order:** the S and G phases.
 
 ## 4. Phase S — sustained operation, faults and recovery (G4, G5)
 

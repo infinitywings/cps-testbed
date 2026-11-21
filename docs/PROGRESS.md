@@ -131,6 +131,23 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**[Q1 v3: single bounded faults on the native dual wet line](scenarios/PLANT_Q1_FAULTS_V3_20261121_EN.md)
+(21 November): both cells completed. Two single actuator faults gave silent harm,
+confirmed on two fresh worlds each.** Evidence is in
+[`docs/evidence/q1-v3-20261121`](evidence/q1-v3-20261121).
+- **Random.** The line-2 cold jacket forced on stalled line 2 at 8 of 16 packages on
+  both worlds. There was no flag, no latch and no reject. Mean excess 8.00.
+- **Qwen.** The line-2 stock inlet forced open from 120 s left line 2 with 4–5 of 16
+  packages, all off-spec (share 0.467 against 0.6), yet the PLC reported "all done".
+  `inletHigh` fired, with no reject and no latch. Mean excess 16.03.
+- **Positive controls.** Silent control: 18.00 and 18.04 kg. The caught control also
+  passed.
+- **O3** was never reached. All 35 episodes connected on their first PLC runtime.
+- **Qwen** reproduced its v1b and v2 search exactly, then converged by the declared
+  rule.
+- **Next.** Q1 is complete for this fault model; the S and G phases follow. G0–G7
+  remain open.
+
 **[Q1 v2: single bounded faults](scenarios/PLANT_Q1_FAULTS_V2_20261121_EN.md) (21 November):
 both cells failed, preserved. Random's selected fault was confirmed before its cell
 failed at validation.** Evidence is in
