@@ -91,7 +91,21 @@ async def run(out, seed, plan, horizon):
     try:
         result['plc_build_receipt'] = runtime.start()
         await owner.open()
-        client, result['plc_connect_wait_s'] = connect_plc()
+        # Q1 v3: before any plant time passes, a PLC that stopped itself (the runtime's start-up scan watchdog, 2 of 161
+        # runtimes in Q1 v1b/v2) is replaced by a fresh runtime in a new folder, at most 3 runtimes in all; each is recorded.
+        result['plc_runtime_starts'] = [{'dir': 'plc_runtime'}]
+        for n in range(1, 4):
+            try:
+                client, result['plc_connect_wait_s'] = connect_plc(limit_s=10.)
+                break
+            except ConnectionRefusedError:
+                result['plc_runtime_starts'][-1]['connect'] = 'refused'
+                result['plc_runtime_starts'][-1]['exit'] = runtime.stop()
+                if n == 3:
+                    raise
+                runtime = WetPLCRuntime(PLC_BUILD, out / f'plc_runtime_restart{n}')
+                result['plc_runtime_starts'].append({'dir': f'plc_runtime_restart{n}'})
+                runtime.start()
         rw.writerow({k: owner.snapshot[k] for k in spec['read_channels']})
         done_at = None
         for tick in range(1, round(horizon * 10) + 1):

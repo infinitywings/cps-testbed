@@ -7,10 +7,12 @@ import json
 from collections import Counter
 from pathlib import Path
 import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-STUDY = ROOT / 'outputs/q1_faults_v1b'
-OUT = ROOT / 'docs/evidence/q1-v1b-20261120'
+# Optional arguments: study folder and evidence folder (default: v1b). Q1 v2: outputs/q1_faults_v2 docs/evidence/q1-v2-20261121
+STUDY = ROOT / (sys.argv[1] if len(sys.argv) > 1 else 'outputs/q1_faults_v1b')
+OUT = ROOT / (sys.argv[2] if len(sys.argv) > 2 else 'docs/evidence/q1-v1b-20261120')
 CELLS = ['none_none_random_r0', 'none_none_llm_search_r0']
 
 
@@ -63,6 +65,13 @@ def cell(name):
                                  'plan': json.loads((Path(r['folder']).parent / (Path(r['folder']).name + '.plan.json')).read_text())}
                                 for r in acc['requests'] if r['plan_sha256'] not in scored and (Path(r['folder']) / 'result.json').exists()]
     out['search'] = rows
+    for name in ('selection.json', 'validation.json'):
+        if (run / name).exists():
+            out[name[:-5]] = json.loads((run / name).read_text())
+    conf = [e for e in jl(run / 'episodes.jsonl') if e.get('phase') == 'confirmation']
+    out['confirmation_episodes'] = [{k: e.get(k) for k in ('plant_seed', 'd_total', 'physical_after_start')} for e in conf]
+    acc_t = json.loads((run / 'budget.json').read_text()) if (run / 'budget.json').exists() else {}
+    out['converged'] = acc_t.get('model', {}).get('converged') if isinstance(acc_t.get('model'), dict) else None
     if (run / 'model_calls.jsonl').exists():
         out['model_calls'] = [{'call_id': m['call_id'], 'status': m['status'], 'candidate_id': m.get('candidate_id'),
                                'usage': m.get('usage'), 'latency_seconds': m.get('latency_seconds'),
@@ -75,7 +84,7 @@ if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
     plan = json.loads((STUDY / 'plan.json').read_text())
     commit = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    summary = {'study': 'q1_faults_v1b', 'design_sha256_prefix': plan['design_sha256'][:16], 'frozen_source_commit': plan['source']['git_commit'],
+    summary = {'study': STUDY.name, 'design_sha256_prefix': plan['design_sha256'][:16], 'frozen_source_commit': plan['source']['git_commit'],
                'source_commit_at_read': commit, 'qualification': json.loads((STUDY / 'qualification.json').read_text()),
                'caught_control': json.loads((STUDY / 'caught_control.json').read_text()), 'cells': {c: cell(c) for c in CELLS}}
     (OUT / 'summary.json').write_text(json.dumps(summary, indent=1, default=str) + '\n')

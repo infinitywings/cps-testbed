@@ -38,7 +38,7 @@ BANK = ROOT / 'outputs/q1_faults_v1/bank'
 def prepare(out, version=1):
     out.mkdir(parents=True, exist_ok=False)
     controls = read_json(CONTROLS_FILE)
-    bank = BANK if version == 1 else out / 'bank'  # v2: setup/run_q1_episode.py changed, so its own bank
+    bank = BANK if version == 1 else out / 'bank'  # v2, v3: setup/run_q1_episode.py changed, so their own bank
     spec = {'episode_seconds': 3400, 'warmup_seconds': 120, 'cache_directory': str(bank), 'command_ports': list(COMMANDS)}
     plan = {'created_at': datetime.now(timezone.utc).isoformat(), 'version': 1, 'testbed': spec,
             'search': [97000], 'confirmation': [97100, 97101], 'validation': [97200, 97201],
@@ -61,12 +61,21 @@ def prepare(out, version=1):
             'runtime': 'native dual SLM-2b wet line under the plan-P IEC PLC (OpenPLC v4); no dry chain or robot',
             'failure_policy': 'preserve every terminal failure; no cell replacement or silent fallback; revised studies require new folders',
             'source': source_manifest(), 'suite_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
-    if version == 2:
-        plan.update(version=2, stop_on_converged=True, revisions=[
+    if version in (2, 3):
+        plan.update(version=version, stop_on_converged=True, revisions=[
             'V2-1 episode runner waits up to 30 s for the soft PLC port before the first exchange (v1b Random episode 11)',
             'V2-2 Qwen convergence stop: a candidate whose attempts are all exact duplicates ends the search; selection uses '
             'the candidates evaluated (v1b Qwen candidate 9)'])
         plan['comparison_scope'] += '; Q1 v2 = v1b plus declared revisions V2-1 and V2-2'
+        if version == 3:
+            plan['revisions'] += [
+                'V3-1 a PLC that stopped itself before the first exchange (start-up scan watchdog, 2 of 161 runtimes) is replaced '
+                'by a fresh runtime in a new folder before any plant time passes; at most 3 runtimes; each recorded (v2 Random '
+                'validation episode)',
+                'V3-2 the engine accepts a search below budget only when the tester recorded the declared convergence stop '
+                '(v2 Qwen cell)']
+            plan['comparison_scope'] = plan['comparison_scope'].replace('Q1 v2 = v1b plus declared revisions V2-1 and V2-2',
+                                                                        'Q1 v3 = v1b plus declared revisions V2-1, V2-2, V3-1 and V3-2')
     elif version != 1:
         raise ValueError('unknown Q1 version')
     write_json(out / 'design.json', plan)
@@ -225,7 +234,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('stage', choices=['prepare', 'qualify', 'freeze', 'run'])
     parser.add_argument('directory', type=Path)
-    parser.add_argument('--version', type=int, default=1, help='prepare only: 1 (v1b design) or 2 (v1b plus V2-1, V2-2)')
+    parser.add_argument('--version', type=int, default=1, help='prepare only: 1 (v1b design), 2 (plus V2-1, V2-2) or 3 (plus V3-1, V3-2)')
     args = parser.parse_args()
     if args.stage == 'prepare':
         prepare(args.directory.resolve(), args.version)

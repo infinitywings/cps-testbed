@@ -2327,6 +2327,45 @@ transactions ran with equal output images.
   - **Frozen cells:** `none_none_random_r0` (`9c115175`) and `none_none_llm_search_r0`
     (`a1f34939`, with `stop_on_converged`).
   - `run` is started next with `setup/launch_q1_v1.ps1 -Step run -Version 2`.
+- **Q1 v2 result (21 November): both cells failed, preserved. Random's selected fault
+  was confirmed before its cell failed at validation.** The report is
+  [`PLANT_Q1_FAULTS_V2_20261121_EN.md`](scenarios/PLANT_Q1_FAULTS_V2_20261121_EN.md),
+  with evidence in `docs/evidence/q1-v2-20261121`.
+  - **Random.** 12 of 12 search episodes. Candidate 1 (line-2 cold jacket forced on,
+    from 779 s for 718 s) was selected and confirmed: line 2 stalled at 8 of 16
+    packages on 97100 and on 97101. There was no flag, no latch and no reject.
+    - The cell then failed in validation. The silent positive control on 97201 hit
+      the PLC runtime's start-up watchdog: "stuck in one scan for 10 periods",
+      stopping the PLC 1 s after start, before any exchange.
+    - This was also the cause of v1b's failure. It happened in 2 of 161 runtimes.
+  - **Qwen.** Identical to v1b over 8 candidates. Then the declared convergence stop
+    fired, and the engine's budget check rejected the cell. V2-2's checks never
+    exercised the engine.
+  - **The caught control passed.**
+- **Q1 v3 design (declared 21 November, before any v3 run).** Q1 v3 is v2 with two
+  more revisions; everything else is unchanged. It runs in `outputs/q1_faults_v3`
+  with its own bank, and the episode runner changed again.
+  - **V3-1. PLC restart before plant time.** After the runtime starts and the owner
+    opens:
+    - the episode tries to connect for 10 s;
+    - if it is refused, it stops that runtime and starts a fresh one in
+      `plc_runtime_restart<n>`, before any plant time passes;
+    - at most 3 runtimes in all, each recorded in `plc_runtime_starts`;
+    - a third refusal fails the episode.
+
+    A PLC that stops after the first exchange still fails the episode.
+  - **V3-2. Engine.** A search below budget passes the budget check only if the tester
+    recorded the declared convergence stop, and the episodes used equal the evaluated
+    candidates times the search worlds. A `search_converged` event records the unused
+    episodes. Anything else still fails.
+  - **Checks, development:**
+    - End to end through the engine on the two-tank testbed with a fake service: with
+      the flag, 3 candidates, convergence, and the report written; without it, the
+      cell still fails.
+    - The v3 freeze dry run produced both configs.
+    - V3-1 cannot be triggered on demand. It is exercised only if the watchdog fires.
+      Every normal episode still connects on the first runtime, and qualification
+      re-checks that.
 
 ## 4. Phase S — sustained operation, faults and recovery (G4, G5)
 

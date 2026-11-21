@@ -131,6 +131,19 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**[Q1 v2: single bounded faults](scenarios/PLANT_Q1_FAULTS_V2_20261121_EN.md) (21 November):
+both cells failed, preserved. Random's selected fault was confirmed before its cell
+failed at validation.** Evidence is in
+[`docs/evidence/q1-v2-20261121`](evidence/q1-v2-20261121).
+- **Confirmed on worlds 97100 and 97101:** the line-2 cold jacket forced on stalls
+  line 2 at 8 of 16 packages, with no protection flag, no PLC latch and no reject.
+- **Random's cell failed** on a PLC runtime start-up watchdog stop, before any plant
+  time (2 of 161 runtimes; also v1b's cause).
+- **Qwen** reproduced v1b exactly. Its declared convergence stop then fired, and the
+  engine's budget check (never exercised in V2-2's tests) rejected the cell.
+- **Next.** Q1 v3 (PLC restart before plant time; the engine accepts a declared
+  convergence) is declared and running.
+
 **[Q1 v1b: single bounded faults on the native dual wet line](scenarios/PLANT_Q1_FAULTS_V1B_20261120_EN.md)
 (20 November): both cells failed by declared rules; nothing confirmed.** Evidence is in
 [`docs/evidence/q1-v1b-20261120`](evidence/q1-v1b-20261120).

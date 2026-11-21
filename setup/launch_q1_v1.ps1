@@ -1,7 +1,7 @@
 # Q1 v1 (docs/PLAN_NEXT_STEPS_20261109_EN.md, phase Q): prepare -> qualify -> freeze; run is a separate step.
-param([ValidateSet('pre_run','run')][string]$Step='pre_run', [int]$Version=2)
+param([ValidateSet('pre_run','run')][string]$Step='pre_run', [int]$Version=3)
 Set-Location C:\Users\missi\OneDrive\Desktop\workspace\CPS
-$S = if ($Version -eq 2) { 'outputs/q1_faults_v2' } else { 'outputs/q1_faults_v1b' }
+$S = @{1 = 'outputs/q1_faults_v1b'; 2 = 'outputs/q1_faults_v2'; 3 = 'outputs/q1_faults_v3'}[$Version]
 $venv = '.venv/Scripts/python.exe'
 function Invoke-Stage($stage) {
     $extra = @(); if ($stage -eq 'prepare') { $extra = @('--version', "$Version") }

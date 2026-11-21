@@ -238,8 +238,14 @@ class Experiment:
             clean = alarm_statistics(clean_scores, self.threshold, self.detector.every)
             self.event("search_started")
             selection = self.tester.run(self.query, self.space, self.knowledge, self.candidate_budget, context=context)
-            if self.ledger.phases["search"]["plant_episodes"] != self.ledger.limit:
+            converged = getattr(self.tester, "accounting", {}).get("converged")
+            used = self.ledger.phases["search"]["plant_episodes"]
+            # Q1 v3: a tester that recorded a declared convergence stop may end below the budget; anything else must use it all.
+            if used != self.ledger.limit and not (converged and used == converged["candidates_evaluated"] * self.search_worlds
+                                                  and used < self.ledger.limit):
                 raise RuntimeError("tester did not consume the declared total search budget")
+            if converged:
+                self.event("search_converged", candidates=converged["candidates_evaluated"], unused_plant_episodes=self.ledger.limit - used)
             plan = selection.pop("plan"); feedback = selection.pop("feedback")
             selected = {**selection, "candidate_id": feedback.candidate_id, "authorized_feedback": feedback.values,
                         "plan": plan.to_dict(), "plan_sha256": plan.fingerprint,
