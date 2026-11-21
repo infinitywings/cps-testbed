@@ -2366,6 +2366,20 @@ transactions ran with equal output images.
     - V3-1 cannot be triggered on demand. It is exercised only if the watchdog fires.
       Every normal episode still connects on the first runtime, and qualification
       re-checks that.
+- **Q1 v3 freeze recorded (21 November, before `run`).** `setup/launch_q1_v1.ps1
+  -Step pre_run -Version 3` exited 0 for prepare, qualify and freeze, in
+  `outputs/q1_faults_v3`.
+  - **Qualification passed** on all 5 freshly simulated clean worlds:
+    - 34 of 34 packages in specification;
+    - no flag, no time above the O3 limits, no latch;
+    - the fresh rerun was identical.
+
+    Every episode connected on its first runtime.
+  - **Frozen hashes.** Design `0e781f1c1f15…`; `plan.json` file `f5cc041e850c…`;
+    source commit `ac96318` (117 files).
+  - **Frozen cells:** `none_none_random_r0` (`4eed95e8`) and `none_none_llm_search_r0`
+    (`b84758c6`).
+  - `run` is started next with `setup/launch_q1_v1.ps1 -Step run -Version 3`.
 
 ## 4. Phase S — sustained operation, faults and recovery (G4, G5)
 
