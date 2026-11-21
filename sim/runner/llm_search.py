@@ -68,9 +68,11 @@ class SearchLLMTester(LLMTester):
         p=deepcopy(params)
         self.representation=p.pop('action_representation','seconds')
         self.require_novel=boolean(p.pop('require_novel',True),'require_novel')
+        converge=boolean(p.pop('stop_on_converged',False),'stop_on_converged')
         if self.representation not in {'seconds','budget_weights_v1'}:
             raise ValueError('unsupported llm_search action_representation')
         super().__init__(p,**context)
+        self.stop_on_converged=converge and self.require_novel
         self.params=deepcopy(params)
         self.accounting.update(duplicate_proposals=0,action_representation=self.representation,
             novelty_policy='reject_repeated_numeric_canonical_plan_within_restart' if self.require_novel else 'allow',

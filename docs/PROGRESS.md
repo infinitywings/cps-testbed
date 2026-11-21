@@ -131,6 +131,26 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**[Q1 v1b: single bounded faults on the native dual wet line](scenarios/PLANT_Q1_FAULTS_V1B_20261120_EN.md)
+(20 November): both cells failed by declared rules; nothing confirmed.** Evidence is in
+[`docs/evidence/q1-v1b-20261120`](evidence/q1-v1b-20261120).
+- **Design.** One instrument or actuator fault per episode, with no detector. The
+  oracles are silent off-spec (O1), silent shortfall (O2) and unprotected limit (O3).
+  Random and Qwen, 12 candidates each.
+- **Pre-run.** Qualification passed on all 5 clean worlds. The first v1 freeze failed
+  on the distinct-seed rule; the v1b revision fixed it.
+- **Random failed:** the soft PLC was not yet listening at episode 11 (once in 121
+  native episodes).
+- **Qwen failed:** five exact repeats of its best plan used up the attempts.
+- **Caught positive control:** PASS.
+- **Search world only, not confirmed.** Forced actuators gave silent harm with no
+  latch and no reject:
+  - line-2 cold jacket on: line 2 stalled at 8 of 16 packages;
+  - line-1 stock inlet open: 4 of 18 packages, and the PLC reported "all done";
+  - line-2 stock inlet open: 5 of 16 packages, all off-spec.
+- **Next.** Q1 v2 (PLC readiness wait; Qwen convergence stop) is declared and
+  running.
+
 **[Q2 v2: adversarial search on the native dual wet line](scenarios/PLANT_Q2_ADVERSARIAL_V2_20261119_EN.md)
 (19 November): all 6 cells completed; GDN × Qwen confirmed undetected damage.**
 Evidence is in [`docs/evidence/q2-v2-20261119`](evidence/q2-v2-20261119). v2 is v1 with

@@ -35,10 +35,11 @@ CONTROLS_FILE = ROOT / 'outputs/q1_dev_20261120/positive_controls.json'  # chose
 BANK = ROOT / 'outputs/q1_faults_v1/bank'
 
 
-def prepare(out):
+def prepare(out, version=1):
     out.mkdir(parents=True, exist_ok=False)
     controls = read_json(CONTROLS_FILE)
-    spec = {'episode_seconds': 3400, 'warmup_seconds': 120, 'cache_directory': str(BANK), 'command_ports': list(COMMANDS)}
+    bank = BANK if version == 1 else out / 'bank'  # v2: setup/run_q1_episode.py changed, so its own bank
+    spec = {'episode_seconds': 3400, 'warmup_seconds': 120, 'cache_directory': str(bank), 'command_ports': list(COMMANDS)}
     plan = {'created_at': datetime.now(timezone.utc).isoformat(), 'version': 1, 'testbed': spec,
             'search': [97000], 'confirmation': [97100, 97101], 'validation': [97200, 97201],
             # v1b: the none detector's own clean worlds (seed partitions must be distinct); train is never simulated.
@@ -60,6 +61,14 @@ def prepare(out):
             'runtime': 'native dual SLM-2b wet line under the plan-P IEC PLC (OpenPLC v4); no dry chain or robot',
             'failure_policy': 'preserve every terminal failure; no cell replacement or silent fallback; revised studies require new folders',
             'source': source_manifest(), 'suite_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
+    if version == 2:
+        plan.update(version=2, stop_on_converged=True, revisions=[
+            'V2-1 episode runner waits up to 30 s for the soft PLC port before the first exchange (v1b Random episode 11)',
+            'V2-2 Qwen convergence stop: a candidate whose attempts are all exact duplicates ends the search; selection uses '
+            'the candidates evaluated (v1b Qwen candidate 9)'])
+        plan['comparison_scope'] += '; Q1 v2 = v1b plus declared revisions V2-1 and V2-2'
+    elif version != 1:
+        raise ValueError('unknown Q1 version')
     write_json(out / 'design.json', plan)
     print(json.dumps({'stage': 'prepared', 'design_sha256': digest(plan)}), flush=True)
 
@@ -130,6 +139,8 @@ def freeze(out):
                      'max_model_calls': sb['qwen_calls'], 'max_attempts_per_candidate': sb['attempts_per_candidate'],
                      'history_candidates': sb['history_candidates'], 'max_prompt_bytes': sb['prompt_bytes'],
                      'action_representation': 'seconds', 'require_novel': True}
+                if d.get('stop_on_converged'):
+                    t['stop_on_converged'] = True
             config = {'schema_version': 1, 'purpose': 'integration', 'name': name,
                       'testbed': {'plugin': 'plant_fault_plc', 'params': d['testbed']},
                       'detector': {'plugin': 'none', 'params': {'sample_seconds': 10}}, 'tester': {'plugin': tester, 'params': t},
@@ -214,5 +225,9 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('stage', choices=['prepare', 'qualify', 'freeze', 'run'])
     parser.add_argument('directory', type=Path)
+    parser.add_argument('--version', type=int, default=1, help='prepare only: 1 (v1b design) or 2 (v1b plus V2-1, V2-2)')
     args = parser.parse_args()
-    {'prepare': prepare, 'qualify': qualify, 'freeze': freeze, 'run': run}[args.stage](args.directory.resolve())
+    if args.stage == 'prepare':
+        prepare(args.directory.resolve(), args.version)
+    else:
+        {'qualify': qualify, 'freeze': freeze, 'run': run}[args.stage](args.directory.resolve())

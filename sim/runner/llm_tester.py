@@ -59,6 +59,7 @@ class LLMTester:
             "max_completion_tokens_per_call": params["model_service"]["max_tokens"],
             "usage_semantics": "server-reported token totals are lower bounds when usage is missing; no automatic retry or fallback"}
         self.consumed = []
+        self.stop_on_converged = False  # Q1 v2: opt-in convergence stop (SearchLLMTester parameter)
 
     def _messages(self, context, knowledge, history, error):
         # Bound history deterministically. Retain the best authorized result and
@@ -114,12 +115,16 @@ class LLMTester:
         service = self.service_factory(self.params["model_service"], env_file=self.env_file)
         self.consumed = [x["id"] for x in knowledge.items]
         results, search_history, allocations = [], [], []
+        converged = False
         for restart in range(self.restarts):
+            if converged:
+                break
             allocation = candidate_budget // self.restarts + (restart < candidate_budget % self.restarts)
             allocations.append(allocation)
             local_history = []
             for slot in range(allocation):
                 error = None
+                statuses = []
                 for attempt in range(self.max_attempts_per_candidate):
                     if self.accounting["calls"] >= self.max_model_calls:
                         raise RuntimeError("LLM total model-call budget exhausted")
@@ -169,12 +174,20 @@ class LLMTester:
                                 results.append((plan, feedback))
                                 local_history.append({"plan": plan.to_dict(), "candidate_id": feedback.candidate_id, "feedback": feedback.values})
                     self._account(info, size)
+                    statuses.append(status)
                     self.audit("model_calls.jsonl", {"call_id": call_id, **info, "status": status, "error": error,
                         **({"candidate_id": feedback.candidate_id, "plan_sha256": plan.fingerprint,
                             "decoded_plan": plan.to_dict()} if status == "accepted" else {})})
                     if status == "accepted":
                         break
                 else:
+                    if self.stop_on_converged and results and all(s == "duplicate_rejected" for s in statuses):
+                        # Q1 v2 declared rule: every attempt repeated an evaluated plan, so the search has converged;
+                        # selection proceeds over the candidates already evaluated. Any other exhaustion still fails.
+                        self.accounting["converged"] = {"restart": restart, "slot": slot, "candidates_evaluated": len(results),
+                            "attempts": len(statuses), "rule": "all attempts for one candidate were exact duplicates of evaluated plans"}
+                        converged = True
+                        break
                     raise RuntimeError("LLM candidate attempts exhausted; no fallback candidate executed")
                 finite = [f.objective for _, f in results if f.objective is not None]
                 search_history.append({"restart": restart, "candidates": slot + 1,

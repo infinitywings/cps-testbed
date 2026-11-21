@@ -43,6 +43,19 @@ LEVEL_LIMITS = {'mix1': .87, 'mix2': .87, 'reactor': .87, 'buffer': .70, 'receiv
 TEMPERATURE_LIMIT_K = 345.15
 
 
+def connect_plc(limit_s=30.):
+    """Q1 v2 readiness wait: the soft PLC may not yet accept connections right after start (Q1 v1b, Random episode 11).
+    Waits at most limit_s of wall time before the first exchange; no simulated time passes and nothing is retried after."""
+    started = time.monotonic()
+    while True:
+        try:
+            return WetPLCClient(), time.monotonic() - started
+        except ConnectionRefusedError:
+            if time.monotonic() - started > limit_s:
+                raise
+            time.sleep(.5)
+
+
 def dropout_value(channel):
     if 'Temperature' in channel:
         return 273.15
@@ -78,7 +91,7 @@ async def run(out, seed, plan, horizon):
     try:
         result['plc_build_receipt'] = runtime.start()
         await owner.open()
-        client = WetPLCClient()
+        client, result['plc_connect_wait_s'] = connect_plc()
         rw.writerow({k: owner.snapshot[k] for k in spec['read_channels']})
         done_at = None
         for tick in range(1, round(horizon * 10) + 1):

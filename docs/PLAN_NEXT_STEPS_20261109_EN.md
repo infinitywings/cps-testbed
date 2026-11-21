@@ -2269,6 +2269,50 @@ transactions ran with equal output images.
     `none_none_llm_search_r0` (`0d2ea29c`).
   - `run` is started next with `setup/launch_q1_v1.ps1 -Step run`. After the cells
     it runs the caught positive control.
+- **Q1 v1b result (20 November): both cells failed by declared rules, preserved;
+  nothing confirmed.** The report is
+  [`PLANT_Q1_FAULTS_V1B_20261120_EN.md`](scenarios/PLANT_Q1_FAULTS_V1B_20261120_EN.md),
+  with evidence in `docs/evidence/q1-v1b-20261120`, written by
+  `setup/summarize_q1_v1b.py`.
+  - **Random failed at search episode 11:** `ConnectionRefusedError` on the soft PLC
+    port, 11 s in, before the fault ran. This is the only such failure in 121 native
+    episodes.
+  - **Qwen failed at candidate 9:** five exact repeats of candidate 8.
+  - **The caught positive control passed** on 97200 and 97201. The silent control was
+    not run, because it belongs to each cell's validation.
+  - **Silent harm on search world 97000, not confirmed.** None of these latched or
+    rejected.
+    - Line-2 cold jacket forced on: line 2 stalled at 8 of 16 packages, with no flag.
+    - Line-1 stock inlet forced open from 120 s: 4 of 18 packages on line 1, and the
+      PLC reported "all done". `inletHigh` fired.
+    - Line-2 stock inlet forced open from 120 s: 5 of 16 packages on line 2, all
+      off-spec (share 0.467 against 0.6). `inletHigh` fired.
+  - **O3 was never reached.**
+- **Q1 v2 design (declared 20 November, before any v2 run).** Q1 v2 is v1b with two
+  revisions. Everything else is unchanged: seeds, worlds, fault contract, oracles,
+  budgets, positive controls and qualification. It runs in `outputs/q1_faults_v2`
+  with its own episode bank; the episode runner changed, so everything is simulated
+  afresh.
+  - **V2-1. PLC readiness wait.** `setup/run_q1_episode.py` waits up to 30 s of wall
+    time for the soft PLC port to accept connections before the first exchange, and
+    records the wait. No simulated time passes. Nothing is retried after the run
+    starts, and a failure to connect within 30 s still fails the episode.
+  - **V2-2. Convergence stop for Qwen.** The `llm_search` parameter
+    `stop_on_converged` is opt-in; it is off by default, so earlier configs keep their
+    behaviour.
+    - If every attempt for one candidate is an exact repeat of an evaluated plan, the
+      search is recorded as converged. Selection and confirmation then proceed over
+      the candidates evaluated.
+    - Any other exhaustion still fails the cell: a schema or policy rejection, or a
+      mix of rejections.
+    - Random is unaffected.
+  - **Checks, development:**
+    - With the flag, a fake-service unit test stops after the repeated candidate and
+      selects the best evaluated one. Without the flag it still raises.
+    - The v2 freeze dry run sets the flag in the Qwen cell config only.
+    - The Q2 v2 tester context and Random plans are still reproduced exactly.
+  - **Interpretation** is unchanged: existence proofs on one search world and two
+    confirmation worlds, with no rates and no ranking.
 
 ## 4. Phase S — sustained operation, faults and recovery (G4, G5)
 

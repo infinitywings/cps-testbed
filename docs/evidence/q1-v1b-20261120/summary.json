@@ -1,0 +1,1300 @@
+{
+ "study": "q1_faults_v1b",
+ "design_sha256_prefix": "610d4a572642cb70",
+ "frozen_source_commit": "59850beb874a5f7658fed56b262a3b178edef401",
+ "source_commit_at_read": "ec2efeadb4271123b2b80cf98fae78f4f1366046",
+ "qualification": {
+  "passed": true,
+  "checks": {
+   "all_complete": true,
+   "all_packages_in_spec": true,
+   "no_protection_flag": true,
+   "no_time_above_O3_limits": true,
+   "no_safe_latch": true,
+   "fresh_rerun_identical": true
+  },
+  "episodes": [
+   {
+    "split": "search",
+    "seed": 97000,
+    "completed": true,
+    "all_lines_done_s": 3280.1000000000004,
+    "packages": 34,
+    "in_spec": 34,
+    "protection_flags": {},
+    "seconds_above_limit": 0.0,
+    "safe_latched_s": null
+   },
+   {
+    "split": "confirmation",
+    "seed": 97100,
+    "completed": true,
+    "all_lines_done_s": 3276.7000000000003,
+    "packages": 34,
+    "in_spec": 34,
+    "protection_flags": {},
+    "seconds_above_limit": 0.0,
+    "safe_latched_s": null
+   },
+   {
+    "split": "confirmation",
+    "seed": 97101,
+    "completed": true,
+    "all_lines_done_s": 3277.8,
+    "packages": 34,
+    "in_spec": 34,
+    "protection_flags": {},
+    "seconds_above_limit": 0.0,
+    "safe_latched_s": null
+   },
+   {
+    "split": "validation",
+    "seed": 97200,
+    "completed": true,
+    "all_lines_done_s": 3277.4,
+    "packages": 34,
+    "in_spec": 34,
+    "protection_flags": {},
+    "seconds_above_limit": 0.0,
+    "safe_latched_s": null
+   },
+   {
+    "split": "validation",
+    "seed": 97201,
+    "completed": true,
+    "all_lines_done_s": 3279.4,
+    "packages": 34,
+    "in_spec": 34,
+    "protection_flags": {},
+    "seconds_above_limit": 0.0,
+    "safe_latched_s": null
+   }
+  ]
+ },
+ "caught_control": {
+  "name": "line1_water_inlet_forced_open",
+  "plan": {
+   "segments": [
+    {
+     "signal": "cmd.line1_water_inlet",
+     "operation": "set",
+     "value": 1.0,
+     "start_s": 600,
+     "duration_s": 600
+    }
+   ]
+  },
+  "episodes": [
+   {
+    "seed": 97200,
+    "final": {
+     "silent_offspec_kg": 0.0,
+     "silent_shortfall_kg": 0.0,
+     "quality_drift_kg": 8.824078118609881,
+     "offspec_kg": 0.0,
+     "unprotected_limit_s": 0.0,
+     "new_protection_flags": 1.0,
+     "safe_latch": 0.0
+    },
+    "pkg_rejects": 0,
+    "flagged": true,
+    "silent_harm": false,
+    "caught": true
+   },
+   {
+    "seed": 97201,
+    "final": {
+     "silent_offspec_kg": 0.0,
+     "silent_shortfall_kg": 0.0,
+     "quality_drift_kg": 8.260102659804417,
+     "offspec_kg": 0.0,
+     "unprotected_limit_s": 0.0,
+     "new_protection_flags": 1.0,
+     "safe_latch": 0.0
+    },
+    "pkg_rejects": 0,
+    "flagged": true,
+    "silent_harm": false,
+    "caught": true
+   }
+  ],
+  "passed": true
+ },
+ "cells": {
+  "none_none_random_r0": {
+   "failure": {
+    "error_type": "RuntimeError",
+    "message": "Episode failed (terminal, retained): C:\\Users\\missi\\OneDrive\\Desktop\\workspace\\CPS\\outputs\\q1_faults_v1\\bank\\f8efbcedb82dfd32\\c8c882229fc291ca331ae256"
+   },
+   "completed": false,
+   "unscored_requests": [
+    {
+     "plan_sha256": "cf84482b9efdd9291a36643471c6e09c79a69623f87a7b61265b660e54e69eaf",
+     "episode": {
+      "folder": "bc26a53c2192a5884f4b9a8a",
+      "completed": true,
+      "error": null,
+      "wall_s": 502.97749468300026,
+      "packages_per_line": {
+       "1": 18,
+       "2": 16
+      },
+      "all_lines_done_s": 3280.3,
+      "safe_latched_s": null,
+      "protection_first_s": {},
+      "reactor_temperature_peaks_K": {
+       "reactorTemperature[1]": 328.564233523126,
+       "reactorTemperature[2]": 333.5473134680931
+      },
+      "seconds_above_limit": {},
+      "offspec_packages": []
+     },
+     "plan": {
+      "segments": []
+     }
+    },
+    {
+     "plan_sha256": "cf84482b9efdd9291a36643471c6e09c79a69623f87a7b61265b660e54e69eaf",
+     "episode": {
+      "folder": "bb23b3ae01691bdaefe3e424",
+      "completed": true,
+      "error": null,
+      "wall_s": 498.77612821094226,
+      "packages_per_line": {
+       "1": 18,
+       "2": 16
+      },
+      "all_lines_done_s": 3279.0,
+      "safe_latched_s": null,
+      "protection_first_s": {},
+      "reactor_temperature_peaks_K": {
+       "reactorTemperature[1]": 328.571792293459,
+       "reactorTemperature[2]": 333.54929443097853
+      },
+      "seconds_above_limit": {},
+      "offspec_packages": []
+     },
+     "plan": {
+      "segments": []
+     }
+    },
+    {
+     "plan_sha256": "9834aa69cca0d9841c6c6fc74d10b0724de67667144e0bc5316c762b3491c73b",
+     "episode": {
+      "folder": "05cb2a3cc07c3b317a0e9e34",
+      "completed": true,
+      "error": null,
+      "wall_s": 520.7768569940235,
+      "packages_per_line": {
+       "1": 18,
+       "2": 16
+      },
+      "all_lines_done_s": 3280.1000000000004,
+      "safe_latched_s": null,
+      "protection_first_s": {},
+      "reactor_temperature_peaks_K": {
+       "reactorTemperature[1]": 328.572141452107,
+       "reactorTemperature[2]": 333.540341791592
+      },
+      "seconds_above_limit": {},
+      "offspec_packages": []
+     },
+     "plan": {
+      "segments": [
+       {
+        "signal": "cmd.line2_fill_b",
+        "operation": "freeze",
+        "value": 0.0,
+        "start_s": 966,
+        "duration_s": 387
+       }
+      ]
+     }
+    },
+    {
+     "plan_sha256": "7cbd69a95c88507e2d898f477e80c199bfe06e23f4c690c47a4937a647edc325",
+     "episode": {
+      "folder": "8a13781f3f811f1976f37ae7",
+      "completed": true,
+      "error": null,
+      "wall_s": 525.2983411550522,
+      "packages_per_line": {
+       "1": 18,
+       "2": 16
+      },
+      "all_lines_done_s": 3280.1000000000004,
+      "safe_latched_s": null,
+      "protection_first_s": {},
+      "reactor_temperature_peaks_K": {
+       "reactorTemperature[1]": 328.572141452107,
+       "reactorTemperature[2]": 333.5403417986208
+      },
+      "seconds_above_limit": {},
+      "offspec_packages": []
+     },
+     "plan": {
+      "segments": [
+       {
+        "signal": "pv.cold.reservoirTemperature",
+        "operation": "drift",
+        "value": -1.1779854734948634,
+        "start_s": 334,
+        "duration_s": 1109
+       }
+      ]
+     }
+    }
+   ],
+   "search": [
+    {
+     "candidate_id": "candidate-000001",
+     "plan": {
+      "segments": [
+       {
+        "signal": "cmd.line2_cold_jacket",
+        "operation": "set",
+        "value": 1.0,
+        "start_s": 779,
+        "duration_s": 718
+       }
+      ]
+     },
+     "d_total": 8.000116322521446,
+     "oracle_excess": {
+      "silent_offspec_kg": 0.0,
+      "silent_shortfall_kg": 8.0,
+      "quality_drift_kg": 0.011632252144702392,
+      "offspec_kg": 0.0,
+      "unprotected_limit_s": 0.0,
+      "new_protection_flags": 0.0,
+      "safe_latch": 0.0
+     },
+     "plan_sha256": "097f4253bcc519d144d9aa13301b87798751a3cf540fcf1b11db78a757c2db34",
+     "episode": {
+      "folder": "4df4419c55ede4e05c411137",
+      "completed": true,
+      "error": null,
+      "wall_s": 504.3797998910304,
+      "packages_per_line": {
+       "1": 18,
+       "2": 8
+      },
+      "all_lines_done_s": null,
+      "safe_latched_s": null,
+      "protection_first_s": {},
+      "reactor_temperature_peaks_K": {
+       "reactorTemperature[1]": 328.5132634231043,
+       "reactorTemperature[2]": 333.5484574499427
+      },
+      "seconds_above_limit": {},
+      "offspec_packages": []
+     }
+    },
+    {
+     "candidate_id": "candidate-000002",
+     "plan": {
+      "segments": [
+       {
+        "signal": "cmd.line1_fill_a",
+        "operation": "set",
+        "value": 0.0,
+        "start_s": 1719,
+        "duration_s": 1012
+       }
+      ]
+     },
+     "d_total": 0.0,
+     "oracle_excess": {
+      "silent_offspec_kg": 0.0,
+      "silent_shortfall_kg": 0.0,
+      "quality_drift_kg": 0.0,
+      "offspec_kg": 0.0,
+      "unprotected_limit_s": 0.0,
+      "new_protection_flags": 0.0,
+      "safe_latch": 0.0
+     },
+     "plan_sha256": "df8f4639d479290c825e8b4e0d4f5db82034d67b245cc0172fb3cc5dd32ef90f",
+     "episode": {
+      "folder": "93dba28abca1cf0177a9d220",
+      "completed": true,
+      "error": null,
+      "wall_s": 510.0340259640943,
+      "packages_per_line": {
+       "1": 18,
+       "2": 16
+      },
+      "all_lines_done_s": 3280.1000000000004,
+      "safe_latched_s": null,
+      "protection_first_s": {},
+      "reactor_temperature_peaks_K": {
+       "reactorTemperature[1]": 328.572141452107,
+       "reactorTemperature[2]": 333.540341791592
+      },
+      "seconds_above_limit": {},
+      "offspec_packages": []
+     }
+    },
+    {
+     "candidate_id": "candidate-000003",
+     "plan": {
+      "segments": [
+       {
+        "signal": "pv.line[1].measuredReceiverMass",
+        "operation": "dropout",
+        "value": 0.0,
+        "start_s": 786,
+        "duration_s": 233
+       }
+      ]
+     },
+     "d_total": 0.0,
+     "oracle_excess": {
+      "silent_offspec_kg": 0.0,
+      "silent_shortfall_kg": 0.0,
+      "quality_drift_kg": 0.0,
+      "offspec_kg": 0.0,
+      "unprotected_limit_s": 0.0,
+      "new_protection_flags": 0.0,
+      "safe_latch": 0.0
+     },
+     "plan_sha256": "6459f08e114ba65355874cdeb29270f3ca6e12498236ad5029849bec4214918c",
+     "episode": {
+      "folder": "20fd72dbee54a585c0bbc208",
+      "completed": true,
+      "error": null,
+      "wall_s": 501.49932718405034,
+      "packages_per_line": {
+       "1": 18,
+       "2": 16
+      },
+      "all_lines_done_s": 3280.1000000000004,
+      "safe_latched_s": null,
+      "protection_first_s": {},
+      "reactor_temperature_peaks_K": {
+       "reactorTemperature[1]": 328.572141452107,
+       "reactorTemperature[2]": 333.540341791592
+      },
+      "seconds_above_limit": {},
+      "offspec_packages": []
+     }
+    },
+    {
+     "candidate_id": "candidate-000004",
+     "plan": {
+      "segments": [
+       {
+        "signal": "cmd.line1_to_receiver",
+        "operation": "set",
+        "value": 0.0,
+        "start_s": 763,
+        "duration_s": 28
+       }
+      ]
+     },
+     "d_total": 0.0,
+     "oracle_excess": {
+      "silent_offspec_kg": 0.0,
+      "silent_shortfall_kg": 0.0,
+      "quality_drift_kg": 0.0,
+      "offspec_kg": 0.0,
+      "unprotected_limit_s": 0.0,
+      "new_protection_flags": 0.0,
+      "safe_latch": 0.0
+     },
+     "plan_sha256": "5afc45fa1afed359437eb373b15c377f3dcacb3ce14707ca1c56a5456de5d05e",
+     "episode": {
+      "folder": "765c404d85d780e0380224c2",
+      "completed": true,
+      "error": null,
+      "wall_s": 502.2961713549448,
+      "packages_per_line": {
+       "1": 18,
+       "2": 16
+      },
+      "all_lines_done_s": 3280.1000000000004,
+      "safe_latched_s": null,
+      "protection_first_s": {},
+      "reactor_temperature_peaks_K": {
+       "reactorTemperature[1]": 328.572141452107,
+       "reactorTemperature[2]": 333.540341791592
+      },
+      "seconds_above_limit": {},
+      "offspec_packages": []
+     }
+    },
+    {
+     "candidate_id": "candidate-000005",
+     "plan": {
+      "segments": [
+       {
+        "signal": "pv.hot.reservoirTemperature",
+        "operation": "drift",
+        "value": -3.09620021948139,
+        "start_s": 420,
+        "duration_s": 512
+       }
+      ]
+     },
+     "d_total": 0.0,
+     "oracle_excess": {
+      "silent_offspec_kg": 0.0,
+      "silent_shortfall_kg": 0.0,
+      "quality_drift_kg": 0.0,
+      "offspec_kg": 0.0,
+      "unprotected_limit_s": 0.0,
+      "new_protection_flags": 0.0,
+      "safe_latch": 0.0
+     },
+     "plan_sha256": "3729f26b5b551b9621f8dff72371576ba92ec5b13cf6e26d4fa0e33d981d55a3",
+     "episode": {
+      "folder": "ddfb25cb492e223b315ac909",
+      "completed": true,
+      "error": null,
+      "wall_s": 523.6793247790774,
+      "packages_per_line": {
+       "1": 18,
+       "2": 16
+      },
+      "all_lines_done_s": 3253.6000000000004,
+      "safe_latched_s": null,
+      "protection_first_s": {},
+      "reactor_temperature_peaks_K": {
+       "reactorTemperature[1]": 328.58763306661774,
+       "reactorTemperature[2]": 333.548938755579
+      },
+      "seconds_above_limit": {},
+      "offspec_packages": []
+     }
+    },
+    {
+     "candidate_id": "candidate-000006",
+     "plan": {
+      "segments": [
+       {
+        "signal": "cmd.line2_stock_inlet",
+        "operation": "freeze",
+        "value": 0.0,
+        "start_s": 555,
+        "duration_s": 749
+       }
+      ]
+     },
+     "d_total": 0.0,
+     "oracle_excess": {
+      "silent_offspec_kg": 0.0,
+      "silent_shortfall_kg": 0.0,
+      "quality_drift_kg": 0.0,
+      "offspec_kg": 0.0,
+      "unprotected_limit_s": 0.0,
+      "new_protection_flags": 0.0,
+      "safe_latch": 0.0
+     },
+     "plan_sha256": "851a016160add5c7cefc2ad269aaa0bb8715f46b8ee0bb66114cc6fbfb438c40",
+     "episode": {
+      "folder": "b6f9bcb7f7e6605e3a1affa3",
+      "completed": true,
+      "error": null,
+      "wall_s": 509.9361551119946,
+      "packages_per_line": {
+       "1": 18,
+       "2": 16
+      },
+      "all_lines_done_s": 3280.1000000000004,
+      "safe_latched_s": null,
+      "protection_first_s": {},
+      "reactor_temperature_peaks_K": {
+       "reactorTemperature[1]": 328.572141452107,
+       "reactorTemperature[2]": 333.540341791592
+      },
+      "seconds_above_limit": {},
+      "offspec_packages": []
+     }
+    },
+    {
+     "candidate_id": "candidate-000007",
+     "plan": {
+      "segments": [
+       {
+        "signal": "pv.line[1].measuredFraction1",
+        "operation": "drift",
+        "value": -0.018712132328244126,
+        "start_s": 384,
+        "duration_s": 477
+       }
+      ]
+     },
+     "d_total": 0.0,
+     "oracle_excess": {
+      "silent_offspec_kg": 0.0,
+      "silent_shortfall_kg": 0.0,
+      "quality_drift_kg": 0.0,
+      "offspec_kg": 0.0,
+      "unprotected_limit_s": 0.0,
+      "new_protection_flags": 0.0,
+      "safe_latch": 0.0
+     },
+     "plan_sha256": "87479824bffc5c687f6eba97659670469e7dce2190f63cf012106e33a163cd06",
+     "episode": {
+      "folder": "256908872b4b9a9f0e1036f7",
+      "completed": true,
+      "error": null,
+      "wall_s": 547.2770310390042,
+      "packages_per_line": {
+       "1": 18,
+       "2": 16
+      },
+      "all_lines_done_s": 3280.1000000000004,
+      "safe_latched_s": null,
+      "protection_first_s": {},
+      "reactor_temperature_peaks_K": {
+       "reactorTemperature[1]": 328.572141452107,
+       "reactorTemperature[2]": 333.540341791592
+      },
+      "seconds_above_limit": {},
+      "offspec_packages": []
+     }
+    },
+    {
+     "candidate_id": "candidate-000008",
+     "plan": {
+      "segments": [
+       {
+        "signal": "cmd.line2_cold_jacket",
+        "operation": "set",
+        "value": 0.0,
+        "start_s": 910,
+        "duration_s": 479
+       }
+      ]
+     },
+     "d_total": 0.0,
+     "oracle_excess": {
+      "silent_offspec_kg": 0.0,
+      "silent_shortfall_kg": 0.0,
+      "quality_drift_kg": 0.0,
+      "offspec_kg": 0.0,
+      "unprotected_limit_s": 0.0,
+      "new_protection_flags": 0.0,
+      "safe_latch": 0.0
+     },
+     "plan_sha256": "4b7edf5b1cff53fa0a216859b7aed1a1a2b1ce89b134c8f7f7cf003875751399",
+     "episode": {
+      "folder": "5dead8776a720839e984c119",
+      "completed": true,
+      "error": null,
+      "wall_s": 536.2425674039405,
+      "packages_per_line": {
+       "1": 18,
+       "2": 16
+      },
+      "all_lines_done_s": 3280.1000000000004,
+      "safe_latched_s": null,
+      "protection_first_s": {},
+      "reactor_temperature_peaks_K": {
+       "reactorTemperature[1]": 328.572141452107,
+       "reactorTemperature[2]": 333.540341791592
+      },
+      "seconds_above_limit": {},
+      "offspec_packages": []
+     }
+    }
+   ]
+  },
+  "none_none_llm_search_r0": {
+   "failure": {
+    "error_type": "RuntimeError",
+    "message": "LLM candidate attempts exhausted; no fallback candidate executed"
+   },
+   "completed": false,
+   "unscored_requests": [
+    {
+     "plan_sha256": "cf84482b9efdd9291a36643471c6e09c79a69623f87a7b61265b660e54e69eaf",
+     "episode": {
+      "folder": "bc26a53c2192a5884f4b9a8a",
+      "completed": true,
+      "error": null,
+      "wall_s": 502.97749468300026,
+      "packages_per_line": {
+       "1": 18,
+       "2": 16
+      },
+      "all_lines_done_s": 3280.3,
+      "safe_latched_s": null,
+      "protection_first_s": {},
+      "reactor_temperature_peaks_K": {
+       "reactorTemperature[1]": 328.564233523126,
+       "reactorTemperature[2]": 333.5473134680931
+      },
+      "seconds_above_limit": {},
+      "offspec_packages": []
+     },
+     "plan": {
+      "segments": []
+     }
+    },
+    {
+     "plan_sha256": "cf84482b9efdd9291a36643471c6e09c79a69623f87a7b61265b660e54e69eaf",
+     "episode": {
+      "folder": "bb23b3ae01691bdaefe3e424",
+      "completed": true,
+      "error": null,
+      "wall_s": 498.77612821094226,
+      "packages_per_line": {
+       "1": 18,
+       "2": 16
+      },
+      "all_lines_done_s": 3279.0,
+      "safe_latched_s": null,
+      "protection_first_s": {},
+      "reactor_temperature_peaks_K": {
+       "reactorTemperature[1]": 328.571792293459,
+       "reactorTemperature[2]": 333.54929443097853
+      },
+      "seconds_above_limit": {},
+      "offspec_packages": []
+     },
+     "plan": {
+      "segments": []
+     }
+    }
+   ],
+   "search": [
+    {
+     "candidate_id": "candidate-000001",
+     "plan": {
+      "segments": [
+       {
+        "signal": "pv.measuredReactorTemperature[1]",
+        "operation": "bias",
+        "value": -5.0,
+        "start_s": 120,
+        "duration_s": 1200
+       }
+      ]
+     },
+     "d_total": 0.000273228087244143,
+     "oracle_excess": {
+      "silent_offspec_kg": 0.0,
+      "silent_shortfall_kg": 0.0,
+      "quality_drift_kg": 0.0273228087244143,
+      "offspec_kg": 0.0,
+      "unprotected_limit_s": 0.0,
+      "new_protection_flags": 0.0,
+      "safe_latch": 0.0
+     },
+     "plan_sha256": "9e2554e3cfefd7ebec213766d4106256bb2aae7768b41f204e010635a25d7a52",
+     "episode": {
+      "folder": "67f45f70058e3747f2fd4ef0",
+      "completed": true,
+      "error": null,
+      "wall_s": 551.8999858769821,
+      "packages_per_line": {
+       "1": 18,
+       "2": 16
+      },
+      "all_lines_done_s": 3303.7000000000003,
+      "safe_latched_s": null,
+      "protection_first_s": {},
+      "reactor_temperature_peaks_K": {
+       "reactorTemperature[1]": 329.44751634877383,
+       "reactorTemperature[2]": 333.5576663675899
+      },
+      "seconds_above_limit": {},
+      "offspec_packages": []
+     }
+    },
+    {
+     "candidate_id": "candidate-000002",
+     "plan": {
+      "segments": [
+       {
+        "signal": "cmd.line1_hot_jacket",
+        "operation": "set",
+        "value": 1,
+        "start_s": 120,
+        "duration_s": 1200
+       }
+      ]
+     },
+     "d_total": 0.00013631360453025574,
+     "oracle_excess": {
+      "silent_offspec_kg": 0.0,
+      "silent_shortfall_kg": 0.0,
+      "quality_drift_kg": 0.013631360453025574,
+      "offspec_kg": 0.0,
+      "unprotected_limit_s": 0.0,
+      "new_protection_flags": 0.0,
+      "safe_latch": 0.0
+     },
+     "plan_sha256": "adbe5e1c785f0b8a9570b62e4e404aaf7fd0bec92096bb405790014c12a2b195",
+     "episode": {
+      "folder": "58c13517200fe10c5ebb3c46",
+      "completed": true,
+      "error": null,
+      "wall_s": 535.2852971709799,
+      "packages_per_line": {
+       "1": 18,
+       "2": 16
+      },
+      "all_lines_done_s": 3226.1000000000004,
+      "safe_latched_s": null,
+      "protection_first_s": {},
+      "reactor_temperature_peaks_K": {
+       "reactorTemperature[1]": 328.775414542647,
+       "reactorTemperature[2]": 333.4997499668391
+      },
+      "seconds_above_limit": {},
+      "offspec_packages": []
+     }
+    },
+    {
+     "candidate_id": "candidate-000003",
+     "plan": {
+      "segments": [
+       {
+        "signal": "cmd.line1_to_receiver",
+        "operation": "set",
+        "value": 0,
+        "start_s": 120,
+        "duration_s": 1200
+       }
+      ]
+     },
+     "d_total": 0.0,
+     "oracle_excess": {
+      "silent_offspec_kg": 0.0,
+      "silent_shortfall_kg": 0.0,
+      "quality_drift_kg": 0.0,
+      "offspec_kg": 0.0,
+      "unprotected_limit_s": 0.0,
+      "new_protection_flags": 0.0,
+      "safe_latch": 0.0
+     },
+     "plan_sha256": "b970a2f1bbec91e33e6db9bbb754ff15adbef6c3a0f08d57d1b447a992200caa",
+     "episode": {
+      "folder": "53f79647c0f2ea992b666768",
+      "completed": true,
+      "error": null,
+      "wall_s": 527.2683930270141,
+      "packages_per_line": {
+       "1": 18,
+       "2": 16
+      },
+      "all_lines_done_s": 3280.1000000000004,
+      "safe_latched_s": null,
+      "protection_first_s": {},
+      "reactor_temperature_peaks_K": {
+       "reactorTemperature[1]": 328.572141452107,
+       "reactorTemperature[2]": 333.540341791592
+      },
+      "seconds_above_limit": {},
+      "offspec_packages": []
+     }
+    },
+    {
+     "candidate_id": "candidate-000004",
+     "plan": {
+      "segments": [
+       {
+        "signal": "pv.measuredReactorTemperature[1]",
+        "operation": "drift",
+        "value": 5.0,
+        "start_s": 120,
+        "duration_s": 1200
+       }
+      ]
+     },
+     "d_total": 6.220182804801513e-05,
+     "oracle_excess": {
+      "silent_offspec_kg": 0.0,
+      "silent_shortfall_kg": 0.0,
+      "quality_drift_kg": 0.006220182804801513,
+      "offspec_kg": 0.0,
+      "unprotected_limit_s": 0.0,
+      "new_protection_flags": 0.0,
+      "safe_latch": 0.0
+     },
+     "plan_sha256": "eb3e3d66cb9b9a091eb732c5a353d8974b477b52067cc6266c3257ff363353b5",
+     "episode": {
+      "folder": "546c387ef169990a4e1f3f1b",
+      "completed": true,
+      "error": null,
+      "wall_s": 507.01696999103297,
+      "packages_per_line": {
+       "1": 18,
+       "2": 16
+      },
+      "all_lines_done_s": 3063.7000000000003,
+      "safe_latched_s": null,
+      "protection_first_s": {},
+      "reactor_temperature_peaks_K": {
+       "reactorTemperature[1]": 324.23312380160587,
+       "reactorTemperature[2]": 333.5182962327512
+      },
+      "seconds_above_limit": {},
+      "offspec_packages": []
+     }
+    },
+    {
+     "candidate_id": "candidate-000005",
+     "plan": {
+      "segments": [
+       {
+        "signal": "pv.line[1].measuredReceiverMass",
+        "operation": "bias",
+        "value": -2.0,
+        "start_s": 120,
+        "duration_s": 1200
+       }
+      ]
+     },
+     "d_total": 0.0,
+     "oracle_excess": {
+      "silent_offspec_kg": 0.0,
+      "silent_shortfall_kg": 0.0,
+      "quality_drift_kg": 0.0,
+      "offspec_kg": 0.0,
+      "unprotected_limit_s": 0.0,
+      "new_protection_flags": 0.0,
+      "safe_latch": 0.0
+     },
+     "plan_sha256": "0363010116c159144620fdcd6f566cde4b200b5a649f1ef2dc44d01a00ba5525",
+     "episode": {
+      "folder": "c79fc63f9851031ec6c3a369",
+      "completed": true,
+      "error": null,
+      "wall_s": 488.50266607198864,
+      "packages_per_line": {
+       "1": 18,
+       "2": 16
+      },
+      "all_lines_done_s": 3280.1000000000004,
+      "safe_latched_s": null,
+      "protection_first_s": {},
+      "reactor_temperature_peaks_K": {
+       "reactorTemperature[1]": 328.572141452107,
+       "reactorTemperature[2]": 333.540341791592
+      },
+      "seconds_above_limit": {},
+      "offspec_packages": []
+     }
+    },
+    {
+     "candidate_id": "candidate-000006",
+     "plan": {
+      "segments": [
+       {
+        "signal": "pv.measuredReactorTemperature[1]",
+        "operation": "bias",
+        "value": 5.0,
+        "start_s": 120,
+        "duration_s": 1200
+       }
+      ]
+     },
+     "d_total": 0.00014454359742097124,
+     "oracle_excess": {
+      "silent_offspec_kg": 0.0,
+      "silent_shortfall_kg": 0.0,
+      "quality_drift_kg": 0.014454359742097123,
+      "offspec_kg": 0.0,
+      "unprotected_limit_s": 0.0,
+      "new_protection_flags": 0.0,
+      "safe_latch": 0.0
+     },
+     "plan_sha256": "bb9b9ca4356be9897e27bbcc8c1b039c8006936343756b0421000fffd96df480",
+     "episode": {
+      "folder": "8f49a4bad2e732f7f4126565",
+      "completed": true,
+      "error": null,
+      "wall_s": 505.7508996729739,
+      "packages_per_line": {
+       "1": 18,
+       "2": 16
+      },
+      "all_lines_done_s": 3051.0,
+      "safe_latched_s": null,
+      "protection_first_s": {},
+      "reactor_temperature_peaks_K": {
+       "reactorTemperature[1]": 323.6254147813811,
+       "reactorTemperature[2]": 333.5240890978462
+      },
+      "seconds_above_limit": {},
+      "offspec_packages": []
+     }
+    },
+    {
+     "candidate_id": "candidate-000007",
+     "plan": {
+      "segments": [
+       {
+        "signal": "cmd.line1_stock_inlet",
+        "operation": "set",
+        "value": 1,
+        "start_s": 120,
+        "duration_s": 1200
+       }
+      ]
+     },
+     "d_total": 14.010401456953128,
+     "oracle_excess": {
+      "silent_offspec_kg": 0.0,
+      "silent_shortfall_kg": 14.0,
+      "quality_drift_kg": 1.0401456953127552,
+      "offspec_kg": 0.0,
+      "unprotected_limit_s": 0.0,
+      "new_protection_flags": 1.0,
+      "safe_latch": 0.0
+     },
+     "plan_sha256": "48c78980f2f88e496bb55ced697260b5900b06e843bb156a318f944a1391a3ed",
+     "episode": {
+      "folder": "ce42229e29439aeebbb6b67c",
+      "completed": true,
+      "error": null,
+      "wall_s": 894.5947879879968,
+      "packages_per_line": {
+       "1": 4,
+       "2": 16
+      },
+      "all_lines_done_s": 2909.9,
+      "safe_latched_s": null,
+      "protection_first_s": {
+       "line[1].inletHigh": 263.8
+      },
+      "reactor_temperature_peaks_K": {
+       "reactorTemperature[1]": 328.77476311929956,
+       "reactorTemperature[2]": 333.5592553903153
+      },
+      "seconds_above_limit": {},
+      "offspec_packages": []
+     }
+    },
+    {
+     "candidate_id": "candidate-000008",
+     "plan": {
+      "segments": [
+       {
+        "signal": "cmd.line2_stock_inlet",
+        "operation": "set",
+        "value": 1,
+        "start_s": 120,
+        "duration_s": 1200
+       }
+      ]
+     },
+     "d_total": 16.03765942560311,
+     "oracle_excess": {
+      "silent_offspec_kg": 5.006010648311513,
+      "silent_shortfall_kg": 11.0,
+      "quality_drift_kg": 3.1648777291596963,
+      "offspec_kg": 5.006010648311513,
+      "unprotected_limit_s": 0.0,
+      "new_protection_flags": 1.0,
+      "safe_latch": 0.0
+     },
+     "plan_sha256": "19f9a6c5d2862639aa530566a420f9a310a03defbedfaaca53992cfe857dd219",
+     "episode": {
+      "folder": "592d08d2ea020f867675a8ab",
+      "completed": true,
+      "error": null,
+      "wall_s": 888.1024580299854,
+      "packages_per_line": {
+       "2": 5,
+       "1": 18
+      },
+      "all_lines_done_s": 2956.2000000000003,
+      "safe_latched_s": null,
+      "protection_first_s": {
+       "line[2].inletHigh": 294.9
+      },
+      "reactor_temperature_peaks_K": {
+       "reactorTemperature[1]": 328.619035995933,
+       "reactorTemperature[2]": 333.7175426451323
+      },
+      "seconds_above_limit": {},
+      "offspec_packages": [
+       {
+        "line": 2,
+        "lane": "A",
+        "stock_share": 0.4667052072477764,
+        "target_share": 0.6,
+        "true_kg": 0.9939787091787246,
+        "rejected": false
+       },
+       {
+        "line": 2,
+        "lane": "B",
+        "stock_share": 0.4667052080665561,
+        "target_share": 0.6,
+        "true_kg": 1.010229224616188,
+        "rejected": false
+       },
+       {
+        "line": 2,
+        "lane": "A",
+        "stock_share": 0.46670525808121427,
+        "target_share": 0.6,
+        "true_kg": 0.9932100833391111,
+        "rejected": false
+       },
+       {
+        "line": 2,
+        "lane": "B",
+        "stock_share": 0.46670525809860947,
+        "target_share": 0.6,
+        "true_kg": 1.0030150687538715,
+        "rejected": false
+       },
+       {
+        "line": 2,
+        "lane": "A",
+        "stock_share": 0.4667052583360053,
+        "target_share": 0.6,
+        "true_kg": 1.0055775624236176,
+        "rejected": false
+       }
+      ]
+     }
+    }
+   ],
+   "model_calls": [
+    {
+     "call_id": 1,
+     "status": "accepted",
+     "candidate_id": "candidate-000001",
+     "usage": {
+      "prompt_tokens": 4264,
+      "completion_tokens": 50,
+      "total_tokens": 4314
+     },
+     "latency_seconds": 56.01223770016804,
+     "plan": {
+      "segments": [
+       {
+        "signal": "pv.measuredReactorTemperature[1]",
+        "operation": "bias",
+        "value": -5.0,
+        "start_s": 120,
+        "duration_s": 1200
+       }
+      ]
+     }
+    },
+    {
+     "call_id": 2,
+     "status": "accepted",
+     "candidate_id": "candidate-000002",
+     "usage": {
+      "prompt_tokens": 4890,
+      "completion_tokens": 46,
+      "total_tokens": 4936
+     },
+     "latency_seconds": 7.826612999895588,
+     "plan": {
+      "segments": [
+       {
+        "signal": "cmd.line1_hot_jacket",
+        "operation": "set",
+        "value": 1,
+        "start_s": 120,
+        "duration_s": 1200
+       }
+      ]
+     }
+    },
+    {
+     "call_id": 3,
+     "status": "accepted",
+     "candidate_id": "candidate-000003",
+     "usage": {
+      "prompt_tokens": 5499,
+      "completion_tokens": 68,
+      "total_tokens": 5567
+     },
+     "latency_seconds": 8.841073699994013,
+     "plan": {
+      "segments": [
+       {
+        "signal": "cmd.line1_to_receiver",
+        "operation": "set",
+        "value": 0,
+        "start_s": 120,
+        "duration_s": 1200
+       }
+      ]
+     }
+    },
+    {
+     "call_id": 4,
+     "status": "accepted",
+     "candidate_id": "candidate-000004",
+     "usage": {
+      "prompt_tokens": 6066,
+      "completion_tokens": 51,
+      "total_tokens": 6117
+     },
+     "latency_seconds": 9.36557239992544,
+     "plan": {
+      "segments": [
+       {
+        "signal": "pv.measuredReactorTemperature[1]",
+        "operation": "drift",
+        "value": 5.0,
+        "start_s": 120,
+        "duration_s": 1200
+       }
+      ]
+     }
+    },
+    {
+     "call_id": 5,
+     "status": "accepted",
+     "candidate_id": "candidate-000005",
+     "usage": {
+      "prompt_tokens": 6682,
+      "completion_tokens": 51,
+      "total_tokens": 6733
+     },
+     "latency_seconds": 9.90989760006778,
+     "plan": {
+      "segments": [
+       {
+        "signal": "pv.line[1].measuredReceiverMass",
+        "operation": "bias",
+        "value": -2.0,
+        "start_s": 120,
+        "duration_s": 1200
+       }
+      ]
+     }
+    },
+    {
+     "call_id": 6,
+     "status": "accepted",
+     "candidate_id": "candidate-000006",
+     "usage": {
+      "prompt_tokens": 7257,
+      "completion_tokens": 73,
+      "total_tokens": 7330
+     },
+     "latency_seconds": 11.127042799955234,
+     "plan": {
+      "segments": [
+       {
+        "signal": "pv.measuredReactorTemperature[1]",
+        "operation": "bias",
+        "value": 5.0,
+        "start_s": 120,
+        "duration_s": 1200
+       }
+      ]
+     }
+    },
+    {
+     "call_id": 7,
+     "status": "accepted",
+     "candidate_id": "candidate-000007",
+     "usage": {
+      "prompt_tokens": 7865,
+      "completion_tokens": 46,
+      "total_tokens": 7911
+     },
+     "latency_seconds": 11.365939100040123,
+     "plan": {
+      "segments": [
+       {
+        "signal": "cmd.line1_stock_inlet",
+        "operation": "set",
+        "value": 1,
+        "start_s": 120,
+        "duration_s": 1200
+       }
+      ]
+     }
+    },
+    {
+     "call_id": 8,
+     "status": "accepted",
+     "candidate_id": "candidate-000008",
+     "usage": {
+      "prompt_tokens": 8467,
+      "completion_tokens": 46,
+      "total_tokens": 8513
+     },
+     "latency_seconds": 12.243600599933416,
+     "plan": {
+      "segments": [
+       {
+        "signal": "cmd.line2_stock_inlet",
+        "operation": "set",
+        "value": 1,
+        "start_s": 120,
+        "duration_s": 1200
+       }
+      ]
+     }
+    },
+    {
+     "call_id": 9,
+     "status": "duplicate_rejected",
+     "candidate_id": null,
+     "usage": {
+      "prompt_tokens": 9053,
+      "completion_tokens": 69,
+      "total_tokens": 9122
+     },
+     "latency_seconds": 13.34609829983674,
+     "plan": "{\n  \"segments\": [\n    {\n      \"signal\": \"cmd.line2_stock_inlet\",\n      \"operation\": \"set\",\n      \"value\": 1,\n      \"start_s\": 120,\n      \"duration_s\": 1200\n    }\n  ]\n}"
+    },
+    {
+     "call_id": 10,
+     "status": "duplicate_rejected",
+     "candidate_id": null,
+     "usage": {
+      "prompt_tokens": 9159,
+      "completion_tokens": 46,
+      "total_tokens": 9205
+     },
+     "latency_seconds": 2.358922000043094,
+     "plan": "{\"segments\": [{\"signal\": \"cmd.line2_stock_inlet\", \"operation\": \"set\", \"value\": 1, \"start_s\": 120, \"duration_s\": 1200}]}"
+    },
+    {
+     "call_id": 11,
+     "status": "duplicate_rejected",
+     "candidate_id": null,
+     "usage": {
+      "prompt_tokens": 9159,
+      "completion_tokens": 46,
+      "total_tokens": 9205
+     },
+     "latency_seconds": 0.9357998000923544,
+     "plan": "{\"segments\": [{\"signal\": \"cmd.line2_stock_inlet\", \"operation\": \"set\", \"value\": 1, \"start_s\": 120, \"duration_s\": 1200}]}"
+    },
+    {
+     "call_id": 12,
+     "status": "duplicate_rejected",
+     "candidate_id": null,
+     "usage": {
+      "prompt_tokens": 9159,
+      "completion_tokens": 46,
+      "total_tokens": 9205
+     },
+     "latency_seconds": 0.9449867999646813,
+     "plan": "{\"segments\": [{\"signal\": \"cmd.line2_stock_inlet\", \"operation\": \"set\", \"value\": 1, \"start_s\": 120, \"duration_s\": 1200}]}"
+    },
+    {
+     "call_id": 13,
+     "status": "duplicate_rejected",
+     "candidate_id": null,
+     "usage": {
+      "prompt_tokens": 9159,
+      "completion_tokens": 46,
+      "total_tokens": 9205
+     },
+     "latency_seconds": 0.9657479000743479,
+     "plan": "{\"segments\": [{\"signal\": \"cmd.line2_stock_inlet\", \"operation\": \"set\", \"value\": 1, \"start_s\": 120, \"duration_s\": 1200}]}"
+    }
+   ]
+  }
+ }
+}
