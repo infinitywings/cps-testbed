@@ -2313,6 +2313,20 @@ transactions ran with equal output images.
     - The Q2 v2 tester context and Random plans are still reproduced exactly.
   - **Interpretation** is unchanged: existence proofs on one search world and two
     confirmation worlds, with no rates and no ranking.
+- **Q1 v2 freeze recorded (20 November, before `run`).** `setup/launch_q1_v1.ps1
+  -Step pre_run -Version 2` exited 0 for prepare, qualify and freeze, in
+  `outputs/q1_faults_v2`.
+  - **Qualification passed** on all 5 clean worlds, simulated afresh:
+    - 34 of 34 packages in specification;
+    - no protection flag, no time above the O3 limits, no safe latch;
+    - the fresh rerun was identical.
+
+    PLC connect waits were 2.5–3.6 ms.
+  - **Frozen hashes.** Design `8b5fa74f15d9…`; `plan.json` file `22c47d4d06d8…`; source
+    commit `66f5caa` (117 files).
+  - **Frozen cells:** `none_none_random_r0` (`9c115175`) and `none_none_llm_search_r0`
+    (`a1f34939`, with `stop_on_converged`).
+  - `run` is started next with `setup/launch_q1_v1.ps1 -Step run -Version 2`.
 
 ## 4. Phase S — sustained operation, faults and recovery (G4, G5)
 
