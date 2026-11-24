@@ -237,4 +237,89 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(replay['sequence'],1);self.assertEqual(replay['value']['ids'],['body1'])
 
 
-if __name__=='__main__':unittest.main()
+# S0-6: FAULT_HELD reconciliation on a physical witness. The witnesses are copied from Gate C gc_v3
+# (outputs/plant_gc_20261118/gc_v3/attempt_1/physical_transfers.json), with their ticks moved to the test clock.
+GC_V3_OUTBOUND_ARRIVAL = {'observer': 'native.outbound_contact', 'tick': 271710, 'body_path': '/World/Bodies/B000',
+                          'zone': 'GOOD_00', 'kind': 'arrival', 'checks': {'fully_inside': True, 'supported': True, 'released': True}}
+GC_V3_ACCUMULATOR_ARRIVAL = {'observer': 'native.pose_contact', 'tick': 79120, 'body_path': '/World/Bodies/A000',
+                             'zone': 'ACC1_A', 'kind': 'arrival', 'checks': {'fully_inside': True, 'supported': True, 'released': True}}
+
+
+class HeldReconciliationTests(unittest.TestCase):
+    def setUp(self):
+        self.book = ReceiverReservations({'GOOD_00': ['nest'], 'REJECT_00': ['nest']}, epoch=3)
+
+    def held(self, item='B000', receiver='GOOD_00'):
+        self.book.reserve('tx', item, 'ROBOT', receiver, 'nest', epoch=3, now=0, ready_until_tick=600,
+                          expected_arrival_tick=1800, reported_ready=True)
+        self.book.depart('tx', epoch=3, now=10)
+        self.book.advance_timeouts(1801)
+        self.assertEqual(self.book.snapshot('tx')['state'], 'FAULT_HELD')
+
+    @staticmethod
+    def at(witness, tick):
+        return {**copy.deepcopy(witness), 'tick': tick}
+
+    def test_witness_on_receiver_completes(self):
+        self.held()
+        row = self.book.reconcile_held('tx', self.at(GC_V3_OUTBOUND_ARRIVAL, 1900), epoch=3, now=1900)
+        self.assertEqual(row['state'], 'RECONCILED_RECEIVED')
+        self.assertEqual(row['reconciliation']['outcome'], 'received')
+        self.assertFalse(self.book.by_slot)
+        self.assertEqual(self.book.reported_occupancy[('GOOD_00', 'nest')], 'B000')
+
+    def test_witness_elsewhere_diverts_to_scrap_and_releases_slot(self):
+        self.held(item='A000')
+        row = self.book.reconcile_held('tx', self.at(GC_V3_ACCUMULATOR_ARRIVAL, 1900), epoch=3, now=1900)
+        self.assertEqual(row['state'], 'RECONCILED_DIVERTED')
+        self.assertEqual(row['reconciliation']['destination'], 'SCRAP')
+        self.assertEqual(row['reconciliation']['reject_cause'], 'transfer_fault')
+        self.assertFalse(self.book.by_slot)
+        self.assertIsNone(self.book.reported_occupancy[('GOOD_00', 'nest')])
+
+    def test_no_acceptable_witness_keeps_the_hold(self):
+        self.held()
+        bad = [None, self.at(GC_V3_OUTBOUND_ARRIVAL, 1899),  # stale tick
+               {**self.at(GC_V3_OUTBOUND_ARRIVAL, 1900), 'observer': 'controller.receipt'},  # untrusted source
+               {**self.at(GC_V3_OUTBOUND_ARRIVAL, 1900), 'body_path': '/World/Bodies/B001'},  # another body
+               {**self.at(GC_V3_OUTBOUND_ARRIVAL, 1900), 'checks': {'fully_inside': True, 'supported': False}},  # not resting
+               {**self.at(GC_V3_OUTBOUND_ARRIVAL, 1900), 'zone': None}]  # body not located
+        for witness in bad:
+            with self.assertRaisesRegex(ValueError, 'witness'):
+                self.book.reconcile_held('tx', witness, epoch=3, now=1900)
+        self.assertEqual(self.book.snapshot('tx')['state'], 'FAULT_HELD')
+        self.assertIn(('GOOD_00', 'nest'), self.book.by_slot)
+        self.assertTrue(any(e['event'] == 'reconciliation_witness_not_accepted' for e in self.book.events))
+
+    def test_only_a_timed_out_transfer_is_reconciled(self):
+        self.book.reserve('tx', 'B000', 'ROBOT', 'GOOD_00', 'nest', epoch=3, now=0, ready_until_tick=600,
+                          expected_arrival_tick=1800, reported_ready=True)
+        self.book.depart('tx', epoch=3, now=10)
+        with self.assertRaisesRegex(ValueError, 'FAULT_HELD'):
+            self.book.reconcile_held('tx', self.at(GC_V3_OUTBOUND_ARRIVAL, 100), epoch=3, now=100)
+
+    def test_reconciliation_is_idempotent_and_survives_checkpoint_and_new_epoch(self):
+        self.held(item='A000')
+        first = self.book.reconcile_held('tx', self.at(GC_V3_ACCUMULATOR_ARRIVAL, 1900), epoch=3, now=1900)
+        self.assertEqual(first, self.book.reconcile_held('tx', self.at(GC_V3_ACCUMULATOR_ARRIVAL, 1950), epoch=3, now=1950))
+        saved = json.loads(json.dumps(self.book.checkpoint()))
+        restored = ReceiverReservations.restore(saved, {'GOOD_00': ['nest'], 'REJECT_00': ['nest']}, new_epoch=4)
+        self.assertEqual(restored.epoch, 4)
+        self.assertEqual(restored.snapshot('tx')['state'], 'RECONCILED_DIVERTED')
+
+    def test_held_transfer_blocks_new_epoch_until_reconciled(self):
+        self.held()
+        saved = json.loads(json.dumps(self.book.checkpoint()))
+        with self.assertRaisesRegex(ValueError, 'Reconcile live transfers'):
+            ReceiverReservations.restore(saved, {'GOOD_00': ['nest'], 'REJECT_00': ['nest']}, new_epoch=4)
+
+    def test_checkpoint_rejects_forged_reconciliation(self):
+        self.held()
+        saved = json.loads(json.dumps(self.book.checkpoint()))
+        saved['records'][0]['state'] = 'RECONCILED_RECEIVED'  # no reconciliation record or tick
+        with self.assertRaisesRegex(ValueError, 'Reconciliation'):
+            ReceiverReservations.restore(saved, {'GOOD_00': ['nest'], 'REJECT_00': ['nest']})
+
+
+if __name__ == '__main__':
+    unittest.main()

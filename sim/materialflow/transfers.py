@@ -48,6 +48,8 @@ class Reservation:
     departed_tick: int | None = None
     claimed_received_tick: int | None = None
     fault: str | None = None
+    reconciled_tick: int | None = None
+    reconciliation: dict | None = None
 
 
 class ReceiverReservations:
@@ -191,6 +193,41 @@ class ReceiverReservations:
                     item_id=row.item_id, receiver=receiver)
         return self.snapshot(transfer_id)
 
+    def reconcile_held(self, transfer_id, witness, *, epoch, now, observers=('native.pose_contact', 'native.outbound_contact'), divert_to='SCRAP'):
+        """S0-6 (docs/PLAN_NEXT_STEPS_20261109_EN.md): resolve a FAULT_HELD transfer only on a physical witness.
+
+        The witness must come from a trusted observer at this tick and locate this item, resting supported and fully
+        inside one zone. On the receiving zone the transfer completes (RECONCILED_RECEIVED); anywhere else the item is
+        recorded for diversion to `divert_to` with REJECT cause 'transfer_fault' and the receiving slot is released
+        (RECONCILED_DIVERTED; the physical move must still be witnessed by the custody ledger). Without such a witness
+        nothing changes and the hold stays: the caller reports the outcome as censored. A timeout never decides.
+        """
+        self.clock.advance(now)
+        row = self._record(transfer_id, epoch)
+        if row.state in ('RECONCILED_RECEIVED','RECONCILED_DIVERTED'):
+            return self.snapshot(transfer_id)
+        if row.state != 'FAULT_HELD':
+            raise ValueError('Only a FAULT_HELD transfer is reconciled')
+        checks = witness.get('checks') if isinstance(witness, dict) else None
+        if not (isinstance(witness, dict) and witness.get('observer') in observers and witness.get('tick') == now
+                and (witness.get('item_id') == row.item_id or str(witness.get('body_path', '')).endswith('/' + row.item_id))
+                and isinstance(witness.get('zone'), str) and witness['zone'].strip()
+                and isinstance(checks, dict) and checks.get('supported') is True and checks.get('fully_inside') is True):
+            self._event('reconciliation_witness_not_accepted', now, transfer_id=transfer_id, witness=copy.deepcopy(witness))
+            raise ValueError('Reconciliation requires a trusted, current, supported location witness for this item')
+        received = witness['zone'] == row.receiver
+        row.state = 'RECONCILED_RECEIVED' if received else 'RECONCILED_DIVERTED'
+        row.reconciled_tick = now
+        row.reconciliation = {'witness': copy.deepcopy(witness),
+                              'outcome': 'received' if received else 'diverted',
+                              **({} if received else {'destination': divert_to, 'reject_cause': 'transfer_fault'})}
+        self._free_reservation(row)
+        if received:
+            self.reported_occupancy[(row.receiver,row.slot)] = row.item_id
+        self._event('held_transfer_reconciled', now, transfer_id=transfer_id, item_id=row.item_id,
+                    outcome=row.reconciliation['outcome'], witnessed_zone=witness['zone'])
+        return self.snapshot(transfer_id)
+
     def checkpoint(self):
         return {'schema':1,'epoch':self.epoch,'last_tick':self.clock.last_tick,
             'records':[asdict(row) for row in self.records.values()],
@@ -205,7 +242,7 @@ class ReceiverReservations:
         book = cls(slots,epoch=state['epoch'])
         book.clock.advance(state['last_tick'])
         live = {'RESERVED','IN_TRANSIT','FAULT_HELD'}
-        terminal = {'CLAIMED_RECEIVED','EXPIRED_UNUSED','CANCELLED_UNUSED'}
+        terminal = {'CLAIMED_RECEIVED','EXPIRED_UNUSED','CANCELLED_UNUSED','RECONCILED_RECEIVED','RECONCILED_DIVERTED'}
         for value in state['records']:
             row = Reservation(**value)
             for field in ('transfer_id','item_id','sender','receiver','slot'):
@@ -222,7 +259,14 @@ class ReceiverReservations:
                     _integer(value,'checkpoint event tick')
                     if not row.created_tick <= value <= book.clock.last_tick:
                         raise ValueError('Checkpoint event outside clock interval')
-            if row.state in {'IN_TRANSIT','FAULT_HELD','CLAIMED_RECEIVED'} and row.departed_tick is None:
+            reconciled = row.state in {'RECONCILED_RECEIVED','RECONCILED_DIVERTED'}
+            if reconciled != (row.reconciled_tick is not None) or reconciled != (row.reconciliation is not None):
+                raise ValueError('Reconciliation record contradicts movement state')
+            if reconciled:
+                _integer(row.reconciled_tick,'reconciliation tick')
+                if row.fault != 'arrival_timeout' or not (row.departed_tick or 0) <= row.reconciled_tick <= book.clock.last_tick:
+                    raise ValueError('Reconciliation without a held transfer')
+            if row.state in {'IN_TRANSIT','FAULT_HELD','CLAIMED_RECEIVED','RECONCILED_RECEIVED','RECONCILED_DIVERTED'} and row.departed_tick is None:
                 raise ValueError('Movement state without departure')
             if row.state in {'RESERVED','EXPIRED_UNUSED','CANCELLED_UNUSED'} and (row.departed_tick is not None or row.claimed_received_tick is not None):
                 raise ValueError('Unused reservation has movement timestamps')

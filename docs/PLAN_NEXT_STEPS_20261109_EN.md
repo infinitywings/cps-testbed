@@ -2588,6 +2588,42 @@ transactions ran with equal output images.
     1.853–2.022 N, the F2-R weak-closure REJECT, and Gate C's REJECT routing of A000
     and A001.
   - **S1 obligation:** at least one weak-closure body per campaign.
+- **S0-6 code result (24 November): reconciliation implemented and unit-tested. Its
+  native exercise is still open.**
+  - **New method.** `ReceiverReservations.reconcile_held` in
+    `sim/materialflow/transfers.py` acts only on a FAULT_HELD transfer. It needs a
+    witness from a trusted native observer (`native.pose_contact` or
+    `native.outbound_contact`) that:
+    - is current, at this tick;
+    - is for this item, by item ID or body path;
+    - shows the body supported and fully inside one zone.
+  - **Outcomes.**
+    - **On the receiver:** `RECONCILED_RECEIVED`.
+    - **Elsewhere:** `RECONCILED_DIVERTED`, with destination `SCRAP` and reject
+      cause `transfer_fault`. The receiving slot is released. The physical move must
+      still be witnessed by the custody ledger.
+    - **Any other witness:** refused and logged. The hold stays, and the caller
+      reports the outcome as censored.
+  - **Checkpoints** carry the reconciliation record. A restore rejects a reconciled
+    state that has no record, or that was never held. A live hold still blocks a new
+    epoch.
+  - **Tests.** 7 new unit tests in `tests/test_materialflow_transfers.py`, using two
+    real arrival witnesses copied from `gc_v3`: B000 on GOOD_00 and A000 on ACC1_A.
+    They cover:
+    - both branches;
+    - six refused witnesses: none, stale, an untrusted source, another body,
+      unsupported, and unlocated;
+    - refusal before a timeout;
+    - idempotence;
+    - a checkpoint round trip into a new epoch;
+    - a held transfer blocking a new epoch;
+    - a forged checkpoint.
+
+    All 34 transfer tests and all 18 materialflow test modules pass.
+  - **Still open for S0-6.** The dry PLC's outbound program
+    (`plc/dry_line/Outbound.st.in`) can request reconciliation but does not decide
+    it; that wiring is done with S2. S2's lost-receipt and jam/drop cases must end in
+    one of the three outcomes, with full timestamps.
 - **S1. Campaigns (G4).** Both lines through at least two production cycles each,
   with CIP, recipe change and a planned stop. Report capacity, backlog and stock
   trajectories, with no state reset.
