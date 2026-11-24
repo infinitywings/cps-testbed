@@ -2539,6 +2539,55 @@ transactions ran with equal output images.
   - **The plan-H plant findings** (a mix-low switch with hysteresis, an isolating
     recirculation valve) are scheduled with S0-1 and S0-2. They are declared plant
     revisions, with wet requalification.
+- **S0-4 result (24 November): the cycle chart from `gc_v3`. The robot cell is the
+  bottleneck at 23.1 packages per hour, so S1 demand is 18.5 packages per hour for
+  the cell.**
+  - **Source.** The reader `setup/cycle_chart_gc_v3.py` writes
+    `docs/evidence/s0-20261124/cycle_chart_gc_v3.json`. It uses only recorded events
+    from `gc_v3/attempt_1`:
+    - native transfer witnesses, for zone dwell;
+    - filler, capper and robot load-controller transitions;
+    - wet phases from the causal trace.
+  - **Measured service times:**
+
+    | Stage | Cycle | Mean | Min–max | Capacity (packages per hour) |
+    |---|---|---|---|---|
+    | Filler A | CLAMP→DONE, n = 4 | 40.5 s | 39.9–41.1 s | — |
+    | Filler B | CLAMP→DONE, n = 4 | 41.3 s | 40.7–41.9 s | 176.1 for the pair |
+    | Capper A and B | CENTER→DONE, n = 3 each | 23.1 and 23.2 s | — | 310.8 for the pair |
+    | **Robot cell** (pick → Q502 proof → unload → return to IDLE; one server for both lanes) | n = 3 | **155.7 s** | 148.8–159.2 s | **23.1** |
+
+    The fourth robot cycle (B001) was still open when the record ended (WAIT_PROOF at
+    680.6 s). It is right-censored and not counted.
+  - **The robot cell limits the rate.** It was idle for only 0.1 s between cycles.
+    Bodies waited at PICK for 13, 172 and 251 s.
+  - **Zone dwell means:**
+    - FILL 51.6 and 52.4 s; CAP 32.0 s; WEIGH 6.9 s;
+    - Q502 69.4 s (n = 4);
+    - ROBOT 22.4 s per hand-over;
+    - PICK 148 and 242 s, which is mostly waiting.
+  - **Wet lines.** Each line started one batch in the traced window. Phase means for
+    line 1: heat 559 s, cool 803 s and release 345 s; line 2 is similar. A wet-supply
+    rate is not derived from one batch per line.
+  - **Demand, frozen for S1:** 18.5 packages per hour for the whole cell (0.8 × 23.1),
+    split equally between the two lines.
+    - The earlier expectation of about 144 s between picks was close; the measured
+      cycle is 155.7 s.
+    - The 40 and 50 kg/h candidates are superseded, as declared.
+  - **Scope.** One run: 3 complete robot cycles, 8 filler cycles and 6 capper cycles.
+    S1 re-measures these times. If S1's measured bottleneck rate falls below the
+    demand, that is reported as a result, not tuned away.
+  - **S0-4 acceptance met.**
+    - Every recorded station interval in `gc_v3` is covered; the unfinished cycle is
+      listed as censored.
+    - Every interval comes from trace events, not configured durations.
+    - The demand is recorded here before S1.
+- **S0-3 result (24 November): accepted on existing evidence.**
+  - **WEIGH** is the pre-robot check: 6.9 s dwell in `gc_v3`.
+  - **Q502** is the closure-retention test: a 69.4 s dwell, the F2 hold of
+    1.853–2.022 N, the F2-R weak-closure REJECT, and Gate C's REJECT routing of A000
+    and A001.
+  - **S1 obligation:** at least one weak-closure body per campaign.
 - **S1. Campaigns (G4).** Both lines through at least two production cycles each,
   with CIP, recipe change and a planned stop. Report capacity, backlog and stock
   trajectories, with no state reset.
