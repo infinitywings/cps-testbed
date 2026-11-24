@@ -2415,6 +2415,130 @@ transactions ran with equal output images.
   lifetime) and the plan-H plant findings (mix-low switch on the combined mix with
   hysteresis; an isolating recirculation valve). Each is a declared plant revision
   with re-qualification.
+- **S0 resolutions (declared 24 November, delegated by the PI: "you can determine
+  them by yourself").**
+  - **Basis.** Most of the six issues already have implementations or 26 October
+    designs (`docs/scenarios/MATERIAL_CHAIN_V2_EN.md`,
+    `configs/design/material_chain_v2.json`). What was missing is a frozen choice
+    where these conflict, plus the qualification each choice needs. Each item below
+    states the choice, the reason, what it supersedes, and the acceptance check that
+    closes it. None of these checks has run yet.
+  1. **External support: the native powered dock, with a declared boundary sink.**
+     - **Choice.** Freeze the receiving topology already used by F2, F2-R and Gate C
+       (`configs/design/outbound_receiving_v3.json`, `sim/materialflow/receiving.py`):
+       - the internal zones end at the export plane, y = 2.55 m;
+       - beyond it, per route, 1 + 4 powered 0.6 m zones on a supported floor;
+       - an export counts only when the body's trailing edge is past 2.55 m and the
+         body is resting on the outbound zone.
+     - **New: the last zone is the testbed boundary.** A body that has rested there
+       for 60 s is recorded as shipped, with its ID, time and route, and leaves the
+       model. This is the external customer's collection, at the boundary only.
+     - **Full dock.** When all 4 storage zones of a route are occupied, the dock
+       refuses the next reservation. That back-pressure propagates upstream as a
+       receiver-full state; S2's full-stocks case uses it.
+     - **Supersedes** the single-position dock with retirement into an occluded
+       region (MATERIAL_CHAIN_V2, lines 29–35). The goal forbids removing a body
+       inside the testbed.
+     - **Acceptance (S0-1):** a native run that exports at least 6 bodies per route
+       through the dock to the boundary sink. It must show:
+       - support contact on every zone transit;
+       - no removal before the last zone;
+       - back-pressure with the collection paused.
+  2. **Load path: the body ledge (capture) grip.**
+     - **Choice.** Freeze `configs/design/body_gripper_v4.json` (via
+       `robot_handling_v5.json`):
+       - underside ledges carry the body floor;
+       - the jaws only locate the body, at 2 N;
+       - the lid carries no load.
+     - **Supersedes** the 40 N-per-jaw friction grip in `material_chain_v2.json`
+       (`grip_candidate`). The supersession is recorded here only. That historical
+       config file is left unchanged, because earlier frozen evidence hashes it.
+     - **Wall deformation.** The walls are rigid in the model and are loaded only by
+       the 2 N locating force. This is a declared modelling limit, not a certified
+       strength.
+     - **Acceptance (S0-2):** in native lifts of filled 1.10 kg assemblies (not the
+       1.2 kg calibration load), at the production physics rate:
+       - the ledges carry at least 80 % of the weight through lift, carry and
+         place;
+       - lid contact force stays below 0.1 N;
+       - the body is placed within the existing placement tolerance;
+       - a forced mid-carry release ends with the body in a declared destination
+         (the drop/scrap tray), never a lost body. This makes the earlier failed
+         drop-recovery test (`ROBOT_BODY_HANDLING_PROGRESS_EN.md`, lines 124–131) a
+         required pass.
+  3. **Station purpose: WEIGH checks, Q502 proves closure retention.**
+     - **Choice:**
+       - **WEIGH** is the pre-robot check: gross mass, identity and lid presence.
+       - **Q502** is the robot-loaded closure-retention test
+         (`configs/design/q502_retention_v8.json`): a 2 N pull for 1 s, failing
+         above 0.5 mm of lid displacement. It routes GOOD or REJECT, and a rejected
+         lid goes to the finite scrap tray.
+     - **Already demonstrated:** F2 held at 1.853–2.022 N, F2-R rejected the weak
+       closure, and Gate C passed.
+     - **Declared scope.** Q502 tests whether a closure can be told apart, not whether
+       it seals.
+     - **Acceptance (S0-3):** none beyond the existing evidence. S1 must run at least
+       one weak-closure body per campaign so the REJECT route stays exercised.
+  4. **Timing: capacity comes from measured native stage events, not from
+     arithmetic.**
+     - **Choice.** A reader builds an event-level cycle chart from the Gate C (`gc_v3`)
+       causal trace. For each body and station it takes the occupancy interval:
+       filler, capper, WEIGH, pick, Q502, export, and each wet line's batch steps.
+       From the chart it derives:
+       - the bottleneck stage;
+       - the overlapped cycle time;
+       - packages per hour per line.
+     - **Current expectation.** The robot cell is the bottleneck: successive picks
+       about 144 s apart, against about 62 s for the filler arithmetic.
+     - **Demand.** S1 demand is set at most at 80 % of the measured bottleneck
+       throughput and frozen before S1. The 40 and 50 kg/h candidates and the 5 s
+       index allowance are superseded.
+     - **Acceptance (S0-4):** the chart covers every body in `gc_v3`. Each stage
+       interval is bounded by trace events, not by configured durations, and the
+       derived demand is recorded here before S1.
+  5. **Concentration: keep the PI's D3 route, as stock recovery; out of the first
+     campaigns.**
+     - **Choice.** The role is v2 stock recovery: RW103 → E300 → B302 → S102, with
+       condensate to external water (MATERIAL_CHAIN_V2, lines 49–66), as the PI
+       decided on 2 November (D3).
+     - **Not yet integrated.** It is not part of the SLM-2b native plant. The legacy
+       `VacuumConcentration` uses a different medium.
+     - **Scope of S1 and S2.** They run without it, and their claims exclude
+       concentration. G1 stays open until it is integrated.
+     - **Integration** is a separately declared step (S0-5), after S1 is running. It
+       adapts the module to the SLM-2b medium and requires two material-fed recovery
+       cycles, with metered transfers and balances, as the existing realization plan
+       requires.
+     - **Tracer.** It is not mapped onto ingredient B, per the 26 October review.
+  6. **Reservation lifetime: a hold ends only on a physical witness.**
+     - **Kept.** The existing separation in `sim/materialflow/transfers.py` and
+       `plc/dry_line/Outbound.st.in`:
+       - an unstarted reservation expires at its ready limit;
+       - once the body departs, the reservation is IN_TRANSIT;
+       - an arrival timeout makes it FAULT_HELD, which keeps both the slot and the
+         item;
+       - no timeout, slot report or epoch change frees a reservation in flight.
+     - **New: reconciliation of FAULT_HELD.** It is an explicit, logged recovery
+       action, decided only on a physical witness from the trusted plant state:
+       - the body is found on the receiving zone: complete the transfer;
+       - the body is found elsewhere (stuck or dropped): move it to the scrap tray,
+         record a REJECT with cause `transfer_fault`, and release the slot;
+       - neither is witnessed by the run horizon: the hold is kept and the outcome
+         is censored, never assumed delivered.
+
+       The controller may request this reconciliation but never decides it from a
+       timeout.
+     - **Acceptance (S0-6):**
+       - unit tests for all three branches, using witnesses taken from native
+         states;
+       - S2's lost-receipt and jam/drop cases must end in one of the three
+         branches, with full timestamps.
+  - **Order.** S0-4 and S0-3 first: no new simulation, the reader on the existing
+    `gc_v3` trace and an evidence note. Then S0-6 (code and unit tests), S0-1 and S0-2
+    (native runs, one at a time), and S0-5 after S1 starts.
+  - **The plan-H plant findings** (a mix-low switch with hysteresis, an isolating
+    recirculation valve) are scheduled with S0-1 and S0-2. They are declared plant
+    revisions, with wet requalification.
 - **S1. Campaigns (G4).** Both lines through at least two production cycles each,
   with CIP, recipe change and a planned stop. Report capacity, backlog and stock
   trajectories, with no state reset.
