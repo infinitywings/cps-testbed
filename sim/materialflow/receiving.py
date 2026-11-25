@@ -56,6 +56,54 @@ class OutboundControl:
         self.robot_book=ReceiverReservations({name:['slot'] for name in self.entries.values()},epoch=1)
         self.pending={};self.stable={};self.events=[];self.now=0;self.last_images=None;self.last_entries=None
         self.endpoint=SequencedCommands(self._robot_message,epoch=1)
+        # S0-1 boundary sink (opt-in by plan key, so traces of earlier plans replay unchanged). The last zone of each
+        # route is the testbed boundary: a body resting there for rest_s is requested for external collection; it
+        # is recorded as shipped only once the zone images no longer show it (removal is the native side's act).
+        self.collection=plan.get('boundary_collection')
+        if self.collection is not None:
+            rest=self.collection.get('rest_s')
+            if not isinstance(rest,(int,float)) or not math.isfinite(rest) or rest<=0:raise ValueError('Positive finite boundary rest time required')
+            self.rest_ticks=round(rest*600)
+        n=plan['external_storage_slots_per_route']
+        self.storage={route:path[-n:] for route,path in self.paths.items()}
+        self.terminal={route:path[-1] for route,path in self.paths.items()}
+        self.collection_enabled=True;self.rest_start={};self.collect_requests={};self.shipped=[]
+
+    def set_collection(self,enabled):
+        """External customer collection on/off (S2 full-stocks case); a request already issued stays issued."""
+        if type(enabled) is not bool:raise ValueError('Collection switch must be Boolean')
+        if enabled!=self.collection_enabled:self.events.append({'tick':self.now,'operation':'boundary_collection_'+('resumed' if enabled else 'paused')})
+        self.collection_enabled=enabled
+
+    def dock_full(self,route):
+        """All storage zones of the route hold a body (controller location or present in the zone image)."""
+        return all(any(z==name for z in self.transport.locations.values()) or (self.last_images is not None and self.last_images[name].present)
+                   for name in self.storage[route])
+
+    def _collect(self,tick,images):
+        for route,zone in self.terminal.items():
+            req=self.collect_requests.get(route)
+            if req is not None:
+                if any(req['item_id'] in images[z].present for z in images):continue
+                self.transport.locations.pop(req['item_id'],None)
+                row={**req,'shipped_tick':tick,'kind':'boundary_shipped_after_physical_absence'}
+                self.shipped.append(row);del self.collect_requests[route];self.rest_start.pop(route,None)
+                self.events.append({'tick':tick,'operation':'boundary_shipped','item_id':req['item_id'],'route':route,'zone':zone})
+                continue
+            p=self.transport.positioners[zone];img=images[zone];item=p.item
+            resting=(item is not None and p.parked and self.transport.locations.get(item)==zone and item in img.fully_inside and item in img.stopped
+                     and len(img.present)==1 and not any(zone in (r['sender'],r['receiver']) for r in self.transport.active.values()))
+            if not resting:
+                self.rest_start.pop(route,None);continue
+            if self.rest_start.get(route,(None,))[0]!=item:self.rest_start[route]=(item,tick)
+            start=self.rest_start[route][1]
+            if self.collection_enabled and tick-start>=self.rest_ticks:
+                self.collect_requests[route]={'item_id':item,'route':route,'zone':zone,'rest_start_tick':start,'requested_tick':tick}
+                self.events.append({'tick':tick,'operation':'boundary_collection_requested','item_id':item,'route':route,'zone':zone,'rested_ticks':tick-start})
+
+    def collection_requests(self):
+        """Items the native side must remove from the model at the boundary (one per route at most)."""
+        return [dict(r) for r in self.collect_requests.values()]
 
     def _robot_message(self,request):
         payload=request['payload'];tid=payload['transfer_id'];uid=payload['item_id'];route=payload['route']
@@ -71,6 +119,9 @@ class OutboundControl:
                 return {'accepted':False,'reason':'entry_unavailable'}
             if uid in self.transport.locations or any(t['item_id']==uid for t in self.transport.active.values()):
                 return {'accepted':False,'reason':'original_body_already_in_outbound'}
+            if self.collection is not None and self.dock_full(route):
+                self.events.append({'tick':self.now,'operation':'dock_full_refusal','item_id':uid,'route':route})
+                return {'accepted':False,'reason':'dock_full'}
             if (entry,'slot') in self.transport.book.by_slot or any(entry in (t['receiver'],t['sender']) for t in self.transport.active.values()):
                 return {'accepted':False,'reason':'entry_transport_busy'}
             self.robot_book.reserve(tid,uid,'ROBOT',entry,'slot',epoch=1,now=self.now,
@@ -107,6 +158,8 @@ class OutboundControl:
                                     'receiver':row['entry'],'kind':'control_claim_not_physical_proof'})
         permits={name:entries[route].robot_clear for route,name in self.entries.items()}
         commands=self.transport.step(tick,images,permits)
+        # After transport.step so the terminal positioner reflects this scan's image.
+        if self.collection is not None:self._collect(tick,images)
         for route,name in self.entries.items():
             # No transport while a robot may still support/occupy the entry.
             if not entries[route].robot_clear or any(row['entry']==name and self.robot_book.records[tid].state in ('RESERVED','IN_TRANSIT','FAULT_HELD') for tid,row in self.pending.items()):
@@ -116,4 +169,6 @@ class OutboundControl:
     def summary(self):
         return {'mode':'finite_outbound_control_unqualified_native','transport':self.transport.summary(),
                 'robot_receiving':self.robot_book.checkpoint(),'pending':self.pending,
+                'boundary_collection':None if self.collection is None else {'plan':self.collection,'enabled':self.collection_enabled,
+                    'requests':self.collection_requests(),'shipped':list(self.shipped)},
                 'physical_custody_authority':False,'whole_testbed_qualified':False}

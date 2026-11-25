@@ -2624,6 +2624,34 @@ transactions ran with equal output images.
     (`plc/dry_line/Outbound.st.in`) can request reconciliation but does not decide
     it; that wiring is done with S2. S2's lost-receipt and jam/drop cases must end in
     one of the three outcomes, with full timestamps.
+- **S0-1 code result (25 November): boundary sink and dock back-pressure
+  implemented and unit-tested; the native acceptance run has not run yet.**
+  - **Profile.** `configs/design/outbound_receiving_v4.json` is v3's topology
+    unchanged plus a `boundary_collection` block (rest 60 s on the last zone,
+    index 7). The sink is opt-in by that key, so v1–v3 traces and the dry-PLC twin
+    replay unchanged.
+  - **Rule (`OutboundControl._collect`).** A body that is parked, fully inside,
+    stopped and alone on the last zone, with no transfer touching that zone, starts
+    a rest timer. After 60 s, with collection enabled, the controller issues one
+    collection request per route. The body is recorded as shipped (ID, route,
+    rest-start, request and ship ticks) only when no zone image shows it any more;
+    removal itself is the native side's act. The rest timer restarts for a new
+    body, and nothing is requested before the last zone.
+  - **Back-pressure.** When all 4 storage zones of a route hold a body (controller
+    location or present in the zone image), the robot reservation for that route is
+    refused with `dock_full`; the other route is unaffected. `set_collection(False)`
+    pauses collection for S2's full-stocks case; a request already issued stays
+    issued, and the body is requested at once when collection resumes.
+  - **Tests.** `tests/test_materialflow_boundary_sink.py` has 10 tests: layout,
+    request only after the full rest, shipped only after physical absence, no
+    request before the last zone, timer restart, pause and resume, full dock
+    refusing only its own route, three occupied zones still admitting, unchanged
+    v3 behaviour, and an invalid rest time. All 164 materialflow tests pass.
+  - **Still open for S0-1.** The native removal hook (deactivating the shipped
+    body's rigid body at the boundary, outside the PhysX views) and the acceptance
+    run: at least 6 bodies per route through the dock to the sink, support contact
+    on every zone transit, no removal before the last zone, and back-pressure with
+    collection paused.
 - **S1. Campaigns (G4).** Both lines through at least two production cycles each,
   with CIP, recipe change and a planned stop. Report capacity, backlog and stock
   trajectories, with no state reset.
