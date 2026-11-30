@@ -16,6 +16,7 @@ statuses, branch names and next steps are superseded.
 | [GOAL_TESTBED_CLOSED_LOOP_V1_EN](GOAL_TESTBED_CLOSED_LOOP_V1_EN.md) | The goal and the definitions of gates G0–G7 |
 | [PLAN_NEXT_STEPS_20261109_EN](PLAN_NEXT_STEPS_20261109_EN.md) | The ordered plan (phases R, C, Q, S, G, L), with each step's gate, criteria and result |
 | [PROGRESS](PROGRESS.md) | Dated log of results, newest first |
+| [research/AI_TESTER_DIRECTION_20261130_ZH](research/AI_TESTER_DIRECTION_20261130_ZH.md) | Research report (Chinese) behind the first post-G7 study: tester agents and defence blind spots; adopted with the PI's 30 November changes (plan section 5b) |
 | [scenarios/](scenarios/) | One report per preregistered plan: design, plan, results, failures, scope |
 | [evidence/](evidence/) | Small portable copies of readbacks, frozen plans and launch scripts |
 | [drawings/](drawings/README.md) | Design drawing set CPS-WL-DWG rev A (wet line) |

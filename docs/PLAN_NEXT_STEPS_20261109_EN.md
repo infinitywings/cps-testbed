@@ -2675,6 +2675,46 @@ transactions ran with equal output images.
   and RKA hash readback (G7).
 - **Only after G0–G7 pass:** detector training and Random/GA/Qwen comparisons.
 
+## 5b. After G7: the first study (tester agents and defence blind spots)
+
+**PI decision, 30 November 2026** (RKA `dec_01M8Q619JC7YT2W0DGN5PGMX1F`, directive
+`jrn_01M8Q6121KHKPV2ZXXEWKYBVE1`), after reviewing the AI-tester report kept in
+[research/AI_TESTER_DIRECTION_20261130_ZH.md](research/AI_TESTER_DIRECTION_20261130_ZH.md).
+
+- **Question.** Can a tester agent find and substantiate blind spots of a frozen
+  industrial defence, and how many independently confirmed findings and avoided false
+  accusations does process knowledge plus run-to-run feedback add over strong non-AI
+  baselines, at the same budget and with the same visible information? A null result
+  is a valid outcome.
+- **When.** Only after all eight gates G0–G7 pass. Nothing below changes the gate
+  order; no part of it is evidence for a gate.
+- **Where.** The whole plant: both wet lines, the dry chain, the robot cell and the
+  customer collection at the boundary. A wet-line-only first edition was considered
+  and rejected, because it drops the discrete parts that distinguish PlantArena from
+  process-only testbeds.
+- **Requirements carried from the review** (each becomes a design item before the
+  study is preregistered):
+  1. The G1 wet-line items are closed first (mix-low switch hysteresis, isolating
+     recirculation valve, STAG-OPEN), so testers cannot report plant-model artefacts
+     as defence blind spots.
+  2. **Planted defect versions** of monitors and PLC programs, each with a valid fix
+     and an acceptable alternative implementation, so there are enough ground-truth
+     targets; naturally found defects (as in Q1) are added, not relied on alone.
+  3. At least one **stronger defence** than GDN and MinMax, for example a physics or
+     invariant monitor and the PLC's own alarms.
+  4. A **reference tester on a pinned open model**, so outside groups can rerun it
+     without a model account; the LAN Qwen stays a development tool.
+  5. An explicit **run-cost budget**: a light screening layer for candidate tests and
+     native closed-loop runs only for confirmation, with wall time and model use
+     reported per campaign.
+  6. A **test-report contract** between tester and independent judge: the defence
+     claim tested, the matched normal control, the records that support or refute it,
+     and an allowed "evidence insufficient" answer. Denominators include invalid and
+     unexecuted submissions.
+- **Baselines.** A fixed expert suite, stratified random legal workloads, and a
+  specification-driven classical sampler, with the same budget and the same visible
+  information; knowledge and feedback are varied in a crossed design for one model.
+
 ## 6. Phase L — reproducing on another machine (Linux with an NVIDIA GPU)
 
 The runtimes are pinned in `configs/`. The Linux path is

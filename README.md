@@ -32,8 +32,8 @@ testers can be evaluated against a plant whose every effect has a physical cause
 > [!NOTE]
 > **Research preview.** The control and clock gate (G3) has passed; the wet and
 > discrete loops are partly qualified; sustained operation, fault recovery,
-> interfaces and the release package (G4–G7) are still open. Detector benchmarks
-> and attacker comparisons will be published only after all eight gates pass.
+> interfaces and the release package (G4–G7) are still open. Studies of detectors
+> and AI testers will start only after all eight gates pass.
 
 <p align="center">
   <img src="docs/figures/simulation.gif" alt="Animated Isaac Sim footage of one production cycle: product from the OpenModelica wet plant is dosed into containers, which are capped and weighed; the UR10 places a container on the Q502 fixture, the lid is pulled for a retention check, and the container is lowered onto the GOOD conveyor; a second container follows" width="100%">
@@ -148,7 +148,11 @@ normal completion ([Q1](docs/scenarios/PLANT_Q1_FAULTS_V3_20261121_EN.md)).
 
 **Roadmap.** Close S0 and freeze the design → S1 sustained campaigns (G4) → S2
 fault matrix (G5) → interface contracts and release package (G6, G7) → Linux
-replication → detector and attacker benchmarks. The full plan, with each step's
+replication → the first study on the whole plant: can tester agents find and
+substantiate blind spots of a frozen defence, judged by independent readers, and what
+do process knowledge and feedback add over strong non-AI baselines
+([design](docs/PLAN_NEXT_STEPS_20261109_EN.md#5b-after-g7-the-first-study-tester-agents-and-defence-blind-spots)).
+The full plan, with each step's
 gate and criteria, is in [PLAN_NEXT_STEPS](docs/PLAN_NEXT_STEPS_20261109_EN.md);
 dated results are in the [progress log](docs/PROGRESS.md).
 
