@@ -1,0 +1,79 @@
+# PlantArena roadmap
+
+PlantArena is complete only when all eight gates of the
+[goal](docs/GOAL_TESTBED_CLOSED_LOOP_V1_EN.md) pass. This page is the short, public
+view of the order of work. Each step's preregistered gate, criteria and result is in
+[PLAN_NEXT_STEPS](docs/PLAN_NEXT_STEPS_20261109_EN.md); dated results are in the
+[progress log](docs/PROGRESS.md). Work items are tracked as
+[GitHub milestones](https://github.com/infinitywings/plantarena/milestones) (one per gate)
+and [issues](https://github.com/infinitywings/plantarena/issues).
+
+Legend: ✅ done · 🚧 in progress · ⬜ not started
+
+## Current goal: design freeze (G0) with the wet-line fixes
+
+**Goal 1, set 30 November 2026.** Close the open design issues S0 and the two wet-line
+plant defects found in plan H, requalify the wet line on the revised plant, and freeze
+the design so that sustained operation (S1) can start.
+
+Done when all of these pass, each by its own preregistered reader:
+- [ ] **H-fix: mix-low switch** reads the combined mix inventory with hysteresis; a
+      driven drain to the switch shows no chatter.
+- [ ] **H-fix: isolating recirculation valve**; a stopped recirculation passes no flow
+      above the isolating-closure limit used for the other cuts.
+- [ ] **Wet requalification** on the revised plant: the RQ, DC1, TR and H readers pass
+      unchanged or with declared revisions.
+- [ ] **S0-1 boundary sink, native:** at least 6 bodies per route reach the sink,
+      support contact on every zone transit, no removal before the last zone, and
+      back-pressure with collection paused.
+- [ ] **S0-2 filled grip, native:** filled 1.10 kg ledge-grip lifts and forced-release
+      drop recovery.
+- [ ] **S0-6 PLC wiring:** FAULT_HELD reconciliation in the dry-line PLC program.
+- [ ] **G0 review package:** process graph, station purposes, support and clearance,
+      gripper and load path, cycle chart, reservation and timeout semantics; then the
+      design freeze is recorded.
+
+Concentration and condensation (S0-5) stay in G1 but start after S1, as declared on
+24 November; so G1 closes after this goal, not with it.
+
+## Gates
+
+| Gate | Status | Milestone work |
+|---|---|---|
+| G0 Process rationale | 🚧 | S0-1 (code ✅, native run ⬜), S0-2 ⬜, S0-3 ✅, S0-4 ✅, S0-5 (after S1) ⬜, S0-6 (code ✅, PLC wiring ⬜), review package ⬜ |
+| G1 Wet loop | 🚧 | Lines, CIP, filling and switches ✅; mix-low hysteresis ⬜; isolating recirculation valve ⬜; STAG-OPEN ⬜; concentration and condensation ⬜ |
+| G2 Discrete loop | 🚧 | Fill to GOOD/REJECT export ✅; external container ingress ⬜; supported dock and boundary sink (S0-1) ⬜; filled grip (S0-2) ⬜ |
+| G3 Control and clock | ✅ | R1–R4, C1–C3, Gate C (19 November) |
+| G4 Sustained operation | ⬜ | S1 campaigns at 18.5 packages per hour on both lines, with CIP, changeovers, planned stops and restarts |
+| G5 Coupling, faults, recovery | ⬜ | S2 fault matrix with matched references: receiver blockage, utility and CIP interruption, no-container fill, bad closure, jam and drop, false ready, lost receipt, full stocks |
+| G6 Interfaces | ⬜ | Versioned contracts for testbed, controller, detector, evaluator, threat profile and knowledge, with separate privileges |
+| G7 Reproducible evidence | ⬜ | Frozen identities, normal and abnormal native recordings, walkthrough, raw-data audit, RKA hash readback; Linux replication L1–L4 |
+
+## Phases
+
+- ✅ **R: dry chain under PLC and ROS 2.** R1 UR10 through ROS 2; R2 cell supervisor on
+  the IEC PLC; R3 PLC to ROS 2 handoff; R4 every dry controller on the PLC.
+- ✅ **C: wet and dry chains on one clock.** C1 one PLC and clock; C2 dosing requests and
+  grants; C3 restarts and epochs; Gate C dual-line campaign with causal trace.
+- ✅ **Q: exploratory stress tests** (not gate evidence). Q2 adversarial search, Q1 single
+  bounded faults.
+- 🚧 **S0: design resolutions and plant fixes** (current goal).
+- ⬜ **S1: sustained operation** (G4).
+- ⬜ **S2: faults and recovery** (G5).
+- ⬜ **G: interfaces and release package** (G6, G7).
+- ⬜ **L: Linux replication** (L1 install, L2 wet cross-machine, L3 native dry cycle,
+  L4 remove Windows-only launch code).
+
+## After the gates: the first study
+
+Can tester agents find and substantiate blind spots of a frozen industrial defence,
+judged by independent readers, on the whole plant; and what do process knowledge and
+run-to-run feedback add over strong non-AI baselines at the same budget? Design and
+requirements: [plan section 5b](docs/PLAN_NEXT_STEPS_20261109_EN.md#5b-after-g7-the-first-study-tester-agents-and-defence-blind-spots).
+Related work: [literature survey](docs/LITERATURE.md).
+
+## Working rules
+
+Every gate is preregistered before it runs, run fresh, read by an independent reader,
+and every failure is kept beside its declared revision; see
+[CONTRIBUTING](CONTRIBUTING.md).

@@ -15,6 +15,8 @@ statuses, branch names and next steps are superseded.
 | [CONTRIBUTING](../CONTRIBUTING.md) | Research rules and how to report problems |
 | [GOAL_TESTBED_CLOSED_LOOP_V1_EN](GOAL_TESTBED_CLOSED_LOOP_V1_EN.md) | The goal and the definitions of gates G0–G7 |
 | [PLAN_NEXT_STEPS_20261109_EN](PLAN_NEXT_STEPS_20261109_EN.md) | The ordered plan (phases R, C, Q, S, G, L), with each step's gate, criteria and result |
+| [ROADMAP](../ROADMAP.md) | Current goal, gate status and phases at a glance |
+| [LITERATURE](LITERATURE.md) | Literature survey and what it means for PlantArena's claims |
 | [PROGRESS](PROGRESS.md) | Dated log of results, newest first |
 | [research/AI_TESTER_DIRECTION_20261130_ZH](research/AI_TESTER_DIRECTION_20261130_ZH.md) | Research report (Chinese) behind the first post-G7 study: tester agents and defence blind spots; adopted with the PI's 30 November changes (plan section 5b) |
 | [scenarios/](scenarios/) | One report per preregistered plan: design, plan, results, failures, scope |

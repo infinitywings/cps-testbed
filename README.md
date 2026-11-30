@@ -152,7 +152,7 @@ replication → the first study on the whole plant: can tester agents find and
 substantiate blind spots of a frozen defence, judged by independent readers, and what
 do process knowledge and feedback add over strong non-AI baselines
 ([design](docs/PLAN_NEXT_STEPS_20261109_EN.md#5b-after-g7-the-first-study-tester-agents-and-defence-blind-spots)).
-The full plan, with each step's
+The [roadmap](ROADMAP.md) shows the current goal; the full plan, with each step's
 gate and criteria, is in [PLAN_NEXT_STEPS](docs/PLAN_NEXT_STEPS_20261109_EN.md);
 dated results are in the [progress log](docs/PROGRESS.md).
 
@@ -206,7 +206,9 @@ and are not interchangeable with the current chain.
 | [Installation](docs/INSTALL.md) | Windows/WSL2 runtimes, Linux host script, local configuration |
 | [Running experiments](docs/RUNNING.md) | Plant builds, closed-loop runs, references and readers |
 | [Goal and gates](docs/GOAL_TESTBED_CLOSED_LOOP_V1_EN.md) | What "complete" means: G0–G7 |
+| [Roadmap](ROADMAP.md) | Current goal, gate status and phases at a glance |
 | [Plan](docs/PLAN_NEXT_STEPS_20261109_EN.md) | Ordered steps, criteria and results |
+| [Literature survey](docs/LITERATURE.md) | Closest testbeds, attacks on detectors, AI agents for PLC and CPS testing, and what they mean for our claims |
 | [Progress log](docs/PROGRESS.md) | Dated results, newest first |
 | [Documentation index](docs/README.md) | Every report by gate, and what is historical |
 | [Contributing](CONTRIBUTING.md) | Research rules and how to report problems |
