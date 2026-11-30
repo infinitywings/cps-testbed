@@ -94,6 +94,24 @@ by `inletHigh` (as it already is by `recirculationLow`); the valve then closes a
 pump stops. With the parameter false the expression reduces to the old rule and the
 equation count is unchanged. HF0 is not affected (fixes off); HF2's criteria stand.
 
+## HF0 result (30 November): PASS
+
+Fresh build `hf0_build_v1` of `CPSWetThermalSLM.FillingLineInputSLT` from the revised
+sources with both H-fix parameters false (44 s), the TR1 pilot `slt-close-trip`, its
+replay reference to 130 s, and the unchanged TR reader `audit_native_trip_slt.py`
+([launch](../evidence/hfix-20261130/launch_hf0_v1.sh),
+[readback](../evidence/hfix-20261130/hf0_tr1_audit_v1_readback.json)).
+- `trip_gate_passed` is true, as in TR1 v1.
+- Every numeric field of the readback (balances, receipts, transport, cuts and their
+  flows, replay-reference agreement) is identical to TR1 v1's stored readback.
+- The only difference is a t = 0 Boolean initialization artifact: TR1 v1 reported
+  `receiverHigh` true at t = 0, HF0 reports `temperatureHigh`. Both are excluded by the
+  reader's declared BOOL-INIT rule. The added latch equation changed the order of the
+  initial event iteration, not the physics.
+- The build used the H-fix sources of `bfcacb9` (before the inletHigh revision); with
+  the parameters false that revision reduces to the same expression, so it does not
+  change HF0.
+
 ## Scope
 
 This revision changes only the two protections above. It does not address STAG-OPEN
