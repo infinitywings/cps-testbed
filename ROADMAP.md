@@ -17,19 +17,19 @@ plant defects found in plan H, requalify the wet line on the revised plant, and 
 the design so that sustained operation (S1) can start.
 
 Done when all of these pass, each by its own preregistered reader:
-- [ ] **H-fix: mix-low switch** reads the combined mix inventory with hysteresis; a
+- [ ] **H-fix: mix-low switch** ([#1](https://github.com/infinitywings/plantarena/issues/1)) reads the combined mix inventory with hysteresis; a
       driven drain to the switch shows no chatter.
-- [ ] **H-fix: isolating recirculation valve**; a stopped recirculation passes no flow
+- [ ] **H-fix: isolating recirculation valve** ([#2](https://github.com/infinitywings/plantarena/issues/2)); a stopped recirculation passes no flow
       above the isolating-closure limit used for the other cuts.
-- [ ] **Wet requalification** on the revised plant: the RQ, DC1, TR and H readers pass
+- [ ] **Wet requalification** on the revised plant ([#3](https://github.com/infinitywings/plantarena/issues/3)): the RQ, DC1, TR and H readers pass
       unchanged or with declared revisions.
-- [ ] **S0-1 boundary sink, native:** at least 6 bodies per route reach the sink,
+- [ ] **S0-1 boundary sink, native** ([#6](https://github.com/infinitywings/plantarena/issues/6)): at least 6 bodies per route reach the sink,
       support contact on every zone transit, no removal before the last zone, and
       back-pressure with collection paused.
-- [ ] **S0-2 filled grip, native:** filled 1.10 kg ledge-grip lifts and forced-release
+- [ ] **S0-2 filled grip, native** ([#7](https://github.com/infinitywings/plantarena/issues/7)): filled 1.10 kg ledge-grip lifts and forced-release
       drop recovery.
-- [ ] **S0-6 PLC wiring:** FAULT_HELD reconciliation in the dry-line PLC program.
-- [ ] **G0 review package:** process graph, station purposes, support and clearance,
+- [ ] **S0-6 PLC wiring** ([#8](https://github.com/infinitywings/plantarena/issues/8)): FAULT_HELD reconciliation in the dry-line PLC program.
+- [ ] **G0 review package** ([#9](https://github.com/infinitywings/plantarena/issues/9)): process graph, station purposes, support and clearance,
       gripper and load path, cycle chart, reservation and timeout semantics; then the
       design freeze is recorded.
 
