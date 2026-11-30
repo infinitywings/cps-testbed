@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1240" viewBox="0 0 1280 1240" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="CPS testbed: boundary and components">
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1240" viewBox="0 0 1280 1240" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="PlantArena: boundary and components">
 <defs><marker id="head" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#52606d"/></marker></defs>
 <rect x="0" y="0" width="1280" height="1240" fill="#ffffff"/>
 <rect x="64" y="160" width="1152" height="176" rx="14" fill="#f6f3fc" stroke="#cbbfe8" stroke-width="1.2"/>
@@ -84,7 +84,7 @@
 <rect x="1008" y="1064" width="176" height="80" rx="10" fill="#ffffff" stroke="#9aa5b1" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="1096" y="1100.5" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Customer collection</text>
 <text x="1096" y="1118.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">boundary sink (S0-1)</text>
-<text x="64" y="76" font-size="28" font-weight="700" fill="#1f2933" text-anchor="start">CPS testbed: boundary and components</text>
+<text x="64" y="76" font-size="28" font-weight="700" fill="#1f2933" text-anchor="start">PlantArena: boundary and components</text>
 <text x="64" y="107" font-size="15" font-weight="400" fill="#52606d" text-anchor="start">What the testbed contains, what plugs into it, and where material enters and leaves. Status as of 30 November 2026.</text>
 <text x="84" y="187" font-size="13" font-weight="700" fill="#5a3f94" text-anchor="start" letter-spacing="0.06em">OUTSIDE THE TESTBED · EXPERIMENT LAYER (PLUGS IN THROUGH VERSIONED INTERFACES, G6)</text>
 <text x="84" y="459" font-size="13" font-weight="700" fill="#1f2933" text-anchor="start" letter-spacing="0.06em">TESTBED BOUNDARY · CAUSALLY CLOSED PLANT AND CONTROL ON ONE CLOCK</text>

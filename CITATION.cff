@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use PlantArena in your research, please cite it as below."
+title: "PlantArena: A Physically Closed Factory Testbed for Evaluating Anomaly Detectors and Attackers on Industrial Control"
+type: software
+authors:
+  - name: "PlantArena contributors"
+repository-code: "https://github.com/infinitywings/cps-testbed"
+abstract: >-
+  An open testbed of a small factory in which the physics (OpenModelica wet
+  process, Isaac Sim dry chain), the control software (IEC 61131-3 on OpenPLC,
+  ROS 2) and the clock are causally closed, built to evaluate anomaly detectors
+  and adversarial testers for industrial control systems. Research preview.
+keywords:
+  - cyber-physical systems
+  - industrial control systems
+  - anomaly detection
+  - adversarial testing
+  - testbed
+  - OpenModelica
+  - Isaac Sim
+  - OpenPLC
+  - ROS 2
+date-released: "2026-11-30"

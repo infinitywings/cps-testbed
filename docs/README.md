@@ -1,4 +1,4 @@
-# Documentation index
+# PlantArena documentation index
 
 Start with the [project README](../README.md): it gives the testbed boundary, the
 components and the G0–G7 status. This page sorts the rest of `docs/` into current
@@ -10,6 +10,9 @@ statuses, branch names and next steps are superseded.
 
 | Document | What it is |
 |---|---|
+| [INSTALL](INSTALL.md) | Full installation: Windows/WSL2 runtimes, Linux host script, local configuration |
+| [RUNNING](RUNNING.md) | Running experiments: plant builds, closed-loop runs, references and readers |
+| [CONTRIBUTING](../CONTRIBUTING.md) | Research rules and how to report problems |
 | [GOAL_TESTBED_CLOSED_LOOP_V1_EN](GOAL_TESTBED_CLOSED_LOOP_V1_EN.md) | The goal and the definitions of gates G0–G7 |
 | [PLAN_NEXT_STEPS_20261109_EN](PLAN_NEXT_STEPS_20261109_EN.md) | The ordered plan (phases R, C, Q, S, G, L), with each step's gate, criteria and result |
 | [PROGRESS](PROGRESS.md) | Dated log of results, newest first |

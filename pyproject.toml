@@ -1,7 +1,7 @@
 [project]
 name = "cps-plclab"
 version = "0.1.0"
-description = "Claude-driven Blender + PLC-Lab 3D Studio tooling"
+description = "PlantArena: a physically closed factory testbed for evaluating anomaly detectors and attackers on industrial control"
 requires-python = ">=3.11"
 dependencies = [
     "paho-mqtt>=2.1",

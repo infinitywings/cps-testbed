@@ -28,19 +28,21 @@ AS_OF = '30 November 2026'
 class Fig:
     """A figure as a list of elements; bands first, then arrows, cards and labels (paint and click order)."""
 
-    def __init__(self, name, board, w, h, title, subtitle):
-        self.name, self.board, self.w, self.h = name, board, w, h
+    def __init__(self, name, board, w, h, title, subtitle=None, bg='#ffffff'):
+        self.name, self.board, self.w, self.h, self.bg, self.title = name, board, w, h, bg, title
         self.bands, self.arrows, self.cards, self.labels = [], [], [], []
-        self.text(64, 48, w - 128, title, 28, 700, INK)
-        self.text(64, 92, w - 128, subtitle, 15, 400, MUTED)
+        if subtitle is not None:
+            self.text(64, 48, w - 128, title, 28, 700, INK)
+            self.text(64, 92, w - 128, subtitle, 15, 400, MUTED)
 
     def band(self, x, y, w, h, label, fill, stroke, dashed=False, label_color=MUTED):
         self.bands.append(dict(x=x, y=y, w=w, h=h, fill=fill, stroke=stroke, dashed=dashed))
         self.text(x + 20, y + 14, w - 40, label, 13, 700, label_color, spacing=True)
 
-    def card(self, x, y, w, h, title, lines=(), stroke=INK, fill='#ffffff', dashed=False, status=None, status_color=None):
+    def card(self, x, y, w, h, title, lines=(), stroke=INK, fill='#ffffff', dashed=False, status=None, status_color=None,
+             ink=INK, sub=MUTED):
         self.cards.append(dict(x=x, y=y, w=w, h=h, title=title, lines=list(lines), stroke=stroke, fill=fill, dashed=dashed,
-                               status=status, status_color=status_color))
+                               status=status, status_color=status_color, ink=ink, sub=sub))
 
     def arrow(self, tail, tip, name, head=True, label=None, label_y=None):
         """A straight horizontal or vertical segment; `tip` already stops 1px short of the card it points at."""
@@ -60,10 +62,10 @@ class Fig:
     # ---------------------------------------------------------------- SVG (GitHub)
     def svg(self):
         out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.w}" height="{self.h}" viewBox="0 0 {self.w} {self.h}" '
-               f'font-family="{escape(FONT)}" role="img" aria-label="{escape(self.labels[0]["s"])}">',
+               f'font-family="{escape(FONT)}" role="img" aria-label="{escape(self.title)}">',
                f'<defs><marker id="head" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible">'
                f'<path d="M0 0 L4 2 L0 4 Z" fill="{LINE}"/></marker></defs>',
-               f'<rect x="0" y="0" width="{self.w}" height="{self.h}" fill="#ffffff"/>']
+               f'<rect x="0" y="0" width="{self.w}" height="{self.h}" fill="{self.bg}"/>']
         for b in self.bands:
             dash = ' stroke-dasharray="10 6"' if b['dashed'] else ''
             out.append(f'<rect x="{b["x"]}" y="{b["y"]}" width="{b["w"]}" height="{b["h"]}" rx="14" fill="{b["fill"]}" '
@@ -81,10 +83,10 @@ class Fig:
             dash = ' stroke-dasharray="6 4"' if c['dashed'] else ''
             out.append(f'<rect x="{c["x"]}" y="{c["y"]}" width="{c["w"]}" height="{c["h"]}" rx="10" fill="{c["fill"]}" '
                        f'stroke="{c["stroke"]}" stroke-width="1.5"{dash}/>')
-            rows = [(t, 15, 700, INK, 20) for t in c['title'].split('\n')]
+            rows = [(t, 15, 700, c['ink'], 20) for t in c['title'].split('\n')]
             if c['status']:
                 rows.append((c['status'], 12, 700, c['status_color'], 20))
-            rows += [(t, 13, 400, MUTED, 18) for t in c['lines']]
+            rows += [(t, 13, 400, c['sub'], 18) for t in c['lines']]
             y = c['y'] + c['h'] / 2 - sum(r[4] for r in rows) / 2
             for t, size, weight, color, lh in rows:
                 y += lh
@@ -114,12 +116,12 @@ class Fig:
                 parts.append(f'<span style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: {c["status_color"]}">'
                              f'{escape(c["status"])}</span>')
             if c['lines']:
-                parts.append(f'<span style="font-size: 13px; line-height: 18px; color: {MUTED}">'
+                parts.append(f'<span style="font-size: 13px; line-height: 18px; color: {c["sub"]}">'
                              + '<br>'.join(escape(t) for t in c['lines']) + '</span>')
             border = f'1.5px {"dashed" if c["dashed"] else "solid"} {c["stroke"]}'
             e.append(f'<div style="position: absolute; left: {c["x"]}px; top: {c["y"]}px; width: {c["w"]}px; height: {c["h"]}px; '
                      f'box-sizing: border-box; padding: 8px; display: flex; align-items: center; justify-content: center; '
-                     f'text-align: center; font-size: 15px; line-height: 20px; color: {INK}; background: {c["fill"]}; '
+                     f'text-align: center; font-size: 15px; line-height: 20px; color: {c["ink"]}; background: {c["fill"]}; '
                      f'border: {border}; border-radius: 10px"><span>{"<br>".join(parts)}</span></div>')
         for t in self.labels:
             extra = '; letter-spacing: 0.06em' if t['spacing'] else ''
@@ -133,7 +135,7 @@ class Fig:
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>{escape(self.labels[0]["s"])}</title>
+<title>{escape(self.title)}</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -146,7 +148,7 @@ body{{margin:0}}
 a{{color:{WET}}}a:hover{{color:{INK}}}
 </style>
 </helmet>
-<div style="position: relative; width: {self.w}px; height: {self.h}px; background: #ffffff; font-family: {FONT.replace("'", "&#39;")}; color: {INK}">
+<div style="position: relative; width: {self.w}px; height: {self.h}px; background: {self.bg}; font-family: {FONT.replace("'", "&#39;")}; color: {INK}">
 {body}
 </div>
 </x-dc>
@@ -187,7 +189,7 @@ return {{}};
 
 
 def overview():
-    f = Fig('overview', 'Main', 1280, 1240, 'CPS testbed: boundary and components',
+    f = Fig('overview', 'Main', 1280, 1240, 'PlantArena: boundary and components',
             f'What the testbed contains, what plugs into it, and where material enters and leaves. Status as of {AS_OF}.')
     # Outside, on top: the experiment layer that plugs into the testbed.
     f.band(64, 160, 1152, 176, 'OUTSIDE THE TESTBED · EXPERIMENT LAYER (PLUGS IN THROUGH VERSIONED INTERFACES, G6)',
@@ -243,7 +245,7 @@ def overview():
 
 
 def gates():
-    f = Fig('gates', 'Gates', 1280, 704, 'Completion gates G0–G7',
+    f = Fig('gates', 'Gates', 1280, 704, 'PlantArena completion gates G0–G7',
             f'The testbed counts as done only when all eight gates pass. Status as of {AS_OF}.')
     rows = [('G0 · Process rationale', 'progress', 'IN PROGRESS', ['S0 design fixes: 2 closed,', '2 coded, 2 open; then', 'the design freeze']),
             ('G1 · Wet loop', 'progress', 'PARTLY QUALIFIED', ['dual lines, CIP, trips pass;', 'open: concentration, mix-low', 'switch, recirculation valve']),
@@ -264,11 +266,25 @@ def gates():
     return f
 
 
+def banner():
+    """The README banner: the name, one line on what it is, and the four parts of the testbed."""
+    f = Fig('banner', 'Banner', 1280, 344, 'PlantArena', bg='#14202b')
+    f.text(64, 72, 640, 'PlantArena', 72, 700, '#ffffff')
+    f.text(64, 176, 720, 'A physically closed factory testbed for evaluating', 24, 400, '#d5dee6')
+    f.text(64, 208, 720, 'anomaly detectors and attackers on industrial control.', 24, 400, '#d5dee6')
+    f.text(64, 264, 720, 'Research preview · gate G3 passed · G0–G2 in progress · G4–G7 open', 15, 400, '#93a7b8')
+    for i, (t, sub, col) in enumerate([('Wet process', 'OpenModelica', '#6aa5e8'), ('Dry chain and robot', 'Isaac Sim · UR10', '#5cc08a'),
+                                       ('Control', 'OpenPLC (IEC 61131-3) · ROS 2', '#e3a557'),
+                                       ('One causal clock', 'lockstep bridges', '#a9b6c3')]):
+        f.card(880, 52 + i * 64, 336, 48, t, [sub], stroke=col, fill='#1c2c3a', ink='#ffffff', sub='#b8c6d2')
+    return f
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--canvas', type=Path, help='also write the Claude Design canvas files under this folder')
     args = ap.parse_args()
-    figs = [overview(), gates()]
+    figs = [overview(), gates(), banner()]
     FIG.mkdir(parents=True, exist_ok=True)
     for f in figs:
         (FIG / f'{f.name}.svg').write_text(f.svg(), encoding='utf-8')
@@ -280,7 +296,7 @@ def main():
         for f in figs:
             path = f'{f.board}.dc.html'
             (proj / path).write_text(f.dc(), encoding='utf-8')
-            boards[path] = {'x': x, 'y': 0, 'w': f.w, 'h': f.h, 'title': f.labels[0]['s']}
+            boards[path] = {'x': x, 'y': 0, 'w': f.w, 'h': f.h, 'title': f.title}
             order.append(path)
             x += f.w + 80
         now = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
