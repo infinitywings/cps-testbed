@@ -4,7 +4,7 @@ title: "PlantArena: A Physically Closed Factory Testbed for Evaluating Anomaly D
 type: software
 authors:
   - name: "PlantArena contributors"
-repository-code: "https://github.com/infinitywings/cps-testbed"
+repository-code: "https://github.com/infinitywings/plantarena"
 abstract: >-
   An open testbed of a small factory in which the physics (OpenModelica wet
   process, Isaac Sim dry chain), the control software (IEC 61131-3 on OpenPLC,

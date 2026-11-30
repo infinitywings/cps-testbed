@@ -1,7 +1,7 @@
 # Progress log
 
-Last updated 2026-11-30. Current branch: `codex/native-factory-loop` (also `main`); private
-GitHub remote: `infinitywings/cps-testbed`. The whole-factory goal remains active and
+Last updated 2026-11-30. Current branch: `codex/native-factory-loop` (also `main`); public
+GitHub remote: `infinitywings/plantarena` (renamed from `cps-testbed` on 30 November). The whole-factory goal remains active and
 incomplete. **The current status, the testbed boundary and the G0–G7 table of PlantArena (the project's name since 30 November) are in the
 [README](../README.md#project-status); the step-by-step plan is
 [PLAN_NEXT_STEPS](PLAN_NEXT_STEPS_20261109_EN.md).** The section below opens with

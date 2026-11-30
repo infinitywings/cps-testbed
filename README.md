@@ -130,7 +130,7 @@ Windows 11 + WSL2 (RTX 3090 and RTX 4060).
 Clone the repository and run the unit tests, which need no simulator:
 
 ```bash
-git clone https://github.com/infinitywings/cps-testbed.git plantarena
+git clone https://github.com/infinitywings/plantarena.git
 cd plantarena
 uv sync
 uv run python -m unittest discover -s tests -p "test_materialflow_*.py"
@@ -188,7 +188,7 @@ If you use PlantArena in your research, please cite it as below (GitHub's
                   Anomaly Detectors and Attackers on Industrial Control},
   author       = {{PlantArena contributors}},
   year         = {2026},
-  howpublished = {\url{https://github.com/infinitywings/cps-testbed}},
+  howpublished = {\url{https://github.com/infinitywings/plantarena}},
   note         = {Research preview}
 }
 ```

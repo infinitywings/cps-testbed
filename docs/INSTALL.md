@@ -31,8 +31,8 @@ Install Git, [uv](https://docs.astral.sh/uv/), Node.js ≥ 22 (24.22.1 is used h
 WSL2. Enable Windows long paths. Then clone:
 
 ```powershell
-git clone https://github.com/infinitywings/cps-testbed.git CPS
-cd CPS
+git clone https://github.com/infinitywings/plantarena.git
+cd plantarena
 uv sync
 ```
 
