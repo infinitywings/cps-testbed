@@ -1,12 +1,13 @@
 # Progress log
 
-Last updated 2026-11-03. Current branch: `codex/native-factory-loop`; private GitHub
-remote: `infinitywings/cps-testbed`. The whole-factory goal remains active and
-incomplete. The current status and scope are in
-[the 29 October coordinate diagnosis](scenarios/WET_COORDINATE_REPAIR_20261029_EN.md)
-and [the current design/media index](scenarios/CURRENT_DESIGN_AND_MEDIA_EN.md).
-Entries below the current checkpoint are historical; their branch names, next
-steps and execution instructions are superseded by the current whole-factory goal.
+Last updated 2026-11-30. Current branch: `codex/native-factory-loop` (also `main`); private
+GitHub remote: `infinitywings/cps-testbed`. The whole-factory goal remains active and
+incomplete. **The current status, the testbed boundary and the G0–G7 table are in the
+[README](../README.md#status--30-november-2026); the step-by-step plan is
+[PLAN_NEXT_STEPS](PLAN_NEXT_STEPS_20261109_EN.md).** The section below opens with
+the 3 November wet-line checkpoint; the dated entries after it run newest first, from
+the S0 entry (24–25 November) down. Older entries are historical, and their branch
+names, next steps and execution instructions are superseded.
 
 ## Where things stand
 
@@ -130,6 +131,29 @@ R1 → CIP → R2 in 5,274 s with no state reset.
   - The discharge stall test runs only with the reactor → buffer transfer
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
+
+**S0 design resolutions (24–25 November): 2 closed, 2 coded, 2 open.** The PI
+delegated the six design issues; the choices, reasons and acceptance checks are in
+[PLAN_NEXT_STEPS, phase S](PLAN_NEXT_STEPS_20261109_EN.md#4-phase-s--sustained-operation-faults-and-recovery-g4-g5).
+- **S0-4 closed.** An event-level cycle chart of Gate C (`gc_v3`,
+  [`docs/evidence/s0-20261124`](evidence/s0-20261124)): the robot cell is the
+  bottleneck at 155.7 s per package (23.1 per hour). S1 demand is frozen at 18.5 per
+  hour (0.8 of the bottleneck). S0-3 (WEIGH vs Q502 purpose) was accepted on existing
+  evidence.
+- **S0-6 coded (`dbe5549`).** A body in FAULT_HELD is reconciled only on a trusted
+  physical witness: received, diverted to scrap, or the hold is kept. 7 unit tests.
+  PLC wiring and the S2 native cases are still open.
+- **S0-1 coded (`f1ee224`).** The last outbound dock zone is the testbed boundary: a
+  body at rest there for 60 s gets a collection request and is recorded as shipped
+  only after it is physically absent; a full 4-zone dock refuses new reservations,
+  and collection can be paused. Opt-in by `configs/design/outbound_receiving_v4.json`,
+  so older traces replay unchanged. 10 unit tests; all 164 material-flow tests pass.
+  The native removal hook and the native acceptance run are still open.
+- **Open.** S0-2 (filled 1.10 kg ledge-grip lifts and drop recovery, native runs),
+  S0-5 (concentration, after S1 starts) and the plan-H plant fixes (mix-low switch
+  hysteresis, isolating recirculation valve).
+- **30 November.** README rewritten around the testbed boundary, components and gate
+  status; the figures come from `setup/make_overview_figures.py`.
 
 **[Q1 v3: single bounded faults on the native dual wet line](scenarios/PLANT_Q1_FAULTS_V3_20261121_EN.md)
 (21 November): both cells completed. Two single actuator faults gave silent harm,

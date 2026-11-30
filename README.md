@@ -1,75 +1,121 @@
 # CPS Testbed
 
-A research testbed for physically connected industrial cyber-physical systems
-(CPS). The goal is an executable whole-factory benchmark for anomaly detectors and
-adversarial testers. The physics must be causally closed: finite stocks, real
-transfers, physical robot handling, and declared controllers on one clock.
+An executable, physically closed testbed of a small factory, built to evaluate
+anomaly detectors and adversarial testers for industrial cyber-physical systems
+(CPS). A liquid product is mixed and reacted on two wet lines, filled into
+containers, capped, checked, handled by a UR10 robot and exported. Every step runs
+as simulated physics under real control software (IEC 61131-3 on OpenPLC, ROS2),
+on one causal clock, with finite stocks and no teleporting or respawning of parts.
 
-- **Wet process.** OpenModelica models finite supplies, dual mixing/reactor lines,
-  hot/cold utilities, CIP and gravity filling into packages.
-- **Dry (discrete) chain.** Isaac Sim moves the same containers and lids through
-  filling, capping, checkweighing, UR10 handling and the Q502 lid-retention proof,
-  then out to GOOD/REJECT export.
-- **Control.** Python soft-PLCs, an IEC 61131-3 program on the official OpenPLC
-  runtime, and ROS2 Jazzy. Every result is checked by an independent reader against
-  a preregistered plan.
+**Where it stands (30 November 2026).** The control and clock gate (G3) has passed,
+the wet and discrete loops are partly qualified, and the open design issues (S0)
+are being closed before the design freeze. Sustained operation, fault recovery,
+interfaces and the final evidence package (G4–G7) have not started. Detector
+training and Random/GA/Qwen comparisons wait until all eight gates pass.
 
-**Detector training and Random/GA/Qwen comparisons stay deferred until the whole
-testbed passes its gates G0–G7** ([goal](docs/GOAL_TESTBED_CLOSED_LOOP_V1_EN.md)).
+## Overview: boundary and components
 
-## Status — 9 November 2026
+<p align="center"><img src="docs/figures/overview.svg" alt="CPS testbed boundary and components: an outside experiment layer (runner, detectors, testers, faults and oracles, independent readers) plugs into the testbed; inside the dashed boundary are the PLC and ROS2 control layer, one causal clock with its bridges, the wet process in OpenModelica and the dry chain in Isaac Sim; empty containers enter and finished packages leave at the boundary" width="100%"></p>
 
-| Area | Latest qualified result | Report |
+**What is inside the testbed boundary**
+- **Physical plant.** The wet process (OpenModelica): finite water and stock
+  supplies, two mixing/reactor lines on shared hot and cold utilities, CIP, a buffer
+  and dosing heads. The dry chain (Isaac Sim, PhysX): fill and cap, checkweigh, UR10
+  handling with the Q502 lid-retention proof, and GOOD/REJECT export onto a powered
+  outbound dock. The same container and lid identities run through the whole chain.
+- **Control.** The wet-line and dry-cell programs in IEC 61131-3 on the official
+  OpenPLC runtime, the UR10 through ROS2 Jazzy and ros2_control, and independent
+  protections (level and thermal trips).
+- **One causal clock.** All participants step in lockstep through declared bridges
+  (OPC UA input bridge, Modbus/TCP, Zenoh), with restart and epoch handling.
+
+**What plugs in from outside** (through versioned interfaces, gate G6): the
+experiment runner, detectors (GDN, MinMax), testers (Random, GA and a Qwen LLM on
+the LAN), fault and threat profiles with their oracles, and the independent readers
+that recompute every result from raw traces.
+
+**Where material crosses the boundary.** Empty containers enter at the filler
+(external ingress is still open in G2). A package leaves only at the last outbound
+dock zone, after resting there for 60 s, as a customer collection (S0-1). A full
+dock blocks upstream instead of discarding anything.
+
+| Component | Role | Runs on | Code |
+|---|---|---|---|
+| Wet plant | Supplies, dual lines, utilities, CIP, buffer, dosing | OpenModelica 1.27.1 in a dedicated WSL distro (or native Linux) | `models/materialflow/`, `sim/processnet/` |
+| Dry chain | Containers and lids from filling to export and the dock | Isaac Sim 6.2, PhysX | `sim/materialflow/native_*.py`, `receiving.py` |
+| PLC programs | Wet recipe/CIP/filling; dry-cell supervisor and controllers | OpenPLC v4 runtime, STruC++ | `plc/` |
+| Robot control | UR10 trajectories and grip | ROS2 Jazzy, ros2_control, Pixi | `sim/robotcell/`, `configs/robot/` |
+| Clock and bridges | Lockstep stepping, typed I/O, restarts | Python, OPC UA, Modbus/TCP, Zenoh | `sim/processnet/`, `sim/materialflow/` |
+| Experiment layer | Campaigns, detectors, testers, faults, oracles | Python | `sim/runner/`, `sim/detectors/` |
+| Readers | Independent recomputation of balances, protections, custody | Python | `setup/audit_*.py`, `setup/check_*.py` |
+| Knowledge and evidence | Preregistered plans, reports, hashes | RKA, Git | `docs/scenarios/`, `docs/evidence/` |
+
+## Status — 30 November 2026
+
+<p align="center"><img src="docs/figures/gates.svg" alt="Completion gates G0 to G7: G3 control and clock passed; G0 process rationale in progress; G1 wet loop and G2 discrete loop partly qualified; G4 to G7 not started" width="100%"></p>
+
+| Gate | Status | Evidence and what is missing |
 |---|---|---|
-| Wet line, adopted plant SLM-2b | Single and dual recipe/CIP/filling runs on the native plant pass their readers | [RQ1/RQ2](docs/scenarios/WET_NATIVE_REQUALIFY_SLM2B_20261104_EN.md), [DC1](docs/scenarios/WET_NATIVE_DUALCIP_SLM2B_20261105_EN.md) |
-| Wet-line protection | All low-level, high-level and thermal switches driven on purpose; cuts stop and hold | [TR1/TR2](docs/scenarios/WET_NATIVE_TRIP_SLM2B_20261105_EN.md), [plan H](docs/scenarios/WET_NATIVE_HIGH_TRIP_SLM2B_20261106_EN.md) |
-| Wet-line PLC | Recipe/CIP/filling controller as IEC 61131-3 on OpenPLC v4; closed loops identical to the Python controller | [plan P](docs/scenarios/WET_PLC_PHASE_20261105_EN.md) |
-| Dry chain | Native fill → cap → weigh → UR10 → Q502 → GOOD/REJECT export, fed by the native wet plant | [A/B cycle](docs/scenarios/NATIVE_AB_CYCLE_QUALIFICATION_EN.md), [F2](docs/scenarios/NATIVE_CYCLE_F2_20261103_EN.md), [F2-R](docs/scenarios/NATIVE_REJECT_PATH_F2R_20261104_EN.md) |
-| In progress | Sub-phase R: the dry-chain cell supervisor to IEC, and the UR10 through ROS2/ros2_control | [plan of the next steps](docs/PLAN_NEXT_STEPS_20261109_EN.md) |
+| **G0** Process rationale | In progress | Six design issues resolved on 24 November ([phase S0](docs/PLAN_NEXT_STEPS_20261109_EN.md#4-phase-s--sustained-operation-faults-and-recovery-g4-g5)): cycle chart and station purposes closed; boundary sink and FAULT_HELD reconciliation coded; filled-grip runs, concentration and two plant fixes open. Then the design freeze. |
+| **G1** Wet loop | Partly qualified | Dual lines with recipe, CIP, filling and every protection switch ([RQ](docs/scenarios/WET_NATIVE_REQUALIFY_SLM2B_20261104_EN.md), [DC1](docs/scenarios/WET_NATIVE_DUALCIP_SLM2B_20261105_EN.md), [TR](docs/scenarios/WET_NATIVE_TRIP_SLM2B_20261105_EN.md), [H](docs/scenarios/WET_NATIVE_HIGH_TRIP_SLM2B_20261106_EN.md)). Open: concentration/condensation, the mix-low switch chatter, the non-isolating recirculation pump. |
+| **G2** Discrete loop | Partly qualified | Same bodies and lids from fill to GOOD/REJECT export ([F2](docs/scenarios/NATIVE_CYCLE_F2_20261103_EN.md), [F2-R](docs/scenarios/NATIVE_REJECT_PATH_F2R_20261104_EN.md)). Open: external container ingress, the boundary sink run, the filled 1.10 kg grip. |
+| **G3** Control and clock | **Passed** | UR10 through ROS2 ([R1](docs/scenarios/ROS2_ROBOT_GATE_R1_20261109_EN.md)); cell and dry line on the IEC PLC ([R2](docs/scenarios/PLC_CELL_GATE_R2_20261110_EN.md), [R3](docs/scenarios/ROBOT_JOB_BRIDGE_GATE_R3_20261110_EN.md), [R4](docs/scenarios/DRY_LINE_PLC_GATE_R4_20261116_EN.md)); wet and dry on one PLC and clock ([C1](docs/scenarios/PLANT_PLC_GATE_C1_20261117_EN.md), [C2](docs/scenarios/PLANT_PLC_DOSE_GATE_C2_20261117_EN.md)); restarts and epochs ([C3](docs/scenarios/PLANT_RESTART_GATE_C3_20261117_EN.md)); the dual-line campaign with causal trace ([Gate C](docs/scenarios/PLANT_DUAL_LINE_GATE_C_20261119_EN.md), 19 November). |
+| **G4** Sustained operation | Not started | S1 campaigns at 18.5 packages per hour (0.8 of the measured robot-cell bottleneck, 155.7 s per package). |
+| **G5** Faults and recovery | Not started | S2 fault matrix with matched references. |
+| **G6** Interfaces | Not started | Versioned contracts for testbed, controller, detector, evaluator, threat profile and knowledge. |
+| **G7** Reproducible evidence | Not started | Frozen identities, normal and abnormal recordings, walkthrough; Linux replication (L1–L4). |
 
-**Not yet done:**
-- the dry chain under an external PLC and ROS2;
-- the wet and dry chains on one clock (G3);
-- sustained dual-line production and fault recovery;
-- G0–G7.
+**Stress tests on the qualified slice (exploratory, not gate evidence).**
+- [Q2 v2](docs/scenarios/PLANT_Q2_ADVERSARIAL_V2_20261119_EN.md) (attacks): a
+  Qwen-guided attack drove off-spec batches past GDN with no alarm; MinMax alarmed.
+- [Q1 v3](docs/scenarios/PLANT_Q1_FAULTS_V3_20261121_EN.md) (single bounded
+  faults): two silent harms on line 2, a stall from a forced cold jacket and a short
+  off-spec finish from a forced stock inlet while the PLC reported "all done".
 
-Every failed attempt is kept beside its revision. The running log is
-[docs/PROGRESS.md](docs/PROGRESS.md), and the pre-9-November README is archived in
-[docs/history](docs/history/README_20261029_EN.md).
-
-![Native commissioning endpoint](docs/evidence/original-body-cycle-20261027/actual_final_frame.png)
+**Next.** Close S0 (the native boundary-sink run, the filled-grip runs, the two
+wet-line fixes), freeze the design, then S1 and S2. The ordered plan with gates and
+criteria is [PLAN_NEXT_STEPS](docs/PLAN_NEXT_STEPS_20261109_EN.md); the dated log is
+[PROGRESS](docs/PROGRESS.md); the gate definitions are in the
+[goal](docs/GOAL_TESTBED_CLOSED_LOOP_V1_EN.md).
 
 ## How it fits together
-
-<p align="center"><img src="docs/figures/architecture.svg" alt="Components and interactions: the wet plant in WSL with its runner and controllers, the Isaac Sim dry chain with ROS2, and the evidence path to independent readers" width="100%"></p>
 
 <p align="center"><img src="docs/figures/material_chain.svg" alt="Material chain: water and stock supplies, mix tanks, jacketed reactor, buffer, receiver and dosing heads, into the dry chain from containers through fill, cap, weigh, robot handling and the Q502 proof to GOOD or REJECT export" width="100%"></p>
 
 <p align="center"><img src="docs/figures/workflow.svg" alt="Experiment workflow: preregister, plant build, closed-loop run, replay reference, independent reader, then publish on a pass or keep the failure and declare a revision" width="100%"></p>
 
-The figures are drawn by [`setup/make_readme_figures.py`](setup/make_readme_figures.py);
-edit it and rerun it to update them.
+![Native commissioning endpoint](docs/evidence/original-body-cycle-20261027/actual_final_frame.png)
+
+The overview and gate figures are drawn by
+[`setup/make_overview_figures.py`](setup/make_overview_figures.py), which also writes
+the same layout as an editable Claude Design canvas; the material-chain and workflow
+figures by [`setup/make_readme_figures.py`](setup/make_readme_figures.py). Edit the
+script and rerun it to update a figure.
 
 ## Repository layout
 
 | Path | Contents |
 |---|---|
 | `models/materialflow/` | Modelica sources of the wet plant (supplies, lines, utilities, CIP, filling; SLM-2b is `CPSWetThermalSLM*.mo`) |
-| `sim/materialflow/` | Wet-line channels and controllers (`recipe_plc.py`, `fill_sequencer.py`, `wet_plc.py`, `trip_driver.py`) and the native dry chain (`native_*.py`) |
+| `sim/materialflow/` | Wet-line controllers, the native dry chain (`native_*.py`), outbound receiving and the dry-PLC twin |
 | `sim/processnet/` | Native OpenModelica owner, clock and typed input bridge (`native_io.py`, `native_input_bridge.c`) |
-| `plc/` | IEC 61131-3 programs and their OpenPLC Modbus/TCP adapters (`wet_line/`, `native_factory/`) |
-| `sim/robotcell/`, `sim/native_factory/` | Earlier ROS2/ros2_control and PLC robot-cell prototypes |
-| `setup/` | Builders, runners, readers (`audit_*.py`) and runtime installers |
-| `configs/` | Frozen plans, design parameters and runtime pins (`modelica/`, `robot/runtime/`, `design/`) |
+| `sim/runner/` | Experiment engine, adapters (`plant_native`, `plant_fault`), testers, LLM search |
+| `sim/detectors/` | GDN (torch 2 / PyG 2) and baselines |
+| `plc/` | IEC 61131-3 programs and their OpenPLC adapters (`wet_line/`, `dry_line/`, `plant*/`) |
+| `sim/robotcell/`, `sim/native_factory/` | ROS2/ros2_control robot cell and earlier PLC prototypes |
+| `setup/` | Builders, runners, readers (`audit_*.py`, `check_*.py`), figure scripts and runtime installers |
+| `configs/` | Frozen plans, design parameters (`design/`) and runtime pins (`modelica/`, `robot/runtime/`) |
+| `docs/` | Goal, plan, progress log and the [documentation index](docs/README.md) |
 | `docs/scenarios/` | One report per preregistered plan: design, plan, results, failures and scope |
 | `docs/evidence/` | Small portable copies of readbacks, plans and launch scripts |
 | `tests/` | Unit and contract tests |
 | `outputs/` | **Not in Git.** Every run, build and raw trace |
 | `external/` | **Not in Git.** Pinned OpenPLC runtime and STruC++ checkouts |
 
-Older backends (`sim/twotank`, `sim/plantwide`, `sim/batchline`, `sim/runner`,
-PLC-Lab/Blender models) keep their own narrower evidence. Their results are not
-interchangeable with the current chain.
+Older backends (`sim/twotank`, `sim/plantwide`, `sim/batchline`, `sim/mujoco`,
+`sim/isaac`, PLC-Lab/Blender models) keep their own narrower evidence. Their results
+are not interchangeable with the current chain. The README of 29 October is archived
+in [docs/history](docs/history/README_20261029_EN.md).
 
 ## Deployment
 
@@ -105,7 +151,6 @@ WSL2. Enable Windows long paths. Then clone:
 ```powershell
 git clone https://github.com/infinitywings/cps-testbed.git CPS
 cd CPS
-git checkout codex/native-factory-loop
 uv sync
 ```
 
@@ -113,7 +158,7 @@ uv sync
 uv run python -m unittest discover -s tests -p "test_materialflow_*.py"
 ```
 
-`codex/native-factory-loop` is the active branch; `main` is older.
+`codex/native-factory-loop` is the working branch; `main` is kept at the same commit.
 
 ### 1. OpenModelica WSL distro
 

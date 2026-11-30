@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1240" viewBox="0 0 1280 1240" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="CPS testbed: boundary and components">
+<defs><marker id="head" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#52606d"/></marker></defs>
+<rect x="0" y="0" width="1280" height="1240" fill="#ffffff"/>
+<rect x="64" y="160" width="1152" height="176" rx="14" fill="#f6f3fc" stroke="#cbbfe8" stroke-width="1.2"/>
+<rect x="64" y="432" width="1152" height="536" rx="14" fill="#ffffff" stroke="#1f2933" stroke-width="2" stroke-dasharray="10 6"/>
+<rect x="96" y="736" width="520" height="200" rx="14" fill="#eef4fb" stroke="#a9c3e3" stroke-width="1.2"/>
+<rect x="664" y="736" width="520" height="200" rx="14" fill="#eff7f2" stroke="#a6cfb4" stroke-width="1.2"/>
+<path d="M 192 304 L 192 427" fill="none" stroke="#52606d" stroke-width="2" stroke-linecap="round" marker-end="url(#head)"/>
+<path d="M 416 432 L 416 309" fill="none" stroke="#52606d" stroke-width="2" stroke-linecap="round" marker-end="url(#head)"/>
+<path d="M 640 304 L 640 427" fill="none" stroke="#52606d" stroke-width="2" stroke-linecap="round" marker-end="url(#head)"/>
+<path d="M 864 304 L 864 427" fill="none" stroke="#52606d" stroke-width="2" stroke-linecap="round" marker-end="url(#head)"/>
+<path d="M 1088 432 L 1088 309" fill="none" stroke="#52606d" stroke-width="2" stroke-linecap="round" marker-end="url(#head)"/>
+<path d="M 220 576 L 220 624" fill="none" stroke="#52606d" stroke-width="2" stroke-linecap="round"/>
+<path d="M 500 576 L 500 624" fill="none" stroke="#52606d" stroke-width="2" stroke-linecap="round"/>
+<path d="M 780 576 L 780 624" fill="none" stroke="#52606d" stroke-width="2" stroke-linecap="round"/>
+<path d="M 1060 576 L 1060 624" fill="none" stroke="#52606d" stroke-width="2" stroke-linecap="round"/>
+<path d="M 356 688 L 356 736" fill="none" stroke="#52606d" stroke-width="2" stroke-linecap="round"/>
+<path d="M 924 688 L 924 736" fill="none" stroke="#52606d" stroke-width="2" stroke-linecap="round"/>
+<path d="M 246 836 L 289 836" fill="none" stroke="#52606d" stroke-width="2" stroke-linecap="round" marker-end="url(#head)"/>
+<path d="M 418 836 L 461 836" fill="none" stroke="#52606d" stroke-width="2" stroke-linecap="round" marker-end="url(#head)"/>
+<path d="M 590 836 L 685 836" fill="none" stroke="#52606d" stroke-width="2" stroke-linecap="round" marker-end="url(#head)"/>
+<path d="M 814 836 L 857 836" fill="none" stroke="#52606d" stroke-width="2" stroke-linecap="round" marker-end="url(#head)"/>
+<path d="M 986 836 L 1029 836" fill="none" stroke="#52606d" stroke-width="2" stroke-linecap="round" marker-end="url(#head)"/>
+<path d="M 752 1064 L 752 893" fill="none" stroke="#52606d" stroke-width="2" stroke-linecap="round" marker-end="url(#head)"/>
+<path d="M 1096 888 L 1096 1059" fill="none" stroke="#52606d" stroke-width="2" stroke-linecap="round" marker-end="url(#head)"/>
+<rect x="104" y="208" width="176" height="96" rx="10" fill="#ffffff" stroke="#6b4fa8" stroke-width="1.5"/>
+<text x="192" y="243.5" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Experiment runner</text>
+<text x="192" y="261.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">sim/runner</text>
+<text x="192" y="279.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">campaigns, seeds</text>
+<rect x="328" y="208" width="176" height="96" rx="10" fill="#ffffff" stroke="#6b4fa8" stroke-width="1.5"/>
+<text x="416" y="252.5" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Detectors</text>
+<text x="416" y="270.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">GDN · MinMax</text>
+<rect x="552" y="208" width="176" height="96" rx="10" fill="#ffffff" stroke="#6b4fa8" stroke-width="1.5"/>
+<text x="640" y="243.5" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Testers</text>
+<text x="640" y="261.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">Random · GA</text>
+<text x="640" y="279.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">Qwen LLM</text>
+<rect x="776" y="208" width="176" height="96" rx="10" fill="#ffffff" stroke="#6b4fa8" stroke-width="1.5"/>
+<text x="864" y="243.5" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Faults &amp; oracles</text>
+<text x="864" y="261.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">bounded faults</text>
+<text x="864" y="279.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">oracles O1–O3</text>
+<rect x="1000" y="208" width="176" height="96" rx="10" fill="#ffffff" stroke="#6b4fa8" stroke-width="1.5"/>
+<text x="1088" y="243.5" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Readers</text>
+<text x="1088" y="261.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">independent</text>
+<text x="1088" y="279.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">audit_*.py</text>
+<rect x="104" y="488" width="232" height="88" rx="10" fill="#ffffff" stroke="#a35f0f" stroke-width="1.5"/>
+<text x="220" y="528.5" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Wet-line PLC</text>
+<text x="220" y="546.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">IEC 61131-3 · OpenPLC</text>
+<rect x="384" y="488" width="232" height="88" rx="10" fill="#ffffff" stroke="#a35f0f" stroke-width="1.5"/>
+<text x="500" y="528.5" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Dry-cell PLC</text>
+<text x="500" y="546.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">supervisor + dry controllers</text>
+<rect x="664" y="488" width="232" height="88" rx="10" fill="#ffffff" stroke="#a35f0f" stroke-width="1.5"/>
+<text x="780" y="528.5" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">UR10 robot control</text>
+<text x="780" y="546.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">ROS2 Jazzy · ros2_control</text>
+<rect x="944" y="488" width="232" height="88" rx="10" fill="#ffffff" stroke="#a35f0f" stroke-width="1.5"/>
+<text x="1060" y="528.5" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Protections</text>
+<text x="1060" y="546.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">level and thermal trips</text>
+<rect x="104" y="624" width="1072" height="64" rx="10" fill="#f6f7f9" stroke="#52606d" stroke-width="1.5"/>
+<text x="640" y="652.5" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">One causal clock · lockstep coupling</text>
+<text x="640" y="670.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">OPC UA input bridge · Modbus/TCP · Zenoh · restart and epoch handling</text>
+<rect x="122" y="784" width="124" height="104" rx="10" fill="#ffffff" stroke="#2f6db5" stroke-width="1.5"/>
+<text x="184" y="823.5" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Supplies</text>
+<text x="184" y="841.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">finite water</text>
+<text x="184" y="859.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">and stock</text>
+<rect x="294" y="784" width="124" height="104" rx="10" fill="#ffffff" stroke="#2f6db5" stroke-width="1.5"/>
+<text x="356" y="832.5" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Lines L1 · L2</text>
+<text x="356" y="850.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">mix · reactor</text>
+<rect x="466" y="784" width="124" height="104" rx="10" fill="#ffffff" stroke="#2f6db5" stroke-width="1.5"/>
+<text x="528" y="823.5" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Buffer · dosing</text>
+<text x="528" y="841.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">CIP · shared</text>
+<text x="528" y="859.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">utilities</text>
+<rect x="690" y="784" width="124" height="104" rx="10" fill="#ffffff" stroke="#2e8a57" stroke-width="1.5"/>
+<text x="752" y="832.5" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Fill · cap</text>
+<text x="752" y="850.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">weigh check</text>
+<rect x="862" y="784" width="124" height="104" rx="10" fill="#ffffff" stroke="#2e8a57" stroke-width="1.5"/>
+<text x="924" y="823.5" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">UR10 cell</text>
+<text x="924" y="841.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">grip · Q502</text>
+<text x="924" y="859.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">lid proof</text>
+<rect x="1034" y="784" width="124" height="104" rx="10" fill="#ffffff" stroke="#2e8a57" stroke-width="1.5"/>
+<text x="1096" y="832.5" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Export dock</text>
+<text x="1096" y="850.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">GOOD · REJECT</text>
+<rect x="664" y="1064" width="176" height="80" rx="10" fill="#ffffff" stroke="#9aa5b1" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="752" y="1100.5" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Empty containers</text>
+<text x="752" y="1118.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">ingress (G2, open)</text>
+<rect x="1008" y="1064" width="176" height="80" rx="10" fill="#ffffff" stroke="#9aa5b1" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1096" y="1100.5" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Customer collection</text>
+<text x="1096" y="1118.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">boundary sink (S0-1)</text>
+<text x="64" y="76" font-size="28" font-weight="700" fill="#1f2933" text-anchor="start">CPS testbed: boundary and components</text>
+<text x="64" y="107" font-size="15" font-weight="400" fill="#52606d" text-anchor="start">What the testbed contains, what plugs into it, and where material enters and leaves. Status as of 30 November 2026.</text>
+<text x="84" y="187" font-size="13" font-weight="700" fill="#5a3f94" text-anchor="start" letter-spacing="0.06em">OUTSIDE THE TESTBED · EXPERIMENT LAYER (PLUGS IN THROUGH VERSIONED INTERFACES, G6)</text>
+<text x="84" y="459" font-size="13" font-weight="700" fill="#1f2933" text-anchor="start" letter-spacing="0.06em">TESTBED BOUNDARY · CAUSALLY CLOSED PLANT AND CONTROL ON ONE CLOCK</text>
+<text x="204" y="373" font-size="13" font-weight="400" fill="#52606d" text-anchor="start">runs</text>
+<text x="428" y="373" font-size="13" font-weight="400" fill="#52606d" text-anchor="start">observations</text>
+<text x="652" y="373" font-size="13" font-weight="400" fill="#52606d" text-anchor="start">attacks on signals</text>
+<text x="876" y="373" font-size="13" font-weight="400" fill="#52606d" text-anchor="start">faults</text>
+<text x="1100" y="373" font-size="13" font-weight="400" fill="#52606d" text-anchor="start">raw traces</text>
+<text x="116" y="763" font-size="13" font-weight="700" fill="#24548c" text-anchor="start" letter-spacing="0.06em">WET PROCESS · OPENMODELICA 1.27.1</text>
+<text x="684" y="763" font-size="13" font-weight="700" fill="#1f6b41" text-anchor="start" letter-spacing="0.06em">DRY CHAIN · ISAAC SIM 6.2 (PHYSX)</text>
+<text x="640" y="821" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">product</text>
+<text x="764" y="1021" font-size="13" font-weight="400" fill="#52606d" text-anchor="start">enter</text>
+<text x="1108" y="1021" font-size="13" font-weight="400" fill="#52606d" text-anchor="start">leave</text>
+<text x="64" y="1197" font-size="13" font-weight="400" fill="#52606d" text-anchor="start">Dashed outline: the testbed boundary. Dashed cards: outside the boundary. Arrows: material, signal or data flow. Finite stocks, utilities and CIP are inside the plant model.</text>
+</svg>
