@@ -58,7 +58,8 @@ package CPSNativeLine "Native source/line integration; thermal production remain
     // replaceable remote controller/attacker observation path.
     effective[1]=if enableProtection and inletHigh then 0 else command[1];
     effective[2]=if enableProtection and inletHigh then 0 else command[2];
-    effective[3]=if enableProtection and recirculationLow then 0 else command[3];
+    // Plan H-fix: with the isolating valve, inletHigh also stops recirculation (it lifted mix2 past the switch in plan H).
+    effective[3]=if enableProtection and (recirculationLow or (isolatingRecirculation and inletHigh)) then 0 else command[3];
     effective[4]=if enableProtection and (reactorHigh or
       (if mixLowHysteresis then mixLowLatched else mix2.level<.015)) then 0 else command[4];
     effective[5]=if enableProtection and (bufferHigh or reactor.level<.015 or temperatureHigh) then 0 else command[5];

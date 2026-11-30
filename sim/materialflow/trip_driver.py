@@ -24,7 +24,13 @@ WASTE_START_KG=.5  # declared initial waste inventory; the waste tank has no pub
 STALL_WINDOW_S=5.
 STALL_KG=.003  # every watched public mass moved less than this over the window
 STALL_MIN_S=10.
-DWELL_S={'high':20.,'high-a':20.,'high-b':20.,'thermal':60.}
+DWELL_S={'high':20.,'high-a':20.,'high-b':20.,'thermal':60.,'hfix-drain':20.,'hfix-recirc':20.}
+# Plan H-fix programs (docs/scenarios/WET_HFIX_DECLARATION_20261130_EN.md), on the CPSWetHFix plant:
+# - 'hfix-drain' (HF1): charge the mix pair, then drain mix -> reactor with no heel stop, so the combined mix-low switch acts.
+# - 'hfix-recirc' (HF2): charge, run recirculation by command, stop it while mix -> reactor draws mix2 (to the heel), then
+#   feed the mix pair to its inlet-high switch with recirculation commanded, so inletHigh must stop recirculation too.
+HFIX_CHARGE_KG=8.
+HFIX_RECIRC_S=30.
 # Declared revision after H1 v1 (censored at the plant build's 7,200 s stop time): the bucket brigade split into two runs that
 # each fit the build, together driving all five high-level switches. 'high' is H1 v1's unchanged program.
 HIGH_TARGETS={'high':('mix','reactor','buffer','waste','receiver'),'high-a':('mix','reactor','buffer','waste'),'high-b':('mix','reactor','buffer','receiver')}
@@ -50,7 +56,8 @@ class TripDriver:
         self.program=program;self.line=line;self.q=f'line[{line}].';self.p=f'line{line}_'
         self.log=[];self.events=[];self.stage=None;self.row=None;self.t=0.;self.done_at=None;self.stuck=False
         self.waste_kg=WASTE_START_KG
-        self.plan=self.high() if program in HIGH_TARGETS else self.thermal()
+        self.plan=(self.high() if program in HIGH_TARGETS else self.hfix_drain() if program=='hfix-drain'
+                   else self.hfix_recirc() if program=='hfix-recirc' else self.thermal())
 
     def mass(self,v):return self.waste_kg if v=='waste' else self.row[self.q+PUBLIC[v]]
 
@@ -86,6 +93,23 @@ class TripDriver:
         mark=self.mass('buffer')
         yield {'name':'cool','open':{'cold_jacket':1.,'to_buffer':RELEASE_OPENING},'until':lambda r:r[q+PUBLIC['buffer']]>=mark+COOL_RELEASE_KG,
             'dwell':0.,'timeout':COOL_TIMEOUT_S}
+
+    def charge(self):
+        q=self.q
+        return {'name':'charge mix','open':{'water_inlet':1.,'stock_inlet':1.},'recirculate':True,
+                'until':lambda r:r[q+PUBLIC['mix']]>=HFIX_CHARGE_KG,'dwell':0.}
+
+    def hfix_drain(self):
+        yield self.charge()
+        yield {'name':'mix -> reactor to the mix-low switch','open':{'to_reactor':1.},'watch':['mix','reactor']}
+
+    def hfix_recirc(self):
+        yield self.charge()
+        t0=self.t
+        yield {'name':'recirculate by command','open':{'recirculate':1.},'until':lambda r,t0=t0:self.t>=t0+HFIX_RECIRC_S,'dwell':0.}
+        yield {'name':'recirculation stopped, mix -> reactor','open':{'to_reactor':1.},'watch':['mix','reactor'],**self.heel()}
+        yield {'name':'feed mix to inlet-high, recirculation commanded','open':{'water_inlet':1.,'stock_inlet':1.},
+               'watch':['mix'],'recirculate':True}
 
     def heel(self):
         """Close mix -> reactor by command, without dwell, once the measured mixing inventory reaches the heel."""

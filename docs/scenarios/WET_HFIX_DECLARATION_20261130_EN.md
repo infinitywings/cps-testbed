@@ -84,6 +84,16 @@ component that is absent. **HF0 is therefore revised:** the equation count may d
 by exactly one per line (the latch); the regression is judged by the reproduction of
 the stored TR1 readback within its reference bounds, unchanged.
 
+## Revision before any H-fix run (30 November): inletHigh also stops recirculation
+
+In plan H the overfill after an `inletHigh` cut came from a **running** recirculation
+pump: the driver still commanded recirculation, and no switch stopped it. An isolating
+valve that only closes when recirculation is not commanded does not prevent that. So,
+when `isolatingRecirculation` is true, the effective recirculation command is also cut
+by `inletHigh` (as it already is by `recirculationLow`); the valve then closes and the
+pump stops. With the parameter false the expression reduces to the old rule and the
+equation count is unchanged. HF0 is not affected (fixes off); HF2's criteria stand.
+
 ## Scope
 
 This revision changes only the two protections above. It does not address STAG-OPEN
