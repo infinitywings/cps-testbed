@@ -112,6 +112,18 @@ replay reference to 130 s, and the unchanged TR reader `audit_native_trip_slt.py
   the parameters false that revision reduces to the same expression, so it does not
   change HF0.
 
+## HF1/HF2 v1 (30 November): failed at start-up, preserved
+
+Both runs stopped before the first plant step: the native I/O owner refused the
+H-fix build because the trip driver's I/O specification named the SLM-2b model
+(`Native model differs from IO specification`). No physics ran and the reader found no
+rows ([log](../evidence/hfix-20261130/launch_hf12_v1.log)).
+- **Declared revision v2 (before rerun).** `thermal_line_spec` gains the plant identity
+  `SLT-HFIX` (same channels and payload as `SLT`, model `CPSWetHFix.*`), and
+  `run_native_trip_driver.py` takes `--steady-local SLT-HFIX`. The build
+  `hfix_build_v1` is reused; the runs and readers write fresh `_v2` folders
+  ([launch](../evidence/hfix-20261130/launch_hf12_v2.sh)). Criteria are unchanged.
+
 ## Scope
 
 This revision changes only the two protections above. It does not address STAG-OPEN

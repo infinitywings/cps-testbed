@@ -24,7 +24,7 @@ PARTIAL={}  # survives an exception or wall timeout so the driver log and transa
 
 
 async def run(build,bridge,out,plan,timeout=120):
-    spec,_=thermal_line_spec(1,cip=True,filling=True,steady_local='SLT');public=public_channels(1,True)
+    spec,_=thermal_line_spec(1,cip=True,filling=True,steady_local=plan['steady_local']);public=public_channels(1,True)
     owner=NativeIOOwner(build,out/'owner',spec,input_bridge=bridge,request_timeout=timeout)
     driver=TripDriver(plan['program']);payload={k:0. for k in spec['payload']};PARTIAL.update(owner=owner,driver=driver)
     result={'producer_completed':False,'physical_endpoints':None,'whole_testbed_qualified':False}
@@ -53,6 +53,7 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--build',type=Path,required=True);p.add_argument('--input-bridge',type=Path,required=True)
     p.add_argument('--output',type=Path,required=True);p.add_argument('--program',choices=sorted(DWELL_S),required=True)
     p.add_argument('--horizon',type=float,required=True);p.add_argument('--tail',type=float,default=30.);p.add_argument('--wall-seconds',type=int,default=7200)
+    p.add_argument('--steady-local',default='SLT',choices=['SLT','SLT-HFIX'],help='plant identity: SLM-2b, or SLM-2b with the plan H-fix protections')
     a=p.parse_args();out=a.output.resolve();receipt=out.with_name(out.name+'_bounded_receipt.json')
     if not out.is_relative_to(ROOT/'outputs') or out.exists() or receipt.exists() or not 30<=a.wall_seconds<=7200:raise ValueError('Fresh bounded output required')
     # Declared revision after H1 v1: the native plant stops at its build's stopTime, so a longer horizon is refused up front.
@@ -63,7 +64,7 @@ def main():
                  'sim/materialflow/line_channels.py','sim/processnet/native_io.py']:
         data=(ROOT/name).read_bytes();sources[name]=hashlib.sha256(data).hexdigest();target=out/'source'/name
         target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(data)
-    plan={'n_lines':1,'program':a.program,'cip':True,'filling':True,'steady_local':'SLT','horizon_s':a.horizon,'tail_s':a.tail,
+    plan={'n_lines':1,'program':a.program,'cip':True,'filling':True,'steady_local':a.steady_local,'horizon_s':a.horizon,'tail_s':a.tail,
         'build':str(a.build.resolve()),'build_stop_s':stop,'input_bridge':str(a.input_bridge.resolve()),'public_controller_channels':public_channels(1,True),
         'wall_limit_s':a.wall_seconds,'source_sha256':sources,
         'scope':'Driven high-level/thermal trips on the native SLM-2b filling line by a deliberate test driver; not factory admission',

@@ -118,9 +118,10 @@ def thermal_line_spec(n_lines=1,cip=False,filling=False,steady_local=False):
     local momentum revision of the filling plant, True or 'SL' for SLM-1, 'SL2' for SLM-1b and 'SLC'/'SLD'/'SLS'/'SLT' for the SLM-1c/1d/2/2b
     candidates (CPSWetThermalSLM), same contract under its own model identity)."""
     if filling and not cip:raise ValueError('The filling plant includes the CIP route')
-    if steady_local not in (False,True,'SL','SL2','SLC','SLD','SLS','SLT'):raise ValueError('Unknown steady-local revision')
+    # 'SLT-HFIX': SLM-2b with the plan H-fix protections (CPSWetHFix, 30 November 2026); same contract, its own model identity.
+    if steady_local not in (False,True,'SL','SL2','SLC','SLD','SLS','SLT','SLT-HFIX'):raise ValueError('Unknown steady-local revision')
     # SLM-2b alone also has a declared dual identity (CPSWetThermalSLMDual, 4 November 2026); the other variants stay single-line.
-    if steady_local and (not filling or n_lines!=1 and steady_local!='SLT'):raise ValueError('SLM-1 is declared for the single filling line only')
+    if steady_local and (not filling or n_lines!=1 and steady_local not in ('SLT','SLT-HFIX')):raise ValueError('SLM-1 is declared for the single filling line only')
     spec,hardware=source_line_spec(n_lines)
     names=list(spec['payload'])+list(UTILITY_COMMANDS)+[f'line{i}_{n}' for i in range(1,n_lines+1) for n in ['hot_jacket','cold_jacket']]
     if cip:names+=[f'line{i}_to_waste' for i in range(1,n_lines+1)]
@@ -144,7 +145,8 @@ def thermal_line_spec(n_lines=1,cip=False,filling=False,steady_local=False):
         if steady_local:spec['model']={True:'CPSWetThermal.FillingLineInputSL','SL':'CPSWetThermal.FillingLineInputSL',
             'SL2':'CPSWetThermal.FillingLineInputSL2','SLC':'CPSWetThermalSLM.FillingLineInputSLC',
             'SLD':'CPSWetThermalSLM.FillingLineInputSLD','SLS':'CPSWetThermalSLM.FillingLineInputSLS',
-            'SLT':'CPSWetThermalSLM.FillingLineInputSLT' if n_lines==1 else 'CPSWetThermalSLMDual.DualFillingLineInputSLT'}[steady_local]
+            'SLT':'CPSWetThermalSLM.FillingLineInputSLT' if n_lines==1 else 'CPSWetThermalSLMDual.DualFillingLineInputSLT',
+            'SLT-HFIX':'CPSWetHFix.FillingLineInputSLT' if n_lines==1 else 'CPSWetHFix.DualFillingLineInputSLT'}[steady_local]
         heads=[f'line[{i}].fill{L.upper()}' for i in range(1,n_lines+1) for L in FILL_LANES];hardware['nodes']=tuple(hardware['nodes'])+tuple(heads)
         reads+=[f'{n}.{f}' for n in heads for f in ['mass','tracerMass','energy','mechanicalExchange',*FILL_FIELDS,'drive.position']]
         reads+=[f'line[{i}].{n}' for i in range(1,n_lines+1) for n in ['receiverLow','effectiveFillA','effectiveFillB','productDensity']]
