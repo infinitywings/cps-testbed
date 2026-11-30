@@ -1,0 +1,34 @@
+{
+  "program": "hfix-drain",
+  "completion": {
+    "producer_completed": true,
+    "native_exit_0": true,
+    "driver_finished": true,
+    "rows_to_end": true
+  },
+  "gate": {
+    "passed": true,
+    "checks": {
+      "cut_on_combined_low": true,
+      "no_reopening": true,
+      "flow_after_cut": true
+    },
+    "cut_time_s": 145.7,
+    "combined_level_at_cut_m": 0.014927012126472962,
+    "mix2_level_at_cut_m": 0.005166938978455978,
+    "reopen_times_s": [],
+    "max_flow_after_cut_kg_s": 2.3306348571067184e-06,
+    "stage_s": [
+      29.3,
+      171.3
+    ]
+  },
+  "passed": true,
+  "inputs_sha256": {
+    "line_res.csv": "06e61bcbc9d25828dc3a97fcd3af1c0d452022aab71ae3279dad83b3ee66966c",
+    "plan.json": "dd1aeed889888d78b648c380c00c503a4fbebaf6a12cfcd5fd1044958fd66758",
+    "result.json": "e1b7547bf0142b9587f6976c136dd72a9103f2a33bdfd786fc5fc2302b413b46"
+  },
+  "reader_sha256": "0215e200aa17663ad9c78a23d4f0fd4f1a7c9cd3c965ed7a69d0e06a2a3e6d12",
+  "whole_testbed_qualified": false
+}

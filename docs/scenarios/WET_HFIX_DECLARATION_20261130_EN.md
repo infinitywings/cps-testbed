@@ -219,6 +219,30 @@ rate 20 /s (was 0.2 s and 5 /s, copied from the transfer valves). Nothing else c
 the criteria stand. The fixes-off plant has no isolating valve, so HF0 is unaffected.
 Fresh: build `hfix_build_v3`, HF1 v4 and HF2 v5 with reader v4.
 
+## v5 runs (30 November): HF1 and HF2 PASS — gates HF0–HF2 closed
+
+From [`launch_hfix_v5.sh`](../evidence/hfix-20261130/launch_hfix_v5.sh), fresh build
+`hfix_build_v3` (compile counts unchanged: 6,573 / 6,609 / 9,832 / 9,904).
+- **HF1 v4 PASS** ([readback](../evidence/hfix-20261130/hf1_audit_v6_readback.json)):
+  the combined mix-low cut acted once at 145.7 s (combined level 0.0149 m), never
+  reopened, and held mix → reactor to at most 2.3e-6 kg/s.
+- **HF2 v5 PASS** ([readback](../evidence/hfix-20261130/hf2_audit_v6_readback.json)):
+  stopped recirculation at most 9.0e-9 kg/s; both inlet-high cuts stopped recirculation
+  (zero flow from 2 s after each cut), held 13.8 s and 5.5 s (to the stage end) without
+  chatter, and mix2 rose 0.39 mm and 0.60 mm, within 0.9 mm.
+- With HF0 v3 (fixes off reproduce TR1), the three H-fix gates pass.
+
+**Summary of the H-fix plant** (`CPSWetHFix`): the mix → reactor low cut reads the
+combined mix level with 0.015 / 0.040 m hysteresis; inlet-high latches above 0.85 m
+and releases below 0.80 m in both tanks; a fast-acting isolating valve closes the
+recirculation discharge whenever recirculation is not effective, and inlet-high now
+stops recirculation. Five versions failed or were revised on the way; every failure
+is kept above.
+
+**Next:** gate 4, the wet requalification on `SLT-HFIX` (RQ1/RQ2, DC1, TR1/TR2,
+H1a/H1b/H2), issue #3. The recipe, PLC and pilot runners need the `SLT-HFIX`
+identity first, as the trip driver did.
+
 ## Scope
 
 This revision changes only the two protections above. It does not address STAG-OPEN

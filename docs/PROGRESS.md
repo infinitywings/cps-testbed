@@ -132,6 +132,15 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**[Plan H-fix](scenarios/WET_HFIX_DECLARATION_20261130_EN.md) (30 November): gates HF0–HF2 PASS after five
+declared versions.** Opt-in plant revision `CPSWetHFix` of SLM-2b: the mix → reactor low cut reads the combined mix
+level with 0.015/0.040 m hysteresis; inlet-high latches (0.85/0.80 m) and also stops recirculation; a fast-acting
+isolating valve closes the recirculation discharge. HF0: the revised sources with the fixes off reproduce TR1 (every
+numeric field identical). HF1: the drain cut acted once and held (2.3e-6 kg/s). HF2: stopped recirculation 9.0e-9 kg/s
+(plan H: 0.018 kg/s), inlet-high held without chatter, mix2 rose at most 0.60 mm. Kept failures: start-up IO identity,
+reader Boolean parsing, inlet-high chatter once recirculation stopped, a first-cut-only reader, and the 1.6 mm rise of a
+0.2 s valve. Next: wet requalification on `SLT-HFIX` (issue #3).
+
 **S0 design resolutions (24–25 November): 2 closed, 2 coded, 2 open.** The PI
 delegated the six design issues; the choices, reasons and acceptance checks are in
 [PLAN_NEXT_STEPS, phase S](PLAN_NEXT_STEPS_20261109_EN.md#4-phase-s--sustained-operation-faults-and-recovery-g4-g5).
