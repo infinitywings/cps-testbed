@@ -29,6 +29,10 @@ package CPSNativeLine "Native source/line integration; thermal production remain
     extends CPSWetBuildings.PTPreparationLineHardware;
     input Real command[6] "Water, stock, recirculate, mix-to-reactor, reactor-to-buffer, buffer-to-receiver";
     parameter Boolean enableProtection=true;
+    parameter Boolean mixLowHysteresis=false
+      "Plan H-fix: mix-low cut on the combined mix level, latch below 0.015 m, release above 0.040 m (false = pre-revision mix2-only rule)"
+      annotation(Evaluate=true);
+    Boolean mixLowLatched(start=false) "Plan H-fix latch; constant false when mixLowHysteresis is off";
     output Boolean inletHigh=mix1.level>.85 or mix2.level>.85;
     output Boolean recirculationLow=mix1.level<.015;
     output Boolean reactorHigh=reactor.level>.85;
@@ -36,13 +40,27 @@ package CPSNativeLine "Native source/line integration; thermal production remain
     output Boolean receiverHigh=receiver.level>.85;
     output Boolean temperatureHigh=reactor.temperature>343.15;
     output Real effective[6];
+  initial equation
+    if mixLowHysteresis then
+      pre(mixLowLatched)=false;
+    end if;
   equation
+    if mixLowHysteresis then
+      when (mix1.level+mix2.level)/2<.015 then
+        mixLowLatched=true;
+      elsewhen (mix1.level+mix2.level)/2>.04 then
+        mixLowLatched=false;
+      end when;
+    else
+      mixLowLatched=false;
+    end if;
     // Local independent switches read the physical apparatus, outside the
     // replaceable remote controller/attacker observation path.
     effective[1]=if enableProtection and inletHigh then 0 else command[1];
     effective[2]=if enableProtection and inletHigh then 0 else command[2];
     effective[3]=if enableProtection and recirculationLow then 0 else command[3];
-    effective[4]=if enableProtection and (reactorHigh or mix2.level<.015) then 0 else command[4];
+    effective[4]=if enableProtection and (reactorHigh or
+      (if mixLowHysteresis then mixLowLatched else mix2.level<.015)) then 0 else command[4];
     effective[5]=if enableProtection and (bufferHigh or reactor.level<.015 or temperatureHigh) then 0 else command[5];
     effective[6]=if enableProtection and (receiverHigh or buffer.level<.015) then 0 else command[6];
     waterFeed.command=effective[1];stockFeed.command=effective[2];recirculation.command=effective[3];

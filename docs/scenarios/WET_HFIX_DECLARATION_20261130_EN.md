@@ -66,6 +66,24 @@ measures it.
 
 Failures are kept beside a declared revision, as in every earlier plan.
 
+## Revision before any run (30 November): HF0 equation count
+
+The compile check (`setup/check_hfix_models.py`, `checkModel` only, no simulation)
+showed that the flattened models with both parameters false are not equation-for-
+equation identical to the pre-revision sources:
+
+| Model | Pre-revision | H-fix parameters false | H-fix parameters true |
+|---|---|---|---|
+| `CPSWetThermalSLM.FillingLineInputSLT` (single) | 6,571 | 6,572 | 6,608 (`CPSWetHFix.FillingLineInputSLT`) |
+| `CPSWetThermalSLMDual.DualFillingLineInputSLT` (dual) | 9,828 | 9,830 | 9,902 (`CPSWetHFix.DualFillingLineInputSLT`) |
+
+The difference with the fixes off is exactly one variable and one equation per line:
+the declared `mixLowLatched` Boolean, bound to the constant `false`. It enters no other
+equation when `mixLowHysteresis` is false, and the isolating valve is a conditional
+component that is absent. **HF0 is therefore revised:** the equation count may differ
+by exactly one per line (the latch); the regression is judged by the reproduction of
+the stored TR1 readback within its reference bounds, unchanged.
+
 ## Scope
 
 This revision changes only the two protections above. It does not address STAG-OPEN

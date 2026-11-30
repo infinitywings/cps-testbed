@@ -1,0 +1,10 @@
+{
+  "CPSWetThermalSLM.FillingLineInputSLT": {
+    "equations": 6571,
+    "variables": 6571
+  },
+  "CPSWetThermalSLMDual.DualFillingLineInputSLT": {
+    "equations": 9828,
+    "variables": 9828
+  }
+}

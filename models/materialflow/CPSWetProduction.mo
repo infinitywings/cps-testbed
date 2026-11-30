@@ -231,8 +231,27 @@ package CPSWetProduction "Connected finite raw supply and dual preparation/trans
     pump.command=pumpCommand;filter.opening=1/sqrt(noEvent(max(1,filterFactor)));
   end SharedSupply;
 
+  model IsolatingValve
+    "Plan H-fix (30 Nov 2026): actuated isolating valve, no reverse flow, for the recirculation discharge"
+    parameter Real nominalFlow(unit="kg/s")=.08;
+    parameter Real nominalDrop(unit="Pa")=500;
+    input Real command(unit="1");
+    Modelica.Fluid.Interfaces.FluidPort_a port_a(redeclare package Medium=Medium);
+    Modelica.Fluid.Interfaces.FluidPort_b port_b(redeclare package Medium=Medium);
+    Modelica.Fluid.Valves.ValveIncompressible valve(redeclare package Medium=Medium,
+      m_flow_nominal=nominalFlow,dp_nominal=nominalDrop,checkValve=true,allowFlowReversal=false);
+    CPSProcess.Actuator drive(tau=.2,rate=5);
+    output Real massFlow=valve.port_a.m_flow;
+  equation
+    connect(port_a,valve.port_a);connect(valve.port_b,port_b);
+    drive.command=command;valve.opening=drive.position;
+  end IsolatingValve;
+
   partial model PreparationLineHardware
     "Physical preparation/transfer network and public instruments, without a controller"
+    parameter Boolean isolatingRecirculation=false
+      "Plan H-fix: isolating valve between the circulation pipe and mix2 (false = pre-revision plant)"
+      annotation(Evaluate=true);
     parameter Boolean useSuction=false;
     parameter Boolean usePortMomentum=false;
     parameter Real suctionLength(unit="m")=.15;
@@ -260,6 +279,7 @@ package CPSWetProduction "Connected finite raw supply and dual preparation/trans
     Inventory reactor(nPorts=2,initialMass=1,crossArea=.03,height=1);
     Inventory buffer(nPorts=2,initialMass=1,crossArea=.03,height=.8);
     Inventory receiver(nPorts=1,initialMass=1,crossArea=.05,height=1);
+    IsolatingValve recirculationIsolation(command=recirculation.command) if isolatingRecirculation;
     // Public instrument dynamics. Evaluator truth does not set procedure state.
     output Real measuredMixMass(start=1.58,fixed=true);
     output Real measuredReactorMass(start=1,fixed=true);
@@ -277,7 +297,11 @@ package CPSWetProduction "Connected finite raw supply and dual preparation/trans
     connect(stockIn,stockFeed.inlet);connect(stockFeed.outlet,mix2.ports[1]);
     connect(mix1.ports[2],suction.inlet);connect(suction.outlet,recirculation.inlet);
     connect(recirculation.outlet,circulation.inlet);
-    connect(circulation.outlet,mix2.ports[2]);
+    if isolatingRecirculation then
+      connect(circulation.outlet,recirculationIsolation.port_a);connect(recirculationIsolation.port_b,mix2.ports[2]);
+    else
+      connect(circulation.outlet,mix2.ports[2]);
+    end if;
     connect(mix2.ports[3],equalizer.inlet);connect(equalizer.outlet,mix1.ports[3]);
     connect(mix2.ports[4],toReactor.inlet);connect(toReactor.outlet,reactor.ports[1]);
     connect(reactor.ports[2],toBuffer.inlet);connect(toBuffer.outlet,buffer.ports[1]);

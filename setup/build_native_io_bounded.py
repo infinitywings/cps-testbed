@@ -32,6 +32,7 @@ def main():
         'filling-slc-line-input':'CPSWetThermalSLM.FillingLineInputSLC','filling-sld-line-input':'CPSWetThermalSLM.FillingLineInputSLD',
         'filling-sls-line-input':'CPSWetThermalSLM.FillingLineInputSLS','filling-slt-line-input':'CPSWetThermalSLM.FillingLineInputSLT',
         'filling-slt-dual-input':'CPSWetThermalSLMDual.DualFillingLineInputSLT',
+        'filling-slt-hfix-line-input':'CPSWetHFix.FillingLineInputSLT','filling-slt-hfix-dual-input':'CPSWetHFix.DualFillingLineInputSLT',
         **{f'smoothcheck-{v.lower()}-line-{k}':f'CPSWetSmoothCheckSensitivity.{v}.FeedLine{m}'
             for v in ['LeakLow','LeakHigh','CloseLow','CloseHigh'] for k,m in [('input','Input'),('reference','Reference')]}}
     p=argparse.ArgumentParser();p.add_argument('--profile',choices=list(names),required=True)
@@ -78,6 +79,10 @@ def main():
         sources+=['models/materialflow/CPSWetSmoothFriction.mo','models/materialflow/CPSWetThermalSLM.mo']
     if model.startswith('CPSWetThermalSLMDual.') or (a.profile=='replay-reference' and 'CPSWetThermalSLMDual.' in a.replay_source.read_text()):
         sources+=['models/materialflow/CPSWetThermalSLMDual.mo']
+    if model.startswith('CPSWetHFix.') or (a.profile=='replay-reference' and 'CPSWetHFix.' in a.replay_source.read_text()):
+        # Plan H-fix (docs/scenarios/WET_HFIX_DECLARATION_20261130_EN.md): SLM-2b with both opt-in H-fixes.
+        for name in ['CPSWetSmoothCheck.mo','CPSWetThermal.mo','CPSWetSmoothFriction.mo','CPSWetThermalSLM.mo','CPSWetHFix.mo']:
+            if 'models/materialflow/'+name not in sources:sources+=['models/materialflow/'+name]
     if a.profile=='replay-reference':sources+=[str(a.replay_source.resolve().relative_to(ROOT))]
     if model.startswith('CPSWetTransferGate.'):
         sources+=['models/materialflow/CPSWetTransferGate.mo']+(['models/materialflow/CPSWetSmoothCheckDual.mo'] if 'Dual' in model else [])
