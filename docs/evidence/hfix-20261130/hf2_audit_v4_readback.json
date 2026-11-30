@@ -1,0 +1,41 @@
+{
+  "program": "hfix-recirc",
+  "completion": {
+    "producer_completed": true,
+    "native_exit_0": true,
+    "driver_finished": true,
+    "rows_to_end": true
+  },
+  "gate": {
+    "passed": false,
+    "checks": {
+      "stopped_recirculation_isolated": true,
+      "inlet_high_stops_recirculation": true,
+      "flow_after_inlet_high": false,
+      "mix2_rise_after_inlet_high": false
+    },
+    "stopped_max_flow_kg_s": 8.982892570176784e-09,
+    "inlet_high_time_s": 263.0,
+    "effective_open_while_inlet_high_s": [],
+    "max_flow_after_inlet_high_kg_s": 0.08115784119106699,
+    "mix2_rise_after_inlet_high_m": 0.001565374741470671,
+    "stages_s": {
+      "stopped": [
+        59.3,
+        159.6
+      ],
+      "feed": [
+        159.6,
+        289.0
+      ]
+    }
+  },
+  "passed": false,
+  "inputs_sha256": {
+    "line_res.csv": "2d8320f4fded5a9beea5aecaf4553ca08cc629dfa1d3687acdc6b5b32f94e17c",
+    "plan.json": "3130bb7e7a0d96e6395f413d4d6b97862e8ca6313a4d7ba8d6a4d6e6bf6ac9ae",
+    "result.json": "19620512c7242fd1621df33de080ff50b90a495f96b60d93f941bcb28c8aad21"
+  },
+  "reader_sha256": "5342b89f18c6415cc31a462a0486edbcaa69c65bcf52f8c283d4f8544a25cf13",
+  "whole_testbed_qualified": false
+}

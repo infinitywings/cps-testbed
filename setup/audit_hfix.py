@@ -75,21 +75,37 @@ def hf2(rows, result):
     stopped = within(rows, a + SETTLE_S, b)
     stop_flow = max((abs(r[Q + 'recirculation.dischargeCheck.m_flow']) for r in stopped), default=None)
     feed = within(rows, c, d)
-    cut = next((r for r in feed if r[Q + 'inletHigh'] > .5), None)
-    if cut is None:
+    # Reader v4 (declared 30 Nov 2026, before HF2 v4): each inlet-high cut is judged on its own hold, from the cut to its
+    # release (or the stage end); a hold shorter than the 2 s settling time counts as chatter.
+    holds, start = [], None
+    for r in feed:
+        on = r[Q + 'inletHigh'] > .5
+        if on and start is None:
+            start = r
+        elif not on and start is not None:
+            holds.append((start, r['time']))
+            start = None
+    if start is not None:
+        holds.append((start, None))
+    if not holds:
         return {'passed': False, 'reason': 'inlet-high never acted', 'stopped_max_flow_kg_s': stop_flow}
-    held = [r for r in feed if r['time'] >= cut['time'] and r[Q + 'inletHigh'] > .5]
-    effective_open = [r['time'] for r in held if r[Q + 'effective[3]'] > 0]
-    settled = [r for r in held if r['time'] >= cut['time'] + SETTLE_S]
-    cut_flow = max((abs(r[Q + 'recirculation.dischargeCheck.m_flow']) for r in settled), default=None)
-    rise = max(r[Q + 'mix2.level'] for r in feed if r['time'] >= cut['time']) - cut[Q + 'mix2.level']
+    per_cut = []
+    for cut, end in holds:
+        held = [r for r in feed if r['time'] >= cut['time'] and (end is None or r['time'] < end)]
+        settled = [r for r in held if r['time'] >= cut['time'] + SETTLE_S]
+        per_cut.append({'cut_s': cut['time'], 'release_s': end,
+                        'held_s': (end if end is not None else held[-1]['time']) - cut['time'],
+                        'effective_open_s': [r['time'] for r in held if r[Q + 'effective[3]'] > 0][:10],
+                        'max_flow_kg_s': max((abs(r[Q + 'recirculation.dischargeCheck.m_flow']) for r in settled), default=0.),
+                        'mix2_rise_m': max(r[Q + 'mix2.level'] for r in held) - cut[Q + 'mix2.level']})
+    released = [h for h in per_cut if h['release_s'] is not None]
     checks = {'stopped_recirculation_isolated': stop_flow is not None and stop_flow <= FLOW_LIMIT,
-              'inlet_high_stops_recirculation': not effective_open,
-              'flow_after_inlet_high': cut_flow is not None and cut_flow <= FLOW_LIMIT,
-              'mix2_rise_after_inlet_high': rise <= RISE_LIMIT_M}
-    return {'passed': all(checks.values()), 'checks': checks, 'stopped_max_flow_kg_s': stop_flow, 'inlet_high_time_s': cut['time'],
-            'effective_open_while_inlet_high_s': effective_open[:20], 'max_flow_after_inlet_high_kg_s': cut_flow,
-            'mix2_rise_after_inlet_high_m': rise, 'stages_s': {'stopped': [a, b], 'feed': [c, d]}}
+              'inlet_high_stops_recirculation': all(not h['effective_open_s'] for h in per_cut),
+              'flow_after_inlet_high': all(h['max_flow_kg_s'] <= FLOW_LIMIT for h in per_cut),
+              'mix2_rise_after_inlet_high': all(h['mix2_rise_m'] <= RISE_LIMIT_M for h in per_cut),
+              'no_chatter': all(h['held_s'] >= SETTLE_S for h in released)}
+    return {'passed': all(checks.values()), 'checks': checks, 'stopped_max_flow_kg_s': stop_flow, 'inlet_high_cuts': per_cut,
+            'stages_s': {'stopped': [a, b], 'feed': [c, d]}}
 
 
 def main():

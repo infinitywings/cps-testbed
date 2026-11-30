@@ -29,7 +29,10 @@ def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--case',type=Path,required=True);p.add_argument('--reference',type=Path,required=True)
-    p.add_argument('--output',type=Path,required=True);a=p.parse_args()
+    p.add_argument('--output',type=Path,required=True)
+    # Declared for plan H-fix HF0 v3 (30 Nov 2026): apply the existing t = 0 BOOL-INIT rule to the waste and filling Boolean
+    # checks as well (off by default, so earlier readbacks are reproduced unchanged).
+    p.add_argument('--bool-init-all-switches',action='store_true');a=p.parse_args()
     out=a.output;out.mkdir(parents=True,exist_ok=False);(out/'executed_reader.py').write_bytes(Path(__file__).read_bytes())
     plan=json.loads((a.case/'plan.json').read_text());n=plan['n_lines'];lines=range(1,n+1)
     if plan['schedule']!={1:'slt-close-trip',2:'slt-dual-trip'}[n]:raise ValueError('Not an SLM-2b driven-trip case')
@@ -83,6 +86,7 @@ def main():
     for i in lines:
         q=f'line[{i}].'
         for r in live:
+            if a.bool_init_all_switches and commands_zero_t0 and r['time']==0:continue
             want=0. if (r[q+'wasteHigh'] or r[q+'reactor.level']<.015) else r[spec['receipt'][f'line{i}_to_waste']]
             waste_violations+=r[q+'effectiveWaste']!=want or r[q+'wasteHigh']!=(r[q+'waste.level']>.85)
             fill_violations+=r[q+'receiverLow']!=(r[q+'receiver.level']<.015)

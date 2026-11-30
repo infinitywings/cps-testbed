@@ -162,6 +162,39 @@ criterion changed. Its two crashed output folders are kept.
   criteria apply while inlet-high holds; with the latch it holds until the driver's
   stage ends.
 
+## v3 runs (30 November): HF1 PASS; HF0 and HF2 FAIL by their readers, preserved
+
+From [`launch_hfix_v3.sh`](../evidence/hfix-20261130/launch_hfix_v3.sh); compile check
+counts 6,573 / 6,609 / 9,832 / 9,904 (fixes off add one constant latch equation per
+latch per line).
+- **HF1 v3 PASS** (`hf1_audit_v4`): the same cut at 145.7 s, combined level 0.0149 m,
+  no reopening, at most 2.3e-6 kg/s.
+- **HF0 v2 FAIL** (`hf0_tr1_audit_v2`): every numeric field is identical to TR1 v1, but
+  the t = 0 Boolean artifact moved again: `wasteHigh` read true at t = 0 with the waste
+  level at 0.010 m (false from 0.1 s), and the TR reader's waste check has no BOOL-INIT
+  rule, so it counted one waste-protection violation.
+- **HF2 v3 FAIL** (`hf2_audit_v4`): the inlet-high latch works — it held 14 s per cut
+  with recirculation at about 1e-9 kg/s and mix2 rising 0.85 mm after the first cut.
+  Because the driver keeps the feeds commanded, the switch released when both tanks fell
+  below 0.80 m and cut again 21 s later. Reader v3 measured everything from the first
+  cut, so the second cycle's open-feed flow (0.081 kg/s) and peak counted against the
+  first cut. The declared criteria are per cut ("after an inletHigh cut").
+
+## Revision v4 (declared before any v4 run): two reader corrections
+
+- **TR reader, `--bool-init-all-switches` (off by default).** When all commands are zero
+  at t = 0, the existing BOOL-INIT rule also excludes the t = 0 row from the waste and
+  filling Boolean checks. Off by default, so every earlier readback is reproduced; a
+  regression run on TR1 v1's own rows with the flag on must still pass with identical
+  numbers. HF0 v3 uses the flag.
+- **HF2 reader v4.** Each inlet-high cut is judged on its own hold, from the cut to its
+  release or the stage end: no effective recirculation while held, |flow| <= 1e-4 kg/s
+  from 2 s after the cut, mix2 rise <= 0.0009 m above its level at the cut, and **no
+  chatter** (every released hold lasted at least 2 s). The other HF2 criteria are
+  unchanged.
+- **Runs, fresh:** HF0 v3 (TR1 pilot, replay reference and the TR reader with the flag,
+  on `hf0_build_v2`) and HF2 v4 (on `hfix_build_v2`, reader v4).
+
 ## Scope
 
 This revision changes only the two protections above. It does not address STAG-OPEN
