@@ -14,6 +14,7 @@
 
 <p align="center">
   <a href="#why-plantarena">Why</a> ·
+  <a href="#how-plantarena-differs-from-c-town">vs. C-Town</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#project-status">Status</a> ·
   <a href="#quick-start">Quick start</a> ·
@@ -35,9 +36,9 @@ testers can be evaluated against a plant whose every effect has a physical cause
 > and attacker comparisons will be published only after all eight gates pass.
 
 <p align="center">
-  <img src="docs/evidence/native-line-cycle-slm2b-20261103/actual_q502_frame.png" alt="Isaac Sim footage of the dry chain: two conveyors, filling and capping, the UR10 cell and the Q502 lid-retention fixture, fed by the native wet plant" width="85%">
+  <img src="docs/figures/simulation.gif" alt="Animated Isaac Sim footage of one production cycle: product from the OpenModelica wet plant is dosed into containers, which are capped and weighed; the UR10 places a container on the Q502 fixture, the lid is pulled for a retention check, and the container is lowered onto the GOOD conveyor; a second container follows" width="100%">
   <br>
-  <sub>Native footage of a qualified run (<a href="docs/scenarios/NATIVE_CYCLE_F2_20261103_EN.md">F2</a>): the dry chain in Isaac Sim, fed by the OpenModelica wet plant. No attack applied.</sub>
+  <sub>One production cycle, step by step. Actual footage of a qualified run (<a href="docs/scenarios/NATIVE_CYCLE_F2_20261103_EN.md">F2</a>): the dry chain in Isaac Sim, fed by the OpenModelica wet plant, sped up 12.5x. No attack applied.</sub>
 </p>
 
 ## Why PlantArena
@@ -61,6 +62,36 @@ could never produce. PlantArena closes that gap:
 - **Evidence first.** Every gate is preregistered, run fresh, read by an
   independent reader that recomputes it from raw traces, and every failure is kept
   beside its declared revision.
+
+## How PlantArena differs from C-Town
+
+The closest widely used simulation benchmark is **C-Town**, the water distribution
+network behind the BATADAL detection competition
+([Taormina et al., 2018](https://doi.org/10.1061/(ASCE)WR.1943-5452.0000969)),
+the epanetCPA toolbox and the DHALSIM co-simulator
+([Murillo et al., 2023](https://github.com/Critical-Infrastructure-Systems-Lab/DHALSIM)).
+It is a sound benchmark for its question, *can a detector find manipulation of a
+city water network from SCADA data?*, and PlantArena does not replace it.
+PlantArena asks a different question: *what does an attack or fault physically do to
+a production process, and does a detector notice before the harm is done?* That
+question needs a different plant.
+
+| | C-Town (BATADAL, epanetCPA, DHALSIM) | PlantArena |
+|---|---|---|
+| Process | Municipal water distribution: 388 junctions, 429 pipes, 7 tanks, 11 pumps, 4 valves, 1 reservoir ([`CTOWN.INP`](https://www.batadal.net/data.html)) | A small factory: dual mix/reactor lines on shared hot and cold utilities, CIP, gravity filling, capping, checkweighing, robot handling, lid inspection, GOOD/REJECT export |
+| Physics | EPANET hydraulics: a sequence of steady-state network solutions, 15-minute hydraulic step in the shipped model; water quantity only | Continuous-time Modelica models of mass, energy and composition with thermal dynamics, coupled to rigid-body contact physics in Isaac Sim |
+| Products and parts | None; the product is delivered water | Every container and lid has an identity from filling to export; failures have physical destinations (reject lane, scrap, held stock) |
+| Control | 20 level-based pump and valve controls in the model file; PLC logic emulated in MATLAB (epanetCPA) or MiniCPS (DHALSIM) | IEC 61131-3 programs on the official OpenPLC runtime, a UR10 under ROS 2 and ros2_control, and independent level and thermal trips |
+| Time base | Hourly SCADA records in the BATADAL datasets (43 signals) | Plant, PLC and robot in lockstep on one causal clock (dry cell at 600 ticks per second), with restart and epoch handling |
+| What counts as harm | Labelled attack periods; BATADAL scores time to detection and classification accuracy | Physical oracles judged by independent readers: off-spec product, production shortfall, unprotected limits, silent stalls |
+| Attacker in the loop | A fixed attack set (BATADAL), or attacks scripted in the experiment configuration (DHALSIM) | Adaptive search (Random, GA, an LLM) runs against the live plant, so each attack is re-simulated with its physical consequences |
+| Where C-Town is ahead | City-scale network, published datasets since 2017, many published detector baselines, runs on a laptop; DHALSIM also emulates the industrial network and records packet captures | PlantArena is a research preview: it needs an NVIDIA GPU, has no public dataset or detector leaderboard yet, and does not yet emulate network attacks or publish packet captures |
+
+In short, a detector that does well on C-Town has learned the signature of
+manipulated tank levels and pump schedules in a quasi-steady water network.
+PlantArena tests whether it also catches attacks whose harm only appears through
+batch chemistry, heat, timing, finite stock and discrete handling, such as the
+off-spec batches that passed a GDN detector in [Q2](docs/scenarios/PLANT_Q2_ADVERSARIAL_V2_20261119_EN.md).
 
 ## Architecture
 
