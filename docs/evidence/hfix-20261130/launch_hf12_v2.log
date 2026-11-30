@@ -1,0 +1,9 @@
+== hf1 run 2026-11-30T22:01:08+00:00
+hf1 run exit 0
+== hf1 reader 2026-11-30T22:01:35+00:00
+hf1 reader exit 1
+== hf2 run 2026-11-30T22:01:35+00:00
+hf2 run exit 0
+== hf2 reader 2026-11-30T22:03:04+00:00
+hf2 reader exit 1
+== done 2026-11-30T22:03:04+00:00

@@ -124,6 +124,44 @@ rows ([log](../evidence/hfix-20261130/launch_hf12_v1.log)).
   `hfix_build_v1` is reused; the runs and readers write fresh `_v2` folders
   ([launch](../evidence/hfix-20261130/launch_hf12_v2.sh)). Criteria are unchanged.
 
+## HF1 v2 (30 November): PASS
+
+`hf1_run_v2` (`hfix-drain`) read by `audit_hfix.py` (reader v3, see below;
+[readback](../evidence/hfix-20261130/hf1_audit_v3_readback.json)):
+- the mix → reactor cut acted once at 145.7 s, at a combined mix level of 0.0149 m
+  (mix2 alone was at 0.0052 m, below the old switch level, as intended);
+- it never reopened; |flow| after 2 s was at most 2.3e-6 kg/s.
+
+## HF2 v2 (30 November): FAIL, preserved
+
+`hf2_run_v2` (`hfix-recirc`, [readback](../evidence/hfix-20261130/hf2_audit_v3_readback.json)):
+- **Isolation works.** With recirculation stopped while mix → reactor drew mix2, the
+  recirculation flow was at most 9.0e-9 kg/s (plan H: up to 0.018 kg/s).
+- **inletHigh cuts the effective recirculation command,** as revised.
+- **Fail: inlet-high now chatters.** It changed state 129 times between 263 s and
+  324 s. Once recirculation stops, the equalizer lets mix2 fall back below 0.85 m, the
+  switch releases, the feeds and recirculation resume, and mix2 rises again. Flow
+  after the cut reached 0.015 kg/s in the reopen windows, and mix2 rose 0.92 mm against
+  the 0.9 mm limit. In plan H the running recirculation held mix2 above the switch,
+  which hid the missing hysteresis at the cost of a 4.6 cm overfill.
+
+**Reader v3 (before reading any v2 result).** The v2 reader stopped while loading the
+rows, because recorded Booleans are written `True`/`False`; it now maps them to 1/0. No
+criterion changed. Its two crashed output folders are kept.
+
+## Revision v3 (declared before any v3 run): inlet-high hysteresis
+
+- **`inletHighHysteresis` (in `CPSNativeLine.CommandedLine`, default `false`).** When
+  true, inlet-high **latches** when either mix tank rises above 0.85 m and **releases**
+  only when both are below 0.80 m. It cuts both feeds and, with the isolating valve,
+  recirculation, as before. `CPSWetHFix` turns it on with the other two fixes.
+- With the parameter false the switch expression reduces to the old rule; the latch
+  adds one constant equation per line, as for the mix-low latch.
+- **Reruns, all fresh, from one new build per plant:** HF0 v2 (fixes off, TR1), HF1 v3
+  and HF2 v3 (fixes on), with the unchanged criteria and reader v3. HF2's flow and rise
+  criteria apply while inlet-high holds; with the latch it holds until the driver's
+  stage ends.
+
 ## Scope
 
 This revision changes only the two protections above. It does not address STAG-OPEN

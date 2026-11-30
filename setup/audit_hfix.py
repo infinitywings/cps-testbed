@@ -24,9 +24,14 @@ RISE_LIMIT_M = .0009
 Q = 'line[1].'
 
 
+def num(v):
+    """Recorded Booleans are written as True/False; everything else is a number."""
+    return 1. if v == 'True' else 0. if v == 'False' else float(v)
+
+
 def load(case):
     with (case / 'line_res.csv').open() as f:
-        rows = [{k: float(v) for k, v in r.items()} for r in csv.DictReader(f)]
+        rows = [{k: num(v) for k, v in r.items()} for r in csv.DictReader(f)]
     return rows, json.loads((case / 'plan.json').read_text()), json.loads((case / 'result.json').read_text())
 
 

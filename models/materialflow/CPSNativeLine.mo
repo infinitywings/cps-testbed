@@ -33,7 +33,11 @@ package CPSNativeLine "Native source/line integration; thermal production remain
       "Plan H-fix: mix-low cut on the combined mix level, latch below 0.015 m, release above 0.040 m (false = pre-revision mix2-only rule)"
       annotation(Evaluate=true);
     Boolean mixLowLatched(start=false) "Plan H-fix latch; constant false when mixLowHysteresis is off";
-    output Boolean inletHigh=mix1.level>.85 or mix2.level>.85;
+    parameter Boolean inletHighHysteresis=false
+      "Plan H-fix v3: inlet-high latches above 0.85 m in either tank and releases when both are below 0.80 m (false = pre-revision)"
+      annotation(Evaluate=true);
+    Boolean inletHighLatched(start=false) "Plan H-fix v3 latch; constant false when inletHighHysteresis is off";
+    output Boolean inletHigh=if inletHighHysteresis then inletHighLatched else mix1.level>.85 or mix2.level>.85;
     output Boolean recirculationLow=mix1.level<.015;
     output Boolean reactorHigh=reactor.level>.85;
     output Boolean bufferHigh=buffer.level>.68;
@@ -44,6 +48,9 @@ package CPSNativeLine "Native source/line integration; thermal production remain
     if mixLowHysteresis then
       pre(mixLowLatched)=false;
     end if;
+    if inletHighHysteresis then
+      pre(inletHighLatched)=false;
+    end if;
   equation
     if mixLowHysteresis then
       when (mix1.level+mix2.level)/2<.015 then
@@ -53,6 +60,15 @@ package CPSNativeLine "Native source/line integration; thermal production remain
       end when;
     else
       mixLowLatched=false;
+    end if;
+    if inletHighHysteresis then
+      when mix1.level>.85 or mix2.level>.85 then
+        inletHighLatched=true;
+      elsewhen mix1.level<.80 and mix2.level<.80 then
+        inletHighLatched=false;
+      end when;
+    else
+      inletHighLatched=false;
     end if;
     // Local independent switches read the physical apparatus, outside the
     // replaceable remote controller/attacker observation path.
