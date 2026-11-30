@@ -195,6 +195,30 @@ latch per line).
 - **Runs, fresh:** HF0 v3 (TR1 pilot, replay reference and the TR reader with the flag,
   on `hf0_build_v2`) and HF2 v4 (on `hfix_build_v2`, reader v4).
 
+## v4 runs (30 November): HF0 PASS; HF2 FAIL on the rise criterion only, preserved
+
+From [`launch_hfix_v4.sh`](../evidence/hfix-20261130/launch_hfix_v4.sh).
+- **TR-reader flag regression.** On TR1 v1's own rows, the reader with
+  `--bool-init-all-switches` passes with a readback identical to TR1 v1's in every
+  field ([readback](../evidence/hfix-20261130/tr1v1_flag_audit_v1_readback.json)).
+- **HF0 v3 PASS** ([readback](../evidence/hfix-20261130/hf0_tr1_audit_v3_readback.json)):
+  `trip_gate_passed` true; every numeric field identical to TR1 v1; only the t = 0
+  Boolean artifacts differ (now `wasteHigh` and `recirculationLow`), both excluded by the
+  BOOL-INIT rule. **The revised sources with the fixes off reproduce TR1.**
+- **HF2 v4 FAIL** ([readback](../evidence/hfix-20261130/hf2_audit_v5_readback.json)):
+  stopped recirculation 9.0e-9 kg/s; inlet-high stops recirculation; zero flow from
+  2 s after each cut; no chatter (holds of 14.0 s and 5.3 s to the stage end). **But
+  mix2 rose 0.93 mm and 1.58 mm after the two cuts**, against 0.9 mm. At the cut the
+  pump was delivering 0.082 kg/s; while the isolating valve closed (actuator time
+  constant 0.2 s) about 25 g still reached mix2, which is 1.6 mm.
+
+## Revision v5 (declared before any v5 run): a fast-acting isolating valve
+
+The isolating valve's actuator becomes a fast-acting shut-off: time constant 0.05 s and
+rate 20 /s (was 0.2 s and 5 /s, copied from the transfer valves). Nothing else changes;
+the criteria stand. The fixes-off plant has no isolating valve, so HF0 is unaffected.
+Fresh: build `hfix_build_v3`, HF1 v4 and HF2 v5 with reader v4.
+
 ## Scope
 
 This revision changes only the two protections above. It does not address STAG-OPEN

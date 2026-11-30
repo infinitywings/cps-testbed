@@ -1,0 +1,56 @@
+{
+  "program": "hfix-recirc",
+  "completion": {
+    "producer_completed": true,
+    "native_exit_0": true,
+    "driver_finished": true,
+    "rows_to_end": true
+  },
+  "gate": {
+    "passed": false,
+    "checks": {
+      "stopped_recirculation_isolated": true,
+      "inlet_high_stops_recirculation": true,
+      "flow_after_inlet_high": true,
+      "mix2_rise_after_inlet_high": false,
+      "no_chatter": true
+    },
+    "stopped_max_flow_kg_s": 8.982892570176784e-09,
+    "inlet_high_cuts": [
+      {
+        "cut_s": 263.0,
+        "release_s": 277.0,
+        "held_s": 14.0,
+        "effective_open_s": [],
+        "max_flow_kg_s": 8.5806157612984e-09,
+        "mix2_rise_m": 0.0009247638347669174
+      },
+      {
+        "cut_s": 283.7,
+        "release_s": null,
+        "held_s": 5.300000000000011,
+        "effective_open_s": [],
+        "max_flow_kg_s": 8.9704090268898e-09,
+        "mix2_rise_m": 0.0015777833830173948
+      }
+    ],
+    "stages_s": {
+      "stopped": [
+        59.3,
+        159.6
+      ],
+      "feed": [
+        159.6,
+        289.0
+      ]
+    }
+  },
+  "passed": false,
+  "inputs_sha256": {
+    "line_res.csv": "2d8320f4fded5a9beea5aecaf4553ca08cc629dfa1d3687acdc6b5b32f94e17c",
+    "plan.json": "3130bb7e7a0d96e6395f413d4d6b97862e8ca6313a4d7ba8d6a4d6e6bf6ac9ae",
+    "result.json": "49e2786f59af5665afe2028b5d314181c810b72bd84eb5001d58ca0d167609dc"
+  },
+  "reader_sha256": "0215e200aa17663ad9c78a23d4f0fd4f1a7c9cd3c965ed7a69d0e06a2a3e6d12",
+  "whole_testbed_qualified": false
+}

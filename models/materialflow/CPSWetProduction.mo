@@ -240,7 +240,7 @@ package CPSWetProduction "Connected finite raw supply and dual preparation/trans
     Modelica.Fluid.Interfaces.FluidPort_b port_b(redeclare package Medium=Medium);
     Modelica.Fluid.Valves.ValveIncompressible valve(redeclare package Medium=Medium,
       m_flow_nominal=nominalFlow,dp_nominal=nominalDrop,checkValve=true,allowFlowReversal=false);
-    CPSProcess.Actuator drive(tau=.2,rate=5);
+    CPSProcess.Actuator drive(tau=.05,rate=20) "fast-acting shut-off (plan H-fix v5)";
     output Real massFlow=valve.port_a.m_flow;
   equation
     connect(port_a,valve.port_a);connect(valve.port_b,port_b);
