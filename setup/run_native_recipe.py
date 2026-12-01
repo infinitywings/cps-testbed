@@ -33,7 +33,7 @@ PARTIAL={}  # survives an exception or wall timeout so the controller log and tr
 
 async def run(build,bridge,out,plan,timeout=120):
     n=plan['n_lines'];filling=plan.get('filling',False);spec,_=thermal_line_spec(n,cip=plan.get('cip',False),filling=filling,steady_local=plan.get('steady_local',False));public=public_channels(n,filling)
-    owner=NativeIOOwner(build,out/'owner',spec,input_bridge=bridge,request_timeout=timeout)
+    owner=NativeIOOwner(build,out/'owner',spec,input_bridge=bridge,request_timeout=timeout,port=plan.get('native_port',4841))
     plc=RecipePLC([(r['program'],r['start_s']) for r in plan['lines']]);payload={k:0. for k in spec['payload']}
     fillers=[FillSequencer(i,purge=plan.get('purge',False)) for i in range(1,n+1)] if filling else []
     PARTIAL.update(owner=owner,plc=plc,fillers=fillers)
@@ -85,6 +85,7 @@ def main():
     p.add_argument('--steady-local',nargs='?',const='SL',default=False,choices=['SL','SL2','SLC','SLD','SLS','SLT','SLT-HFIX'],help='plant is a steady-local revision (SL: SLM-1, SL2: SLM-1b; SLT-HFIX: SLM-2b with the plan H-fix protections); needs --filling')
     p.add_argument('--purge',action='store_true',help='declared start-up purge of each water-primed hose before its first package (RQ2 v2)')
     p.add_argument('--horizon',type=float,required=True);p.add_argument('--tail',type=float,default=30.);p.add_argument('--wall-seconds',type=int,default=7200)
+    p.add_argument('--port',type=int,default=4841,help='local OPC UA port of the native owner; distinct ports let native runs proceed concurrently')
     a=p.parse_args();out=a.output.resolve();receipt=out.with_name(out.name+'_bounded_receipt.json')
     if not out.is_relative_to(ROOT/'outputs') or out.exists() or receipt.exists() or not 30<=a.wall_seconds<=7200:raise ValueError('Fresh bounded output required')
     lines=[{'program':s.split('@')[0],'start_s':float(s.split('@')[1])} for s in a.line]
@@ -101,6 +102,7 @@ def main():
         'build':str(a.build.resolve()),'input_bridge':str(a.input_bridge.resolve()),'public_controller_channels':public_channels(len(lines),a.filling),
         'wall_limit_s':a.wall_seconds,'source_sha256':sources,'scope':'Closed-loop recipe run on the native thermal line; not factory admission',
         'whole_testbed_qualified':False}
+    if a.port!=4841:plan['native_port']=a.port
     (out/'plan.json').write_text(json.dumps(plan,indent=2)+'\n');started=time.monotonic()
     record={'status':'running','whole_testbed_qualified':False};receipt.write_text(json.dumps(record,indent=2)+'\n')
     try:result=asyncio.run(asyncio.wait_for(run(a.build,a.input_bridge,out,plan),a.wall_seconds))

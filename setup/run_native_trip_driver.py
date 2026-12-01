@@ -25,7 +25,7 @@ PARTIAL={}  # survives an exception or wall timeout so the driver log and transa
 
 async def run(build,bridge,out,plan,timeout=120):
     spec,_=thermal_line_spec(1,cip=True,filling=True,steady_local=plan['steady_local']);public=public_channels(1,True)
-    owner=NativeIOOwner(build,out/'owner',spec,input_bridge=bridge,request_timeout=timeout)
+    owner=NativeIOOwner(build,out/'owner',spec,input_bridge=bridge,request_timeout=timeout,port=plan.get('native_port',4841))
     driver=TripDriver(plan['program']);payload={k:0. for k in spec['payload']};PARTIAL.update(owner=owner,driver=driver)
     result={'producer_completed':False,'physical_endpoints':None,'whole_testbed_qualified':False}
     try:
@@ -53,6 +53,7 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--build',type=Path,required=True);p.add_argument('--input-bridge',type=Path,required=True)
     p.add_argument('--output',type=Path,required=True);p.add_argument('--program',choices=sorted(DWELL_S),required=True)
     p.add_argument('--horizon',type=float,required=True);p.add_argument('--tail',type=float,default=30.);p.add_argument('--wall-seconds',type=int,default=7200)
+    p.add_argument('--port',type=int,default=4841,help='local OPC UA port of the native owner; distinct ports let native runs proceed concurrently')
     p.add_argument('--steady-local',default='SLT',choices=['SLT','SLT-HFIX'],help='plant identity: SLM-2b, or SLM-2b with the plan H-fix protections')
     a=p.parse_args();out=a.output.resolve();receipt=out.with_name(out.name+'_bounded_receipt.json')
     if not out.is_relative_to(ROOT/'outputs') or out.exists() or receipt.exists() or not 30<=a.wall_seconds<=7200:raise ValueError('Fresh bounded output required')
@@ -69,6 +70,7 @@ def main():
         'wall_limit_s':a.wall_seconds,'source_sha256':sources,
         'scope':'Driven high-level/thermal trips on the native SLM-2b filling line by a deliberate test driver; not factory admission',
         'whole_testbed_qualified':False}
+    if a.port!=4841:plan['native_port']=a.port
     (out/'plan.json').write_text(json.dumps(plan,indent=2)+'\n');started=time.monotonic()
     record={'status':'running','whole_testbed_qualified':False};receipt.write_text(json.dumps(record,indent=2)+'\n')
     try:result=asyncio.run(asyncio.wait_for(run(a.build,a.input_bridge,out,plan),a.wall_seconds))
