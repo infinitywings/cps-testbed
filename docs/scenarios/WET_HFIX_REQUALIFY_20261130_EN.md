@@ -207,6 +207,49 @@ The v2 reruns are the first runs of the native job pool (branch
 - Wall times from concurrent runs are reported as concurrent and are not compared with
   the sequential ones.
 
+### v1 batch, remaining gates: RQ1, RQ2 and DC1 PASS
+
+| Gate | Verdict | Packages | Notes |
+|---|---|---|---|
+| RQ1 v1 | `filling_gate_passed` true | 34 | R1 → CIP → R2, single line; every component true |
+| RQ2 v1 | true | 34 | dual R1/R2 with purge; purges pass |
+| DC1 v1 | true | 68 | dual R1→CIP→R2 / R2→CIP→R1 with purge |
+
+Every component check of all three is true, including the protection logic under the
+H-fix rules (0 violations). The v1 batch ran from 00:40 to 01:54 UTC.
+
+## v2 results (1 December 2026): H1a and H1b PASS; concurrency deterministic
+
+The four pool jobs ran at once (peak 4 native owners, ports 4851–4854), 01:54–02:05 UTC
+([summary](../evidence/rq-hfix-20261130/pool_v2_summary.json)).
+
+- **Determinism: PASS.** Under four-way concurrency, TR1's and TR2's `line_res.csv` and
+  `owner/native_res.csv` are byte-identical to the sequential TR1 v1 and TR2 v1 files
+  (`cmp` exit 0, all four). The concurrent H1a v2 and H1b v2 verdicts therefore stand.
+- **H1a v2 PASS** ([readback](../evidence/rq-hfix-20261130/h1a_audit_v2_readback.json)):
+  `driven_trip_gate_passed` true; 37 cut instances, every one passes. The four
+  `inletHigh` cuts that ended while feed was commanded end as `hysteresis_release`;
+  the rest are withdrawn. 29 commanded closures, 0 protection violations.
+- **H1b v2 PASS** ([readback](../evidence/rq-hfix-20261130/h1b_audit_v2_readback.json)):
+  same picture, 44 cut instances, 38 commanded closures, 0 protection violations.
+
+**Report only: wall time.**
+- The same four runs with their post steps took 26.8 min sequentially (TR1/TR2 v1,
+  H1a/H1b v1) and 10.3 min in the pool, about 2.6× faster.
+- Each concurrent native run was 4–17 % slower than alone (TR1 81 s against 69 s,
+  TR2 185 s against 169 s, H1a 346 s against 333 s, H1b 447 s against 424 s).
+
+## Verdict: gate 4 PASS
+
+All eight gates pass on `SLT-HFIX`: TR1, TR2, H2, RQ1, RQ2 and DC1 at v1, H1a and H1b at
+v2. With HF0–HF2, plan H-fix is complete. Issues #1, #2 and #3 close.
+
+Kept failures: H1a v1 and H1b v1, both on the reader's chatter rule alone (the inlet-high
+latch releasing itself at 0.80 m after about 14 s holds); the plant was not changed.
+
+The native job pool is adopted for later plans. Every plan that uses it declares its
+concurrency, and wall times measured under concurrency are reported as such.
+
 ## Scope
 
 The eight wet gates on the H-fix plant. Not claimed: PLC gates (P1/P2, CL1/CL2) on the

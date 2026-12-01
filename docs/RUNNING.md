@@ -28,6 +28,14 @@ $CPY setup/run_native_recipe.py --cip --filling --steady-local SLT --build $O/bu
   --plc-build <plc build>`; see `docs/evidence/wet-plc-p-20261105/launch_p_v1.sh`.
 - **Driven trips.** Run `setup/run_native_trip_driver.py --program high-a|high-b|thermal`;
   see `docs/evidence/high-trip-20261106/launch_h_v2.sh`.
+- **The H-fix plant.** Use `--steady-local SLT-HFIX` (and the `filling-slt-hfix-*` build
+  profiles); see `docs/evidence/rq-hfix-20261130/launch_rq_hfix_v1.sh`.
+- **Several runs at once.** Each native owner needs its own local OPC UA port
+  (`--port`, default 4841). `setup/run_native_pool.py --jobs <jobs.json> --output <dir>`
+  runs native steps on distinct port slots and overlaps the replay, reference and
+  reader steps with other jobs' runs. Concurrent runs are byte-identical to sequential
+  ones (checked in plan RQ-HFIX); only wall times differ, so report them as concurrent.
+  Example: `docs/evidence/rq-hfix-20261130/pool_v2_jobs.json`.
 - **Native dry cycle (Isaac).**
   - Command: `C:/cps-envs/robot-platform/tools/pixi.exe run --manifest-path
     C:/cps-envs/robot-platform/pixi.toml python sim/materialflow/native_robot_cycle.py ...`.

@@ -1,6 +1,6 @@
 # Progress log
 
-Last updated 2026-11-30. Current branch: `codex/native-factory-loop` (also `main`); public
+Last updated 2026-12-01. Current branch: `codex/native-factory-loop` (also `main`); public
 GitHub remote: `infinitywings/plantarena` (renamed from `cps-testbed` on 30 November). The whole-factory goal remains active and
 incomplete. **The current status, the testbed boundary and the G0–G7 table of PlantArena (the project's name since 30 November) are in the
 [README](../README.md#project-status); the step-by-step plan is
@@ -131,6 +131,17 @@ R1 → CIP → R2 in 5,274 s with no state reset.
   - The discharge stall test runs only with the reactor → buffer transfer
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
+
+**[Plan RQ-HFIX](scenarios/WET_HFIX_REQUALIFY_20261130_EN.md) (30 November – 1 December): all eight wet gates PASS on
+`SLT-HFIX`; plan H-fix complete (issues #1–#3 closed).** TR1, TR2, H2, RQ1 (34 packages), RQ2 (34) and DC1 (68) passed
+at v1; H1a and H1b failed v1 on the reader's chatter rule alone (the inlet-high latch releases itself at 0.80 m after
+about 14 s holds while feed is still commanded) and passed fresh v2 runs under declared reader revision v2. Reader
+revision RQ-HFIX applies the H-fix protection rules to `SLT-HFIX` plans only; on all eight stored SLM-2b runs the
+revised readers write readbacks identical to HEAD's. Stopped recirculation now passes about 9e-9 kg/s on every line.
+**Native job pool adopted:** runners take `--port`; `setup/run_native_pool.py` runs native owners on distinct ports and
+pipelines replay/reference/reader steps. Four concurrent runs were byte-identical to their sequential twins (TR1, TR2)
+and the batch ran about 2.6× faster (26.8 → 10.3 min); each run was 4–17 % slower than alone. Next: S0-1 native sink,
+S0-2 filled grip, S0-6 PLC wiring, then the G0 review package.
 
 **[Plan H-fix](scenarios/WET_HFIX_DECLARATION_20261130_EN.md) (30 November): gates HF0–HF2 PASS after five
 declared versions.** Opt-in plant revision `CPSWetHFix` of SLM-2b: the mix → reactor low cut reads the combined mix
