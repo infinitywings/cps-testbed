@@ -78,7 +78,9 @@ def main():
     # Live rows at a schedule tick are read before staging, so command vectors are compared off those ticks.
     maxima['applied_max_abs']=max(abs(last[t][x]-ref[t][x]) for t in common-set(updates) for x in applied)
     reference_ok=len(common)==ticks+1 and maxima['applied_max_abs']==0 and all(maxima[k]<=v for k,v in LIMITS.items()) and sha(refpath)==manifest['artifact_sha256']
-    protection=transfer_checks(live,spec,lines)
+    # Reader revision RQ-HFIX (30 November 2026): the H-fix protection rules apply only to SLT-HFIX plans.
+    hfix=plan.get('steady_local')=='SLT-HFIX'
+    protection=transfer_checks(live,spec,lines,hfix=hfix)
     t0_switch=[v for v in protection['protection_violations'] if v['time_s']==0 and 'switch' in v]
     commands_zero_t0=all(live[0][c]==0 for c in applied)
     if commands_zero_t0:protection['protection_violation_count']-=len(t0_switch)

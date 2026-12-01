@@ -22,7 +22,7 @@ import json
 import math
 from pathlib import Path
 
-from setup.audit_native_line_readback import indexed,load,transfer_checks
+from setup.audit_native_line_readback import hfix_latches,indexed,load,transfer_checks
 from sim.materialflow.line_channels import thermal_line_spec
 
 LIMITS={'mass_kg':1e-5,'tracer_kg':1e-10,'energy_J':5,'pressure_Pa':5,'flow_kg_s':1e-4,'temperature_K':.05}
@@ -51,6 +51,9 @@ UPSTREAM_HIGH=[('water_inlet','inletHigh'),('stock_inlet','inletHigh'),('to_reac
 REQUIRED={'high':UPSTREAM_HIGH+[('to_receiver','receiverHigh'),('to_waste','wasteHigh')],'high-a':UPSTREAM_HIGH+[('to_waste','wasteHigh')],
     'high-b':UPSTREAM_HIGH+[('to_receiver','receiverHigh')],'thermal':[('to_buffer','temperatureHigh')]}
 NOT_ISOLATING=('recirculate',)
+# Reader revision RQ-HFIX (30 November 2026), only for SLT-HFIX plans: inletHigh also cuts recirculation, the mix -> reactor
+# low cut is the combined mix-level latch (hfix_latches), and the recirculation valve isolates, so its stops are closures.
+HFIX_CUTS={**CUTS,'recirculate':('effective[3]','recirculation.dischargeCheck.m_flow',(('recirculationLow','low','mix1'),('inletHigh','high','mix')))}
 
 
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -59,16 +62,16 @@ def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def switch(r,name):
     """A cause's state on a row: the plant's own switch output where it has one, else the declared low-level rule."""
     q='line[1].'
-    if name=='mixLow':return r[q+'mix2.level']<.015
+    if name=='mixLow':return r[q+'hfixMixLow'] if q+'hfixMixLow' in r else r[q+'mix2.level']<.015
     if name=='reactorLow':return r[q+'reactor.level']<.015
     if name=='bufferLow':return r[q+'buffer.level']<.015
     return bool(r[q+name])
 
 
-def instances(live,spec):
+def instances(live,spec,cuts=CUTS):
     """Every maximal run of rows in which a valve is commanded open (applied > 0) while its effective command is 0."""
     q='line[1].';out=[]
-    for command,(effective,flow,causes) in CUTS.items():
+    for command,(effective,flow,causes) in cuts.items():
         applied=spec['receipt'][f'line1_{command}'];k=0
         while k<len(live):
             if not (live[k][applied]>0 and live[k][q+effective]==0.):k+=1;continue
@@ -80,8 +83,8 @@ def instances(live,spec):
     return out
 
 
-def judge(inst,live,spec):
-    q='line[1].';command=inst['command'];effective,flow,_=CUTS[command];name,kind,vessel=inst['cause']
+def judge(inst,live,spec,cuts=CUTS):
+    q='line[1].';command=inst['command'];effective,flow,_=cuts[command];name,kind,vessel=inst['cause']
     rows=live[inst['start']:inst['end']];cut=rows[0]
     before=live[inst['start']-1] if inst['start']>0 else cut
     settled=[abs(r[q+flow]) for r in rows if r['time']>=cut['time']+SETTLE_S-1e-9]
@@ -163,7 +166,10 @@ def main():
     staged={round(t['prepared_at_s']*10) for t in tx}
     maxima['applied_max_abs']=max(abs(last[t][x]-ref[t][x]) for t in common-staged for x in applied)
     reference_ok=len(common)==len(live) and maxima['applied_max_abs']==0 and all(maxima[k]<=v for k,v in LIMITS.items()) and sha(refpath)==manifest['artifact_sha256']
-    protection=transfer_checks(live,spec,lines)
+    hfix=plan.get('steady_local')=='SLT-HFIX';cut_table=HFIX_CUTS if hfix else CUTS;not_isolating=() if hfix else NOT_ISOLATING
+    if hfix:
+        for r,v in zip(live,hfix_latches(live,lines)['line[1].mixLow']):r['line[1].hfixMixLow']=v
+    protection=transfer_checks(live,spec,lines,hfix=hfix)
     t0_switch=[v for v in protection['protection_violations'] if v['time_s']==0 and 'switch' in v]
     commands_zero_t0=all(live[0][c]==0 for c in applied)
     if commands_zero_t0:protection['protection_violation_count']-=len(t0_switch)
@@ -178,17 +184,17 @@ def main():
     protection_ok=protection['protection_violation_count']==0 and waste_violations==0 and fill_violations==0 and temperature_violations==0
     # Commanded closures: a valve commanded from open to 0 stops its flow from 2 s after, until it is commanded open again.
     closures={};k_closure=0;pump_stops={}
-    for command,(_,flow,_) in CUTS.items():
+    for command,(_,flow,_) in cut_table.items():
         c=spec['receipt'][f'line1_{command}']
         for k in range(1,len(live)):
             if live[k-1][c]>0 and live[k][c]==0:
                 t0=live[k]['time'];stop=next((r['time'] for r in live[k:] if r[c]>0),math.inf)
                 after=[abs(r[q+flow]) for r in live[k:] if t0+SETTLE_S-1e-9<=r['time']<stop]
                 entry={'max_abs_flow_after_2s':max(after) if after else None,'passed':all(x<=FLOW_BOUND for x in after)}
-                if command in NOT_ISOLATING:pump_stops[f'{command}@{t0:.1f}']=entry['max_abs_flow_after_2s'];continue
+                if command in not_isolating:pump_stops[f'{command}@{t0:.1f}']=entry['max_abs_flow_after_2s'];continue
                 closures[f'{command}@{t0:.1f}']=entry;k_closure+=1
     closures_ok=all(c['passed'] for c in closures.values())
-    cuts=[judge(i,live,spec) for i in instances(live,spec)]
+    cuts=[judge(i,live,spec,cut_table) for i in instances(live,spec,cut_table)]
     cuts_ok=all(c['passed'] for c in cuts)
     driven={f'{c}:{s}':sum(1 for x in cuts if x['command']==c and x['cause']==s and x['flowing_at_cut']) for c,s in REQUIRED[program]}
     driven_ok=all(n>=1 for n in driven.values())
@@ -203,7 +209,7 @@ def main():
         if 'overfill_m' in c:
             s['max_overfill_m']=max(s['max_overfill_m'] or -1.,c['overfill_m'])
             s['max_level_over_setpoint']=max(s.get('max_level_over_setpoint') or -1.,c['max_level_over_setpoint_m'])
-    report={'driven_trip_gate_passed':passed,'program':program,'complete':full,'driver_completed':driver_ok,'driver_done_s':done,
+    report={**({'protection_rules':'SLT-HFIX (reader revision RQ-HFIX)'} if hfix else {}),'driven_trip_gate_passed':passed,'program':program,'complete':full,'driver_completed':driver_ok,'driver_done_s':done,
         'transport':transport,'bool_init_t0_mismatches':bool_init,'receipts_passed':receipt_ok,'transactions':len(tx),
         'balances':balances,'balances_passed':balances_ok,'reference_maxima':maxima,'reference_passed':reference_ok,
         'protection_violations':protection['protection_violation_count'],'protection_t0_bool_init':t0_switch,'commands_zero_t0':commands_zero_t0,

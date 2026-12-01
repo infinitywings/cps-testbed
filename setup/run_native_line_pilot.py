@@ -14,9 +14,10 @@ from sim.processnet.native_io import NativeIOOwner
 ROOT=Path(__file__).resolve().parents[1]
 
 
-def pilot_spec(n_lines,preopen,smooth_check,schedule):
-    # The SLM-2b driven-trip schedules run on the adopted filling plant (single SLT or its dual identity).
-    if schedule.startswith('slt-'):return thermal_line_spec(n_lines,cip=True,filling=True,steady_local='SLT')
+def pilot_spec(n_lines,preopen,smooth_check,schedule,steady_local='SLT'):
+    # The SLM-2b driven-trip schedules run on the adopted filling plant (single SLT or its dual identity), or on SLT-HFIX,
+    # the same plant with the plan H-fix protections (requalification, plan RQ-HFIX, 30 November 2026).
+    if schedule.startswith('slt-'):return thermal_line_spec(n_lines,cip=True,filling=True,steady_local=steady_local)
     if schedule.startswith('thermal'):
         # The B1 gate runs the pre-charged fixture model; the I/O contract is otherwise the thermal line's.
         spec,hardware=thermal_line_spec(n_lines)
@@ -28,8 +29,8 @@ def pilot_spec(n_lines,preopen,smooth_check,schedule):
 
 
 async def run(build,bridge,out,timeout,preopen=False,compute_runtime=None,loader_diagnostics=False,smooth_check=False,n_lines=1,max_order=None,
-        schedule='source-line'):
-    spec,hardware=pilot_spec(n_lines,preopen,smooth_check,schedule);horizon,updates=schedule_updates(schedule,n_lines);owner=NativeIOOwner(build,out/'owner',spec,input_bridge=bridge,
+        schedule='source-line',steady_local='SLT'):
+    spec,hardware=pilot_spec(n_lines,preopen,smooth_check,schedule,steady_local);horizon,updates=schedule_updates(schedule,n_lines);owner=NativeIOOwner(build,out/'owner',spec,input_bridge=bridge,
         request_timeout=timeout,compute_runtime=compute_runtime,loader_diagnostics=loader_diagnostics,max_integration_order=max_order)
     result={'producer_completed':False,'physical_endpoints':None,'whole_testbed_qualified':False}
     try:
@@ -57,6 +58,7 @@ def main():
     p.add_argument('--smooth-check-variant',choices=SMOOTH_CHECK_VARIANTS);p.add_argument('--lines',type=int,choices=[1,2],default=1)
     p.add_argument('--max-integration-order',type=int,choices=range(1,6),help='DASSL order cap (numerical only)')
     p.add_argument('--schedule',choices=list(SCHEDULES),default='source-line')
+    p.add_argument('--steady-local',default='SLT',choices=['SLT','SLT-HFIX'],help='plant identity of the slt-* schedules')
     p.add_argument('--loader-diagnostics',action='store_true');a=p.parse_args();out=a.output.resolve()
     a.smooth_check=a.smooth_check_variant or (True if a.smooth_check else False if a.msl_check else None)
     receipt=out.with_name(out.name+'_bounded_receipt.json')
@@ -66,16 +68,17 @@ def main():
         'sim/processnet/native_clock.py','sim/processnet/native_runtime.py','sim/processnet/compute_runtime.py']:
         data=(ROOT/name).read_bytes();sources[name]=hashlib.sha256(data).hexdigest();target=out/'source'/name
         target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(data)
-    spec,hardware=pilot_spec(a.lines,a.preopen,a.smooth_check,a.schedule);horizon,updates=schedule_updates(a.schedule,a.lines)
+    if a.steady_local!='SLT' and not a.schedule.startswith('slt-'):raise ValueError('--steady-local is for the slt-* schedules')
+    spec,hardware=pilot_spec(a.lines,a.preopen,a.smooth_check,a.schedule,a.steady_local);horizon,updates=schedule_updates(a.schedule,a.lines)
     if a.schedule.startswith('slt-') and a.lines!=(2 if a.schedule.startswith('slt-dual') else 1):raise ValueError('Schedule and line count disagree')
-    plan={**({'cip':True,'filling':True,'steady_local':'SLT'} if a.schedule.startswith('slt-') else {}),'schedule':a.schedule,'schedule_updates':{str(k):v for k,v in updates.items()},'n_lines':a.lines,'max_integration_order':a.max_integration_order,'build':str(a.build.resolve()),'input_bridge':str(a.input_bridge.resolve()),'spec':spec,'hardware':hardware,
+    plan={**({'cip':True,'filling':True,'steady_local':a.steady_local} if a.schedule.startswith('slt-') else {}),'schedule':a.schedule,'schedule_updates':{str(k):v for k,v in updates.items()},'n_lines':a.lines,'max_integration_order':a.max_integration_order,'build':str(a.build.resolve()),'input_bridge':str(a.input_bridge.resolve()),'spec':spec,'hardware':hardware,
         'compute_runtime':str(a.compute_runtime.resolve()) if a.compute_runtime else None,'loader_diagnostics':a.loader_diagnostics,
         'wall_limit_s':a.wall_seconds,'request_timeout_s':120,'source_sha256':sources,'horizon_s':horizon,
         'scope':'Actual finite raw-source/line feed and clock pilot only; not a completed recipe or factory',
         'whole_testbed_qualified':False}
     (out/'plan.json').write_text(json.dumps(plan,indent=2)+'\n');started=time.monotonic()
     record={'status':'running','whole_testbed_qualified':False};receipt.write_text(json.dumps(record,indent=2)+'\n')
-    try:result=asyncio.run(asyncio.wait_for(run(a.build,a.input_bridge,out,120,a.preopen,a.compute_runtime,a.loader_diagnostics,a.smooth_check,a.lines,a.max_integration_order,a.schedule),a.wall_seconds))
+    try:result=asyncio.run(asyncio.wait_for(run(a.build,a.input_bridge,out,120,a.preopen,a.compute_runtime,a.loader_diagnostics,a.smooth_check,a.lines,a.max_integration_order,a.schedule,a.steady_local),a.wall_seconds))
     except BaseException as exc:
         result={'producer_completed':False,'error':repr(exc),'traceback':traceback.format_exc(),
             'physical_endpoints':None,'whole_testbed_qualified':False};traceback.print_exc()

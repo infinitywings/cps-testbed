@@ -1,0 +1,33 @@
+== tr1 2026-12-01T00:29:57+00:00
+tr1 head exit 0
+tr1 revised exit 0
+tr1 compare exit 0
+== tr2 2026-12-01T00:30:00+00:00
+tr2 head exit 0
+tr2 revised exit 0
+tr2 compare exit 0
+== rq1 2026-12-01T00:30:05+00:00
+rq1 head exit 0
+rq1 revised exit 0
+rq1 compare exit 0
+== rq2 2026-12-01T00:31:49+00:00
+rq2 head exit 0
+rq2 revised exit 0
+rq2 compare exit 0
+== dc1 2026-12-01T00:33:27+00:00
+dc1 head exit 0
+dc1 revised exit 0
+dc1 compare exit 0
+== h1a 2026-12-01T00:37:09+00:00
+h1a head exit 0
+h1a revised exit 0
+h1a compare exit 0
+== h1b 2026-12-01T00:38:18+00:00
+h1b head exit 0
+h1b revised exit 0
+h1b compare exit 0
+== h2 2026-12-01T00:39:47+00:00
+h2 head exit 0
+h2 revised exit 0
+h2 compare exit 0
+== done 2026-12-01T00:40:16+00:00

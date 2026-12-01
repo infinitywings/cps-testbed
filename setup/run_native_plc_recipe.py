@@ -80,7 +80,7 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--build',type=Path,required=True);p.add_argument('--input-bridge',type=Path,required=True)
     p.add_argument('--plc-build',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
     p.add_argument('--line',action='append',required=True,help='PROGRAM@start_s per line, e.g. R1,CIP,R2@2')
-    p.add_argument('--steady-local',default='SLT',choices=['SLT']);p.add_argument('--purge',action='store_true')
+    p.add_argument('--steady-local',default='SLT',choices=['SLT','SLT-HFIX']);p.add_argument('--purge',action='store_true')
     p.add_argument('--horizon',type=float,required=True);p.add_argument('--tail',type=float,default=30.);p.add_argument('--wall-seconds',type=int,default=7200)
     a=p.parse_args();out=a.output.resolve();receipt=out.with_name(out.name+'_bounded_receipt.json')
     if not out.is_relative_to(ROOT/'outputs') or out.exists() or receipt.exists() or not 30<=a.wall_seconds<=7200:raise ValueError('Fresh bounded output required')

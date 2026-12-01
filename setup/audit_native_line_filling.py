@@ -75,7 +75,9 @@ def main():
     tx=sorted(result['transactions'].values(),key=lambda t:t['epoch'])
     receipt_ok=bool(tx) and all(t['status']=='consumed' and t['payload_matches'] and abs(t['receipt']['consumed_at_s']-t['prepared_at_s'])<1e-8
         and abs(t['first_receipt_observation_s']-t['prepared_at_s']-.1)<1e-8 for t in tx)
-    protection=transfer_checks(live,spec,lines)
+    # Reader revision RQ-HFIX (30 November 2026): the H-fix protection rules apply only to SLT-HFIX plans.
+    hfix=plan.get('steady_local')=='SLT-HFIX'
+    protection=transfer_checks(live,spec,lines,hfix=hfix)
     t0_switch=[v for v in protection['protection_violations'] if v['time_s']==0 and 'switch' in v]
     commands_zero_t0=all(live[0][c]==0 for c in applied)
     if commands_zero_t0:protection['protection_violation_count']-=len(t0_switch)

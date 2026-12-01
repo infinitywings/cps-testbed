@@ -82,7 +82,7 @@ def main():
     p.add_argument('--output',type=Path,required=True);p.add_argument('--line',action='append',required=True,help='PROGRAM@start_s per line, e.g. R1,CIP,R2@2')
     p.add_argument('--cip',action='store_true',help='plant has the CIP drain-to-waste route (ProductionLineInput)')
     p.add_argument('--filling',action='store_true',help='plant has the receiver dosing heads (FillingLineInput); needs --cip')
-    p.add_argument('--steady-local',nargs='?',const='SL',default=False,choices=['SL','SL2','SLC','SLD','SLS','SLT'],help='plant is a steady-local revision (SL: SLM-1, SL2: SLM-1b); needs --filling')
+    p.add_argument('--steady-local',nargs='?',const='SL',default=False,choices=['SL','SL2','SLC','SLD','SLS','SLT','SLT-HFIX'],help='plant is a steady-local revision (SL: SLM-1, SL2: SLM-1b; SLT-HFIX: SLM-2b with the plan H-fix protections); needs --filling')
     p.add_argument('--purge',action='store_true',help='declared start-up purge of each water-primed hose before its first package (RQ2 v2)')
     p.add_argument('--horizon',type=float,required=True);p.add_argument('--tail',type=float,default=30.);p.add_argument('--wall-seconds',type=int,default=7200)
     a=p.parse_args();out=a.output.resolve();receipt=out.with_name(out.name+'_bounded_receipt.json')

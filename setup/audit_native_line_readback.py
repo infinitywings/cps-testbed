@@ -27,24 +27,57 @@ def indexed(rows,last=True):
     return result
 
 
-def transfer_checks(live,spec,lines):
-    """Movement through recirculation and the three transfers, and row-wise consistency of the local protection switches."""
+def hfix_latches(live,lines):
+    """Plan H-fix protections (CPSWetHFix; reader revision RQ-HFIX, 30 November 2026), reconstructed from recorded levels.
+
+    CommandedLine's two latches are edge-triggered: `when set then latch=true; elsewhen release then latch=false;`, start
+    false, and (as in Modelica) a condition already true at t = 0 does not fire.
+    - mixLow: set when the combined mix level (mean of mix1 and mix2) falls below 0.015 m, release above 0.040 m;
+    - inletHigh: set when either mix level exceeds 0.85 m, release when both are below 0.80 m.
+    Returns {'line[i].mixLow': [bool per row], 'line[i].inletHigh': [...]}.
+    """
+    out={}
+    for i in lines:
+        q=f'line[{i}].'
+        combined=lambda r,q=q:(r[q+'mix1.level']+r[q+'mix2.level'])/2
+        rules={'mixLow':(lambda r:combined(r)<.015,lambda r:combined(r)>.04),
+            'inletHigh':(lambda r,q=q:r[q+'mix1.level']>.85 or r[q+'mix2.level']>.85,lambda r,q=q:r[q+'mix1.level']<.80 and r[q+'mix2.level']<.80)}
+        for name,(set_,release) in rules.items():
+            state=False;ps,pr=set_(live[0]),release(live[0]);seq=[state]
+            for r in live[1:]:
+                s,rl=set_(r),release(r)
+                if s and not ps:state=True
+                elif rl and not pr:state=False
+                ps,pr=s,rl;seq.append(state)
+            out[q+name]=seq
+    return out
+
+
+def transfer_checks(live,spec,lines,hfix=False):
+    """Movement through recirculation and the three transfers, and row-wise consistency of the local protection switches.
+
+    hfix (reader revision RQ-HFIX, only for SLT-HFIX plans): inletHigh is the latched switch, it also cuts recirculation,
+    and the mix -> reactor cut reads the combined mix-level latch instead of mix2 < 0.015 m. Without it the rules are
+    exactly the earlier ones."""
     gains={};violations=[];trips={}
+    latch=hfix_latches(live,lines) if hfix else None
     for i in lines:
         prefix=f'line[{i}].';flow=prefix+'recirculation.dischargeCheck.m_flow'
         gains[prefix+'recirculation_integrated_kg']=sum((a[flow]+b[flow])/2*(b['time']-a['time']) for a,b in zip(live,live[1:]))
         for n in ['toReactor','toBuffer','toReceiver']:
             for f in ['transferredMass','transferredTracer']:gains[prefix+n+'.'+f]=live[-1][prefix+n+'.'+f]-live[0][prefix+n+'.'+f]
         command=[spec['receipt'][f'line{i}_{n}'] for n in ['water_inlet','stock_inlet','recirculate','to_reactor','to_buffer','to_receiver']]
-        for row in live:
+        for k,row in enumerate(live):
             level={n:row[prefix+n+'.level'] for n in ['mix1','mix2','reactor','buffer','receiver']}
             expected={'inletHigh':level['mix1']>.85 or level['mix2']>.85,'recirculationLow':level['mix1']<.015,'reactorHigh':level['reactor']>.85,
                 'bufferHigh':level['buffer']>.68,'receiverHigh':level['receiver']>.85}
+            if hfix:expected['inletHigh']=latch[prefix+'inletHigh'][k]
             switch={n:row[prefix+n] for n in [*expected,'temperatureHigh']}
             for n,v in switch.items():
                 if v:trips[prefix+n]=trips.get(prefix+n,0)+1
             block=[switch['inletHigh'],switch['inletHigh'],switch['recirculationLow'],switch['reactorHigh'] or level['mix2']<.015,
                 switch['bufferHigh'] or level['reactor']<.015 or switch['temperatureHigh'],switch['receiverHigh'] or level['buffer']<.015]
+            if hfix:block[2]=switch['recirculationLow'] or switch['inletHigh'];block[3]=switch['reactorHigh'] or latch[prefix+'mixLow'][k]
             for n,v in expected.items():
                 if switch[n]!=v:violations.append({'time_s':row['time'],'switch':prefix+n,'reported':switch[n],'from_level':v})
             for j in range(6):
