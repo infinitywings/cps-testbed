@@ -1,0 +1,29 @@
+{
+  "native_slots": 4,
+  "post_slots": 4,
+  "ports": [4851, 4852, 4853, 4854],
+  "jobs": [
+    {"name": "h1a_v2",
+     "native": ["/opt/cps-modelica/opcua-client-2.1.0/bin/python", "setup/run_native_trip_driver.py", "--program", "high-a", "--steady-local", "SLT-HFIX", "--build", "outputs/rq_hfix_20261130/single_build_v1", "--input-bridge", "outputs/wet_native_line_20261029/input_bridge_build_v4", "--horizon", "7100", "--tail", "30", "--wall-seconds", "7200", "--output", "outputs/rq_hfix_20261130/h1a_v2"],
+     "post": [
+       ["/opt/cps-modelica/venv/bin/python", "setup/make_replay_reference.py", "--case", "outputs/rq_hfix_20261130/h1a_v2", "--package", "CPSReplayHFixH1Av2", "--plant", "CPSWetHFix.FillingLineInputSLT", "--output", "outputs/rq_hfix_20261130/h1a_v2_replay/CPSReplayHFixH1Av2.mo"],
+       ["/opt/cps-modelica/venv/bin/python", "setup/build_native_io_bounded.py", "--profile", "replay-reference", "--replay-filling", "--replay-lines", "1", "--seconds", "{end:outputs/rq_hfix_20261130/h1a_v2}", "--replay-source", "outputs/rq_hfix_20261130/h1a_v2_replay/CPSReplayHFixH1Av2.mo", "--replay-model", "CPSReplayHFixH1Av2.Reference", "--tolerance", "1e-9", "--wall-seconds", "7200", "--output", "outputs/rq_hfix_20261130/h1a_v2_reference"],
+       ["/opt/cps-modelica/venv/bin/python", "setup/audit_native_driven_trip.py", "--case", "outputs/rq_hfix_20261130/h1a_v2", "--reference", "outputs/rq_hfix_20261130/h1a_v2_reference", "--output", "outputs/rq_hfix_20261130/h1a_audit_v2"]]},
+    {"name": "h1b_v2",
+     "native": ["/opt/cps-modelica/opcua-client-2.1.0/bin/python", "setup/run_native_trip_driver.py", "--program", "high-b", "--steady-local", "SLT-HFIX", "--build", "outputs/rq_hfix_20261130/single_build_v1", "--input-bridge", "outputs/wet_native_line_20261029/input_bridge_build_v4", "--horizon", "7100", "--tail", "30", "--wall-seconds", "7200", "--output", "outputs/rq_hfix_20261130/h1b_v2"],
+     "post": [
+       ["/opt/cps-modelica/venv/bin/python", "setup/make_replay_reference.py", "--case", "outputs/rq_hfix_20261130/h1b_v2", "--package", "CPSReplayHFixH1Bv2", "--plant", "CPSWetHFix.FillingLineInputSLT", "--output", "outputs/rq_hfix_20261130/h1b_v2_replay/CPSReplayHFixH1Bv2.mo"],
+       ["/opt/cps-modelica/venv/bin/python", "setup/build_native_io_bounded.py", "--profile", "replay-reference", "--replay-filling", "--replay-lines", "1", "--seconds", "{end:outputs/rq_hfix_20261130/h1b_v2}", "--replay-source", "outputs/rq_hfix_20261130/h1b_v2_replay/CPSReplayHFixH1Bv2.mo", "--replay-model", "CPSReplayHFixH1Bv2.Reference", "--tolerance", "1e-9", "--wall-seconds", "7200", "--output", "outputs/rq_hfix_20261130/h1b_v2_reference"],
+       ["/opt/cps-modelica/venv/bin/python", "setup/audit_native_driven_trip.py", "--case", "outputs/rq_hfix_20261130/h1b_v2", "--reference", "outputs/rq_hfix_20261130/h1b_v2_reference", "--output", "outputs/rq_hfix_20261130/h1b_audit_v2"]]},
+    {"name": "det_tr1",
+     "native": ["/opt/cps-modelica/opcua-client-2.1.0/bin/python", "setup/run_native_line_pilot.py", "--lines", "1", "--schedule", "slt-close-trip", "--steady-local", "SLT-HFIX", "--build", "outputs/rq_hfix_20261130/single_build_v1", "--input-bridge", "outputs/wet_native_line_20261029/input_bridge_build_v4", "--wall-seconds", "7200", "--output", "outputs/rq_hfix_20261130/det_tr1"],
+     "post": [
+       ["cmp", "outputs/rq_hfix_20261130/tr1_v1/line_res.csv", "outputs/rq_hfix_20261130/det_tr1/line_res.csv"],
+       ["cmp", "outputs/rq_hfix_20261130/tr1_v1/owner/native_res.csv", "outputs/rq_hfix_20261130/det_tr1/owner/native_res.csv"]]},
+    {"name": "det_tr2",
+     "native": ["/opt/cps-modelica/opcua-client-2.1.0/bin/python", "setup/run_native_line_pilot.py", "--lines", "2", "--schedule", "slt-dual-trip", "--steady-local", "SLT-HFIX", "--build", "outputs/rq_hfix_20261130/dual_build_v1", "--input-bridge", "outputs/wet_native_line_20261029/input_bridge_build_v4", "--wall-seconds", "7200", "--output", "outputs/rq_hfix_20261130/det_tr2"],
+     "post": [
+       ["cmp", "outputs/rq_hfix_20261130/tr2_v1/line_res.csv", "outputs/rq_hfix_20261130/det_tr2/line_res.csv"],
+       ["cmp", "outputs/rq_hfix_20261130/tr2_v1/owner/native_res.csv", "outputs/rq_hfix_20261130/det_tr2/owner/native_res.csv"]]}
+  ]
+}

@@ -188,6 +188,25 @@ verdicts stand.
 - Report only, not a verdict: on the H-fix H1a v1 and H1b v1 rows, reader v2 reads every
   failed cut as `hysteresis_release`.
 
+### v2 runs and the concurrent-run protocol (declared before the v2 runs)
+
+The v2 reruns are the first runs of the native job pool (branch
+`codex/parallel-native-runs`, merged after the v1 batch ends):
+- **Pool.** `setup/run_native_pool.py` runs native steps on distinct local OPC UA
+  ports (4851–4854; the runners gained `--port`, default 4841, recorded in the plan only
+  when not default). Replay, reference and reader steps need no port and overlap with
+  other jobs' native runs. Unit tests: `tests/test_native_pool.py` (7).
+- **Jobs** ([`pool_v2_jobs.json`](../evidence/rq-hfix-20261130/pool_v2_jobs.json)),
+  all four at once:
+  - H1a v2 and H1b v2: the v1 commands on the same build, fresh outputs, reader v2;
+  - two **determinism checks**: TR1 and TR2 rerun under the same concurrency.
+- **Determinism criterion.** Each check's `line_res.csv` and `owner/native_res.csv` must
+  be byte-identical (`cmp`) to the sequential TR1 v1 and TR2 v1 files.
+- **If a determinism check fails,** the concurrent H1a v2 and H1b v2 verdicts are void,
+  both are rerun one at a time, and the pool is not adopted.
+- Wall times from concurrent runs are reported as concurrent and are not compared with
+  the sequential ones.
+
 ## Scope
 
 The eight wet gates on the H-fix plant. Not claimed: PLC gates (P1/P2, CL1/CL2) on the
