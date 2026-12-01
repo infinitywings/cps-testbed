@@ -156,6 +156,21 @@ The S0-1N sources are frozen at the commit that adds this section. The admission
 preflight and the acceptance run follow from
 [`launch_s01n_v1.ps1`](../evidence/s01n-20261201/launch_s01n_v1.ps1).
 
+### Launch v1 failure and v1b (1 December, before any acceptance physics)
+
+- **v1 preflight.** `path_preflight_v1`, the unloaded robot-path preflight on the frozen
+  sources, ran to completion (exit 0).
+- **v1 failed at start-up.** The launch script did not set `PYTHONPATH`, so both
+  admission readers stopped at import (`No module named 'setup'`). The acceptance run
+  `acceptance_v1` then aborted before Isaac started, because no gate file existed. No
+  acceptance physics ran. The logs are kept.
+- **v1b** ([`launch_s01n_v1b.ps1`](../evidence/s01n-20261201/launch_s01n_v1b.ps1)) is the
+  same launch with `PYTHONPATH` set:
+  - it reruns both admission readers on `path_preflight_v1` (`*_v1b_*readback.json`);
+  - then the preregistered acceptance run, unchanged, in a fresh folder
+    `acceptance_v1b`;
+  - then both verdict readers.
+
 ## Preregistered acceptance run (S0-1N v1)
 
 **Configuration.**
