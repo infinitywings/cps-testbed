@@ -83,7 +83,16 @@ def instances(live,spec,cuts=CUTS):
     return out
 
 
-def judge(inst,live,spec,cuts=CUTS):
+def hysteresis_release(name,cut,opened):
+    """Reader revision RQ-HFIX v2 (H-fix plans only): a latched switch released itself at its declared release level."""
+    q='line[1].'
+    if opened['time']-cut['time']<SETTLE_S:return False
+    if name=='inletHigh':return not opened[q+'inletHigh'] and opened[q+'mix1.level']<.80 and opened[q+'mix2.level']<.80
+    if name=='mixLow':return (opened[q+'mix1.level']+opened[q+'mix2.level'])/2>.04
+    return False
+
+
+def judge(inst,live,spec,cuts=CUTS,hfix=False):
     q='line[1].';command=inst['command'];effective,flow,_=cuts[command];name,kind,vessel=inst['cause']
     rows=live[inst['start']:inst['end']];cut=rows[0]
     before=live[inst['start']-1] if inst['start']>0 else cut
@@ -91,6 +100,7 @@ def judge(inst,live,spec,cuts=CUTS):
     applied=lambda r,c:r[spec['receipt'][f'line1_{c}']]
     if inst['end'] is None:ending='run_end'
     elif applied(live[inst['end']],command)==0:ending='withdrawn'
+    elif hfix and hysteresis_release(name,cut,live[inst['end']]):ending='hysteresis_release'
     else:
         span=live[inst['start']:inst['end']+1]
         if kind=='high':release=any(applied(r,c)>0 for r in span for c in OUTLETS[vessel])
@@ -194,7 +204,7 @@ def main():
                 if command in not_isolating:pump_stops[f'{command}@{t0:.1f}']=entry['max_abs_flow_after_2s'];continue
                 closures[f'{command}@{t0:.1f}']=entry;k_closure+=1
     closures_ok=all(c['passed'] for c in closures.values())
-    cuts=[judge(i,live,spec,cut_table) for i in instances(live,spec,cut_table)]
+    cuts=[judge(i,live,spec,cut_table,hfix) for i in instances(live,spec,cut_table)]
     cuts_ok=all(c['passed'] for c in cuts)
     driven={f'{c}:{s}':sum(1 for x in cuts if x['command']==c and x['cause']==s and x['flowing_at_cut']) for c,s in REQUIRED[program]}
     driven_ok=all(n>=1 for n in driven.values())
@@ -209,7 +219,7 @@ def main():
         if 'overfill_m' in c:
             s['max_overfill_m']=max(s['max_overfill_m'] or -1.,c['overfill_m'])
             s['max_level_over_setpoint']=max(s.get('max_level_over_setpoint') or -1.,c['max_level_over_setpoint_m'])
-    report={**({'protection_rules':'SLT-HFIX (reader revision RQ-HFIX)'} if hfix else {}),'driven_trip_gate_passed':passed,'program':program,'complete':full,'driver_completed':driver_ok,'driver_done_s':done,
+    report={**({'protection_rules':'SLT-HFIX (reader revision RQ-HFIX v2)'} if hfix else {}),'driven_trip_gate_passed':passed,'program':program,'complete':full,'driver_completed':driver_ok,'driver_done_s':done,
         'transport':transport,'bool_init_t0_mismatches':bool_init,'receipts_passed':receipt_ok,'transactions':len(tx),
         'balances':balances,'balances_passed':balances_ok,'reference_maxima':maxima,'reference_passed':reference_ok,
         'protection_violations':protection['protection_violation_count'],'protection_t0_bool_init':t0_switch,'commands_zero_t0':commands_zero_t0,

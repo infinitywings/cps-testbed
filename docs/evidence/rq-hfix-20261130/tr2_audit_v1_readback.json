@@ -1,0 +1,221 @@
+{
+  "trip_gate_passed": true,
+  "schedule": "slt-dual-trip",
+  "complete": true,
+  "transport": {
+    "finite": true,
+    "no_timestamp_relabel": true,
+    "public_native_same_phase": true
+  },
+  "bool_init_t0_mismatches": [
+    "line[2].bufferHigh"
+  ],
+  "receipts_passed": true,
+  "transactions": 21,
+  "balances": {
+    "process_plus_packaged_mass_kg": 1.2607870303327218e-10,
+    "tracer_kg": 1.3313506655628082e-13,
+    "declared_energy_J": 4.1931867599487305e-05,
+    "utility_water_kg": 0.0
+  },
+  "balances_passed": true,
+  "reference_maxima": {
+    "mass_kg": 1.068020242911416e-06,
+    "tracer_kg": 6.730620926655913e-12,
+    "energy_J": 0.11198167374823242,
+    "pressure_Pa": 0.05252528618439101,
+    "flow_kg_s": 5.248935288637568e-07,
+    "temperature_K": 7.315048833334004e-08,
+    "applied_max_abs": 0.0
+  },
+  "reference_passed": true,
+  "protection_violations": 0,
+  "protection_t0_bool_init": [
+    {
+      "time_s": 0.0,
+      "switch": "line[2].bufferHigh",
+      "reported": true,
+      "from_level": false
+    }
+  ],
+  "commands_zero_t0": true,
+  "waste_protection_violations": 0,
+  "filling_protection_violations": 0,
+  "protection_passed": true,
+  "movement": {
+    "line[1].recirculation_integrated_kg": 1.7812611656695032,
+    "line[1].toReactor.transferredMass": 0.5431918295394385,
+    "line[1].toReactor.transferredTracer": 5.021917852660029e-07,
+    "line[1].toBuffer.transferredMass": 0.688757411042493,
+    "line[1].toBuffer.transferredTracer": 1.9618263449078264e-07,
+    "line[1].toReceiver.transferredMass": 1.2514494290967868,
+    "line[1].toReceiver.transferredTracer": 1.312868758382549e-07,
+    "line[2].recirculation_integrated_kg": 4.012073299026953,
+    "line[2].toReactor.transferredMass": 1.1614053108559634,
+    "line[2].toReactor.transferredTracer": 1.10903214568276e-06,
+    "line[2].toBuffer.transferredMass": 1.1572958073118087,
+    "line[2].toBuffer.transferredTracer": 5.302569960287335e-07,
+    "line[2].toReceiver.transferredMass": 1.7198518054602523,
+    "line[2].toReceiver.transferredTracer": 3.8139321662993567e-07
+  },
+  "movement_passed": true,
+  "protection_trip_rows": {
+    "line[2].bufferHigh": 1
+  },
+  "final_levels_m": {
+    "line[1].mix1.level": 0.17673879534359335,
+    "line[1].mix2.level": 0.1767388007943113,
+    "line[1].reactor.level": 0.014223484447989942,
+    "line[1].buffer.level": 0.01462010330351587,
+    "line[1].receiver.level": 0.014798070913241071,
+    "line[2].mix1.level": 0.3767182353515108,
+    "line[2].mix2.level": 0.3767182556162855,
+    "line[2].reactor.level": 0.014225018001648798,
+    "line[2].buffer.level": 0.014624654845943042,
+    "line[2].receiver.level": 0.014798070937758616,
+    "line[1].waste.level": 0.018634822175908585,
+    "line[2].waste.level": 0.02163627471404276
+  },
+  "closures": {
+    "line[1].to_reactor": {
+      "closed_at_s": 30.0,
+      "max_abs_flow_after_2s": 4.5524281374486764e-06,
+      "passed": true
+    },
+    "line[1].stock_inlet": {
+      "closed_at_s": 34.0,
+      "max_abs_flow_after_2s": 6.462106676125912e-06,
+      "passed": true
+    },
+    "line[1].water_inlet": {
+      "closed_at_s": 38.0,
+      "max_abs_flow_after_2s": 6.68408940016071e-06,
+      "passed": true
+    },
+    "line[1].recirculate": {
+      "closed_at_s": 42.0,
+      "max_abs_flow_after_2s": 9.275825334401982e-09,
+      "passed": true
+    },
+    "line[2].to_reactor": {
+      "closed_at_s": 45.0,
+      "max_abs_flow_after_2s": 4.681789295600318e-06,
+      "passed": true
+    },
+    "line[2].water_inlet": {
+      "closed_at_s": 70.0,
+      "max_abs_flow_after_2s": 9.169417031787179e-06,
+      "passed": true
+    },
+    "line[2].stock_inlet": {
+      "closed_at_s": 70.0,
+      "max_abs_flow_after_2s": 8.756437974545017e-06,
+      "passed": true
+    },
+    "line[2].recirculate": {
+      "closed_at_s": 74.0,
+      "max_abs_flow_after_2s": 9.019251141246898e-09,
+      "passed": true
+    }
+  },
+  "closures_passed": true,
+  "trips": {
+    "line[1].to_buffer": {
+      "tripped": true,
+      "first_cut_s": 39.3,
+      "level_at_cut_m": 0.014976568321468953,
+      "latched_to_horizon": true,
+      "max_abs_flow_after_2s": 2.5247671741183556e-06,
+      "passed": true
+    },
+    "line[1].to_receiver": {
+      "tripped": true,
+      "first_cut_s": 53.9,
+      "level_at_cut_m": 0.014870121342040655,
+      "latched_to_horizon": true,
+      "max_abs_flow_after_2s": 1.6047461850575919e-06,
+      "passed": true
+    },
+    "line[2].to_buffer": {
+      "tripped": true,
+      "first_cut_s": 57.6,
+      "level_at_cut_m": 0.014737262217636679,
+      "latched_to_horizon": true,
+      "max_abs_flow_after_2s": 1.637023934836981e-06,
+      "passed": true
+    },
+    "line[2].to_receiver": {
+      "tripped": true,
+      "first_cut_s": 72.4,
+      "level_at_cut_m": 0.014993060216389206,
+      "latched_to_horizon": true,
+      "max_abs_flow_after_2s": 2.4924330780000872e-06,
+      "passed": true
+    },
+    "line[1].to_waste": {
+      "tripped": true,
+      "first_cut_s": 39.3,
+      "level_at_cut_m": 0.014976568321468953,
+      "latched_to_horizon": true,
+      "flow_at_cut_kg_s": 0.04477097522496718,
+      "max_abs_flow_after_2s": 2.573276710522266e-06,
+      "passed": true
+    },
+    "line[1].fill_a": {
+      "tripped": true,
+      "first_cut_s": 94.9,
+      "level_at_cut_m": 0.014985425534898414,
+      "latched_to_horizon": true,
+      "flow_at_cut_kg_s": 0.022312542553274837,
+      "max_abs_flow_after_2s": 1.022747630654851e-06,
+      "passed": true
+    },
+    "line[1].fill_b": {
+      "tripped": true,
+      "first_cut_s": 94.9,
+      "level_at_cut_m": 0.014985425534898414,
+      "latched_to_horizon": true,
+      "flow_at_cut_kg_s": 0.02231254255327549,
+      "max_abs_flow_after_2s": 1.0227476306745448e-06,
+      "passed": true
+    },
+    "line[2].to_waste": {
+      "tripped": true,
+      "first_cut_s": 57.6,
+      "level_at_cut_m": 0.014737262217636679,
+      "latched_to_horizon": true,
+      "flow_at_cut_kg_s": 0.037223560646609734,
+      "max_abs_flow_after_2s": 1.6625025382893658e-06,
+      "passed": true
+    },
+    "line[2].fill_a": {
+      "tripped": true,
+      "first_cut_s": 125.0,
+      "level_at_cut_m": 0.014924262371316586,
+      "latched_to_horizon": true,
+      "flow_at_cut_kg_s": 0.016125798686006772,
+      "max_abs_flow_after_2s": 6.897098633046744e-07,
+      "passed": true
+    },
+    "line[2].fill_b": {
+      "tripped": true,
+      "first_cut_s": 125.0,
+      "level_at_cut_m": 0.014924262371316586,
+      "latched_to_horizon": true,
+      "flow_at_cut_kg_s": 0.016125798686005867,
+      "max_abs_flow_after_2s": 6.89709863400646e-07,
+      "passed": true
+    }
+  },
+  "trips_passed": true,
+  "run_end_s": 150.0,
+  "scope": "Cold closing and driven low-level trips (transfers, waste route, dosing heads) on the SLM-2b filling plant; not high-level trips, thermal, recipe, CIP, PLC/ROS2 or G0-G7 admission",
+  "whole_testbed_qualified": false,
+  "input_sha256": {
+    "outputs/rq_hfix_20261130/tr2_v1/result.json": "f2333d305dec5154ff1532058a8de6e5105a2576b160717208c4cdf3a00be13a",
+    "outputs/rq_hfix_20261130/tr2_v1/line_res.csv": "9e8b58b115fd57d6be908594fabc0d2845b9a2214d1bd2d05e3ed3c3970e9dc6",
+    "outputs/rq_hfix_20261130/tr2_v1/owner/native_res.csv": "7056a6520e983bf7c4840603f85e8a83e2d0f19c00cbcf4c7d808e676bb282a7",
+    "outputs/rq_hfix_20261130/tr2_v1_reference/CPSReplayHFixTR2v1.Reference_res.csv": "66e235fd90b9842b4aaaed505e73df1c6350b8771d6d6ce6db48d43620520338"
+  },
+  "inputs_unchanged": true
+}

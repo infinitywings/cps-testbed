@@ -1,6 +1,7 @@
 """Reader revision RQ-HFIX: the H-fix protection rules in the shared row-wise protection check, on scripted rows (no plant)."""
 import unittest
 
+from setup.audit_native_driven_trip import hysteresis_release
 from setup.audit_native_line_readback import hfix_latches, transfer_checks
 
 Q = 'line[1].'
@@ -68,6 +69,28 @@ class HFixTransferChecksTest(unittest.TestCase):
         rows[7][Q + 'effective[4]'] = 1.  # reopened inside the 0.015..0.040 band
         violations = transfer_checks(rows, SPEC, [1], hfix=True)['protection_violations']
         self.assertEqual(violations, [{'time_s': rows[7]['time'], 'effective': 4, 'reported': 1., 'expected': 0.}])
+
+
+class HysteresisReleaseTest(unittest.TestCase):
+    """Reader revision RQ-HFIX v2: a latched switch releasing itself at its declared level is not chatter."""
+    def r(self, t, mix1, mix2, inlet_high=False):
+        return {'time': t, Q + 'mix1.level': mix1, Q + 'mix2.level': mix2, Q + 'inletHigh': inlet_high}
+
+    def test_inlet_high_release_below_080_after_hold(self):
+        self.assertTrue(hysteresis_release('inletHigh', self.r(104.3, .68, .8504, True), self.r(118.0, .733, .7999)))
+
+    def test_inlet_high_open_above_080_is_chatter(self):
+        self.assertFalse(hysteresis_release('inletHigh', self.r(104.3, .68, .8504, True), self.r(118.0, .733, .8001)))
+
+    def test_short_hold_is_chatter(self):
+        self.assertFalse(hysteresis_release('inletHigh', self.r(100., .7, .85, True), self.r(101.5, .7, .79)))
+
+    def test_mix_low_release_above_combined_040(self):
+        self.assertTrue(hysteresis_release('mixLow', self.r(10., .01, .01), self.r(20., .05, .035)))
+        self.assertFalse(hysteresis_release('mixLow', self.r(10., .01, .01), self.r(20., .04, .035)))
+
+    def test_other_switches_never_release_themselves(self):
+        self.assertFalse(hysteresis_release('reactorHigh', self.r(0., .5, .5), self.r(50., .5, .5)))
 
 
 if __name__ == '__main__':

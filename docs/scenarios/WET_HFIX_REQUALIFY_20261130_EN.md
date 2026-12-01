@@ -108,6 +108,86 @@ as in every earlier plan.
 of `inletHigh` and mix-low cuts, recirculation flow while stopped, package counts and
 shares.
 
+## v1 results (1 December 2026, UTC)
+
+Builds: `single_build_v1` and `dual_build_v1` (both exit 0).
+
+### TR1 v1: PASS
+
+`trip_gate_passed` true: transport, receipts, balances, replay reference, protection
+(0 violations under the H-fix rules), movement, commanded closures and driven trips.
+Recirculation flow from 2 s after its commanded stop: 9.3e-9 kg/s (TR1 on SLM-2b: the
+non-isolating pump).
+
+### TR2 v1: PASS
+
+`trip_gate_passed` true on the dual H-fix plant, every component check true. Stopped
+recirculation: 9.3e-9 and 9.0e-9 kg/s on lines 1 and 2.
+
+### H1a v1: FAIL (4 inlet-high cuts read as chatter)
+
+`driven_trip_gate_passed` false; every other component passes (transport, receipts,
+balances, reference, protection with 0 violations, 29 commanded closures, all five
+required driven switches). 37 cut instances; the failures are 4 `inletHigh` cuts, each
+counted three times (water inlet, stock inlet, recirculation), at 104.3, 639.4, 1,714.9
+and 3,499.1 s.
+
+What the rows show (cut at 104.3 s):
+- Recirculation pumps mix1 → mix2, so **mix2** reaches 0.85 m first (mix1 at 0.68 m).
+  The latch cuts both feeds and recirculation.
+- With recirculation stopped, mix2 drains back to mix1 through the equalizer. At
+  118.0 s mix2 is 0.7999 m and mix1 0.733 m, both below 0.80 m, so the latch releases
+  at its declared release level after a 13.7 s hold. The driver still commands feed,
+  so mix2 refills to 0.85 m in 8 s and the latch cuts again (126 s). The driver ends the
+  stage on its stall rule at 130.3 s and withdraws the command.
+- Each cut stops its flows (≤ 7.8e-6 kg/s from 2 s after the cut) and the overfill
+  stays within 0.001 m. No cut is shorter than 13 s.
+
+**Diagnosis: reader.** The driven-trip reader's chatter rule predates hysteresis. It
+accepts only three endings while the command is still applied: withdrawn, run end, or a
+release action (an outlet of the vessel opened). A latched switch that releases itself
+at its declared release level after a long hold is the designed H-fix behaviour, the
+same case HF2's reader judges with its 2 s no-chatter hold. The plant is not changed.
+
+## Declared revision v2 (after H1a v1; before any v2 run)
+
+**Reader revision RQ-HFIX v2** (`audit_native_driven_trip.py`, H-fix plans only):
+- A cut caused by `inletHigh` that ends while its command is still applied ends as
+  `hysteresis_release` when, on its first open row, `inletHigh` is off and both mix
+  levels are below 0.80 m (the latch's release condition), and the cut held at least
+  2 s (the closure settling time, as HF2's no-chatter rule).
+- A cut caused by the combined `mixLow` latch ends the same way when the combined
+  level is above 0.040 m on its first open row and the hold was at least 2 s.
+- Anything else still ends as chatter. Flow, overfill, driven-switch and every other
+  criterion are unchanged; non-H-fix plans are read exactly as before (the regression
+  of the v1 revision is repeated with the v2 reader).
+
+**Reruns.** H1a v2 is rerun fresh with the v2 reader. H1b and H2 v1 still run in the v1
+batch; if either fails on the same rule alone, it is rerun fresh as v2 as well. The v1
+verdicts stand.
+
+### H1b v1: FAIL (same rule); H2 v1: PASS
+
+- **H1b v1** fails only on the same chatter rule: 4 `inletHigh` cuts (104.3, 639.4,
+  2,296.6 and 3,850.4 s), each released after about 14 s. Every other component passes
+  (0 protection violations, 38 commanded closures, every required driven switch). It
+  is rerun fresh as v2.
+- **H2 v1 PASS:** `driven_trip_gate_passed` true; the temperature-high cut of reactor →
+  buffer holds and stops its flow, 5 commanded closures, 0 protection violations.
+
+### Reader v2 regression (after H2 v1, before any v2 run)
+
+- Reader v2 hash `0a3d316d…`. On the stored SLM-2b H1a v2, H1b v2 and H2 v2 runs, its
+  readbacks are identical to HEAD `3367daa`'s in every field
+  ([script](../evidence/rq-hfix-20261130/regress_readers_v2.sh),
+  [log](../evidence/rq-hfix-20261130/regress_readers_v2.log),
+  [comparisons](../evidence/rq-hfix-20261130/regression_v2/)).
+- Five more unit tests (12 in `tests/test_reader_hfix_rules.py`): release below 0.80 m
+  after the hold, opening above 0.80 m, a hold shorter than 2 s, the mix-low release at
+  0.040 m combined, and no self-release for other switches.
+- Report only, not a verdict: on the H-fix H1a v1 and H1b v1 rows, reader v2 reads every
+  failed cut as `hysteresis_release`.
+
 ## Scope
 
 The eight wet gates on the H-fix plant. Not claimed: PLC gates (P1/P2, CL1/CL2) on the

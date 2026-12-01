@@ -1,0 +1,128 @@
+{
+  "protection_rules": "SLT-HFIX (reader revision RQ-HFIX)",
+  "driven_trip_gate_passed": true,
+  "program": "thermal",
+  "complete": true,
+  "driver_completed": true,
+  "driver_done_s": 1732.4,
+  "transport": {
+    "finite": true,
+    "no_timestamp_relabel": true,
+    "public_native_same_phase": true
+  },
+  "bool_init_t0_mismatches": [
+    "line[1].temperatureHigh",
+    "line[1].inletHigh"
+  ],
+  "receipts_passed": true,
+  "transactions": 20,
+  "balances": {
+    "process_plus_packaged_mass_kg": 1.8687387637328357e-08,
+    "tracer_kg": 8.95091834852979e-14,
+    "declared_energy_J": 0.3087787702679634,
+    "utility_water_kg": 0.0
+  },
+  "balances_passed": true,
+  "reference_maxima": {
+    "mass_kg": 2.916622694471016e-07,
+    "tracer_kg": 2.4430046280105612e-12,
+    "energy_J": 0.2397153055644594,
+    "pressure_Pa": 0.0012173656577942893,
+    "flow_kg_s": 5.026851003925303e-07,
+    "temperature_K": 1.3007608004045323e-06,
+    "applied_max_abs": 0.0
+  },
+  "reference_passed": true,
+  "protection_violations": 0,
+  "protection_t0_bool_init": [
+    {
+      "time_s": 0.0,
+      "switch": "line[1].inletHigh",
+      "reported": true,
+      "from_level": false
+    }
+  ],
+  "commands_zero_t0": true,
+  "waste_protection_violations": 0,
+  "filling_protection_violations": 0,
+  "temperature_switch_violations": 0,
+  "protection_passed": true,
+  "commanded_closures": 5,
+  "closures_passed": true,
+  "failed_closures": {},
+  "cut_instances": 1,
+  "cuts_passed": true,
+  "driven_required": {
+    "to_buffer:temperatureHigh": 1
+  },
+  "driven_passed": true,
+  "cut_summary": {
+    "to_buffer:temperatureHigh": {
+      "instances": 1,
+      "flowing": 1,
+      "endings": {
+        "released": 1
+      },
+      "max_flow_after_2s": 2.9004376093565727e-07,
+      "max_overfill_m": null
+    }
+  },
+  "failed_cuts": [],
+  "cuts": [
+    {
+      "command": "to_buffer",
+      "cause": "temperatureHigh",
+      "kind": "thermal",
+      "cut_s": 1645.5,
+      "end_s": 1726.0,
+      "ending": "released",
+      "flow_before_cut_kg_s": 0.008285578381244864,
+      "flow_at_cut_kg_s": 0.006517746739766631,
+      "max_abs_flow_after_2s": 2.9004376093565727e-07,
+      "flow_passed": true,
+      "reactor_temperature_at_cut_K": 343.15059285068963,
+      "max_reactor_temperature_K": 343.82963485122576,
+      "flowing_at_cut": true,
+      "passed": true
+    }
+  ],
+  "report_only": {
+    "movement": {
+      "line[1].recirculation_integrated_kg": 5.820525858681105,
+      "line[1].toReactor.transferredMass": 18.33376852549432,
+      "line[1].toReactor.transferredTracer": 1.7144339723397214e-05,
+      "line[1].toBuffer.transferredMass": 3.1779503471893524,
+      "line[1].toBuffer.transferredTracer": 2.7958464799272094e-06,
+      "line[1].toReceiver.transferredMass": 0.0,
+      "line[1].toReceiver.transferredTracer": 0.0
+    },
+    "protection_trip_rows": {
+      "line[1].inletHigh": 1,
+      "line[1].temperatureHigh": 806
+    },
+    "final_levels_m": {
+      "line[1].mix1.level": 0.039205888025692096,
+      "line[1].mix2.level": 0.03920588717852565,
+      "line[1].reactor.level": 0.5461446887541367,
+      "line[1].buffer.level": 0.14084487798207315,
+      "line[1].receiver.level": 0.02005922616018268,
+      "line[1].waste.level": 0.01002961308009134
+    },
+    "max_reactor_temperature_K": 343.82963485122576,
+    "max_hot_reservoir_K": 349.21130297933786,
+    "driver_stages": 5,
+    "wall_s": 144.35376705299132,
+    "recirculation_pump_stops_max_flow_after_2s": {},
+    "max_level_over_setpoint_m": {}
+  },
+  "run_end_s": 1762.4,
+  "scope": "Driven high-level and reactor temperature-high trips on the single SLM-2b filling line by a deliberate test driver; not dual line, recipe, CIP, PLC/ROS2 or G0-G7 admission",
+  "whole_testbed_qualified": false,
+  "input_sha256": {
+    "outputs/rq_hfix_20261130/h2_v1/result.json": "55f0ee75acfa5d1c077d694e759adab665c83dae3dc5459c004ed4614292db36",
+    "outputs/rq_hfix_20261130/h2_v1/line_res.csv": "08203eea8fae82b8a4c70b1a695119404e8ca9cae2428ecd8b523eb560b92cc3",
+    "outputs/rq_hfix_20261130/h2_v1/owner/native_res.csv": "f5e2cdd6756c48091fa2bfa7d53819070682c1176046822257453ff56ce4f100",
+    "outputs/rq_hfix_20261130/h2_v1_reference/CPSReplayHFixH2v1.Reference_res.csv": "7d0e767da8add2a6e025a0f291aa2284284c4e41af83ac438e25bcca8ffefe41"
+  },
+  "inputs_unchanged": true
+}

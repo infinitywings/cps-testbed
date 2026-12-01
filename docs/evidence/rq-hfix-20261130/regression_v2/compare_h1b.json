@@ -1,0 +1,7 @@
+{
+  "base": "outputs/rq_hfix_20261130/regression_v2/head_h1b/readback.json",
+  "revised": "outputs/rq_hfix_20261130/regression_v2/rev_h1b/readback.json",
+  "identical": true,
+  "differences": [],
+  "difference_count": 0
+}
