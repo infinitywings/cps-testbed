@@ -156,4 +156,77 @@ class ProofTests(unittest.TestCase):
             self.assertEqual(c.state,'FAULT_HELD');self.assertEqual(c.verdict,'INDETERMINATE')
 
 
+class LooseLidV9Tests(unittest.TestCase):
+    """Q502 v9: a lid beyond the 1.35 mm seated domain but within the skirt clearance can only be rejected."""
+    V8 = json.loads((ROOT/'configs/design/q502_retention_v8.json').read_text())
+    V9 = json.loads((ROOT/'configs/design/q502_retention_v9.json').read_text())
+
+    def clamped(self, plan, lid_y):
+        c = ProofControl(plan)
+        i = ProofImage(body_tag='A002', lid_tag='LA002', robot_clear=True, body_position_m=(.6519, .25094, .84),
+                       deck_load_kg=1.126, lid_relative_z_m=.0391, lid_position_m=(.6504, lid_y, .8791),
+                       clamp_contact_N=(1., 1.))
+        c.step(0, i, request_body='A002', reported_gross_kg=1.126)
+        c.step(30, i)
+        c.step(210, i)
+        return c, i
+
+    def proof(self, c, i):
+        """Drive DOCK..SEEK into PROOF with the v8/v9 axis targets."""
+        p = c.plan
+        i = replace(i, gantry_y_m=c.dock_target)
+        c.step(240, i)
+        i = replace(i, coarse_z_m=p['probe_lower_z_m']-p['probe_home_z_m'])
+        c.step(270, i)
+        i = replace(i, hook_strokes_m=(p['hook_open_y_m']-p['hook_closed_y_m'],)*2)
+        c.step(300, i)
+        c.step(330, replace(i, lid_pull_N=.14))
+        return i
+
+    def test_v9_profile_is_v8_plus_the_rule(self):
+        for k, v in self.V8.items():
+            if k not in ('id', 'status', 'previous_profile', 'basis'):
+                self.assertEqual(self.V9[k], v, k)
+        self.assertEqual(self.V9['maximum_recoverable_lid_offset_y_m'], .0016)
+
+    def test_a002_offset_was_indeterminate_under_v8(self):
+        c, _ = self.clamped(self.V8, .25244)  # 1.50 mm: the acceptance v1b A002 image
+        self.assertEqual((c.state, c.reason), ('FAULT_HELD', 'lid_tag_missing_or_outside_fixture_domain'))
+
+    def test_v9_aligns_on_the_lid_and_rejects_a_loose_lid(self):
+        c, i = self.clamped(self.V9, .25244)
+        self.assertEqual(c.state, 'DOCK')
+        self.assertTrue(c.outside_seated)
+        self.assertAlmostEqual(c.dock_target, .25244-self.V9['gantry_home_world_y_m'])
+        i = self.proof(c, i)
+        self.assertEqual(c.state, 'PROOF')
+        c.step(360, replace(i, lid_pull_N=.14, lid_relative_z_m=.0391+.002))  # the loose lid lifts with the hooks
+        self.assertEqual((c.verdict, c.reason, c.state), ('REJECT', 'lid_relative_separation', 'SCRAP_LIFT'))
+
+    def test_v9_retained_offset_lid_never_passes(self):
+        c, i = self.clamped(self.V9, .25244)
+        i = self.proof(c, i)
+        p = self.V9
+        held = replace(i, lid_pull_N=p['proof_force_N'], fine_velocity_m_s=0.)
+        tick = 360
+        while c.state == 'PROOF' and tick < 360+round((p['proof_hold_s']+2)*600):
+            c.step(tick, held)
+            tick += 30
+        self.assertEqual((c.verdict, c.reason), ('INDETERMINATE', 'retained_lid_outside_seated_domain'))
+
+    def test_v9_keeps_seated_and_out_of_clearance_rules(self):
+        c, _ = self.clamped(self.V9, .25094+.0013)  # inside the seated domain: normal job, not flagged
+        self.assertEqual(c.state, 'DOCK')
+        self.assertFalse(c.outside_seated)
+        c, _ = self.clamped(self.V9, .25094+.0017)  # beyond the skirt clearance
+        self.assertEqual(c.reason, 'lid_tag_missing_or_outside_fixture_domain')
+        c = ProofControl(self.V9)
+        _, i = ProofTests().initial()
+        i = replace(i, lid_position_m=None, clamp_contact_N=(1., 1.))
+        c.step(0, i, request_body='A000', reported_gross_kg=1.126)
+        c.step(30, i)
+        c.step(210, i)
+        self.assertEqual(c.reason, 'lid_tag_missing_or_outside_fixture_domain')
+
+
 if __name__=='__main__':unittest.main()

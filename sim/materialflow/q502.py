@@ -62,6 +62,8 @@ class ProofControl:
         self.scrap_before = None
         self.scrap_since = None
         self.image_scrap_count = 0
+        # Q502 v9 (opt-in by maximum_recoverable_lid_offset_y_m): a lid beyond the seated domain can only be rejected.
+        self.outside_seated = False
 
     def _move(self, state, tick):
         self.events.append({'tick': tick, 'from': self.state, 'to': state, 'item_id': self.item})
@@ -114,9 +116,15 @@ class ProofControl:
                 if p.get('use_public_tag_alignment',False):
                     target_position=image.body_position_m
                     if p.get('alignment_reference','body')=='lid':
-                        if image.lid_position_m is None or abs(image.lid_position_m[1]-image.body_position_m[1])>p['maximum_lid_body_tag_offset_y_m']:
-                            self._finish('INDETERMINATE','lid_tag_missing_or_outside_fixture_domain',tick)
-                        else:target_position=image.lid_position_m
+                        offset=None if image.lid_position_m is None else abs(image.lid_position_m[1]-image.body_position_m[1])
+                        recoverable=p.get('maximum_recoverable_lid_offset_y_m')
+                        if offset is not None and offset<=p['maximum_lid_body_tag_offset_y_m']:target_position=image.lid_position_m
+                        elif offset is not None and recoverable is not None and offset<=recoverable:
+                            # Beyond the capper's seated domain but within the skirt clearance: the closure is already
+                            # defective, so this job may still prove separation (REJECT, scrap recovery) but never PASS.
+                            self.outside_seated=True;target_position=image.lid_position_m
+                            self.events.append({'tick':tick,'event':'lid_outside_seated_domain','item_id':self.item,'lid_id':self.lid,'offset_y_m':offset})
+                        else:self._finish('INDETERMINATE','lid_tag_missing_or_outside_fixture_domain',tick)
                     self.dock_target=target_position[1]-p['gantry_home_world_y_m']
                 if self.state=='FAULT_HELD':pass
                 elif abs(self.dock_target+p['gantry_home_y_offset_m'])>p.get('gantry_alignment_limit_m',0.)+1e-10:
@@ -153,7 +161,8 @@ class ProofControl:
                     self.hold_samples += 1
                     self.force_range = [min(self.force_range[0], image.lid_pull_N), max(self.force_range[1], image.lid_pull_N)]
                     if tick-self.qualified_since >= round(p['proof_hold_s']*600):
-                        self._finish('PASS', 'measured_contact_proof', tick)
+                        if self.outside_seated:self._finish('INDETERMINATE', 'retained_lid_outside_seated_domain', tick)
+                        else:self._finish('PASS', 'measured_contact_proof', tick)
                 else:
                     self.qualified_since = None
         elif self.state == 'FINE_HOME' and abs(image.fine_z_m) < p['fine_position_tolerance_m']:

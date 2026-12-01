@@ -195,6 +195,20 @@ preflight and the acceptance run follow from
 - **Status.** The S0-1N acceptance criteria are unchanged; the next step waits on a
   declared choice.
 
+### Declared revision v2 (before any v2 run)
+
+- **Q502 v9.** The PI chose to fix Q502 first:
+  [Q502 v9](Q502_LOOSE_LID_20261201_EN.md) rejects a loose lid that has slid up to the
+  skirt clearance, instead of holding it INDETERMINATE.
+- **What v2 is.** The preregistered acceptance run below, unchanged except
+  `--inspection-profile configs/design/q502_retention_v9.json`:
+  - a fresh admission preflight (`path_preflight_v2`, also with v9) and its two readers;
+  - `acceptance_v2`;
+  - both verdict readers.
+
+  All from [`launch_s01n_v2.ps1`](../evidence/s01n-20261201/launch_s01n_v2.ps1).
+- **Unchanged.** The criteria. The v1b verdict stands.
+
 ## Preregistered acceptance run (S0-1N v1)
 
 **Configuration.**
