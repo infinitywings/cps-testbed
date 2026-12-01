@@ -29,8 +29,8 @@ def pilot_spec(n_lines,preopen,smooth_check,schedule,steady_local='SLT'):
 
 
 async def run(build,bridge,out,timeout,preopen=False,compute_runtime=None,loader_diagnostics=False,smooth_check=False,n_lines=1,max_order=None,
-        schedule='source-line',steady_local='SLT'):
-    spec,hardware=pilot_spec(n_lines,preopen,smooth_check,schedule,steady_local);horizon,updates=schedule_updates(schedule,n_lines);owner=NativeIOOwner(build,out/'owner',spec,input_bridge=bridge,
+        schedule='source-line',steady_local='SLT',port=4841):
+    spec,hardware=pilot_spec(n_lines,preopen,smooth_check,schedule,steady_local);horizon,updates=schedule_updates(schedule,n_lines);owner=NativeIOOwner(build,out/'owner',spec,input_bridge=bridge,port=port,
         request_timeout=timeout,compute_runtime=compute_runtime,loader_diagnostics=loader_diagnostics,max_integration_order=max_order)
     result={'producer_completed':False,'physical_endpoints':None,'whole_testbed_qualified':False}
     try:
@@ -58,6 +58,7 @@ def main():
     p.add_argument('--smooth-check-variant',choices=SMOOTH_CHECK_VARIANTS);p.add_argument('--lines',type=int,choices=[1,2],default=1)
     p.add_argument('--max-integration-order',type=int,choices=range(1,6),help='DASSL order cap (numerical only)')
     p.add_argument('--schedule',choices=list(SCHEDULES),default='source-line')
+    p.add_argument('--port',type=int,default=4841,help='local OPC UA port of the native owner; distinct ports let native runs proceed concurrently')
     p.add_argument('--steady-local',default='SLT',choices=['SLT','SLT-HFIX'],help='plant identity of the slt-* schedules')
     p.add_argument('--loader-diagnostics',action='store_true');a=p.parse_args();out=a.output.resolve()
     a.smooth_check=a.smooth_check_variant or (True if a.smooth_check else False if a.msl_check else None)
@@ -76,9 +77,10 @@ def main():
         'wall_limit_s':a.wall_seconds,'request_timeout_s':120,'source_sha256':sources,'horizon_s':horizon,
         'scope':'Actual finite raw-source/line feed and clock pilot only; not a completed recipe or factory',
         'whole_testbed_qualified':False}
+    if a.port!=4841:plan['native_port']=a.port
     (out/'plan.json').write_text(json.dumps(plan,indent=2)+'\n');started=time.monotonic()
     record={'status':'running','whole_testbed_qualified':False};receipt.write_text(json.dumps(record,indent=2)+'\n')
-    try:result=asyncio.run(asyncio.wait_for(run(a.build,a.input_bridge,out,120,a.preopen,a.compute_runtime,a.loader_diagnostics,a.smooth_check,a.lines,a.max_integration_order,a.schedule,a.steady_local),a.wall_seconds))
+    try:result=asyncio.run(asyncio.wait_for(run(a.build,a.input_bridge,out,120,a.preopen,a.compute_runtime,a.loader_diagnostics,a.smooth_check,a.lines,a.max_integration_order,a.schedule,a.steady_local,a.port),a.wall_seconds))
     except BaseException as exc:
         result={'producer_completed':False,'error':repr(exc),'traceback':traceback.format_exc(),
             'physical_endpoints':None,'whole_testbed_qualified':False};traceback.print_exc()
