@@ -1,0 +1,8 @@
+﻿== preflight v1 reused (outputs/s01n_20261201/path_preflight_v1)
+idle reader exit 0
+path reader exit 0
+== acceptance 2026-11-30T23:28:49.3782518-05:00
+acceptance exit 1
+cycle reader exit 1
+boundary reader exit 1
+== done 2026-12-01T01:21:05.6797464-05:00

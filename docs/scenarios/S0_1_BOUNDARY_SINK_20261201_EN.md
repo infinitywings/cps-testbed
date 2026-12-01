@@ -171,6 +171,30 @@ preflight and the acceptance run follow from
     `acceptance_v1b`;
   - then both verdict readers.
 
+### Acceptance v1b: FAIL upstream of the dock (1 December)
+
+- **Admission.** On `path_preflight_v1`, both admission readers pass (idle fixture and
+  robot path).
+- **Where it stopped.** `acceptance_v1b` stopped at 823.4 s with
+  `unexpected_or_indeterminate_Q502_proof`. Before that: 4 exports (A000 and A001 REJECT,
+  B000 and B001 GOOD), no shipment yet, no `dock_full` refusal yet, no falls or overlaps.
+  Both verdict readers fail on the incomplete run.
+- **Cause: an early lid break on A002**, the third lane-A body, which earlier cycles
+  (at most 2 orders per lane) never ran.
+  - Its deliberately weakened fastener (`weak_closure`) formed at 294.07 s.
+  - The capper finished normally at 297.8 s.
+  - The fastener broke at 299.48 s, as A002 left the capper. A000 and A001 kept theirs
+    until the Q502 pull test, the expected REJECT path.
+  - The loose lid `LA002` stayed on the body: at the run end it sits 0.039 m above the
+    body centre, the seated height.
+  - Q502 judged the lid `lid_tag_missing_or_outside_fixture_domain`: verdict
+    INDETERMINATE, cell held, run stopped.
+- **Diagnosis.** Not the sink: the dock, the hold and the removal never acted. A weak
+  closure can fail in transport, and Q502 then has no REJECT path for a loose lid. This
+  is an upstream design gap (S2 "bad closure").
+- **Status.** The S0-1N acceptance criteria are unchanged; the next step waits on a
+  declared choice.
+
 ## Preregistered acceptance run (S0-1N v1)
 
 **Configuration.**

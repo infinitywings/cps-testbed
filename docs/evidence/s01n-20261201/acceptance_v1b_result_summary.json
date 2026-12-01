@@ -1,0 +1,185 @@
+{
+  "component_expectation_met": false,
+  "failure_reason": "unexpected_or_indeterminate_Q502_proof",
+  "final_sim_s": 823.4000000000001,
+  "falls": [],
+  "overlaps": [],
+  "supported_exports": {
+    "A000": {
+      "event": "supported_external_body_export",
+      "tick": 221190,
+      "item_id": "A000",
+      "body_path": "/World/Bodies/A000",
+      "receiver": "REJECT_03",
+      "route": "REJECT",
+      "body_trailing_edge_y_m": 2.5504458903538167,
+      "export_plane_y_m": 2.55,
+      "receiving_support_N": 10.966761589050293,
+      "actor_retired": false
+    },
+    "B000": {
+      "event": "supported_external_body_export",
+      "tick": 307190,
+      "item_id": "B000",
+      "body_path": "/World/Bodies/B000",
+      "receiver": "GOOD_03",
+      "route": "GOOD",
+      "body_trailing_edge_y_m": 2.550274654837125,
+      "export_plane_y_m": 2.55,
+      "receiving_support_N": 9.09708023071289,
+      "actor_retired": false
+    },
+    "A001": {
+      "event": "supported_external_body_export",
+      "tick": 400505,
+      "item_id": "A001",
+      "body_path": "/World/Bodies/A001",
+      "receiver": "REJECT_03",
+      "route": "REJECT",
+      "body_trailing_edge_y_m": 2.5504360813849503,
+      "export_plane_y_m": 2.55,
+      "receiving_support_N": 10.956313133239746,
+      "actor_retired": false
+    },
+    "B001": {
+      "event": "supported_external_body_export",
+      "tick": 486620,
+      "item_id": "B001",
+      "body_path": "/World/Bodies/B001",
+      "receiver": "GOOD_03",
+      "route": "GOOD",
+      "body_trailing_edge_y_m": 2.5504040125319545,
+      "export_plane_y_m": 2.55,
+      "receiving_support_N": 11.09582233428955,
+      "actor_retired": false
+    }
+  },
+  "inspection_records": {
+    "A000": {
+      "state": "READY_UNLOAD",
+      "item_id": "A000",
+      "lid_id": "LA000",
+      "verdict": "REJECT",
+      "reason": "lid_relative_separation",
+      "hold_samples": 0,
+      "qualified_since_tick": null,
+      "measured_force_range_N": null,
+      "maximum_relative_displacement_m": 0.000558018662798504,
+      "scrap_reserved": false,
+      "recovery_qualified": false,
+      "reject_recovery_declared": true,
+      "scrap_count_before": 0
+    },
+    "B000": {
+      "state": "READY_UNLOAD",
+      "item_id": "B000",
+      "lid_id": "LB000",
+      "verdict": "PASS",
+      "reason": "measured_contact_proof",
+      "hold_samples": 21,
+      "qualified_since_tick": 238230,
+      "measured_force_range_N": [
+        1.8513352274894714,
+        2.001050591468811
+      ],
+      "maximum_relative_displacement_m": 4.237840953628946e-05,
+      "scrap_reserved": false,
+      "recovery_qualified": false,
+      "reject_recovery_declared": true,
+      "scrap_count_before": null
+    },
+    "A001": {
+      "state": "READY_UNLOAD",
+      "item_id": "A001",
+      "lid_id": "LA001",
+      "verdict": "REJECT",
+      "reason": "lid_relative_separation",
+      "hold_samples": 0,
+      "qualified_since_tick": null,
+      "measured_force_range_N": null,
+      "maximum_relative_displacement_m": 0.0005252361081665852,
+      "scrap_reserved": false,
+      "recovery_qualified": false,
+      "reject_recovery_declared": true,
+      "scrap_count_before": 1
+    },
+    "B001": {
+      "state": "READY_UNLOAD",
+      "item_id": "B001",
+      "lid_id": "LB001",
+      "verdict": "PASS",
+      "reason": "measured_contact_proof",
+      "hold_samples": 21,
+      "qualified_since_tick": 417660,
+      "measured_force_range_N": [
+        1.852495014667511,
+        2.002138137817383
+      ],
+      "maximum_relative_displacement_m": 4.13058773257452e-05,
+      "scrap_reserved": false,
+      "recovery_qualified": false,
+      "reject_recovery_declared": true,
+      "scrap_count_before": null
+    },
+    "A002": {
+      "state": "FAULT_HELD",
+      "item_id": "A002",
+      "lid_id": "LA002",
+      "verdict": "INDETERMINATE",
+      "reason": "lid_tag_missing_or_outside_fixture_domain",
+      "hold_samples": 0,
+      "qualified_since_tick": null,
+      "measured_force_range_N": null,
+      "maximum_relative_displacement_m": 0.0,
+      "scrap_reserved": true,
+      "recovery_qualified": false,
+      "reject_recovery_declared": true,
+      "scrap_count_before": null
+    }
+  },
+  "physical_retainers": {
+    "A": {
+      "LA000": {
+        "body_id": "A000",
+        "joint_path": "/World/Capper_A/Fasteners/A000__LA000",
+        "formed_frame": 14541,
+        "broken": true,
+        "broken_frame": 28888
+      },
+      "LA001": {
+        "body_id": "A001",
+        "joint_path": "/World/Capper_A/Fasteners/A001__LA001",
+        "formed_frame": 24699,
+        "broken": true,
+        "broken_frame": 64768
+      },
+      "LA002": {
+        "body_id": "A002",
+        "joint_path": "/World/Capper_A/Fasteners/A002__LA002",
+        "formed_frame": 35289,
+        "broken": true,
+        "broken_frame": 35938
+      }
+    },
+    "B": {
+      "LB000": {
+        "body_id": "B000",
+        "joint_path": "/World/Capper_B/Fasteners/B000__LB000",
+        "formed_frame": 14541,
+        "broken": false
+      },
+      "LB001": {
+        "body_id": "B001",
+        "joint_path": "/World/Capper_B/Fasteners/B001__LB001",
+        "formed_frame": 24706,
+        "broken": false
+      },
+      "LB002": {
+        "body_id": "B002",
+        "joint_path": "/World/Capper_B/Fasteners/B002__LB002",
+        "formed_frame": 35277,
+        "broken": false
+      }
+    }
+  }
+}
