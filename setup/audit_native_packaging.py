@@ -82,6 +82,9 @@ def audit(folder,*,robot_loading=False,robot_cycle=False):
     sequences={};formed={L:{} for L in lanes};used={L:set() for L in lanes};receipts={L:[] for L in lanes}
     proofs={uid:{'samples':0,'all_good':True,'max_displacement_m':0.,'cut':False,'last_pf':0} for uid in proof_starts}
     previous_lids={};max_lid_step=0.;max_time_error=0.;no_prescribed_pull=True
+    # Declared revision S0-1N: a seated lid that left the model with its body at a boundary exit is not judged after it.
+    sink=robot_cycle and (m.get('outbound_plan') or {}).get('boundary_collection') is not None
+    lid_exit={v['lid']['lid_id']:v['tick'] for v in (r.get('boundary_removals') or {}).values() if v.get('lid')} if sink else {}
     with gzip.open(folder/'capper_physics_witnesses.jsonl.gz','rt',encoding='utf-8') as stream:
         for line in stream:
             row=json.loads(line);L=row['lane'];f=row['frame'];frame_count[L]+=1
@@ -90,7 +93,7 @@ def audit(folder,*,robot_loading=False,robot_cycle=False):
             checks['strict_physics_clock'] &= f==frame_count[L]
             checks['finite_lid_census_and_mass'] &= set(row['lid_states'])==lids[L]
             for lid_id,lid in row['lid_states'].items():
-                if lid_id in previous_lids:max_lid_step=max(max_lid_step,math.dist(lid['p'],previous_lids[lid_id]))
+                if lid_id in previous_lids and not (lid_id in lid_exit and round(f*dt*600)>lid_exit[lid_id]):max_lid_step=max(max_lid_step,math.dist(lid['p'],previous_lids[lid_id]))
                 previous_lids[lid_id]=lid['p']
             for key,pair in row['pairs'].items():
                 body,lid=key.split(':');b=pair['body'];l=pair['lid'];geo=pair['geometry'];rb=matrix(b['q'])

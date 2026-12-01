@@ -163,6 +163,7 @@ def audit(folder):
     checked={};seen_export=set();previous={};stable={};expired_rows=0;frame=0;previous_mode='OPEN';max_motion=max_reaction=max_load=max_bounds=0.;max_fk=[0.,0.];max_mount=[0.,0.];cap=records(folder/'capper_physics_witnesses.jsonl.gz')
     scan_frames=round(p['control_period_s']/dt)
     motion_readback=RobotMotionReadback(folder)
+    exit_ticks={uid:v['tick'] for uid,v in (r.get('boundary_removals') or {}).items()} if op.get('boundary_collection') is not None else {}
     for a,b,qrow in itertools.zip_longest(records(folder/'handling_physics_witnesses.jsonl.gz'),records(folder/'outbound_physics_witnesses.jsonl.gz'),records(folder/'q502_physics_witnesses.jsonl.gz')):
         if a is None or b is None or qrow is None:raise ValueError('Primary robot/outbound/fixture streams have different horizons')
         frame+=1;tick=round(frame*dt*600);raw=a['robot'];rows={**a['bodies'],**b['items']};caps={}
@@ -184,6 +185,7 @@ def audit(folder):
             if owner['owner'] in ('ROBOT','Q502') or owner['owner'] in zones or owner['owner'].startswith(('transit:physical_robot_','transit:physical_outbound_')):
                 checks['all_required_body_rows_present'] &= uid in rows
         for uid,body in rows.items():
+            if uid in exit_ticks and tick>exit_ticks[uid]:continue  # S0-1N: left the model at the boundary
             checks['primary_body_census_and_geometry'] &= uid in ids and body['body_path']=='/World/Bodies/'+uid
             lo,hi=world_bounds(body,m['body_size_m']);max_bounds=max(max_bounds,*[abs(x-y) for x,y in zip(lo+hi,body['aabb_min_world_m']+body['aabb_max_world_m'])])
             if uid in previous and previous[uid][0]==frame-1:
@@ -236,16 +238,24 @@ def audit(folder):
     checks['supported_original_body_export'] &= seen_export==uids
     checks['finite_receiving_obligation_survives_TTL'] &= expired_rows>0
     messages=load(folder/'outbound_message_events.json');sequence=0;cache={};bindings={uid:[] for uid in uids};message_ok=True
+    # Declared revision S0-1N (docs/scenarios/S0_1_BOUNDARY_SINK_20261201_EN.md): with a boundary-collection profile, a
+    # reserve_original_body refused for dock_full may precede a body's accepted reserve/commit pair (back-pressure hold).
+    sink=(m.get('outbound_plan') or {}).get('boundary_collection') is not None;dock_refusals={uid:[] for uid in uids}
     for event in messages:
         request,reply=event['request'],event['reply'];seq=request['sequence'];payload=request['payload'];uid=payload['item_id']
-        message_ok &= event['layer']=='reported_control_bus_not_physical_custody' and reply.get('accepted') is True and reply.get('sequence')==seq and reply.get('epoch')==request['epoch']
+        refused=sink and request['operation']=='reserve_original_body' and reply.get('accepted') is False and reply.get('reason')=='dock_full'
+        message_ok &= event['layer']=='reported_control_bus_not_physical_custody' and (reply.get('accepted') is True or refused) and reply.get('sequence')==seq and reply.get('epoch')==request['epoch']
         message_ok &= 0<=event['tick']-payload['tick']<round(op['ready_validity_s']*600) and uid in uids and payload['route']==route_of[uid]
         if seq in cache:
             message_ok &= cache[seq]==(request,reply);continue
         message_ok &= seq==sequence+1;sequence=seq;cache[seq]=(request,reply)
+        if refused:
+            if uid in dock_refusals:dock_refusals[uid].append((event['tick'],payload['transfer_id']))
+            continue
         if uid in bindings:bindings[uid].append((request['operation'],event['tick'],payload['transfer_id']))
     for uid,events in bindings.items():
         message_ok &= len(events)==2 and [e[0] for e in events]==['reserve_original_body','commit_robot_delivery']
+        if len(events)==2:message_ok &= all(t<events[0][1] and tid==events[0][2] for t,tid in dock_refusals[uid])
         if len(events)==2:
             pickup=selected.get('physical_robot_q_pick_'+uid)
             message_ok &= bool(pickup and events[0][2]==events[1][2] and events[1][1]<=pickup['departed_tick'])
@@ -265,7 +275,7 @@ def audit(folder):
     return {'passed':all(checks.values()),'scope':'Finite original-body dual-line fill/closure/Q502/unload/supported-export commissioning only; upstream/shared utilities/CIP/actual PLC/ROS2/sustained campaigns/recovery not qualified.',
             'checks':checks,'packaging':core,'proof':proof,'handoff_checks':checked,'original_ids':sorted(uids),'physics_frames':frame,
             'maximum_body_motion_residual_m':max_motion,'maximum_bounds_reconstruction_error_m':max_bounds,'maximum_FK_error_m_rad':max_fk,'maximum_mount_error_m_rad':max_mount,
-            'jaw_load_error_kg':max_load,'body_jaw_reaction_error_N':max_reaction,'inflight_after_TTL_rows':expired_rows,
+            'jaw_load_error_kg':max_load,**({'dock_full_refusals':{u:len(v) for u,v in dock_refusals.items() if v}} if sink else {}),'body_jaw_reaction_error_N':max_reaction,'inflight_after_TTL_rows':expired_rows,
             'event_derived_stage_times':timing,'steady_state_capacity_qualified':False,
             'motion_instrument_readback':motion_report,
             'reported_receiving_order_ids':completed,'physically_exported_ids':sorted(exports),

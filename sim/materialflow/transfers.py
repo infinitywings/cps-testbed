@@ -380,6 +380,22 @@ class PhysicalCustody:
                             'item_id':tx['item_id'],'body_path':row['body_path']})
         return True
 
+    def observe_boundary_exit(self, item_id, zone, witness, *, now, terminal_zones):
+        """S0-1N: a body leaves the model at the testbed boundary (external collection), from a last dock zone only.
+
+        The witness must come from a registered observer and show the body fully inside that zone with a collection
+        request; custody moves to BOUNDARY_SINK. No other exit from the model exists."""
+        self.clock.advance(now)
+        row = self.items[item_id]
+        if zone not in set(terminal_zones) or row['owner'] != zone or row['in_transit'] is not None:
+            raise ValueError('Boundary exit only from a last dock zone that holds the body')
+        if not self._witness(witness,now=now,body_path=row['body_path'],zone=zone,kind='boundary_exit',
+                             required=('last_zone','collection_requested','fully_inside')):
+            return False
+        row.update(owner='BOUNDARY_SINK',in_transit=None,exit=copy.deepcopy(witness))
+        self.events.append({'event':'boundary_exit','tick':now,'item_id':item_id,'zone':zone,'body_path':row['body_path']})
+        return True
+
     def control_claim(self, transfer_id, item_id, claimed_receiver, *, now):
         self.clock.advance(now)
         row = self.items[item_id]

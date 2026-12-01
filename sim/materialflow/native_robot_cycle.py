@@ -66,6 +66,7 @@ parser.add_argument('--dry-trace',action='store_true',help='R4-0: record every d
 parser.add_argument('--c3-checkpoint-frame',type=int,help='C3 segment 1: coordinated checkpoint after block S of this macro frame (wet owner and worker state; the PLC by its journal)')
 parser.add_argument('--c3-crash-frame',type=int,help='C3 segment 1: declared crash (hard exit, no cleanup) after this frame; needs --c3-checkpoint-frame')
 parser.add_argument('--c3-resume',type=Path,help='C3 segment 2: restore every participant from this segment-1 attempt folder and re-execute Isaac to its checkpoint frame')
+parser.add_argument('--boundary-backpressure-hold-s',type=float,help='S0-1N: boundary collection paused from the start until this long after the first dock_full refusal, then resumed')
 parser.add_argument('--development-unadmitted',action='store_true',help='Development diagnostic only: skip the source-matched Q502 preflight gates; the episode carries no qualification credit')
 args=parser.parse_args();args.output.mkdir(parents=True,exist_ok=False)
 design_path=ROOT/'configs/design/material_chain_v2.json';plan_path=args.plan.resolve()
@@ -83,6 +84,11 @@ if not math.isfinite(args.record_period_s) or args.record_period_s<0 or args.rec
 unload_path=args.unload_profile.resolve();unload_plan=json.loads(unload_path.read_text())
 outbound_path=ROOT/unload_plan['outbound_profile'];outbound_plan=json.loads(outbound_path.read_text())
 transfer_plan['motion_durations_s'].update(unload_plan['motion_durations_s'])
+# S0-1N boundary sink (docs/scenarios/S0_1_BOUNDARY_SINK_20261201_EN.md): the native side removes collected bodies.
+boundary_sink=outbound_plan.get('boundary_collection') is not None
+if boundary_sink and args.cell_control!='python':raise ValueError('The boundary sink is wired for Python cell control only (PLC collection is S0-6)')
+if args.boundary_backpressure_hold_s is not None and (not boundary_sink or not math.isfinite(args.boundary_backpressure_hold_s) or args.boundary_backpressure_hold_s<0):
+    raise ValueError('A back-pressure hold needs a boundary-collection profile and a finite non-negative hold')
 ros2_control=args.robot_control=='ros2_control'
 if ros2_control:transfer_plan['robot_control']='ros2_control'
 cell_plc_mode=args.cell_control=='plc_iec'
@@ -286,6 +292,7 @@ def main():
     outbound_scene=None;outbound_control=None;outbound_observer=None;outbound_stream=None
     outbound_images={};entry_images={};outbound_commands={};receiver_replies=[];inspection_histories={};outbound_messages=[]
     cell_loop=None;inbound_replies=[];dry_trace=None;dry_loop=None
+    boundary_removals={};first_dock_full_tick=None
     recorder=None
     try:
         NativeRobotLoading.prepare_runtime(app,ros2_control=ros2_control)
@@ -378,6 +385,7 @@ def main():
             attrs['CAP_'+L]=cappers[L].body_belt_attr;cap_controls[L]=CapControl(cap_plan)
             weighers[L]=WeighControl(package['nominal_sealed_gross_kg'],plan['weigh_gross_tolerance_kg'],plan['weigh_settle_s'])
         outbound_scene=OutboundScene(stage,outbound_plan);outbound_control=OutboundControl(outbound_plan)
+        if args.boundary_backpressure_hold_s is not None:outbound_control.set_collection(False)
         outbound_commands={z.id:0. for z in outbound_scene.zones}
         robot=CycleRobot(stage,app,ROOT,transfer_plan,package,dict(zip(item_ids,body_paths)),args.output,unload_plan=unload_plan,outbound_plan=outbound_plan)
         robot.job_bridge=robot_jobs
@@ -474,6 +482,49 @@ def main():
         handling_stream=gzip.open(args.output/'handling_physics_witnesses.jsonl.gz','wt',encoding='utf-8');handling_scan_frames=round(transfer_plan['control_period_s']/dt)
         if proof_scene:proof_stream=gzip.open(args.output/'q502_physics_witnesses.jsonl.gz','wt',encoding='utf-8')
         outbound_stream=gzip.open(args.output/'outbound_physics_witnesses.jsonl.gz','wt',encoding='utf-8',compresslevel=1)
+        out_zones=outbound_observer.zones;terminal_zones={path[-1] for path in outbound_control.paths.values()}
+        def boundary_step(tick,items):
+            """S0-1N: pause/resume schedule, then remove each collected body (and a GOOD body's seated lid) from the model."""
+            nonlocal first_dock_full_tick
+            if args.boundary_backpressure_hold_s is not None and not outbound_control.collection_enabled:
+                refusals=[e['tick'] for e in outbound_control.events if e['operation']=='dock_full_refusal']
+                if refusals and first_dock_full_tick is None:first_dock_full_tick=refusals[0]
+                if first_dock_full_tick is not None and tick-first_dock_full_tick>=round(args.boundary_backpressure_hold_s*600):
+                    outbound_control.set_collection(True)
+            for req in outbound_control.collection_requests():
+                uid=req['item_id']
+                if uid in boundary_removals:continue
+                zone=out_zones[req['zone']];row=items[uid];i=item_ids.index(uid);owner=observer.items[uid]
+                mass=float(bodies.get_masses(indices=[i]).numpy().reshape(-1)[0]);weight=mass*transfer_plan['gravity_m_s2']
+                support=outbound_observer._support(row,'OUTBOUND:'+zone.id);inside=outbound_observer._inside_zone(row,zone)
+                if owner['owner']!=zone.id or owner['in_transit'] is not None or not inside or zone.id not in terminal_zones:
+                    return 'boundary_removal_precondition:'+uid
+                witness={'observer':'native.outbound_contact','tick':tick,'body_path':row['body_path'],'zone':zone.id,'kind':'boundary_exit',
+                    'checks':{'last_zone':True,'collection_requested':True,'fully_inside':inside},
+                    'metrics':{'actual_body_weight_N':weight,'receiving_support_N':support,'position_world_m':row['position_world_m'],
+                        'aabb_min_world_m':row['aabb_min_world_m'],'aabb_max_world_m':row['aabb_max_world_m']}}
+                if not observer.observe_boundary_exit(uid,zone.id,witness,now=tick,terminal_zones=terminal_zones):return 'boundary_exit_witness_rejected:'+uid
+                # Leave the model: a pure translation beyond the dock end (1 m spacing), then PhysX simulation off and invisible.
+                shift=np.array([0.,(-zone.outlet_x)+1.+len(boundary_removals)-row['position_world_m'][1],0.])
+                pos,quat=bodies.get_world_poses(indices=[i]);pos=pos.numpy().astype(float);quat=quat.numpy().astype(float)
+                bodies.set_world_poses(positions=pos+shift,orientations=quat,indices=[i])
+                bodies.set_velocities(np.zeros((1,3)),np.zeros((1,3)),indices=[i]);bodies.set_enabled_rigid_bodies([False],indices=[i])
+                UsdGeom.Imageable(stage.GetPrimAtPath(body_paths[i])).MakeInvisible()
+                lid_record=None;lane=uid[0];lidid=cap_controls[lane].claims.get(uid,{}).get('lid_id')
+                rec=cappers[lane].law.records.get(lidid,{}) if lidid else {}
+                if lidid and rec.get('body_id')==uid and not rec.get('broken',True):
+                    cap=cappers[lane];j=cap.lid_ids.index(lidid)
+                    lp,lq=cap.lids.get_world_poses(indices=[j]);lp=lp.numpy().astype(float);lq=lq.numpy().astype(float)
+                    cap.lids.set_world_poses(positions=lp+shift,orientations=lq,indices=[j])
+                    cap.lids.set_velocities(np.zeros((1,3)),np.zeros((1,3)),indices=[j]);cap.lids.set_enabled_rigid_bodies([False],indices=[j])
+                    UsdGeom.Imageable(stage.GetPrimAtPath(cap.lid_paths[lidid])).MakeInvisible()
+                    lid_record={'lid_id':lidid,'position_before_m':lp.reshape(-1).tolist(),'position_after_m':(lp+shift).reshape(-1).tolist()}
+                boundary_removals[uid]={'tick':tick,'item_id':uid,'route':req['route'],'zone':zone.id,'request':req,
+                    'custody_owner_before':zone.id,'fully_inside':inside,'receiving_support_N':support,'actual_body_weight_N':weight,
+                    'position_before_m':pos.reshape(-1).tolist(),'position_after_m':(pos+shift).reshape(-1).tolist(),
+                    'dock_end_y_m':-zone.outlet_x,'lid':lid_record,'simulation_disabled':True}
+                write('boundary_removals.json',boundary_removals)
+            return None
         def snapshot():
             pos,quat=bodies.get_world_poses();linear,angular=bodies.get_velocities()
             positions=pos.numpy();quats=quat.numpy();vel=np.concatenate([linear.numpy(),angular.numpy()],axis=1)
@@ -641,6 +692,9 @@ def main():
                 outbound_images,entry_images=outbound_scene.instruments(items,proof_raw['robot_bounds'],robot_raw)
                 candidate_commands=outbound_control.step(tick,outbound_images,entry_images)
                 outbound_commands={key:0. for key in candidate_commands} if args.robot_path_preflight else candidate_commands
+                if boundary_sink and not args.robot_path_preflight:
+                    boundary_failure=boundary_step(tick,items)
+                    if boundary_failure:result['failure_reason']=boundary_failure;break
                 if args.robot_path_preflight:handling_command=handling.step(tick,hi)
                 else:
                     claimed=None
@@ -660,7 +714,7 @@ def main():
             if proof_stream:
                 proof_stream.write(json.dumps({'frame':frames,'tick':tick,'sim_s':now,'raw':proof_raw,'image':asdict(proof_image) if proof_image else None,'control':proof_control.summary(),'body':items.get(proof_control.item or handling.item or transfer_plan['target_body_id'])},allow_nan=False)+'\n')
             outbound_stream.write(json.dumps({'frame':frames,'tick':tick,'sim_s':now,'body_ids':item_ids,
-                'items':{uid:row for uid,row in items.items() if uid in outbound_control.transport.locations or uid in outbound_observer.exported or observer.items[uid]['owner']=='ROBOT' or observer.items[uid]['owner'].startswith(('GOOD_','REJECT_','transit:physical_outbound_','transit:physical_robot_q_'))},
+                'items':{uid:row for uid,row in items.items() if uid not in boundary_removals and (uid in outbound_control.transport.locations or uid in outbound_observer.exported or observer.items[uid]['owner']=='ROBOT' or observer.items[uid]['owner'].startswith(('GOOD_','REJECT_','transit:physical_outbound_','transit:physical_robot_q_')))},
                 'images':{k:asdict(v) for k,v in outbound_images.items()},'entry_images':{k:asdict(v) for k,v in entry_images.items()},'commands':outbound_commands,'control':outbound_control.summary(),
                 'physical_items':observer.items,'supported_exports':outbound_observer.exported},allow_nan=False)+'\n')
             tracked={uid:row for uid,row in items.items() if uid==handling.item or observer.items[uid]['owner']=='ROBOT' or observer.items[uid]['in_transit'] and observer.items[uid]['in_transit'].startswith('physical_robot_')}
@@ -781,7 +835,8 @@ def main():
                         # A rejected original body leaves on the REJECT route without its separated lid, which must be in the scrap tray.
                         all_assemblies &= bool(outbound_observer.exported[uid]['route']=='REJECT' and lidid and rec.get('broken') is True
                             and lidid in proof_raw['scrap_lid_ids'])
-                full=bool(len(delivered)>=args.order_count and len(actual_exported)>=args.order_count and delivered<=actual_exported and all_assemblies and all(L+'000' in fillers[L].completed for L in plan['lanes']))
+                full=bool(len(delivered)>=args.order_count and len(actual_exported)>=args.order_count and delivered<=actual_exported and all_assemblies and all(L+'000' in fillers[L].completed for L in plan['lanes'])
+                    and (not boundary_sink or len(outbound_control.shipped)>=args.order_count))
             complete=full
             full_since=(now if full_since is None else full_since) if complete else None
             stream.write(json.dumps({'tick':tick,'sim_s':now,'items':items,'instrument_image':{n:asdict(v) for n,v in image.items()},
@@ -854,6 +909,8 @@ def main():
             outbound=outbound_control.summary(),supported_exports=outbound_observer.exported,inspection_history=inspection_histories,
             inspection_records={**{uid:v['summary'] for uid,v in inspection_histories.items()},**({proof_control.item:proof_control.summary()} if proof_control.item else {})},
             actual_supported_export_observed=bool(outbound_observer.exported),whole_testbed_qualified=False,
+            boundary_sink=boundary_sink,boundary_removals=boundary_removals,boundary_backpressure_hold_s=args.boundary_backpressure_hold_s,
+            boundary_first_dock_full_tick=first_dock_full_tick,
             contents=contents.snapshot(),fillers={L:{'state':f.state,'completed':f.completed} for L,f in fillers.items()},
             maximum_balance_kg_kg_J=maximum_balance,maximum_mass_mirror_pose_change_m=maximum_mirror_pose_change,mass_updates=mass_update_count)
         timeline.pause();stage.GetRootLayer().Export(str(args.output/'packaging.usda'))

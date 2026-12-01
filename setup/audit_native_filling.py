@@ -54,6 +54,10 @@ def audit(folder,*,packaging=False,robot_loading=False,robot_cycle=False,minimum
     m=load(folder/'manifest.json');result=load(folder/'result.json');initial=load(folder/'wet_initial.json');p=m['plan']
     if robot_cycle and not m.get('continuous_same_body_cycle_requested'):raise ValueError('Explicit native cycle manifest required')
     ids=list(m['initial_locations']);size=m['body_size_m'];t=p['body_wall_m'];tare=m['body_tare_kg']
+    # Declared revision S0-1N (docs/scenarios/S0_1_BOUNDARY_SINK_20261201_EN.md): with a boundary-collection profile, a body
+    # that left the model through a witnessed boundary exit is not judged for motion or final support after its exit tick.
+    sink=robot_cycle and (m.get('outbound_plan') or {}).get('boundary_collection') is not None
+    exited={uid:r['tick'] for uid,r in (result.get('boundary_removals') or {}).items()} if sink else {}
     body={i:[0.,0.,0.] for i in ids};tray=[0.,0.,0.];floor=[0.,0.,0.];numeric=[0.,0.,0.]
     capacity=p['cavity_volume_m3']*min(initial[L]['nozzleDensity'] for L in p['lanes'])
     previous_wet=initial;previous=None;samples=0;max_balance=[0.,0.,0.];max_properties=[0.,0.,0.]
@@ -111,7 +115,7 @@ def audit(folder,*,packaging=False,robot_loading=False,robot_cycle=False,minimum
                 max_properties[0]=max(max_properties[0],abs(row['body_masses_kg'][k]-mass))
                 max_properties[1]=max(max_properties[1],*[abs(a-b) for a,b in zip(row['body_com_m'][k],com)])
                 max_properties[2]=max(max_properties[2],*[abs(a-b) for a,b in zip(row['body_inertias_kg_m2'][k],inertia)])
-                if previous:
+                if previous and not (item in exited and row['tick']>exited[item]):
                     delta=math.dist(row['items'][item]['position_world_m'],previous['items'][item]['position_world_m']);max_step=max(max_step,delta)
                     owners=[v.get('physical_owners',{}).get(item,'') for v in (previous,row)]
                     robot_leg=robot_loading and any(o in ('ROBOT','Q502') or o.startswith('transit:physical_robot_') for o in owners)
@@ -170,8 +174,17 @@ def audit(folder,*,packaging=False,robot_loading=False,robot_cycle=False,minimum
                 witness_ok &= (lo[0]>=z['x']-op['transport_width_m']/2 and hi[0]<=z['x']+op['transport_width_m']/2
                     and lo[1]>z['y0'] and hi[1]<z['y1'] and abs(lo[2]-op['deck_z_m'])<.005)
             ordered.append((tx['received_tick'],1,tid,tx,w))
-    for tick,kind,tid,tx,w in sorted(ordered):
-        if kind:custody.observe_arrival(tid,w,now=tick)
+    if sink:
+        terminals={path[-1] for path in outbound_paths.values()}
+        for uid,row in result['physical_items'].items():
+            if row['owner']!='BOUNDARY_SINK':continue
+            w=row['exit'];z=outbound[w['zone']];lo,hi=w['metrics']['aabb_min_world_m'],w['metrics']['aabb_max_world_m']
+            witness_ok &= (w['zone'] in terminals and lo[0]>=z['x']-op['transport_width_m']/2 and hi[0]<=z['x']+op['transport_width_m']/2
+                and lo[1]>z['y0'] and hi[1]<z['y1'] and abs(lo[2]-op['deck_z_m'])<.005 and w['tick']==exited.get(uid))
+            ordered.append((w['tick'],2,uid,{'zone':w['zone']},w))
+    for tick,kind,tid,tx,w in sorted(ordered,key=lambda e:e[:3]):
+        if kind==2:custody.observe_boundary_exit(tid,tx['zone'],w,now=tick,terminal_zones=terminals)
+        elif kind:custody.observe_arrival(tid,w,now=tick)
         else:custody.observe_departure(tid,tx['item_id'],tx['sender'],tx['receiver'],w,now=tick)
     completed=[item for L,f in result['fillers'].items() for item in f['completed']]
     checks={'no_native_failure':not(folder/'failure.json').exists(),
@@ -213,7 +226,7 @@ def audit(folder,*,packaging=False,robot_loading=False,robot_cycle=False,minimum
         actual_ticks=[e['tick'] for e in load(folder/'command_override_events.json')]
         checks['exact_predeclared_override_interval']=actual_ticks==list(range(p.get('command_override_start_tick',1200),p.get('command_override_end_tick',3600),round(p['control_period_s']*600)))
     loads={i:{'mean_last_second_vertical_N':sum(v[i] for v in support_history[-10:])/min(10,len(support_history)),
-        'expected_weight_N':(tare+body[i][0])*9.81} for i in completed}
+        'expected_weight_N':(tare+body[i][0])*9.81} for i in completed if i not in exited}
     checks['final_filled_bodies_supported']=all(v['mean_last_second_vertical_N']>.25*v['expected_weight_N'] for v in loads.values())
     return {'case':m['case'],'passed':all(checks.values()),'checks':checks,'samples':samples,'final_sim_s':previous['sim_s'],
         'maximum_balance_kg_kg_J':max_balance,'maximum_ledger_reconstruction_error_kg_kg_J':max_ledger_error,

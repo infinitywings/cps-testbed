@@ -46,6 +46,8 @@ class UnloadControl:
         self.state='IDLE';self.item=self.lane=self.route=self.mass=None
         self.last_tick=-1;self.state_since=0;self.stable_since=None;self.fault_reason=None
         self.messages=[];self.awaiting=None;self.events=[];self.reported_owner={}
+        # S0-1N (opt-in by dock_full_retry_s): a dock_full refusal holds the body in U_BIND and retries the reservation.
+        self.retry_tick=None;self.dock_full_since=None
         self.grip=ReceiverReservations({'ROBOT':['grip']},epoch=epoch)
 
     def token(self):return self.state+':unload:'+(self.item or 'idle')
@@ -63,6 +65,7 @@ class UnloadControl:
             raise ValueError('Proof verdict and measured safe fixture cleanup required')
         self.item,self.lane,self.route,self.mass=item_id,lane,route,float(gross_kg)
         self.tid=f'outbound_{self.epoch}_{item_id}';self.rid=f'qunload_{self.epoch}_{item_id}'
+        self.retry_tick=None;self.dock_full_since=None
         self.reported_owner[item_id]='Q502';self._move('U_Q_HOVER',tick)
 
     def _request(self,operation,tick):
@@ -87,10 +90,25 @@ class UnloadControl:
         for reply in replies:
             if self.awaiting is None or reply.get('epoch')!=self.epoch or reply.get('sequence')!=self.awaiting['sequence']:
                 continue
+            operation=self.awaiting['operation']
             if not reply.get('accepted'):
+                if (reply.get('reason')=='dock_full' and operation=='reserve_original_body' and self.state=='U_BIND'
+                        and p.get('dock_full_retry_s') is not None):
+                    # Back-pressure (S0-1N): hold the body on Q502 under the closed jaws and ask again later.
+                    self.awaiting=None
+                    if self.dock_full_since is None:self.dock_full_since=tick
+                    if tick-self.dock_full_since>round(p['dock_full_max_hold_s']*600):
+                        self._fault('dock_full_hold_timeout',tick);continue
+                    self.retry_tick=tick+round(p['dock_full_retry_s']*600)
+                    self.events.append({'tick':tick,'event':'dock_full_hold','item_id':self.item,'route':self.route,
+                                        'held_since_tick':self.dock_full_since,'retry_tick':self.retry_tick})
+                    continue
                 self._fault('receiver_binding_denied:'+reply.get('reason','unknown'),tick);self.awaiting=None;continue
-            operation=self.awaiting['operation'];self.awaiting=None
+            self.awaiting=None
             if self.state=='U_BIND' and operation=='reserve_original_body':
+                if self.dock_full_since is not None:
+                    self.events.append({'tick':tick,'event':'dock_full_released','item_id':self.item,'route':self.route,'held_ticks':tick-self.dock_full_since})
+                self.dock_full_since=None;self.retry_tick=None
                 self._request('commit_robot_delivery',tick);self._move('U_COMMIT',tick)
             elif self.state=='U_COMMIT' and operation=='commit_robot_delivery':
                 self.grip.reserve(self.rid,self.item,'Q502','ROBOT','grip',epoch=self.epoch,now=tick,
@@ -98,6 +116,8 @@ class UnloadControl:
                     expected_arrival_tick=tick+round(p['grip_receipt_deadline_s']*600),reported_ready=True)
                 self.grip.depart(self.rid,epoch=self.epoch,now=tick);self._move('U_Q_CONTACT',tick)
         done=h.motion_done and h.motion_token==self.token()
+        if self.state=='U_BIND' and self.awaiting is None and self.retry_tick is not None and tick>=self.retry_tick:
+            self.retry_tick=None;self._request('reserve_original_body',tick);self.state_since=tick
         if self.state=='U_Q_HOVER' and done:self._move('U_Q_LOW',tick)
         elif self.state=='U_Q_LOW' and done:self._move('U_CLOSE',tick)
         elif self.state=='U_CLOSE':

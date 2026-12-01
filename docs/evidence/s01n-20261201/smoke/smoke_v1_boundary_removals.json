@@ -1,0 +1,74 @@
+{
+  "A000": {
+    "tick": 296970,
+    "item_id": "A000",
+    "route": "REJECT",
+    "zone": "REJECT_07",
+    "request": {
+      "item_id": "A000",
+      "route": "REJECT",
+      "zone": "REJECT_07",
+      "rest_start_tick": 260970,
+      "requested_tick": 296970
+    },
+    "custody_owner_before": "REJECT_07",
+    "fully_inside": true,
+    "receiving_support_N": 10.966796875,
+    "actual_body_weight_N": 10.966796772480011,
+    "position_before_m": [
+      0.04860077053308487,
+      5.257048606872559,
+      0.8399998545646667
+    ],
+    "position_after_m": [
+      0.04860077053308487,
+      6.549999999999999,
+      0.8399998545646667
+    ],
+    "dock_end_y_m": 5.549999999999999,
+    "lid": null,
+    "simulation_disabled": true
+  },
+  "B000": {
+    "tick": 382950,
+    "item_id": "B000",
+    "route": "GOOD",
+    "zone": "GOOD_07",
+    "request": {
+      "item_id": "B000",
+      "route": "GOOD",
+      "zone": "GOOD_07",
+      "rest_start_tick": 346950,
+      "requested_tick": 382950
+    },
+    "custody_owner_before": "GOOD_07",
+    "fully_inside": true,
+    "receiving_support_N": 11.103683471679688,
+    "actual_body_weight_N": 10.966796772480011,
+    "position_before_m": [
+      -0.4526650011539459,
+      5.257851600646973,
+      0.8399998545646667
+    ],
+    "position_after_m": [
+      -0.4526650011539459,
+      7.549999999999999,
+      0.8399998545646667
+    ],
+    "dock_end_y_m": 5.549999999999999,
+    "lid": {
+      "lid_id": "LB000",
+      "position_before_m": [
+        -0.4515306353569031,
+        5.258394241333008,
+        0.8791001439094543
+      ],
+      "position_after_m": [
+        -0.4515306353569031,
+        7.550542640686034,
+        0.8791001439094543
+      ]
+    },
+    "simulation_disabled": true
+  }
+}
