@@ -150,7 +150,7 @@ v2 and v3 FAIL upstream of the dock, revision v4 declared.**
   - `--scrap-tray-exchange`: a full tray's lids leave the model while Q502 is idle,
     parked and robot-clear.
   - Reader rule: every REJECT-route body under Q502 v9 uses lid-on-own-body.
-  - 10 new tests.
+  - 11 new tests; launch v4 stopped at the gate (idle reader counted a literal 6 lids), launch v4b.
 - **v1b.** A weak lane-A lid broke in transport, and Q502 held it INDETERMINATE.
   [Q502 v9](scenarios/Q502_LOOSE_LID_20261201_EN.md) now rejects such a loose lid.
 - **v2: the stall.** Q502 v9 worked: 5 jobs, exactly one flagged lid (A002, 1.50 mm),

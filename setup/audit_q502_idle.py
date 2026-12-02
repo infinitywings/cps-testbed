@@ -29,6 +29,8 @@ def audit(folder,*,from_path=False):
                       no_actual_startup_robot_fixture_contact=result['maximum_robot_fixture_contact_N']<=p['maximum_unintended_robot_fixture_contact_N'])
     for name,digest in manifest['source_sha256'].items():
         checks['source_snapshots_match'] &= hashlib.sha256((folder/'source'/name).read_bytes()).hexdigest()==digest
+    # S0-1N v4 reader revision: the finite lid census comes from the run's capper plan (3 -> 6 per lane), not a literal 6.
+    lid_count=manifest['capper_plan']['lids_per_lane']*len(manifest['plan']['lanes'])
     count=last=0;maximum={k:0. for k in hardware['axes']};max_speed=0.
     with gzip.open(folder/'q502_physics_witnesses.jsonl.gz','rt',encoding='utf-8') as stream:
         for line in stream:
@@ -36,7 +38,7 @@ def audit(folder,*,from_path=False):
             checks['full_physics_horizon'] &= row['frame']==last and abs(row['sim_s']-last*dt)<1e-7
             checks['only_idle_not_a_retention_proof'] &= row['control']['state']=='IDLE' and row['control']['verdict'] is None
             checks['zero_idle_actuator_effort'] &= raw['fine_actuator_head_force_N']==raw['fine_actuator_carrier_force_N']==0.
-            checks['contact_views_readable'] &= len(raw['hook_normal_forces_N'])==2 and len(raw['clamp_normal_forces_N'])==2 and len(raw['lid_normal_forces_N'])==6
+            checks['contact_views_readable'] &= len(raw['hook_normal_forces_N'])==2 and len(raw['clamp_normal_forces_N'])==2 and len(raw['lid_normal_forces_N'])==lid_count
             encoders={}
             for key,a in hardware['axes'].items():
                 k='XYZ'.index(a['axis']);value=raw['axis_states'][key]['p'][k]-a['reference_m'][k]

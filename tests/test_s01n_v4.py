@@ -65,6 +65,14 @@ class ScrapExchange(unittest.TestCase):
         self.assertIn("if robot_cycle and m.get('scrap_tray_exchange'):",source('setup/audit_native_packaging.py'))
 
 
+class IdleReaderLidCensus(unittest.TestCase):
+    def test_idle_reader_counts_lids_from_the_capper_plan(self):
+        # Launch v4 stopped at the admission gate: the idle reader expected a literal 6 lid contact rows.
+        s=source('setup/audit_q502_idle.py')
+        self.assertIn("lid_count=manifest['capper_plan']['lids_per_lane']*len(manifest['plan']['lanes'])",s)
+        self.assertNotIn("len(raw['lid_normal_forces_N'])==6",s)
+
+
 class RejectLidRule(unittest.TestCase):
     def test_every_reject_route_body_under_v9_uses_the_on_body_rule(self):
         s=source('setup/audit_robot_cycle.py')

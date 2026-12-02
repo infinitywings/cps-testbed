@@ -502,6 +502,24 @@ Outputs are in `outputs/s01n_20261201/creep_probe_v1` and `creep_probe_v1b`.
   (`path_preflight_v4`) and its two readers, `acceptance_v4`, and both verdict readers,
   all from [`launch_s01n_v4.ps1`](../evidence/s01n-20261201/launch_s01n_v4.ps1).
 
+### Launch v4: stopped at the admission gate; launch v4b (2 December)
+
+- **What happened.** `path_preflight_v4` ran (12:14 to 12:47, exit 0) and the path
+  reader passed, but the idle reader failed one check, `contact_views_readable`. The
+  acceptance run then refused the gate at start-up (exit 1, no acceptance physics).
+- **Cause.** The idle reader required exactly 6 lid contact rows, a literal that held
+  for 3 lids per lane. Capper plan v3 has 12 lids. The physics and every other check
+  pass.
+- **Reader revision.** `setup/audit_q502_idle.py` takes the lid census from the run's
+  capper plan (lids per lane × lanes). On `path_preflight_v3` it writes a readback
+  identical to the original apart from its own hash; on `path_preflight_v4` it passes.
+  One more test (11 in `tests/test_s01n_v4.py`).
+- **Launch v4b.** The v4 configuration unchanged. The corrected idle reader re-reads
+  the retained `path_preflight_v4`, the path readback is reused, then `acceptance_v4b`
+  and both verdict readers, from
+  [`launch_s01n_v4b.ps1`](../evidence/s01n-20261201/launch_s01n_v4b.ps1). The failed v4
+  launch outputs are kept.
+
 ## Preregistered acceptance run (S0-1N v1)
 
 **Configuration.**
