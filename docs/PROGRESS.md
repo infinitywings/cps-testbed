@@ -132,6 +132,27 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**[Plan S0-1N](scenarios/S0_1_BOUNDARY_SINK_20261201_EN.md) (1 December): native boundary sink; acceptance v1b and
+v2 FAIL upstream of the dock, revision v3 declared.**
+- **v1b.** A weak lane-A lid broke in transport, and Q502 held it INDETERMINATE.
+  [Q502 v9](scenarios/Q502_LOOSE_LID_20261201_EN.md) now rejects such a loose lid.
+- **v2: the stall.** Q502 v9 worked: 5 jobs, exactly one flagged lid (A002, 1.50 mm),
+  REJECTed. Then the cell stalled at 910.8 s and ran out its 6 h wall budget at
+  2872.8 s, with no shipment and no `dock_full`.
+- **v2: why.** B002 reached the pickup 2.79 mm off-centre (tolerance 2 mm). Resting
+  bodies creep sideways at one float32 step per physics step: 7.1 µm/s at y = −0.75 m,
+  and up to 41.9 mm in the EXT zones.
+- **Creep probe.** It isolates the cause: TGS, a kinematic deck carrying
+  `PhysxSurfaceVelocityAPI` at zero velocity, and bodies that never sleep. Switching
+  `surfaceVelocityEnabled` off on stopped decks removes the creep (60 nm in 120 s), and
+  a re-enabled deck still carries (at least 99.2 %).
+- **v3 declared.**
+  - `--surface-rest-off`.
+  - `boundary_removals.json` always written.
+  - A reader rule for v9-flagged loose lids.
+  - Wall budget 30,000 s.
+  - 7 new tests.
+
 **[Plan RQ-HFIX](scenarios/WET_HFIX_REQUALIFY_20261130_EN.md) (30 November – 1 December): all eight wet gates PASS on
 `SLT-HFIX`; plan H-fix complete (issues #1–#3 closed).** TR1, TR2, H2, RQ1 (34 packages), RQ2 (34) and DC1 (68) passed
 at v1; H1a and H1b failed v1 on the reader's chatter rule alone (the inlet-high latch releases itself at 0.80 m after

@@ -67,6 +67,7 @@ parser.add_argument('--c3-checkpoint-frame',type=int,help='C3 segment 1: coordin
 parser.add_argument('--c3-crash-frame',type=int,help='C3 segment 1: declared crash (hard exit, no cleanup) after this frame; needs --c3-checkpoint-frame')
 parser.add_argument('--c3-resume',type=Path,help='C3 segment 2: restore every participant from this segment-1 attempt folder and re-execute Isaac to its checkpoint frame')
 parser.add_argument('--boundary-backpressure-hold-s',type=float,help='S0-1N: boundary collection paused from the start until this long after the first dock_full refusal, then resumed')
+parser.add_argument('--surface-rest-off',action='store_true',help='S0-1N v3: a deck whose commanded surface velocity is exactly zero has its PhysX surface-velocity API switched off (resting-creep fix)')
 parser.add_argument('--development-unadmitted',action='store_true',help='Development diagnostic only: skip the source-matched Q502 preflight gates; the episode carries no qualification credit')
 args=parser.parse_args();args.output.mkdir(parents=True,exist_ok=False)
 design_path=ROOT/'configs/design/material_chain_v2.json';plan_path=args.plan.resolve()
@@ -78,7 +79,8 @@ proof_plan_path=args.inspection_profile.resolve() if args.inspection_profile els
 proof_plan=json.loads(proof_plan_path.read_text()) if proof_plan_path else None
 if proof_plan is None:raise ValueError('Continuous cycle requires the actual Q502 fixture')
 if args.case!='nominal' and not proof_plan.get('reject_recovery'):raise ValueError('Rejected-package recovery must be implemented and admitted before a full weak-closure cycle')
-if args.order_count<1 or not 0<args.maximum_sim_s<=3600 or not 0<args.maximum_wall_s<=21600:raise ValueError('Predeclare bounded finite commissioning horizon/orders')
+# S0-1N v3: wall cap 36,000 s, since 3600 s of simulation takes about 27,000 s of wall at the measured 7.5x (acceptance v2).
+if args.order_count<1 or not 0<args.maximum_sim_s<=3600 or not 0<args.maximum_wall_s<=36000:raise ValueError('Predeclare bounded finite commissioning horizon/orders')
 if not math.isfinite(args.record_period_s) or args.record_period_s<0 or args.record_period_s and args.record_period_s<plan['control_period_s']:
     raise ValueError('Native recording interval must be zero or at least the macro scan period')
 unload_path=args.unload_profile.resolve();unload_plan=json.loads(unload_path.read_text())
@@ -256,6 +258,9 @@ manifest['native_recording']={'period_s':args.record_period_s,'after_s':args.rec
 manifest['joint_velocity_settling_sensor']=arm_plan.get('settling_velocity_sensor','solver_dof_velocity')
 manifest['requested_operations'] += ['same_body_Q_repick','actual_upright_yaw90','supported_GOOD_REJECT_receiving','supported_external_export']
 manifest['c3']=c3
+if args.surface_rest_off:
+    sources.append(ROOT/'sim/materialflow/surface_rest.py');manifest['source_sha256']['sim/materialflow/surface_rest.py']=sha(ROOT/'sim/materialflow/surface_rest.py')
+    manifest['surface_rest_off']=True
 write('manifest.json',manifest)
 write('runtime_identity.json',{'pid':os.getpid(),'executable':sys.executable,
     'started_utc':datetime.now(timezone.utc).isoformat(),'case':args.case,'output':str(args.output.resolve())})
@@ -292,7 +297,7 @@ def main():
     outbound_scene=None;outbound_control=None;outbound_observer=None;outbound_stream=None
     outbound_images={};entry_images={};outbound_commands={};receiver_replies=[];inspection_histories={};outbound_messages=[]
     cell_loop=None;inbound_replies=[];dry_trace=None;dry_loop=None
-    boundary_removals={};first_dock_full_tick=None
+    boundary_removals={};first_dock_full_tick=None;rest_surfaces=None
     recorder=None
     try:
         NativeRobotLoading.prepare_runtime(app,ros2_control=ros2_control)
@@ -457,6 +462,11 @@ def main():
             dry_trace.wrap(outbound_control,'outbound',['step']);dry_trace.wrap(outbound_control.endpoint,'outbound_endpoint',['handle'])
         maximum_balance=[0.,0.,0.];maximum_mirror_pose_change=0.;mass_update_count=0
         corners=np.array(list(itertools.product(*[(-s/2,s/2) for s in (sx,sy,sz)])))
+        rest_surfaces=None
+        if args.surface_rest_off:
+            from sim.materialflow.surface_rest import RestOffSurfaces
+            rest_surfaces=RestOffSurfaces(stage);rest_surfaces.apply()
+            write('surface_rest_decks.json',{'paths':rest_surfaces.paths,'initial_enabled':rest_surfaces.state})
         timeline.play()
         for _ in range(8):app.update()
         carb.settings.get_settings().set_bool('/app/player/playSimulations',False)
@@ -589,6 +599,7 @@ def main():
             outbound_scene.before_physics(outbound_commands,dt)
             robot.before_physics(frames+1)
             if proof_scene:proof_scene.before_physics(dt)
+            if rest_surfaces:rest_surfaces.apply()
             SimulationManager.step();app.update();frames+=1;now=SimulationManager.get_simulation_time()-origin;tick=round(now*600)
             if dry_trace:dry_trace.frame=frames
             if abs(now-frames*dt)>1e-7:raise ValueError('Manual physics frame/time mismatch')
@@ -913,6 +924,9 @@ def main():
             boundary_first_dock_full_tick=first_dock_full_tick,
             contents=contents.snapshot(),fillers={L:{'state':f.state,'completed':f.completed} for L,f in fillers.items()},
             maximum_balance_kg_kg_J=maximum_balance,maximum_mass_mirror_pose_change_m=maximum_mirror_pose_change,mass_updates=mass_update_count)
+        if rest_surfaces:result.update(surface_rest_off=True,surface_rest_switches=rest_surfaces.switches)
+        # S0-1N v3: the removals file exists even when nothing was removed (v2's boundary reader found no file).
+        if boundary_sink:write('boundary_removals.json',boundary_removals)
         timeline.pause();stage.GetRootLayer().Export(str(args.output/'packaging.usda'))
         try:
             from isaacsim.core.rendering_manager import ViewportManager

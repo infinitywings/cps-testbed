@@ -209,6 +209,135 @@ preflight and the acceptance run follow from
   All from [`launch_s01n_v2.ps1`](../evidence/s01n-20261201/launch_s01n_v2.ps1).
 - **Unchanged.** The criteria. The v1b verdict stands.
 
+### Acceptance v2: FAIL, the cell stalled at the pickup (1 December)
+
+- **Admission.** `path_preflight_v2` exit 0; both admission readers pass.
+- **Run.** `acceptance_v2` ran the full 21,600 s wall budget (13:53 to 19:54) and stopped
+  at 2872.8 s of simulation (exit 1, no fault, no falls, no overlaps).
+- **What it did.**
+  - 5 bodies were picked, inspected by Q502 and exported with support: A000, A001, A002 as
+    REJECT and B000, B001 as GOOD.
+  - Upstream ingress continued until 2308 s.
+  - No body was shipped. No `dock_full` refusal occurred: at most 3 bodies per route
+    reached storage, and a refusal needs 4.
+- **Where it stopped.**
+  - After placing A002 at `REJECT_00` (910.8 s), the robot never picked B002 from
+    `PICK_B`; the cell stayed idle for the remaining 1960 s.
+  - B002 had arrived on `PICK_B` at 656.4 s already 2.79 mm off the pickup centre in y.
+    The pick image needs at most 2 mm, so the pick never became ready. At the run end the
+    offset was 3.24 mm.
+- **Cause: lateral creep of resting bodies.** B002's offset grew while it waited on
+  `ACC2_B`: 0.465 mm at 364.4 s, 2.511 mm at 652.4 s, a steady 7.1 µm/s with no
+  conveyor motion. Bodies waiting in the `EXT` zones crept up to 41.9 mm (A005, B005).
+- **Readers.**
+  - **Cycle reader: fails 4 checks.**
+    - Three of them, `original_both_lane_order_set`, `reported_orders_and_actual_exports_agree`
+      and `conservative_fill_closure_and_global_custody`, fail because the run is
+      incomplete.
+    - `same_original_lid_through_export` fails only on A002, for 2186 frames from tick
+      475435. This is the v9 loose lid: it stays on its body 1.1 mm off-centre, outside
+      the seated domain that the check requires.
+  - **Boundary reader: errors.** `boundary_removals.json` is written only at the first
+    removal, and there was none.
+- **Q502 v9 qualification data** (for [Q502 v9](Q502_LOOSE_LID_20261201_EN.md)).
+  - 5 jobs: A000, A001 and A002 REJECT (`lid_relative_separation`, maximum relative
+    displacement 0.558, 0.525 and 1.094 mm); B000 and B001 PASS (0.042 and 0.041 mm).
+  - Exactly one `lid_outside_seated_domain` flag: A002/LA002 at tick 494040, offset
+    1.497 mm, followed by REJECT and scrap recovery. No INDETERMINATE.
+  - The cycle reader's Q502 proof check (`independent_every_body_Q502_proof`) passes.
+
+### Resting-creep diagnosis (component probe, 1 December)
+
+[`native_rest_creep_probe.py`](../../sim/materialflow/native_rest_creep_probe.py) rebuilds
+the line's decks and bodies in an empty stage:
+- the same body, deck, material, contact offsets and solver settings as the line;
+- 12 cells: STAGE, ACC and PICK decks × lanes y = −0.35 and −0.75 × empty or 1 kg contents;
+- each variant changes one setting; bodies rest for 120 s on stopped decks.
+
+Outputs are in `outputs/s01n_20261201/creep_probe_v1` and `creep_probe_v1b`.
+
+| Variant | Max creep over 120 s |
+|---|---|
+| baseline (line settings: TGS, kinematic deck with `PhysxSurfaceVelocityAPI` at zero velocity, bodies never sleep) | 0.82 mm |
+| zero velocity written once / CCD off / stabilization on / default contact offsets | 0.82 mm (unchanged) |
+| no surface-velocity API on the decks | 0 |
+| static decks | 0 |
+| bodies allowed to sleep | 0 |
+| PGS solver | 0 |
+| `surfaceVelocityEnabled` switched off at run time (`disabled_at_rest`) | 60 nm (one float32 step, once) |
+
+- **Rates.** Every baseline rate is one float32 position step per physics step: 3.58 µm/s
+  at |y| = 0.35 m and 7.15 µm/s at |y| = 0.75 m. The x rates double with each doubling of
+  the coordinate. B002's 7.1 µm/s on `ACC2_B` (y = −0.75) is the same rate.
+- **Restart.** `disabled_then_restart` re-enables the API at 0.05 m/s for 1 s after the
+  rest. Every body is carried 49.6–50.2 mm of the expected 50 mm (at least 99.2 %).
+- **Conclusion.** The creep is an artifact of a zero-velocity surface API on a kinematic
+  deck under TGS with bodies that never sleep. It is not friction and not a controller
+  command.
+
+### Declared revision v3 (before any v3 run)
+
+- **Fix: stopped decks switch the API off.**
+  - New opt-in flag `--surface-rest-off`
+    ([`surface_rest.py`](../../sim/materialflow/surface_rest.py)).
+  - Before every physics step, each `PhysxSurfaceVelocityAPI` prim on the stage is
+    switched off when its commanded linear and angular surface velocity is exactly zero,
+    and on otherwise. This covers line decks, the capper support, the lid rails and the
+    outbound decks.
+  - Unchanged: every commanded velocity, the solver, sleep, CCD, offsets and all control
+    logic. Without the flag the cycle behaves exactly as before.
+- **Writer: removals file always written.** With a boundary-collection profile,
+  `boundary_removals.json` is always written at the run end, empty if nothing was
+  removed.
+- **Reader revision: v9 flagged lids.**
+  - `same_original_lid_through_export` in `audit_robot_cycle.py` changes for one case
+    only: a REJECT body whose Q502 v9 job raised `lid_outside_seated_domain`.
+  - Over the carry window, its lid must stay on its own body: upright, the body's top
+    edge at the lid underside within the seat tolerance, and the lid centre within the
+    profile's `maximum_recoverable_lid_offset_y_m` laterally.
+  - Every other body keeps the seated rule. Profiles without the v9 key are unchanged.
+- **Tests.** [`tests/test_s01n_v3.py`](../../tests/test_s01n_v3.py), 7 tests:
+  - the enable rule;
+  - the opt-in wiring and the removals-file write;
+  - A002's 1.5 mm lid is on its body but not seated;
+  - 1.7 mm, a lifted lid and a tilted lid fail;
+  - the flag set needs both the v9 key and the event.
+- **Regression.** The revised cycle reader runs again on `smoke_v1` (the readback must
+  be identical) and on `acceptance_v2`.
+  - **First draft (disclosed).** The reader looked up `Q502_proof_plan`, but the cycle
+    writes `q502_proof_plan`, so the rule never activated. On `acceptance_v2` it left
+    the verdict unchanged.
+  - **Fix.** The key is corrected, and a seventh test ties the reader's key to the key
+    the cycle writes.
+  - **`smoke_v1`.** The readback is identical apart from the reader's own hash.
+  - **`acceptance_v2`, corrected reader.**
+    - A direct scan with the corrected rule finds A002's lid on its body in every frame
+      of its carry window (789.1–810.6 s).
+    - The full reader rerun was still in progress when v3 was frozen; its readback is
+      recorded below when it completes.
+- **Wiring smoke (`smoke_v3`, `--development-unadmitted`, not evidence).**
+  - Configuration: weak_closure, 2 orders, `--surface-rest-off`, 300 s of simulation.
+    It ran the source just before the wall-guard change.
+  - Results: exit 0, no falls or overlaps, 238 deck enable switches.
+  - Timing matches v2: first capping at 97.3 s, first picks at 162.1 s.
+  - A000 got a Q502 REJECT, and `boundary_removals.json` was written although nothing
+    was removed.
+- **What v3 is.** The preregistered acceptance run below, with Q502 v9 and
+  `--surface-rest-off`:
+  - a fresh admission preflight (`path_preflight_v3`, with the same flags) and its two
+    readers;
+  - `acceptance_v3`;
+  - both verdict readers.
+
+  All from [`launch_s01n_v3.ps1`](../evidence/s01n-20261201/launch_s01n_v3.ps1).
+- **Wall budget raised to 30,000 s.**
+  - v2 ran at 7.5 s of wall time per simulated second, so the 21,600 s wall limit allowed
+    only about 2870 s of simulation, short of the preregistered 3600 s.
+  - The wall limit is a resource budget, not a criterion. With 30,000 s, the 3600 s
+    simulation limit binds.
+  - The cycle's guard on `--maximum-wall-s` rises from 21,600 to 36,000 s for this.
+- **Unchanged.** The criteria. The v2 verdict stands.
+
 ## Preregistered acceptance run (S0-1N v1)
 
 **Configuration.**

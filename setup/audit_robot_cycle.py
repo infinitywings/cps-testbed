@@ -13,7 +13,7 @@ import math
 from pathlib import Path
 import numpy as np
 from setup.audit_arm_mount import pose,turn,urdf_records,forward,difference
-from setup.audit_capping import load,local,world,seated
+from setup.audit_capping import load,local,world,seated,matrix
 from setup.audit_native_filling import world_bounds
 from setup.audit_native_packaging import audit as packaging_audit
 from setup.audit_cycle_q502 import audit as proof_audit, expected_verdict
@@ -97,6 +97,22 @@ def handoff_condition(tx,kind,body,robot,mass,manifest,grip,zones):
     return bool(valid)
 
 
+def lid_on_body(body,lid,p,s,limit):
+    """S0-1N v3 reader revision, Q502 v9 flagged jobs only: the loose lid stays on its own body - upright, the body's top
+    edge at the lid underside within the seat tolerance, its centre within the profile's recoverable lateral offset - but
+    need not be inside the seated domain (by definition it is not)."""
+    sx,sy,sz=p['body_size_m'];lx,ly,lz=p['lid_size_m'];underside=lz/2-p['lid_membrane_m']
+    c=[local(world([a*sx/2,b*sy/2,sz/2],body),lid) for a in (-1,1) for b in (-1,1)]
+    rb=matrix(body['q']);rl=matrix(lid['q']);up=sum(rb[i][2]*rl[i][2] for i in range(3));offset=local(lid['p'],body)
+    return up>.9999 and all(abs(v[2]-underside)<s['seat_z_tolerance_m'] for v in c) and abs(offset[0])<=limit and abs(offset[1])<=limit
+
+
+def flagged_loose_lids(manifest,result):
+    """Bodies whose Q502 v9 job raised lid_outside_seated_domain; empty for profiles without the v9 key."""
+    if manifest.get('q502_proof_plan',{}).get('maximum_recoverable_lid_offset_y_m') is None:return set()
+    return {uid for uid,h in (result.get('inspection_history') or {}).items() if any(e.get('event')=='lid_outside_seated_domain' for e in h.get('events',[]))}
+
+
 def audit(folder):
     folder=Path(folder);m=load(folder/'manifest.json');r=load(folder/'result.json');p=m['robot_transfer_plan'];op=m['outbound_plan'];dt=m['plan']['physics_dt_s']
     if (not m.get('continuous_same_body_cycle_requested') or r['unloaded_robot_path_preflight']
@@ -133,6 +149,7 @@ def audit(folder):
     ticks={};expected={};carry_start={};export_ticks={};body_lids={};lid_until={}
     # Route by the declared fault profile, not by the controller: REJECT for weak_closure lane-A bodies, GOOD otherwise.
     route_of={uid:'REJECT' if expected_verdict(m,uid)=='REJECT' else 'GOOD' for uid in uids}
+    loose=flagged_loose_lids(m,r)
     for uid in uids:
         body_lids[uid]=r['capper_claims'][uid[0]][uid]['lid_id']
         expected.update({'physical_robot_pick_'+uid:('PICK_'+uid[0],'ROBOT'),'physical_robot_place_'+uid:('ROBOT','Q502'),
@@ -197,7 +214,9 @@ def audit(folder):
                 max_reaction=max(max_reaction,*[abs(x+y) for x,y in zip(contact,other)])
             if uid in uids and tick>=carry_start[uid] and (lid_until[uid] is None or tick<=lid_until[uid]):
                 lid=caps[uid[0]]['lid_states'][body_lids[uid]]
-                checks['same_original_lid_through_export'] &= seated({'p':body['position_world_m'],'q':body['orientation_wxyz']},lid,m['package'],m['capper_plan'])
+                pose_now={'p':body['position_world_m'],'q':body['orientation_wxyz']}
+                checks['same_original_lid_through_export'] &= (lid_on_body(pose_now,lid,m['package'],m['capper_plan'],m['q502_proof_plan']['maximum_recoverable_lid_offset_y_m'])
+                    if uid in loose and route_of[uid]=='REJECT' else seated(pose_now,lid,m['package'],m['capper_plan']))
             for tid,tx in selected.items():
                 if tx['item_id']!=uid or tx['sender']!='ROBOT' and tx['receiver']!='ROBOT':continue
                 condition=handoff_condition(tx,'arrival',body,raw,a['body_masses_kg'][uid],m,grip,zones)
