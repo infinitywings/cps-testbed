@@ -6,6 +6,7 @@ A job whose declared fault profile expects REJECT (weak_closure, lane A) is
 judged instead by actual separation under a bounded pull and by the physical
 custody of the separated lid into the finite scrap tray.
 """
+import collections
 import gzip
 import itertools
 import json
@@ -96,6 +97,18 @@ def audit(folder, original_ids):
             'encoder_velocity_reconstructed':True,'robot_clearance_reconstructed':True,
             'active_fixture_robot_interlock':True,'all_jobs_have_independent_proof':True,
             'no_unintended_robot_fixture_contact':True}
+    # S0-1N v4 reader revision: with the scrap-tray exchange, every scrapped lid stays inside the tray volume from its reported
+    # scrap until its exchange; an exchange happens only on a full tray, Q502 idle and robot-clear, and takes exactly the
+    # counted lids; afterwards each exchanged lid stays at its parking pose with no contact. Without the flag: unchanged.
+    exchanges=load(folder/'scrap_tray_exchanges.json') if m.get('scrap_tray_exchange') else None
+    exchanged={l['lid_id']:{'tick':e['tick'],'after':l['position_after_m']} for e in (exchanges or []) for l in e['lids']}
+    exchange_at={e['tick']:e for e in (exchanges or [])}
+    scrap_ticks={e['lid_id']:e['tick'] for h in histories.values() for e in h['events'] if e.get('event')=='reported_lid_scrapped'}
+    if exchanges is not None:
+        checks.update(scrap_lids_stay_in_tray_until_exchange=True,exchange_only_on_full_idle_clear_tray=True,
+                      exchanged_lids_parked_without_contact=True,every_exchanged_lid_was_scrapped=set(exchanged)<=set(scrap_ticks),
+                      exchange_ledger_matches_result=exchanges==r.get('scrap_tray_exchanges'),exchanged_lids_at_rest_for_1s=True)
+    recent=collections.deque(maxlen=round(1/m['plan']['physics_dt_s'])+1)  # lid positions over the last 1 s of frames
     jobs={};frame=0;last_encoder=None;force_error=reaction_error=encoder_error=0.;effort_frames=0;maximum_contact=0.
     for uid,h in histories.items():
         summary=h['summary'];verdicts=[e for e in h['events'] if e.get('event')=='proof_verdict']
@@ -158,6 +171,23 @@ def audit(folder, original_ids):
                 checks['robot_clearance_reconstructed'] &= overlap==b['intersects_work_volume'] and math.dist(lo,b['min_m'])<1e-7 and math.dist(hi,b['max_m'])<1e-7
             checks['robot_clearance_reconstructed'] &= clear==raw['robot_clear']
             if row['control']['state'] not in ('IDLE','FAULT_HELD','READY_UNLOAD'):checks['active_fixture_robot_interlock'] &= clear
+            if exchanges is not None:
+                tray=tray_lids(raw,plan,package,center[0],center[1]);names=list(raw['lid_states'])
+                recent.append({k:v['p'] for k,v in raw['lid_states'].items()})
+                for lid_id,st in scrap_ticks.items():
+                    x=exchanged.get(lid_id)
+                    # Geometric custody: the load-cell count dips while a fresh lid settles on the stack (smoke_v4b,
+                    # 858.6-861.0 s, all three lids inside the tray volume), so in-between rows use the tray volume.
+                    if tick>st and (x is None or tick<=x['tick']):checks['scrap_lids_stay_in_tray_until_exchange'] &= in_tray_volume(raw['lid_states'][lid_id],plan,package,center[0],center[1])
+                    if x is not None and tick>x['tick']:
+                        i=names.index(lid_id);forces=[abs(v) for row3 in raw['lid_normal_forces_N'][i]+raw['lid_friction_forces_N'][i] for v in row3]
+                        checks['exchanged_lids_parked_without_contact'] &= math.dist(raw['lid_states'][lid_id]['p'],x['after'])<1e-6 and max(forces)<1e-9
+                e=exchange_at.get(tick)
+                if e is not None:
+                    checks['exchange_only_on_full_idle_clear_tray'] &= (row['control']['state']=='IDLE' and row['control']['item_id'] is None
+                        and raw['robot_clear'] and {l['lid_id'] for l in e['lids']}==tray==set(raw['scrap_lid_ids']) and len(tray)>=plan['scrap_capacity_lids'])
+                    checks['exchanged_lids_at_rest_for_1s'] &= len(recent)==recent.maxlen and all(
+                        math.dist(snap[l['lid_id']],raw['lid_states'][l['lid_id']]['p'])<5e-4 for snap in recent for l in e['lids'])
             if uid not in jobs:continue
             job=jobs[uid];body_row=row['body'];body={'p':body_row['position_world_m'],'q':body_row['orientation_wxyz']};lid=raw['lid_states'][job['lid_id']]
             if tick==job['baseline_tick']:job['baseline']=(list(body['p']),local(lid['p'],body)[2])
@@ -196,6 +226,8 @@ def audit(folder, original_ids):
             jc['separation_under_bounded_pull'] &= (None not in (job['proof_tick'],job['verdict_tick'],job['scrap_tick'],job['unclamp_tick'])
                 and job['baseline'] is not None and job['relative_at_verdict_m'] is not None)
             job.pop('baseline');job['checks']={k:bool(v) for k,v in job['checks'].items()}
+            # S0-1N v4: a job still running at the horizon has no post-verdict row; report null, not inf (JSON-safe).
+            if not math.isfinite(job['minimum_lid_z_after_verdict_m']):job['minimum_lid_z_after_verdict_m']=None
             job['passed']=all(job['checks'].values());checks['all_jobs_have_independent_proof'] &= job['passed']
             continue
         start,end=job['start_tick'],job['end_tick']
@@ -208,5 +240,5 @@ def audit(folder, original_ids):
     return {'passed':all(checks.values()),'checks':checks,'jobs':jobs,'physics_frames':frame,
             'maximum_force_reconstruction_error_N':force_error,'maximum_contact_reaction_error_N':reaction_error,
             'maximum_encoder_velocity_reconstruction_error_m_s':encoder_error,'actual_fine_effort_frames':effort_frames,
-            'maximum_robot_fixture_contact_N':maximum_contact,
+            'maximum_robot_fixture_contact_N':maximum_contact,'scrap_tray_exchanges':exchanges,
             'whole_testbed_qualified':False}

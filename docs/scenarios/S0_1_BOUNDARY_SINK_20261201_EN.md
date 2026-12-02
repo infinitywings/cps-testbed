@@ -313,8 +313,11 @@ Outputs are in `outputs/s01n_20261201/creep_probe_v1` and `creep_probe_v1b`.
   - **`acceptance_v2`, corrected reader.**
     - A direct scan with the corrected rule finds A002's lid on its body in every frame
       of its carry window (789.1–810.6 s).
-    - The full reader rerun was still in progress when v3 was frozen; its readback is
-      recorded below when it completes.
+    - The full reader rerun was still in progress when v3 was frozen. It completed
+      afterwards (`acceptance_v2_cycle_readback_v3reader.json`):
+      `same_original_lid_through_export` now passes, and only the three
+      incompleteness checks still fail (plus the packaging sub-reader's endpoint
+      checks, for the same reason). The v2 verdict stands.
 - **Wiring smoke (`smoke_v3`, `--development-unadmitted`, not evidence).**
   - Configuration: weak_closure, 2 orders, `--surface-rest-off`, 300 s of simulation.
     It ran the source just before the wall-guard change.
@@ -337,6 +340,167 @@ Outputs are in `outputs/s01n_20261201/creep_probe_v1` and `creep_probe_v1b`.
     simulation limit binds.
   - The cycle's guard on `--maximum-wall-s` rises from 21,600 to 36,000 s for this.
 - **Unchanged.** The criteria. The v2 verdict stands.
+
+### Acceptance v3: FAIL, the declared criteria were out of reach of the finite stocks (2 December)
+
+- **Admission.** `path_preflight_v3` exit 0; both admission readers pass.
+- **Run.** `acceptance_v3` ran the full 3600 s of simulation in 27,966 s of wall time
+  (7.8 s per simulated second, 22:13 to 05:59), exit 1: endpoint not met. No fault,
+  no falls, no overlaps; 354 deck enable switches.
+- **The creep fix worked.** The robot no longer stalled at the pickup. B002 was picked
+  at 940.7 s, and 5 bodies were picked, inspected and exported with support at the
+  same cadence as v2: A000, A001, A002 as REJECT (368.2, 667.2, 965.9 s) and B000,
+  B001 as GOOD (511.7, 810.8 s).
+- **Where it stopped: the Q502 scrap tray was full.**
+  - After A002 the tray held its declared capacity, 3 lids (`scrap_capacity_lids` 3),
+    one per REJECT. Q502 starts a job only while the tray has room. When B002 arrived
+    at the nest (placed at 969.8 s), Q502 stayed `IDLE` and the cell stayed in
+    `WAIT_PROOF` for the remaining 2630 s.
+  - The refusal is silent: Q502 records no event, and the cell has no timeout.
+- **The run could not have passed anyway: the criteria exceeded the finite stocks.**
+  - **Lids.** The capper plan (`capping_commissioning_v2`) holds 3 lids per lane on a
+    source rail that ends at 1.08 m. So at most 3 bodies per lane, and so per route,
+    can be capped, while the acceptance asks for 6 shipped per route and a `dock_full`
+    refusal that needs a fifth body on a route.
+  - **Scrap.** weak_closure sends all 6 lane-A bodies to REJECT. Each scraps its lid,
+    and the tray holds 3.
+  - Both limits were in the frozen configuration from v1 on. No earlier run got far
+    enough to show them, and the declaration did not check the criteria against the
+    stocks. This is a declaration error, disclosed here.
+- **Readers.**
+  - **Boundary reader: fails.** Nothing was shipped or removed. Collection stayed
+    paused from tick 0 because no `dock_full` refusal occurred; every check that needs
+    a shipment, a refusal or a resume fails.
+  - **Cycle reader: fails 12 checks** (9 top-level, 3 in sub-readers). Eleven of them
+    fail because B002 never finished: no proof, no Q re-pick, no export, and the order
+    set is incomplete.
+  - The twelfth, `same_original_lid_through_export`, fails on A002 for 2178 frames
+    (791.7 to 810.2 s of its carry window). Its weak fastener broke at 299.5 s by
+    design, and the free lid rode on the body up to 1.50 mm off-centre. That is
+    outside the seated domain, but Q502 did not flag it, so the v3 rule (flagged lids
+    only) did not apply. A direct scan finds the lid on its own body (upright, rim at
+    the underside, within 1.6 mm) in all 2178 frames.
+
+### Declared revision v4 (before any v4 run)
+
+- **Lid stock: 6 per lane.**
+  - The new [capper plan v3](../../configs/design/capping_commissioning_v3.json)
+    changes only `lids_per_lane` (3 to 6) and `source_outer_s_m` (1.08 to 1.65 m). The
+    sixth lid's trailing edge is at 1.6135 m.
+  - First position, pitch, stop, pusher, guides, speeds, forces and criteria are
+    unchanged. Only the powered source rails and the lid guides get longer.
+  - The rails extend away from the line, at x 2.4 to 2.6 m; the nearest outbound
+    conveyor is at x 0.05 m.
+  - The [robot plan v3](../../configs/design/robot_packaging_commissioning_v3.json)
+    differs from v2 only in the capper plan and its validation pointer.
+- **Capper revalidation.** The cycle admits a capper plan only with a matched,
+  source-hashed validation. The same seven conditions as the retained v5 validation
+  run on plan v3, then the unchanged reader `setup/audit_capping.py`, from
+  [`launch_capper_v6.ps1`](../evidence/s01n-20261201/launch_capper_v6.ps1):
+  - nominal A and B;
+  - B with a +2.5 mm first-lid offset;
+  - weak fastener, forged press and empty lid supply;
+  - nominal A at half the time step.
+
+  The readback is `outputs/materialflow_capping_20261202/matched_readback_v6.json`.
+  - **Result (2 December, 06:54 to 07:03): PASS.** All seven runs pass with the same
+    declared sources, and every run starts and ends with 6 lids.
+  - Closure is claimed at frame 2790 (23.25 s) under every 120 Hz nominal condition,
+    and at frame 5568 (23.20 s) at 240 Hz, the same as v5.
+  - Rupture loads: 8.116667 N for A and B, 8.108333 N for B with the offset (v5:
+    8.116667 N, one 120 Hz load-ramp step apart), and 8.125 N at 240 Hz.
+  - Weak fastener: 0.55 N. The forged press claims closure without a connector, and the
+    empty source holds.
+- **Scrap-tray exchange** (new opt-in flag `--scrap-tray-exchange`).
+  - When the tray instrument counts at least `scrap_capacity_lids` lids, Q502 is
+    `IDLE` with no job, the fixture is parked and the robot is clear, every counted lid
+    leaves the model.
+  - Each lid must be at rest: counted at every scan of the last 1 s, and moved less
+    than 0.5 mm over it. Until then the exchange waits.
+  - It is then moved by a pure translation to a parking row beyond the cell (from
+    x 5 m, y −5 m, 0.25 m apart), its simulation is switched off and it is made
+    invisible.
+  - This is the boundary-sink mechanism applied to the tray. It stands for an operator
+    exchanging the tray and is not a modelled mechanism.
+  - Ledger: `scrap_tray_exchanges.json`, also copied into `result.json`.
+  - Q502's sequence, capacity and its silent refusal on a full tray are unchanged. The
+    exchange prevents the full tray; it does not change the refusal.
+- **Reader revisions.**
+  - **Q502 proof reader** (`audit_cycle_q502.py`), active only with the flag:
+    - every scrapped lid stays inside the tray volume from its reported scrap until its
+      exchange;
+    - an exchange happens only on a full tray, with Q502 idle and no job, the robot
+      clear, and it takes exactly the counted lids;
+    - afterwards each exchanged lid stays at its recorded parking pose, with no contact
+      force;
+    - each exchanged lid moved less than 0.5 mm over the 1 s of frames before its
+      exchange;
+    - every exchanged lid was scrapped, and the ledger file matches `result.json`.
+  - **Packaging reader** (`audit_native_packaging.py`): an exchanged lid is not judged
+    for sampled teleport after its exchange, like a lid that left at the boundary.
+  - **Cycle reader** (`audit_robot_cycle.py`): under a Q502 v9 profile, every
+    REJECT-route body uses the lid-on-own-body rule over its carry window, not only the
+    v9-flagged ones. Its weak retainer must still be broken. GOOD bodies keep the
+    seated rule.
+- **Reader regression.** The revised cycle reader (with its revised sub-readers) ran
+  again on two stored runs:
+  - **`acceptance_v3`.** `same_original_lid_through_export` now passes; the rule covers
+    A000, A001 and A002. Every other check, and the verdict (FAIL, from B002's
+    incompleteness), is unchanged.
+  - **`smoke_v1`.** Identical checks; the rule set is empty (no Q502 v9 key). The only
+    differences are the readers' own hashes and two new report fields:
+    `lid_on_body_rule_ids` and the proof reader's `scrap_tray_exchanges` (null without
+    the flag).
+- **Development smoke (`smoke_v4`, `--development-unadmitted`, not evidence).**
+  - Configuration: the v4 acceptance flags with 12 orders, stopped at 1150 s of
+    simulation.
+  - The lid stock works: both lanes capped six bodies (the sixth at 593.6 s), and four
+    bodies were exported at v3's cadence. No falls or overlaps.
+  - **The first exchange rule failed (disclosed).** It required each lid's solver
+    velocity to be below 0.01 m/s. After A002's scrap, the stacked lids reported about
+    0.02 m/s (and 0.3 rad/s) while their positions stayed within 0.1 mm for seconds:
+    contact jitter, not motion. The run stopped as declared, at 928.2 s.
+  - **Fix.** At rest now means displacement over 1 s, as above; an unmet rest makes
+    the exchange wait rather than stop the run. The proof reader checks the same rule.
+  - **`smoke_v4b`** (same configuration, 09:06 to 11:37, 1150 s of simulation):
+    - The exchange ran at 928.2 s, Q502 idle, with the three lids LA000 to LA002. They
+      had moved 0.1 to 0.6 µm over the preceding second, while their solver speeds
+      read up to 0.022 m/s.
+    - B002 then passed Q502 and was exported at 1110.0 s (GOOD). A003 got a REJECT and
+      its lid was being lowered into the emptied tray at the horizon.
+    - Six bodies were exported (A000, A001, A002 REJECT; B000, B001, B002 GOOD). No
+      falls, no overlaps, no failure reason.
+  - **Two reader corrections from `smoke_v4b` (disclosed).**
+    - The first draft of the tray-custody check used the load-cell count. That count
+      dipped for 2.3 s (858.6 to 861.0 s) while A002's lid settled on the stack. All
+      three lids stayed inside the tray volume, and Q502's own count dipped the same
+      way. The check now uses the tray volume; the count is still required, and must
+      equal the exchanged lids, at the exchange itself.
+    - A REJECT job still running at the horizon left `minimum_lid_z_after_verdict_m`
+      at infinity, and writing the readback failed. It is now reported as null. This
+      only affects runs that stop inside a job.
+  - **`smoke_v4b` readback (revised readers).** Every exchange check passes,
+    `same_original_lid_through_export` passes (rule ids A000 to A003), and
+    `no_sampled_lid_teleport` passes (largest step 3.6 mm). The failing checks all come
+    from the 1150 s horizon (A003's unfinished job, the incomplete order set) and from
+    the development flag.
+- **Tests.** [`tests/test_s01n_v4.py`](../../tests/test_s01n_v4.py), 10 tests:
+  - plan v3 differs from v2 only in the stock and the rail;
+  - the sixth lid lies on the extended rail, and a fourth lid did not fit before;
+  - 12 orders fit the new stock and did not fit the old one;
+  - the robot plan differs only in the capper pointers;
+  - the tray capacity is reached by six REJECTs;
+  - the exchange is opt-in and gated as declared;
+  - rest is judged by displacement over 1 s, in the cycle and in the reader;
+  - tray custody is geometric, and an unfinished job's readback is JSON-safe;
+  - the readers gate on the manifest flag;
+  - the REJECT-route rule.
+- **Unchanged.** The criteria, Q502 v9, the unloading profile, `--surface-rest-off`,
+  the back-pressure hold and the 3600 s simulation limit. The v3 verdict stands.
+- **What v4 is.** The preregistered acceptance run below, with robot plan v3, Q502 v9,
+  `--surface-rest-off` and `--scrap-tray-exchange`: a fresh admission preflight
+  (`path_preflight_v4`) and its two readers, `acceptance_v4`, and both verdict readers,
+  all from [`launch_s01n_v4.ps1`](../evidence/s01n-20261201/launch_s01n_v4.ps1).
 
 ## Preregistered acceptance run (S0-1N v1)
 

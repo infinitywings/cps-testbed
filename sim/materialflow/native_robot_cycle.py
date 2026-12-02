@@ -7,6 +7,7 @@ native production-and-filling plant (plan F2): the fillers then dose actual prod
 from the wet line's receiver, admitted by a passed F1 native filling audit.
 """
 import argparse
+import collections
 from dataclasses import asdict,replace
 from datetime import datetime,timezone
 import gzip
@@ -68,6 +69,7 @@ parser.add_argument('--c3-crash-frame',type=int,help='C3 segment 1: declared cra
 parser.add_argument('--c3-resume',type=Path,help='C3 segment 2: restore every participant from this segment-1 attempt folder and re-execute Isaac to its checkpoint frame')
 parser.add_argument('--boundary-backpressure-hold-s',type=float,help='S0-1N: boundary collection paused from the start until this long after the first dock_full refusal, then resumed')
 parser.add_argument('--surface-rest-off',action='store_true',help='S0-1N v3: a deck whose commanded surface velocity is exactly zero has its PhysX surface-velocity API switched off (resting-creep fix)')
+parser.add_argument('--scrap-tray-exchange',action='store_true',help='S0-1N v4: a full Q502 scrap tray is exchanged (its lids leave the model) while Q502 is idle, parked and robot-clear')
 parser.add_argument('--development-unadmitted',action='store_true',help='Development diagnostic only: skip the source-matched Q502 preflight gates; the episode carries no qualification credit')
 args=parser.parse_args();args.output.mkdir(parents=True,exist_ok=False)
 design_path=ROOT/'configs/design/material_chain_v2.json';plan_path=args.plan.resolve()
@@ -261,6 +263,7 @@ manifest['c3']=c3
 if args.surface_rest_off:
     sources.append(ROOT/'sim/materialflow/surface_rest.py');manifest['source_sha256']['sim/materialflow/surface_rest.py']=sha(ROOT/'sim/materialflow/surface_rest.py')
     manifest['surface_rest_off']=True
+if args.scrap_tray_exchange:manifest['scrap_tray_exchange']=True
 write('manifest.json',manifest)
 write('runtime_identity.json',{'pid':os.getpid(),'executable':sys.executable,
     'started_utc':datetime.now(timezone.utc).isoformat(),'case':args.case,'output':str(args.output.resolve())})
@@ -298,6 +301,8 @@ def main():
     outbound_images={};entry_images={};outbound_commands={};receiver_replies=[];inspection_histories={};outbound_messages=[]
     cell_loop=None;inbound_replies=[];dry_trace=None;dry_loop=None
     boundary_removals={};first_dock_full_tick=None;rest_surfaces=None
+    scrap_exchange=args.scrap_tray_exchange;scrap_exchanges=[];scrap_parking_m=(5.,-5.,1.)  # S0-1N v4: beyond the cell, clear of every zone
+    scrap_rest_history=collections.deque(maxlen=round(1./transfer_plan['control_period_s'])+1)  # last 1 s of tray-lid positions, one per scan
     recorder=None
     try:
         NativeRobotLoading.prepare_runtime(app,ros2_control=ros2_control)
@@ -535,6 +540,31 @@ def main():
                     'dock_end_y_m':-zone.outlet_x,'lid':lid_record,'simulation_disabled':True}
                 write('boundary_removals.json',boundary_removals)
             return None
+        def scrap_exchange_step(tick):
+            """S0-1N v4: a full scrap tray is exchanged while Q502 is idle, parked and robot-clear. Every lid the tray
+            instrument counts, each at rest, leaves the model by a pure translation to a parking row beyond the cell
+            (0.25 m spacing), then PhysX simulation off and invisible - the boundary-sink mechanism, applied to the tray.
+            At rest means displacement, not solver velocity (smoke_v4: a stacked lid reported ~0.02 m/s while its position
+            stayed within 0.1 mm for seconds): each counted lid was counted at every scan of the last 1 s and moved less
+            than 0.5 mm over it. Until then the exchange waits."""
+            lids=list(proof_raw['scrap_lid_ids']);states=proof_raw['lid_states'];moved=[]
+            if len(scrap_rest_history)<scrap_rest_history.maxlen or any(lidid not in snap for snap in scrap_rest_history for lidid in lids):return 'wait'
+            rest={lidid:max(math.dist(snap[lidid],states[lidid]['p']) for snap in scrap_rest_history) for lidid in lids}
+            if max(rest.values())>=5e-4:return 'wait'
+            for lidid in lids:
+                lane=lidid[1];cap=cappers[lane];j=cap.lid_ids.index(lidid)
+                lp,lq=cap.lids.get_world_poses(indices=[j]);lp=lp.numpy().astype(float);lq=lq.numpy().astype(float)
+                slot=sum(len(e['lids']) for e in scrap_exchanges)+len(moved)
+                target=np.array([[scrap_parking_m[0]+.25*slot,scrap_parking_m[1],scrap_parking_m[2]]]);shift=target-lp
+                cap.lids.set_world_poses(positions=lp+shift,orientations=lq,indices=[j])
+                cap.lids.set_velocities(np.zeros((1,3)),np.zeros((1,3)),indices=[j]);cap.lids.set_enabled_rigid_bodies([False],indices=[j])
+                UsdGeom.Imageable(stage.GetPrimAtPath(cap.lid_paths[lidid])).MakeInvisible()
+                moved.append({'lid_id':lidid,'position_before_m':lp.reshape(-1).tolist(),'position_after_m':(lp+shift).reshape(-1).tolist(),
+                    'solver_speed_before_m_s':math.dist(states[lidid]['v'],[0.,0.,0.]),'displacement_last_1s_m':rest[lidid]})
+            scrap_exchanges.append({'tick':tick,'q502_state':proof_control.state,'q502_item':proof_control.item,'robot_clear':True,
+                'fixture_parked':True,'tray_count_before':len(lids),'capacity':proof_plan['scrap_capacity_lids'],'lids':moved,'simulation_disabled':True})
+            write('scrap_tray_exchanges.json',scrap_exchanges);scrap_rest_history.clear()
+            return None
         def snapshot():
             pos,quat=bodies.get_world_poses();linear,angular=bodies.get_velocities()
             positions=pos.numpy();quats=quat.numpy();vel=np.concatenate([linear.numpy(),angular.numpy()],axis=1)
@@ -697,6 +727,10 @@ def main():
                 if not args.robot_path_preflight and handling.inspection_reset_needed and proof_image.body_tag is None and parked and proof_control.state=='READY_UNLOAD':
                     inspection_histories[proof_control.item]={'summary':proof_control.summary(),'events':list(proof_control.events),'reset_tick':tick}
                     proof_control=ProofControl(proof_plan)
+                if scrap_exchange:scrap_rest_history.append({lidid:list(proof_raw['lid_states'][lidid]['p']) for lidid in proof_raw['scrap_lid_ids']})
+                if scrap_exchange and not args.robot_path_preflight and proof_control.state=='IDLE' and proof_control.item is None and parked \
+                        and proof_raw['robot_clear'] and len(proof_raw['scrap_lid_ids'])>=proof_plan['scrap_capacity_lids']:
+                    scrap_exchange_step(tick)
                 request=handling.item if handling.state=='WAIT_PROOF' else None
                 proof_command=proof_control.step(tick,proof_image,request_body=request,reported_gross_kg=handling.mass)
                 proof_scene.command(proof_command)
@@ -925,6 +959,7 @@ def main():
             contents=contents.snapshot(),fillers={L:{'state':f.state,'completed':f.completed} for L,f in fillers.items()},
             maximum_balance_kg_kg_J=maximum_balance,maximum_mass_mirror_pose_change_m=maximum_mirror_pose_change,mass_updates=mass_update_count)
         if rest_surfaces:result.update(surface_rest_off=True,surface_rest_switches=rest_surfaces.switches)
+        if scrap_exchange:result.update(scrap_tray_exchange=True,scrap_tray_exchanges=scrap_exchanges);write('scrap_tray_exchanges.json',scrap_exchanges)
         # S0-1N v3: the removals file exists even when nothing was removed (v2's boundary reader found no file).
         if boundary_sink:write('boundary_removals.json',boundary_removals)
         timeline.pause();stage.GetRootLayer().Export(str(args.output/'packaging.usda'))

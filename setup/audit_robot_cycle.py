@@ -98,7 +98,7 @@ def handoff_condition(tx,kind,body,robot,mass,manifest,grip,zones):
 
 
 def lid_on_body(body,lid,p,s,limit):
-    """S0-1N v3 reader revision, Q502 v9 flagged jobs only: the loose lid stays on its own body - upright, the body's top
+    """S0-1N v3 reader revision (v9 flagged jobs; v4: every REJECT-route body under a v9 profile): the loose lid stays on its own body - upright, the body's top
     edge at the lid underside within the seat tolerance, its centre within the profile's recoverable lateral offset - but
     need not be inside the seated domain (by definition it is not)."""
     sx,sy,sz=p['body_size_m'];lx,ly,lz=p['lid_size_m'];underside=lz/2-p['lid_membrane_m']
@@ -150,6 +150,11 @@ def audit(folder):
     # Route by the declared fault profile, not by the controller: REJECT for weak_closure lane-A bodies, GOOD otherwise.
     route_of={uid:'REJECT' if expected_verdict(m,uid)=='REJECT' else 'GOOD' for uid in uids}
     loose=flagged_loose_lids(m,r)
+    # S0-1N v4 reader revision: under a Q502 v9 profile every REJECT-route body (its weak retainer must be broken, checked
+    # below) keeps the lid-on-own-body rule over its carry window, not only the v9-flagged jobs: a free lid within the
+    # recoverable offset is on its body but need not be inside the seated domain (acceptance_v3, A002: 1.50 mm, unflagged).
+    recoverable=m.get('q502_proof_plan',{}).get('maximum_recoverable_lid_offset_y_m')
+    on_body_rule={uid for uid in uids if recoverable is not None and route_of[uid]=='REJECT'}|{uid for uid in loose if route_of.get(uid)=='REJECT'}
     for uid in uids:
         body_lids[uid]=r['capper_claims'][uid[0]][uid]['lid_id']
         expected.update({'physical_robot_pick_'+uid:('PICK_'+uid[0],'ROBOT'),'physical_robot_place_'+uid:('ROBOT','Q502'),
@@ -216,7 +221,7 @@ def audit(folder):
                 lid=caps[uid[0]]['lid_states'][body_lids[uid]]
                 pose_now={'p':body['position_world_m'],'q':body['orientation_wxyz']}
                 checks['same_original_lid_through_export'] &= (lid_on_body(pose_now,lid,m['package'],m['capper_plan'],m['q502_proof_plan']['maximum_recoverable_lid_offset_y_m'])
-                    if uid in loose and route_of[uid]=='REJECT' else seated(pose_now,lid,m['package'],m['capper_plan']))
+                    if uid in on_body_rule else seated(pose_now,lid,m['package'],m['capper_plan']))
             for tid,tx in selected.items():
                 if tx['item_id']!=uid or tx['sender']!='ROBOT' and tx['receiver']!='ROBOT':continue
                 condition=handoff_condition(tx,'arrival',body,raw,a['body_masses_kg'][uid],m,grip,zones)
@@ -292,7 +297,7 @@ def audit(folder):
         timing[uid]=stamps
     checks={k:bool(v) for k,v in checks.items()}
     return {'passed':all(checks.values()),'scope':'Finite original-body dual-line fill/closure/Q502/unload/supported-export commissioning only; upstream/shared utilities/CIP/actual PLC/ROS2/sustained campaigns/recovery not qualified.',
-            'checks':checks,'packaging':core,'proof':proof,'handoff_checks':checked,'original_ids':sorted(uids),'physics_frames':frame,
+            'checks':checks,'packaging':core,'proof':proof,'handoff_checks':checked,'original_ids':sorted(uids),'lid_on_body_rule_ids':sorted(on_body_rule),'physics_frames':frame,
             'maximum_body_motion_residual_m':max_motion,'maximum_bounds_reconstruction_error_m':max_bounds,'maximum_FK_error_m_rad':max_fk,'maximum_mount_error_m_rad':max_mount,
             'jaw_load_error_kg':max_load,**({'dock_full_refusals':{u:len(v) for u,v in dock_refusals.items() if v}} if sink else {}),'body_jaw_reaction_error_N':max_reaction,'inflight_after_TTL_rows':expired_rows,
             'event_derived_stage_times':timing,'steady_state_capacity_qualified':False,

@@ -85,6 +85,10 @@ def audit(folder,*,robot_loading=False,robot_cycle=False):
     # Declared revision S0-1N: a seated lid that left the model with its body at a boundary exit is not judged after it.
     sink=robot_cycle and (m.get('outbound_plan') or {}).get('boundary_collection') is not None
     lid_exit={v['lid']['lid_id']:v['tick'] for v in (r.get('boundary_removals') or {}).values() if v.get('lid')} if sink else {}
+    # Declared revision S0-1N v4: a scrapped lid that left the model in a scrap-tray exchange is likewise not judged after it
+    # (the Q502 proof reader checks the exchange itself).
+    if robot_cycle and m.get('scrap_tray_exchange'):
+        lid_exit.update({l['lid_id']:e['tick'] for e in r.get('scrap_tray_exchanges') or [] for l in e['lids']})
     with gzip.open(folder/'capper_physics_witnesses.jsonl.gz','rt',encoding='utf-8') as stream:
         for line in stream:
             row=json.loads(line);L=row['lane'];f=row['frame'];frame_count[L]+=1
