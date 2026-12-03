@@ -18,14 +18,15 @@ the design so that sustained operation (S1) can start.
 
 Done when all of these pass, each by its own preregistered reader. The two H-fixes passed their gates HF0–HF2 on
 30 November ([report](docs/scenarios/WET_HFIX_DECLARATION_20261130_EN.md)), and all eight wet gates passed again on the revised plant
-on 1 December ([report](docs/scenarios/WET_HFIX_REQUALIFY_20261130_EN.md)). Next: S0-1, S0-2 and S0-6.
+on 1 December ([report](docs/scenarios/WET_HFIX_REQUALIFY_20261130_EN.md)). S0-1 passed natively on 3 December
+([report](docs/scenarios/S0_1_BOUNDARY_SINK_20261201_EN.md)). Next: S0-2 and S0-6.
 - [x] **H-fix: mix-low switch** ([#1](https://github.com/infinitywings/plantarena/issues/1)) reads the combined mix inventory with hysteresis; a
       driven drain to the switch shows no chatter.
 - [x] **H-fix: isolating recirculation valve** ([#2](https://github.com/infinitywings/plantarena/issues/2)); a stopped recirculation passes no flow
       above the isolating-closure limit used for the other cuts.
 - [x] **Wet requalification** on the revised plant ([#3](https://github.com/infinitywings/plantarena/issues/3)): the RQ, DC1, TR and H readers pass
       unchanged or with declared revisions.
-- [ ] **S0-1 boundary sink, native** ([#6](https://github.com/infinitywings/plantarena/issues/6)): at least 6 bodies per route reach the sink,
+- [x] **S0-1 boundary sink, native** ([#6](https://github.com/infinitywings/plantarena/issues/6)): at least 6 bodies per route reach the sink,
       support contact on every zone transit, no removal before the last zone, and
       back-pressure with collection paused.
 - [ ] **S0-2 filled grip, native** ([#7](https://github.com/infinitywings/plantarena/issues/7)): filled 1.10 kg ledge-grip lifts and forced-release
@@ -42,9 +43,9 @@ Concentration and condensation (S0-5) stay in G1 but start after S1, as declared
 
 | Gate | Status | Milestone work |
 |---|---|---|
-| G0 Process rationale | 🚧 | S0-1 (code ✅, native run ⬜), S0-2 ⬜, S0-3 ✅, S0-4 ✅, S0-5 (after S1) ⬜, S0-6 (code ✅, PLC wiring ⬜), review package ⬜ |
+| G0 Process rationale | 🚧 | S0-1 ✅ (native, 3 December), S0-2 ⬜, S0-3 ✅, S0-4 ✅, S0-5 (after S1) ⬜, S0-6 (code ✅, PLC wiring ⬜), review package ⬜ |
 | G1 Wet loop | 🚧 | Lines, CIP, filling and switches ✅; mix-low hysteresis ✅ (HF1); isolating recirculation valve and inlet-high hysteresis ✅ (HF2); requalification ✅ (RQ-HFIX, 8/8); STAG-OPEN ⬜; concentration and condensation ⬜ |
-| G2 Discrete loop | 🚧 | Fill to GOOD/REJECT export ✅; external container ingress ⬜; supported dock and boundary sink (S0-1) ⬜; filled grip (S0-2) ⬜ |
+| G2 Discrete loop | 🚧 | Fill to GOOD/REJECT export ✅; external container ingress ⬜; supported dock and boundary sink (S0-1) ✅; filled grip (S0-2) ⬜ |
 | G3 Control and clock | ✅ | R1–R4, C1–C3, Gate C (19 November) |
 | G4 Sustained operation | ⬜ | S1 campaigns at 18.5 packages per hour on both lines, with CIP, changeovers, planned stops and restarts |
 | G5 Coupling, faults, recovery | ⬜ | S2 fault matrix with matched references: receiver blockage, utility and CIP interruption, no-container fill, bad closure, jam and drop, false ready, lost receipt, full stocks |

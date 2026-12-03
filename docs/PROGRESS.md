@@ -133,7 +133,12 @@ R1 → CIP → R2 in 5,274 s with no state reset.
   - The receiver holds about two batches per line.
 
 **[Plan S0-1N](scenarios/S0_1_BOUNDARY_SINK_20261201_EN.md) (1–2 December): native boundary sink; acceptance v1b,
-v2 and v3 FAIL upstream of the dock; v4b met every physical criterion but FAIL on two defects; revision v5 declared.**
+v2 and v3 FAIL upstream of the dock; v4b met every physical criterion but FAIL on two defects; acceptance v5 PASS.**
+- **v5: PASS (3 December).** Both readers pass. Endpoint at 2196.2 s of simulation (about 18,175 s of wall time):
+  12 shipped, 6 per route, each removed from the last zone after 60 s of rest and shipped only once absent. 30
+  `dock_full` refusals while paused with a full dock (first at 1478.9 s), none faulting the cell; collection resumed
+  after the 60.0 s hold. Two scrap-tray exchanges (928.2 s, 1886.6 s). Zero robot-fixture contact. Closes issue #6;
+  no whole-testbed gate claimed.
 - **v3: the creep fix worked.** 3600 s of simulation in 27,966 s of wall time. The robot
   no longer stalled at the pickup: 5 bodies exported, at v2's cadence.
 - **v3: what stopped it.** The Q502 scrap tray held its capacity of 3 lids after three

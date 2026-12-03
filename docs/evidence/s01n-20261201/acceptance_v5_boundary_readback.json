@@ -1,0 +1,61 @@
+{
+  "passed": true,
+  "checks": {
+    "run_completed_without_fault": true,
+    "six_per_route": true,
+    "every_export_shipped_and_every_shipment_exported": true,
+    "supported_receipt_on_every_zone_transit": true,
+    "removal_only_from_last_zone_after_rest": true,
+    "no_exit_from_other_zones": true,
+    "shipped_only_after_physical_absence": true,
+    "collection_paused_before_any_request": true,
+    "dock_full_refusal_while_paused_with_four_bodies_stored": true,
+    "refused_body_later_reserved_and_exported_on_its_route": true,
+    "no_reservation_accepted_while_dock_full": true,
+    "collection_resumed_after_declared_hold": true,
+    "removed_bodies_parked_beyond_dock_without_contact": true
+  },
+  "shipped_per_route": {
+    "GOOD": [
+      "B000",
+      "B001",
+      "B002",
+      "B003",
+      "B004",
+      "B005"
+    ],
+    "REJECT": [
+      "A000",
+      "A001",
+      "A002",
+      "A003",
+      "A004",
+      "A005"
+    ]
+  },
+  "failed_transits": [],
+  "failed_removals": [],
+  "back_pressure": {
+    "paused_tick": [
+      0
+    ],
+    "resumed_tick": [
+      923370
+    ],
+    "refusals": 30,
+    "refusals_while_paused_with_full_dock": 30,
+    "hold_s": 60.0
+  },
+  "bodies_moving_after_removal": [],
+  "removals": 12,
+  "shipped": 12,
+  "final_sim_s": 2196.2,
+  "inputs_sha256": {
+    "result.json": "696f1e17198376982ad60c7a35bb48235549ec784f5c0fc80abea0c938eb85a7",
+    "manifest.json": "585f8e5fc1bf8a495b1d2e46d28301610364e8b6b42c04c256115d96c09097fb",
+    "physical_transfers.json": "c13daab3d260b490a1eb7f5c45cbdda7fa1e4dc745fd066d1c581edd3af05993",
+    "boundary_removals.json": "b1925a673189ed791f3baf72a9a1003fb9fe2dbbe80c5a77a4c5b7470717781c"
+  },
+  "reader_sha256": "e4e65357a02ca8d242837a0152b47252f1f2266a6c93f07f1e6b002b490e9471",
+  "whole_testbed_qualified": false
+}

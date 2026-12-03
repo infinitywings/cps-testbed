@@ -569,6 +569,43 @@ Outputs are in `outputs/s01n_20261201/creep_probe_v1` and `creep_probe_v1b`.
   needs about 18,000 s.
 - **Unchanged.** The criteria and every other flag and profile. The v4b verdict stands.
 
+### Acceptance v5: PASS (3 December)
+
+Both verdict readers pass on `acceptance_v5`
+(`outputs/s01n_20261201/acceptance_v5_cycle_readback.json` and
+`acceptance_v5_boundary_readback.json`); the admission preflight `path_preflight_v5` and
+its two readers passed first.
+
+- **Run.** The component endpoint was met at 2196.2 s of simulation in about 18,175 s of
+  wall time (budget 30,000 s). No fault, no fall, no overlap, zero robot-fixture contact.
+- **Shipments.** 12 shipped, 6 per route: A000–A005 on REJECT, B000–B005 on GOOD. Each
+  was exported over a supported receiver (`REJECT_03` / `GOOD_03`, receiving support
+  9.3–11.1 N against about 10.9 N of weight), carried zone by zone to the last zone,
+  removed there after at least 60 s of rest, and shipped only once no zone image showed
+  it. The last export was at 2068.7 s and the last removal at 2195.1 s.
+- **Back-pressure.** Collection was paused from tick 0. The first `dock_full` refusal
+  came at 1478.9 s with all four storage zones of the route holding a body. There were 30
+  refusals, all while paused with a full dock; none faulted the cell, no reservation was
+  accepted on a full dock, and every refused body was later reserved and exported on its
+  own route. Collection resumed after the declared 60.0 s hold.
+- **Removals.** 12, between 1539.0 and 2195.1 s, each from the last zone, fully inside
+  it, carrying at least 0.8 of its weight. Every removed body (and each GOOD lid) sits at
+  its parking slot beyond the dock end with simulation disabled and no contact.
+- **Scrap tray.** Two exchanges, at 928.2 s (LA000–LA002) and 1886.6 s (LA003–LA005),
+  each on a full tray with Q502 idle, the fixture parked and the robot clear, every lid
+  at rest for 1 s. Every REJECT body's lid was in the tray or in an exchange at the
+  endpoint.
+- **Report only.** About 19.7 bodies per simulated hour over the whole run (12 in
+  2196.2 s, including the 60 s hold and the cold start); the hold lasted 60.0 s.
+- **What this establishes.** The native boundary sink and the dock back-pressure on the
+  Isaac cycle under Python cell control, within the scope below. It closes S0-1N
+  ([issue #6](https://github.com/infinitywings/plantarena/issues/6)). It does not
+  qualify sustained capacity (S1), PLC wiring (S0-6), the filled grip (S0-2) or any
+  whole-testbed gate; `whole_testbed_qualified` stays false.
+- **History kept.** v1b, v2, v3 and v4b failed and stay recorded above, as does the v4
+  gate stop. The capper revalidation v6 and the reader corrections were declared before
+  the runs that used them.
+
 ## Preregistered acceptance run (S0-1N v1)
 
 **Configuration.**
