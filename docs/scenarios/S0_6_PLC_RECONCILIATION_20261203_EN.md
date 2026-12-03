@@ -1,0 +1,133 @@
+# Plan S0-6P: the dry PLC requests reconciliation of a held robot delivery; Python decides it
+
+Declared 3 December 2026, before any S0-6P code is written. Part of the current goal (design
+freeze, [ROADMAP](../../ROADMAP.md)); GitHub issue
+[#8](https://github.com/infinitywings/plantarena/issues/8). The decision side was
+implemented and unit-tested on 24 November
+([PLAN_NEXT_STEPS, S0-6 code result](../PLAN_NEXT_STEPS_20261109_EN.md)):
+`ReceiverReservations.reconcile_held` in `sim/materialflow/transfers.py` resolves a
+FAULT_HELD transfer only on a current, trusted, supported location witness. Its first native
+use is the S0-2N drop recovery (Q502 held transfer → `DROP_TRAY`, Python cell control).
+
+## What is missing
+
+The dry-line PLC (`plc/dry_line/*.st.in` → `DryLineControl.st`; STruC++ + OpenPLC v4,
+checked transaction by transaction against the Python twin `sim/materialflow/dry_plc.py`)
+ports `OutboundControl` line by line. A robot delivery that departs and is not received
+before its deadline becomes FAULT_HELD (`Outbound.st.in`, RState 4). Today:
+
+1. the PLC holds that route's entry belt for ever. Only a late stable receipt can clear the
+   hold; nothing else releases it;
+2. neither the PLC nor `OutboundControl` exposes a request for reconciliation, and no input
+   carries a decision back;
+3. `OutboundControl` cannot apply `reconcile_held`. A RECONCILED_RECEIVED outcome would leave
+   the body outside the outbound transport, and a RECONCILED_DIVERTED one would leave the
+   pending delivery open;
+4. the twin encoder (`dry_plc.RES_STATES`) has no reconciled states.
+
+## Design
+
+The PLC **requests**; Python **decides** with `reconcile_held` on a native witness; the PLC
+**applies** the decided outcome. A timeout never decides, and the PLC never decides.
+
+### Python (`sim/materialflow/receiving.py`, `OutboundControl`)
+
+- `reconciliation_requests()` returns, per route, the item of the pending delivery that is
+  FAULT_HELD and has no reported receipt (0 or absent otherwise). At most one live
+  reservation exists per route, because `reserve` already refuses a route with a RESERVED,
+  IN_TRANSIT or FAULT_HELD reservation.
+- `reconcile_held(item_id, witness, tick)` calls `robot_book.reconcile_held` for that
+  delivery with the outbound observers (`native.pose_contact`, `native.outbound_contact`).
+  The refusal `ValueError` propagates and nothing changes: the hold stays and the request
+  remains.
+  - **RECONCILED_RECEIVED** (the witness zone is the route's entry): the body enters the
+    outbound transport as on a stable receipt. It sets `transport.locations[item] = entry`
+    and `reported_received_tick = tick`, and logs a `held_delivery_reconciled_received`
+    event.
+  - **RECONCILED_DIVERTED** (any other zone): the delivery is closed with
+    `reconciled_diverted_tick = tick` and the body gets no outbound location. The custody
+    ledger must still witness the physical move.
+- The entry hold in `step` already tests only RESERVED, IN_TRANSIT and FAULT_HELD, so both
+  outcomes lift it. A late stable receipt while FAULT_HELD still claims as before.
+- `summary()` adds nothing new. The reconciliation record is inside `robot_receiving`,
+  which is the existing checkpoint.
+
+### PLC (`plc/dry_line/Outbound.st.in`, registers `sim/materialflow/dry_io.py`)
+
+- **New input words, appended after `PickClear`:**
+  - `ORecSeq`: a sequence number. 0 means no decision; a new decision has the last applied
+    value + 1.
+  - `ORecItem`: the item ID.
+  - `ORecOutcome`: 1 for received, 2 for diverted.
+- **New output words, appended after `Overflow`:**
+  - `ORecReq[1..2]`: per route, the requested item (0 for none). It is set while RState is
+    4 and the pending delivery has no receipt.
+  - `ORecAck`: the last applied sequence number.
+  - `ORecReason`: 0 for accepted. Otherwise a `cell_plc.REASONS` code: a sequence error
+    returns `out_of_order` (code 11, as in `Message`); an item not in RState 4 or an outcome not 1 or 2 returns
+    `execution_uncertain`.
+- **New method `Outbound.Reconcile(Seq, Item, Outcome)`,** called once per block-C scan
+  before `Step` when `Seq <> 0` and `Seq <> ORecAck`.
+  - Outcome 1: RState 6, `T.SetLocation(Item, Entry[route])`, the pending receipt tick set to
+    `Now`, and `Reported[route] := Item`.
+  - Outcome 2: RState 7.
+  - Both outcomes free the slot and lift the hold, because every scan test is on states 1,
+    2 and 4.
+- **New states in the twin's `RES_STATES`:** `RECONCILED_RECEIVED: 6` and
+  `RECONCILED_DIVERTED: 7`. `encode` and `block_c` carry the new fields.
+- **Old offsets are unchanged.** The new fields are appended to the word areas, so every
+  existing word keeps its offset and the LINT areas keep their content. The Modbus base of
+  the LINT holding registers moves with the larger word count; `modbus_io.c` takes its sizes
+  from the regenerated spec.
+- **The Python decision hook in the closed loop (`dry_plc_loop`):** an optional
+  `reconciler(tick, requests) -> decision or None` supplied by the driver. Without one, the
+  decision inputs stay zero, so old configurations run as before apart from the appended
+  registers.
+
+## Acceptance (S0-6P)
+
+1. **Python unit tests** (`tests/test_materialflow_receiving.py`), with witnesses built from
+   the native `gc_v3` arrival witnesses already used by the transfer tests. They must show:
+   - the request appears only in FAULT_HELD without a receipt, and per route;
+   - received: the body is on the entry in the transport, the hold is lifted, the slot is
+     free, a new reservation on the route is admitted, and the body is then transported
+     on;
+   - diverted: no outbound location, the pending delivery is closed, the hold is lifted,
+     and the route can be reserved again;
+   - refused (no witness, stale, untrusted observer, another body, unsupported,
+     unlocated): nothing changes and the request remains;
+   - a late stable receipt still claims;
+   - a checkpoint and restore round trip keeps the record.
+2. **Register spec tests:**
+   - every existing field keeps its word or LINT offset;
+   - pack and unpack round-trip the new fields;
+   - `encode` maps states 6 and 7.
+3. **Regenerated and compiled PLC.** `gen_dry_plc.py`, the pinned STruC++ compile and the
+   OpenPLC v4 build succeed, with a new build receipt.
+4. **Identity on the admitted R4-P1 trace.** `check_dry_plc_replay.py` on `trace_v1` gives
+   0 mismatches. A projection digest over the pre-S0-6P register fields must equal the
+   admitted row hash `7795f3dd…`. The gap and repeat latch checks must reproduce their
+   recorded outcome.
+5. **Plant builds.** `check_plant_c2_replay.py` and the C3 restart re-drive must reproduce
+   their recorded verdicts on the regenerated plant programs.
+6. **End to end.** One open-loop trace drives the PLC and the twin together: a robot
+   delivery departs and is never received, so it becomes FAULT_HELD. Then each of three
+   variants is applied:
+   - (a) a received decision;
+   - (b) a diverted decision;
+   - (c) no decision (a refused witness).
+
+   Every transaction must match between the PLC and the twin (0 mismatches), including
+   `ORecReq`, `ORState` 4 → 6 or 7, `OLoc`, the entry belt hold and its release, and
+   `ORecAck` / `ORecReason`. The full tick timestamps of the request, the decision and the
+   release are reported.
+
+## Not claimed
+
+- **Native S2 cases.** The lost-receipt and jam/drop cases on the native plant are S2
+  scenarios; they must end in one of these three outcomes when they run.
+- **Native witnesses in the dry closed loop.** Producing native witnesses from inside the
+  dry PLC closed loop belongs to S2.
+- **Other PLC programs.** No other PLC program changes, apart from the regenerated shared
+  `Outbound` part.
+- **No whole-testbed gate.**
