@@ -122,6 +122,40 @@ The PLC **requests**; Python **decides** with `reconcile_held` on a native witne
    `ORecAck` / `ORecReason`. The full tick timestamps of the request, the decision and the
    release are reported.
 
+## Freeze (3 December 2026, before any acceptance run)
+
+Code frozen at commit `130ef13` on branch `codex/s06p-plc-reconcile`. Acceptance runs
+`docs/evidence/s06p-20261203/launch_s06p_v1.ps1` on the frozen commit.
+
+The development runs before the freeze stay under `outputs/s06p_20261203/`. They are not
+acceptance evidence:
+
+- **R4-P1 identity:** 0 mismatches over 25,490 transactions. The legacy projection
+  reproduces `7795f3dd…`. Gap and repeat reproduce `dcbbc4c7…` and `8ce16b66…`.
+- **End to end:** all three variants ran with 0 mismatches over 17,717 transactions.
+- **C2-P1:** reproduced chain `91acad…`. There were no dry or wet mismatches, and the
+  appended words stayed zero.
+- **C3-P1:** the six-restart re-drive reproduced chain `61221753…` over 54,284
+  transactions.
+
+Details fixed by the freeze:
+
+- **Legacy traces.** Traces recorded before S0-6P carry 519 input words. The replay
+  checkers handle them in three steps:
+  - they convert the written registers with `dry_io.from_legacy_written`, so the
+    appended decision words are zero;
+  - they compare only the legacy part of the output words (`dry_io.legacy_qw`);
+  - they require every appended output word to stay zero.
+
+  The C3 chain covers only the legacy part, so it stays comparable with the recorded
+  chain.
+- **Shared templates.** Three live plant programs share the templates, and each was
+  regenerated: `plc/plant` (C1), `plc/plant_c2` (C2, also used by C3) and `plc/plant_gc`
+  (Gate C). Each diff contains only the S0-6P lines, the program hashes and the hashes of
+  the two changed templates. The Gate C program compiles and builds; no Gate C run is
+  part of this acceptance. `plc/plant_c3` is a superseded record and is left unchanged.
+- **Acceptance item 2.** `tests/test_s06p_registers.py` covers the register spec tests.
+
 ## Not claimed
 
 - **Native S2 cases.** The lost-receipt and jam/drop cases on the native plant are S2
