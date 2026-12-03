@@ -56,7 +56,7 @@ class CellControl:
         self.loading=loading_control;self.unload_plan=unload_plan;self.order_count=order_count
         self.mode='LOAD';self.unloading=None;self.completed=[];self.history=[];self.events=[]
         self.next_lane='A';self.first_ready={};self.next_sequence=0;self.inspection_reset_needed=False
-        self._completed_owners={};self._fault=None;self.last_tick=-1
+        self._completed_owners={};self._fault=None;self.last_tick=-1;self.dropped=[]
 
     @property
     def state(self):
@@ -90,7 +90,7 @@ class CellControl:
 
     def _select(self,tick,image):
         for ready in image.ready_bodies:self.first_ready.setdefault(ready.item_id,tick)
-        ready=[v for v in image.ready_bodies if v.item_id not in self.completed]
+        ready=[v for v in image.ready_bodies if v.item_id not in self.completed and v.item_id not in self.dropped]
         preferred=[v for v in ready if v.lane==self.next_lane]
         if preferred:ready=preferred
         if not ready:return
@@ -109,6 +109,15 @@ class CellControl:
                 self.inspection_reset_needed=False
             if self.loading.state=='IDLE':self._select(tick,image)
             command=self.loading.step(tick,image)
+            if self.loading.state=='DROP_DONE':
+                # S0-2N: the order closes as dropped (body reconciled into DROP_TRAY); no export is inferred.
+                uid=self.loading.item;self.dropped.append(uid);self._completed_owners[uid]=self.loading.reported_owner.get(uid)
+                self.next_lane='B' if self.loading.lane=='A' else 'A'
+                self.history.append({'loading':copy.deepcopy(self.loading.summary()),'unloading':None,'unload_events':[],'inspection':None,'dropped':True})
+                self.events.append({'tick':tick,'event':'order_closed_dropped','item_id':uid,'destination':self.loading.reported_owner.get(uid)})
+                if len(self.completed)+len(self.dropped)>=self.order_count:self.mode='COMPLETE';return self._hold_command()
+                self.loading._move('IDLE',tick);self.loading.item=None;self.loading.lane=None;self.loading.mass=None
+                return command
             if self.loading.state=='WAIT_PROOF' and inspection.get('state')=='READY_UNLOAD' and fixture_clear:
                 if inspection.get('item_id')!=self.item:
                     self.fault('inspection_body_identity_mismatch',tick);return self._hold_command()
@@ -126,7 +135,7 @@ class CellControl:
             self.history.append({'loading':copy.deepcopy(self.loading.summary()),'unloading':copy.deepcopy(unloader.summary()),
                                  'unload_events':copy.deepcopy(unloader.events),'inspection':copy.deepcopy(inspection)})
             self.events.append({'tick':tick,'event':'reported_order_receiving_complete','item_id':uid,'physical_export_not_inferred':True})
-            if len(self.completed)>=self.order_count:self.mode='COMPLETE'
+            if len(self.completed)+len(self.dropped)>=self.order_count:self.mode='COMPLETE'
             else:
                 # Reset only controller job state after reported supported
                 # receipt. Do not reset plant, inventory, actors or history.
@@ -141,6 +150,6 @@ class CellControl:
     def summary(self):
         return {**self.loading.summary(),'state':self.state,'mode':self.mode,'reported_owner':self.reported_owner,
                 'unloading':self.unloading.summary() if self.unloading else None,'fault':self.fault_reason,
-                'completed_receiving_orders':list(self.completed),'requested_orders':self.order_count,
+                'completed_receiving_orders':list(self.completed),**({'dropped_orders':list(self.dropped)} if self.dropped else {}),'requested_orders':self.order_count,
                 'inspection_reset_requested':self.inspection_reset_needed,'order_history':self.history,
                 'physical_export_or_goal_completion_inferred':False}

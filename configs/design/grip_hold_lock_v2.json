@@ -1,0 +1,14 @@
+{
+  "id": "s02n-grip-hold-lock-v2",
+  "status": "declared_3_december_2026_as_S0_2N_amendment_3_after_development_smoke_v2_before_any_acceptance_run",
+  "basis": "docs/scenarios/S0_2_FILLED_GRIP_20261203_EN.md (Amendment 3)",
+  "revision": "v1 engaged only when both measured jaw speeds stayed below 2 mm/s for 0.1 s. Development smoke_v2 (not evidence): the jaws chatter at the physics step rate (median 5.6 mm/s, max 12 mm/s) while holding position within microns, so v1 engaged once in four grasps. v2 judges stillness by the range of each jaw position over the 0.1 s settle window. Everything else is v1.",
+  "mechanism": "As grip_hold_lock_v1: after a HOLD close has completed its stroke ramp and each measured jaw position has stayed within the engage range over the settle window, each jaw drive is re-targeted at its own measured position plus an inward preload/stiffness offset and switched to the lock stiffness, damping and force limit. Any non-HOLD command (OPEN, SOFT, or the actuator-level forced release) restores the body_gripper_v4 force-limited drive at once. The payload stays unconstrained.",
+  "lock_stiffness_N_m": 20000,
+  "lock_damping_N_s_m": 200,
+  "lock_force_limit_N": 40,
+  "preload_N": 2.0,
+  "engage_jaw_position_range_below_m": 0.0002,
+  "engage_settle_s": 0.1,
+  "scope": "Reference tool control behaviour, not a commercial gripper qualification."
+}

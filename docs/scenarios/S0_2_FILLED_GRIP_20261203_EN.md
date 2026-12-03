@@ -87,7 +87,8 @@ reported, not hidden.
 ### Controller response (Python cell control)
 
 1. **Detection.** In a loaded carry state (`PICK_CLEAR`, `Q_HOVER`, `Q_LOW`), a grip load
-   below 0.25 of the reported gross mass for 0.1 s moves the loading control to
+   below 0.25 of the reported gross mass for 0.1 s, while Q502 also carries less than 0.25
+   of it, moves the loading control to
    `DROPPED`. It commands the jaws OPEN, starts no new motion (the arm finishes its
    current motion; no protective stop is modelled), and stops reporting the body as held.
 2. **Reconciliation.** The body's Q502 transfer (departed at pickup) times out to
@@ -146,6 +147,181 @@ new reader `setup/audit_filled_grip.py` all pass.
 
 **Report only:** per-frame ledge share extremes, the side-friction share, peak impact
 speed and tray force, the lid's final pose, and the recovery time to the next pick.
+
+## Amendment before any run (3 December)
+
+- **Detection while placing.** As first written, a grip load below 0.25 of the gross in
+  `Q_LOW` would also fire when the body is set down on Q502, a normal placement. The
+  condition now also requires Q502's own load reading for the body to be below 0.25 of
+  the gross. Found while writing the controller, before any S0-2N run.
+
+## Amendment 2, after development smoke v1 and before any acceptance run (3 December)
+
+**Development smoke v1** (`outputs/s02n_20261203/smoke_v1`; two orders, forced release on
+A000, unadmitted; not evidence) completed. The drop path worked end to end: release in
+`Q_HOVER`, detection 0.9 s later, the body at rest in the tray, `RECONCILED_DIVERTED`,
+custody `ROBOT → DROP_TRAY`, no robot-tray contact, and the next order exported. The
+filled-grip reader failed four checks. What the stored frames show:
+
+- **The jaw pair floats.** Both `body_gripper_v4` jaws are independent 2 N force-limited
+  drives, saturated in HOLD, so the pair has no centring stiffness. During laden moves
+  the jaws and body drifted together up to 4 mm across the carrier, one jaw lifted up to
+  2.2 mm off the body side, and the body slid up to 4.2 mm along the ledges. Body
+  horizontal acceleration peaked at 5.4 m/s² against 3.0 m/s² at the carrier, close to
+  the ledge friction limit (μg ≈ 4.9 m/s²). In-tool motion reached 1.9, 4.4 and 8.1 mm
+  against the 1 mm bound.
+- **Ledge share.** 154 of 690 judged blocks failed, all in the long laden moves
+  (`Q_HOVER`, `U_DEPART`, `U_OUT_HOVER`). The unclassified upward points lie exactly on
+  the ledge-top plane and the body floor plane, but 1–2.8 mm outside the ledge footprint
+  laterally, at the same frames as the float above.
+- **Tool–lid contact (1.17 N)** occurred only after the forced release (frames
+  24163–24208): the dropped body hung on the opening jaws and its lid touched a jaw. No
+  tool–lid contact above 0.02 N occurred in controlled handling.
+- **Lid.** The body came to rest on its side with its top at 0.74 m, above the 0.72 m rim.
+  Its lid came to rest on the body, overhanging the +Y wall.
+
+**Changes, all declared before any acceptance run:**
+
+1. **Self-locking hold** (`configs/design/grip_hold_lock_v1.json`, new flag
+   `--grip-hold-lock`).
+   - After a HOLD close has finished its stroke ramp and both measured jaw speeds stay
+     below 2 mm/s for 0.1 s, each jaw drive is re-targeted at its own measured position
+     plus a 2 N inward preload. It is then held at 20 kN/m, 200 N·s/m and a 40 N limit,
+     as a non-back-drivable jaw drive holds where it stalled.
+   - Any non-HOLD command, including the actuator-level forced release, restores the v4
+     drive at once.
+   - The payload stays unconstrained. Gripper geometry, the 2 N closing force, paths and
+     plans are unchanged.
+2. **Tray v2** (`configs/design/drop_recovery_v2.json`). The floor is lowered from 0.62 to
+   0.50 m and the wall raised from 0.10 to 0.22 m. The rim stays at 0.72 m, so the robot
+   path clearance is unchanged; the wall now exceeds the body length plus a lid.
+3. **Lid bound scope.** The 0.1 N tool–lid bound covers every lid in controlled handling.
+   The dropped body's own lid is reported, not bounded, from the forced release on; the
+   drop is judged by item 4. The reader's cross-check against the producer's maximum uses
+   1e-5 N, not 1e-9 N (float32 against float64).
+4. **Unchanged, to be tested by smoke v2.** The load-path criteria, the ledge-point
+   classification (1 mm) and the 1 mm in-tool bound stay as written. If a development
+   smoke with the lock still fails them, the next change is declared here before any
+   acceptance run.
+
+**Reader interpretations, fixed in code before any acceptance run:**
+
+- Blocks are aligned to `frame // 6`, and only complete 6-frame blocks are judged.
+- Every lifted body must have at least one judged block.
+- A carry is one contiguous run of robot custody, measured from its first free-carry frame.
+- "Rests within 10 s and stays" means the 1 s rest is complete by 10 s and holds in every
+  later frame.
+- The boundary reader runs with `--scope s02n`: the S0-1N-only back-pressure checks are
+  listed as not applicable.
+- The tray preflight reader (`audit_filled_grip.py --preflight`) gates the acceptance
+  launch on zero robot-tray contact.
+
+**Instruments, recorded only:**
+
+- The handling stream carries the dropped item and its lid from the release on.
+- The robot-tray sensor uses the collider-checked Q502 robot links. The first attempt
+  included a link without a collider, which produced non-finite forces, and is preserved
+  as `smoke_v1_fail_tray_sensor`.
+- Non-finite sensor matrices stop the run.
+
+**Acceptance run.** It runs as written above, with `drop_recovery_v2.json` and
+`--grip-hold-lock configs/design/grip_hold_lock_v1.json`, after a fresh preflight with the
+same flags.
+
+## Amendment 3, after development smokes v2 and v3 and before any acceptance run (3 December)
+
+**Development smoke v2** (`outputs/s02n_20261203/smoke_v2`; two orders, `drop_recovery_v2`
+with the forced item set to A000, `grip_hold_lock_v1`, unadmitted; not evidence; 565.8 s
+simulated, exit 0).
+
+- **Now passing:**
+  - Tray v2 receives the body (at rest at z 0.56, peak drop speed 2.64 m/s) and its lid.
+  - The lid-scope change works: no tool–lid contact in controlled handling.
+  - No robot–tray contact.
+- **Still failing:**
+  - Ledge share: 184 of 705 judged blocks, all in `Q_HOVER`, `U_DEPART` and
+    `U_OUT_HOVER`.
+  - In-tool motion: 1.9, 4.1 and 11.1 mm against the 1 mm bound.
+  - Accounting: A005 and B005 were still on the upstream conveyors between two stations
+    when the two-order run stopped.
+
+What the stored frames show:
+
+- **The v1 lock engaged at one of four HOLD grasps.** The jaws chatter at the step rate
+  (5–12 mm/s) while their positions hold within microns, so a speed criterion is almost
+  never met.
+- **With the lock engaged, the body still slid about 10 mm along the ledges.**
+  - The ledge friction alternated sign every step at its limit (about ±3.5 N per jaw).
+  - This happened only while the arm moved.
+  - The PhysX dof velocities of the wrist joints alternated sign every step, although
+    the joint positions tracked their targets within about 1e-5 rad and the
+    encoder-difference velocities were smooth. As a result the carrier velocity
+    alternated by about ±8 mm/s per step.
+  - The arm drives receive position targets only, so their damping term opposes the
+    commanded motion every step.
+
+**Changes, declared before smoke v3:**
+
+1. **Hold lock v2** (`configs/design/grip_hold_lock_v2.json`). Same as v1, except that
+   stillness is judged on each jaw's measured position range over the 0.1 s settle window
+   (below 0.2 mm), not on its instantaneous speed.
+2. **Arm velocity feedforward** (new flag `--arm-velocity-feedforward`; native motor-target
+   path only; off by default). Each arm joint drive also receives, as its velocity
+   target, the rate of the reference trajectory it already follows: the derivative of the
+   quintic time scaling times the active path-segment difference. The target is zero
+   while frozen and outside a motion. Paths, timing, position targets, drive gains and
+   the ros2_control path are unchanged. With the flag off, earlier runs (including S0-1N
+   v5) follow the identical code path.
+3. **Accounting reader.** A body whose owner is `transit:` is accounted for only when its
+   open transfer has not been received and involves no ROBOT endpoint. A body held by the
+   robot at the end is still not accounted for.
+
+**Development smoke v3** (`outputs/s02n_20261203/smoke_v3`; as smoke v2 with lock v2 and
+`--arm-velocity-feedforward`; unadmitted; not evidence; exit 0).
+
+- **The lock engaged and released at all three HOLD grasps.** These were the A000 pick,
+  which ended in the forced release, and the B000 pick and unload.
+- **In-tool motion fell to 0.014, 0.045 and 0.050 mm.** Upward side friction on the body
+  is about −3 % of its weight, so the body no longer slides.
+- **Every check passed except ledge share,** which failed 193 of 717 blocks, again only
+  in `Q_HOVER`, `U_DEPART` and `U_OUT_HOVER` (body speed up to 0.32 m/s).
+- **The unclassified upward points are not off the ledge.**
+  - They lie exactly on the ledge-top plane and the body floor plane, have vertical
+    normals, and sit at the ±50 mm ledge corners.
+  - Each is displaced about 1 mm from the ledge box and the body outline in the same
+    world direction, relative to both the jaw pose and the body pose.
+  - Classified against the poses recorded with the previous frame, every point that
+    carries more than 5 % of the weight lies within 2.1 µm of the ledge box (up to 2.65 mm
+    against the same frame's poses). All 717 blocks then pass, with a minimum share of
+    0.98.
+  - PhysX computes a step's contact points in its narrow phase, from the poses at the
+    start of the step; the recorded poses are those at the end. Part of the smoke v1 and
+    v2 "outside the footprint" points is this same artefact.
+
+4. **Load-path reader: start-of-step pairing.**
+   - The contact points of frame f are classified against the jaw and body poses
+     recorded with frame f−1.
+   - A frame without its predecessor is not a free-carry frame.
+   - The reader reports the largest distance outside the ledge box among the points it
+     classifies as ledge points.
+   - The share and mean thresholds (0.8, 0.8), the 1 mm tolerance, the block length and
+     the 1 mm in-tool bound are unchanged.
+   - This change was designed after seeing the smoke v3 failure. It is justified by the
+     solver's data timing and by the residual dropping from millimetres to micrometres;
+     no threshold moved.
+   - A unit test fixes the semantics.
+   - On smoke v3 the reader now passes every check
+     (`smoke_v3_filled_grip_readback_a3.json`). The readback with the original pairing is
+     preserved as `smoke_v3_filled_grip_readback.json`.
+   - `setup/audit_body_grip.py` (S0-0 empty grip) is not changed. Its recorded verdicts
+     stand as recorded and are not re-read here.
+
+**Acceptance run.** It runs as written above, with `drop_recovery_v2.json`,
+`--grip-hold-lock configs/design/grip_hold_lock_v2.json` and `--arm-velocity-feedforward`
+on the fresh preflight and the acceptance run. The feedforward changes arm behaviour for
+this configuration only, so the acceptance run's own cycle and boundary readers re-judge
+the S0-1N properties (six orders, both routes, removals, custody) under it. A separate
+S0-1N rerun is not part of S0-2N.
 
 ## Scope and limits
 

@@ -7,6 +7,7 @@ from setup.audit_capping import local,world
 class HandlingObserver:
     def __init__(self,ledger,plan,package):
         self.ledger=ledger;self.plan=plan;self.package=package;self.stable={};self.events=[]
+        self.tray_witnesses={}  # S0-2N: item -> current DROP_TRAY rest witness (this tick only)
 
     def _stable(self,key,condition,tick):
         if not condition:self.stable.pop(key,None);return False
@@ -21,8 +22,18 @@ class HandlingObserver:
             'support_forces_N':row['support_forces_N'],'handling_contact_forces_N':row['handling_contact_forces_N'],
             'friction_forces_N':row['friction_forces_N'],'tool':raw['tool'],'metrics':metrics}
 
+    @staticmethod
+    def tray_condition(row,weight,tray,receipt):
+        """S0-2N: body fully inside the DROP_TRAY volume, carried by the tray, and stationary."""
+        lo=row['aabb_min_world_m'];hi=row['aabb_max_world_m'];top=tray['floor_top_z_m']
+        inside=(all(lo[k]>=tray['inner_min_xy_m'][k] and hi[k]<=tray['inner_max_xy_m'][k] for k in range(2))
+            and lo[2]>=top-.003 and hi[2]<=top+tray['wall_height_m']+.1)
+        support=sum(v[2] for group in ('handling_contact_forces_N','friction_forces_N') for k,v in row[group].items() if k.startswith('DROP_TRAY:'))
+        speed=math.sqrt(sum(v*v for v in row['velocity'][:3]))
+        return inside,support,speed,bool(inside and support>=receipt['support_weight_fraction']*weight and speed<receipt['stationary_speed_m_s'])
+
     def step(self,items,raw,masses,tick):
-        p=self.plan;tool=raw['tool'];G=tool['carrier'];qcenter=p['q502_body_center_m'];envelope=p['q502_acceptance_volume_m']
+        p=self.plan;self.tray_witnesses={};drop=p.get('_drop_recovery');tool=raw['tool'];G=tool['carrier'];qcenter=p['q502_body_center_m'];envelope=p['q502_acceptance_volume_m']
         for uid,row in items.items():
             body={'p':row['position_world_m'],'q':row['orientation_wxyz']};normal=row['handling_contact_forces_N'];weight=masses[uid]*p['gravity_m_s2']
             foot=sum(normal.get(k,[0,0,0])[2] for k in ('ROBOT_JAW_MINUS','ROBOT_JAW_PLUS'))
@@ -54,3 +65,16 @@ class HandlingObserver:
                 tid='physical_robot_place_'+uid;self.ledger.observe_departure(tid,uid,'ROBOT','Q502',self._witness(row,raw,'ROBOT','departure',tick,{'crossed_source_boundary':True},metrics),now=tick)
                 self.ledger.observe_arrival(tid,self._witness(row,raw,'Q502','arrival',tick,{'fully_inside':True,'supported':True,'released':True},metrics),now=tick)
                 self.events.append({'event':'original_body_supported_q502_receipt','tick':tick,'item_id':uid,'metrics':metrics})
+            if drop:
+                tray=drop['drop_tray'];receipt=drop['tray_receipt']
+                inside,support,speed,resting=self.tray_condition(row,weight,tray,receipt)
+                key=(uid,'tray');self.stable.setdefault(key,tick) if resting else self.stable.pop(key,None)
+                if resting and tick-self.stable[key]>=round(receipt['stability_s']*600):
+                    tmetrics={**metrics,'tray_support_N':support,'speed_m_s':speed}
+                    if self.ledger.items[uid]['owner']=='ROBOT':
+                        tid='physical_robot_drop_'+uid
+                        self.ledger.observe_departure(tid,uid,'ROBOT',tray['zone'],self._witness(row,raw,'ROBOT','departure',tick,{'crossed_source_boundary':True},tmetrics),now=tick)
+                        self.ledger.observe_arrival(tid,self._witness(row,raw,tray['zone'],'arrival',tick,{'fully_inside':True,'supported':True,'released':True},tmetrics),now=tick)
+                        self.events.append({'event':'original_body_drop_tray_receipt','tick':tick,'item_id':uid,'metrics':tmetrics})
+                    if self.ledger.items[uid]['owner']==tray['zone']:
+                        self.tray_witnesses[uid]={**self._witness(row,raw,tray['zone'],'rest',tick,{'fully_inside':True,'supported':True},tmetrics),'item_id':uid}

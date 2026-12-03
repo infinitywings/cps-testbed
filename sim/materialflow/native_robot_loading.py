@@ -41,12 +41,13 @@ class NativeRobotLoading:
         from isaacsim.core.experimental.utils.stage import add_reference_to_stage
         from isaacsim.ros2.control.urdf_synth import build_full_urdf
         self.stage=stage;self.output=Path(output);self.root=Path(root);self.plan=plan;self.package=package
+        self.sensor_body_ids=list(body_paths);self.record_contact_points=False  # S0-2N: point contact data of jaw-body pairs when set
         self.arm_plan=json.loads((self.root/plan['arm_profile']).read_text());self.grip_plan=json.loads((self.root/plan['gripper_plan']).read_text())
         self.velocity_sensor=self.arm_plan.get('settling_velocity_sensor','solver_dof_velocity')
         if self.velocity_sensor not in ('solver_dof_velocity','encoder_difference'):raise ValueError('Unknown declared joint velocity instrument')
         if self.arm_plan['gripper_plan']!=plan['gripper_plan']:raise ValueError('Arm and transfer tool profiles differ')
         self.spec=json.loads((self.root/self.arm_plan['robot_spec']).read_text());self.robot_path=self.arm_plan['robot_prim'];self.frame=0;self.dt=None
-        self.world_root=None;self.correction=None;self.robot=None;self.motion=None;self.motion_token='';self.mode='OPEN';self.freeze_target=None
+        self.world_root=None;self.correction=None;self.robot=None;self.motion=None;self.motion_token='';self.mode='OPEN';self.freeze_target=None;self.velocity_feedforward=False
         self.events=[];self.paths=[];self.current=None;self.last_target=None;self.stable_since=None;self.planned={}
         self.control=plan.get('robot_control','native_motor_targets')
         if self.control not in ('native_motor_targets','ros2_control'):raise ValueError('Unknown robot control mode')
@@ -206,16 +207,23 @@ class NativeRobotLoading:
         if self.ros2:
             # The JointTrajectoryController owns the arm targets; only the tool is commanded here.
             if not self.job_bridge:self._ros2_send(next_frame)
-            self.tool.command(close=self.mode!='OPEN');self.tool.before_physics(self.dt)
+            self.tool.command(close=self.mode!='OPEN',lock=self.mode=='HOLD');self.tool.before_physics(self.dt)
             if self.mode=='SOFT':
                 for attr in self.tool.jaw_force_attrs:attr.Set(self.plan['q502_soft_closing_force_N'])
             return
         if self.freeze_target is not None:target=self.freeze_target
         else:
-            u=max(0.,min(1.,(next_frame-motion['start_frame'])/motion['frames']));u=10*u**3-15*u**4+6*u**5
+            r=(next_frame-motion['start_frame'])/motion['frames'];u=max(0.,min(1.,r));u=10*u**3-15*u**4+6*u**5
             k=u*(len(motion['path'])-1);i=min(int(k),len(motion['path'])-2);a=k-i;target=(1-a)*motion['path'][i]+a*motion['path'][i+1]
         full=self.robot.get_dof_positions().numpy().copy();full[0,self.idx]=target;self.robot.set_dof_position_targets(full);self.last_target=np.array(target)
-        self.tool.command(close=self.mode!='OPEN');self.tool.before_physics(self.dt)
+        if self.velocity_feedforward:
+            # S0-2N Amendment 3: the drive's velocity target is the reference trajectory's own rate, so the joint damping
+            # no longer opposes the commanded motion (position-only targets left the damping term braking every step).
+            rate=np.zeros(len(self.idx))
+            if self.freeze_target is None and 0.<r<1.:
+                rate=(30*r**2-60*r**3+30*r**4)/(motion['frames']*self.dt)*(len(motion['path'])-1)*(np.asarray(motion['path'][i+1])-np.asarray(motion['path'][i]))
+            velocity=np.zeros_like(full);velocity[0,self.idx]=rate;self.robot.set_dof_velocity_targets(velocity)
+        self.tool.command(close=self.mode!='OPEN',lock=self.mode=='HOLD');self.tool.before_physics(self.dt)
         if self.mode=='SOFT':
             for attr in self.tool.jaw_force_attrs:attr.Set(self.plan['q502_soft_closing_force_N'])
 
@@ -249,6 +257,15 @@ class NativeRobotLoading:
             for j in range(normal.shape[1]):
                 start=int(starts[i,j]);count=int(counts[i,j])
                 if count:friction[i,j]=ff[start:start+count].sum(axis=0)
+        points=None
+        if self.record_contact_points:
+            # S0-2N: every point contact of each touching jaw-body pair (force along the normal), for the ledge/other split.
+            cf,cp,cn,cd,cc,cs=[v.numpy() for v in self.jaw_sensor.get_contact_force_data(dt=self.dt)];points=[]
+            for i in range(normal.shape[0]):
+                for j in range(normal.shape[1]):
+                    start=int(cs[i,j]);count=int(cc[i,j])
+                    if count:points.append({'jaw':i,'item_id':self.sensor_body_ids[j],'points':[{'force_N':float(cf[k,0]),'point_world_m':cp[k].astype(float).tolist(),
+                        'normal':cn[k].astype(float).tolist(),'distance_m':float(cd[k,0])} for k in range(start,start+count)]})
         load=float(-(normal+friction)[:,:,2].sum()/self.plan['gravity_m_s2']);R=np.array(Gf.Matrix3d(Gf.Quatd(float(G['q'][0]),Gf.Vec3d(*G['q'][1:]))))
         relative=[(np.array(j['p'])-G['p'])@R.T for j in tool['jaws']];strokes=[abs(abs(p[1])-self.grip_plan['jaw_open_center_m']) for p in relative]
         predicted=self.world_root@self.fk.forward(q) if self.world_root is not None else None
@@ -263,6 +280,7 @@ class NativeRobotLoading:
             'jaw_normal_forces_N':normal.astype(float).tolist(),'jaw_friction_forces_N':friction.astype(float).tolist(),
             'predicted_grasp_world':predicted.tolist() if predicted is not None else None,'mode':self.mode,'actual_ROS2_control':self.ros2 is not None,
             'ros2_reference_targets':[float(x) for x in reference] if reference is not None else None}
+        if points is not None:self.current['jaw_contact_points']=points
         return self.current
 
     def pick_candidates(self,items):

@@ -1,0 +1,15 @@
+{
+  "id": "s02n-grip-hold-lock-v1",
+  "status": "declared_3_december_2026_as_S0_2N_amendment_2_after_development_smoke_v1_before_any_acceptance_run",
+  "basis": "docs/scenarios/S0_2_FILLED_GRIP_20261203_EN.md (Amendment 2)",
+  "finding": "Development smoke_v1 (not evidence): with two independent force-limited jaw drives (body_gripper_v4, 2 N each, both saturated in HOLD) the jaw pair has no centring stiffness. During laden robot moves the jaw pair and body drifted together up to 4 mm across the carrier, one jaw lifted up to 2.2 mm off the body side, the body slid up to 4.2 mm along the ledges, and body horizontal acceleration peaked at 5.4 m/s2 against 3.0 m/s2 at the carrier.",
+  "mechanism": "Self-locking hold: after a HOLD close has completed its stroke ramp and both measured jaw speeds stay below the engage speed for the settle time, each jaw drive is re-targeted at its own measured joint position plus an inward preload/stiffness offset and switched to the lock stiffness, damping and force limit, as a non-back-drivable worm or lead-screw jaw drive holds where it stalled. Any non-HOLD command (OPEN, SOFT, or the actuator-level forced release) restores the body_gripper_v4 force-limited drive at once. The payload stays unconstrained: no attachment, the jaws carry it only through contact.",
+  "lock_stiffness_N_m": 20000,
+  "lock_damping_N_s_m": 200,
+  "lock_force_limit_N": 40,
+  "preload_N": 2.0,
+  "engage_jaw_speed_below_m_s": 0.002,
+  "engage_settle_s": 0.1,
+  "unchanged": "body_gripper_v4 geometry, closing force (2 N), opening force (10 N), stroke and speed; the robot paths, arm profile and transfer plan.",
+  "scope": "Reference tool control behaviour, not a commercial gripper qualification."
+}

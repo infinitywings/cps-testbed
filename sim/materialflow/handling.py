@@ -26,6 +26,7 @@ class HandlingImage:
     q_load_kg:float=0.
     q_stopped:bool=False
     source_workspace_clear:dict=field(default_factory=dict)
+    drop_tray_witness:dict|None=None  # S0-2N: current trusted observer witness of a body resting in DROP_TRAY, else None
 
     def __post_init__(self):
         for k in ('motion_done','jaws_closed','jaws_open','source_clear','q_ready','q_stopped'):
@@ -61,7 +62,8 @@ class HandlingControl:
         self.last_tick=tick;self.grip.report_slot('ROBOT','grip',self.item if self.item and self.reported_owner.get(self.item)=='ROBOT' else None,now=tick)
         self.receiver.report_slot('Q502','nest',image.q_tag,now=tick);self.grip.advance_timeouts(tick);self.receiver.advance_timeouts(tick)
         done=image.motion_done and image.motion_token==self.token();p=self.plan
-        if self.state=='HOME' and done:self._move('IDLE',tick)
+        if self._drop_step(tick,image,done):pass
+        elif self.state=='HOME' and done:self._move('IDLE',tick)
         elif self.state=='IDLE':
             ready=[v for v in image.ready_bodies if v.item_id==p['target_body_id']]
             if len(ready)==1 and image.q_ready and image.q_tag is None and not self.receiver.by_item:
@@ -90,13 +92,49 @@ class HandlingControl:
         elif self.state=='Q_RETRACT':
             if done and image.q_tag==self.item and image.q_stopped and image.q_load_kg>=p['q502_support_min_weight_fraction']*self.mass:
                 self.receiver.receiver_claim(self.qid,epoch=1,receiver='Q502',now=tick);self.reported_owner[self.item]='Q502';self._move('HOLD_Q',tick)
-        if self.state not in ('IDLE','HOLD_Q','FAULT'):
-            duration=p['motion_durations_s'].get(self.state,2.)+p['motion_timeout_extra_s']
+        if self.state not in ('IDLE','HOLD_Q','FAULT','DROPPED','DROP_DONE'):
+            duration=p['motion_durations_s'].get('HOME' if self.state=='DROP_HOME' else self.state,2.)+p['motion_timeout_extra_s']
             if tick-self.state_since>round(duration*600):self.fault('phase_timeout:'+self.state,tick)
         motions={'HOME','PICK_HOVER','PICK_LOW','PICK_CONTACT','PICK_CLEAR','Q_HOVER','Q_LOW','Q_RETRACT'}
-        grip_mode='OPEN' if self.state in ('HOME','IDLE','PICK_HOVER','PICK_LOW','OPEN_Q','Q_RETRACT','HOLD_Q') else ('SOFT' if self.state=='SOFT_Q' else 'HOLD')
-        return {'state':self.state,'item_id':self.item,'lane':self.lane,'motion':self.state if self.state in motions else None,
+        grip_mode='OPEN' if self.state in ('HOME','IDLE','PICK_HOVER','PICK_LOW','OPEN_Q','Q_RETRACT','HOLD_Q','DROPPED','DROP_HOME','DROP_DONE') else ('SOFT' if self.state=='SOFT_Q' else 'HOLD')
+        motion='HOME' if self.state=='DROP_HOME' else (self.state if self.state in motions else None)
+        return {'state':self.state,'item_id':self.item,'lane':self.lane,'motion':motion,
             'motion_token':self.token(),'grip_mode':grip_mode,'fault':self.fault_reason}
+
+    def _drop_step(self,tick,image,done):
+        """S0-2N (docs/scenarios/S0_2_FILLED_GRIP_20261203_EN.md): grip-loss detection and drop recovery.
+
+        Active only when the plan carries `_drop_recovery` (configs/design/drop_recovery_v1.json). In a loaded carry
+        state, a grip load below the declared fraction of the reported gross for the declared time means the body left
+        the tool. The cell opens the jaws, starts no new motion and stops reporting the body as held. Its Q502 transfer
+        resolves only through S0-6 `reconcile_held` on a current trusted witness that the body rests in DROP_TRAY, after
+        the frozen arrival timeout made it FAULT_HELD; then the arm goes HOME and the order closes as dropped.
+        Returns True when it handled this scan's state."""
+        dr=self.plan.get('_drop_recovery')
+        if not dr:return False
+        det=dr['detection'];rec=dr['tray_receipt']
+        if self.state in det['loaded_carry_states'] and self.item:
+            lost=image.grip_load_kg<det['grip_loss_weight_fraction']*self.mass and image.q_load_kg<det['grip_loss_weight_fraction']*self.mass  # placing on Q502 is not a drop
+            if self._stable(lost,tick,det['grip_loss_stability_s']):
+                self.reported_owner[self.item]='LOST_FROM_GRIP';self.drop_detected_tick=tick
+                self.events.append({'tick':tick,'event':'grip_loss_detected','item_id':self.item,'state':self.state,'grip_load_kg':image.grip_load_kg})
+                self._move('DROPPED',tick)
+            return False if self.state!='DROPPED' else True
+        if self.state=='DROPPED':
+            row=self.receiver.snapshot(self.qid);w=image.drop_tray_witness
+            if row['state']=='FAULT_HELD' and isinstance(w,dict) and w.get('item_id')==self.item:
+                try:self.receiver.reconcile_held(self.qid,w,epoch=1,now=tick,observers=(rec['observer'],),divert_to=dr['drop_tray']['zone'])
+                except ValueError:pass
+                if self.receiver.snapshot(self.qid)['state']=='RECONCILED_DIVERTED':
+                    self.reported_owner[self.item]=dr['drop_tray']['zone']
+                    self.events.append({'tick':tick,'event':'dropped_body_reconciled','item_id':self.item,'transfer_id':self.qid,'destination':dr['drop_tray']['zone']})
+                    self._move('DROP_HOME',tick);return True
+            if tick-self.drop_detected_tick>round(rec['locate_deadline_after_detection_s']*600):self.fault('dropped_body_not_located',tick)
+            return True
+        if self.state=='DROP_HOME':
+            if done:self._move('DROP_DONE',tick)
+            return True
+        return self.state=='DROP_DONE'
 
     def drain_messages(self):out=self.messages;self.messages=[];return out
 

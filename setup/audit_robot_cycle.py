@@ -87,6 +87,14 @@ def handoff_condition(tx,kind,body,robot,mass,manifest,grip,zones):
         located=all(body['aabb_min_world_m'][k]>=c[k]-v[k]/2 and body['aabb_max_world_m'][k]<=c[k]+v[k]/2 for k in range(3));load=q
     elif tx['receiver'] in zones:
         located=inside(body,zones[tx['receiver']]);load=support(body,'OUTBOUND:'+tx['receiver'])
+    elif (manifest.get('drop_recovery') or {}).get('plan') and tx['receiver']==manifest['drop_recovery']['plan']['drop_tray']['zone'] and tx['sender']=='ROBOT':
+        # S0-2N declared revision: a forced-release body received by the drop tray (docs/scenarios/S0_2_FILLED_GRIP_20261203_EN.md).
+        t=manifest['drop_recovery']['plan']['drop_tray'];rc=manifest['drop_recovery']['plan']['tray_receipt'];lo,hi=body['aabb_min_world_m'],body['aabb_max_world_m']
+        located=(all(lo[k]>=t['inner_min_xy_m'][k] and hi[k]<=t['inner_max_xy_m'][k] for k in range(2))
+            and lo[2]>=t['floor_top_z_m']-.003 and hi[2]<=t['floor_top_z_m']+t['wall_height_m']+.1)
+        load=sum(v[2] for g in ('handling_contact_forces_N','friction_forces_N') for k,v in body[g].items() if k.startswith(t['zone']+':'))
+        return bool(located and load>=rc['support_weight_fraction']*weight and abs(grip_z)<p['q502_unloaded_grip_max_weight_fraction']*weight
+            and robot['jaws_open'] and math.sqrt(sum(v*v for v in body['velocity'][:3]))<rc['stationary_speed_m_s'])
     else:return False
     valid=located and load>=p['q502_support_min_weight_fraction']*weight
     if tx['sender']=='ROBOT':
@@ -124,10 +132,15 @@ def audit(folder):
     # Audit every actually handled original body without inventing missing
     # handoffs or requiring a fake successful endpoint just to read failures.
     uids={tx['item_id'] for tx in txs.values() if tx['sender']=='ROBOT' or tx['receiver']=='ROBOT'}
+    # S0-2N declared revision: a body whose order closed as dropped (forced release, reconciled into the drop tray) is
+    # excluded from the export and four-handoff requirements and judged on its pick and tray handoffs instead. Without a
+    # drop-recovery profile nothing changes.
+    drop_plan=(m.get('drop_recovery') or {}).get('plan');dropped=set(r.get('dropped_orders') or []) if drop_plan else set()
+    handled=set(uids);uids=uids-dropped
     core=packaging_audit(folder,robot_loading=True,robot_cycle=True)
     proof=proof_audit(folder,uids)
     checks={'conservative_fill_closure_and_global_custody':core['passed'],'independent_every_body_Q502_proof':proof['passed'],
-            'original_both_lane_order_set':len(completed)==m['order_count'] and len(uids)==len(completed) and uids<=set(ids) and {u[0] for u in uids}=={'A','B'},
+            'original_both_lane_order_set':len(completed)==m['order_count']-len(dropped) and len(uids)==len(completed) and handled<=set(ids) and {u[0] for u in handled}=={'A','B'} and dropped<=handled,
             'reported_orders_and_actual_exports_agree':uids==set(exports) and r['component_expectation_met'] and r['actual_supported_export_observed'],
             'explicit_limited_scope':r['whole_testbed_qualified'] is False and r['actual_ROS2_control'] is (m['robot_transfer_plan'].get('robot_control')=='ros2_control') and m['post_start_payload_pose_velocity_assignments']==0 and m['prescribed_payload_force_boundaries']==[],
             'canonical_complete_primary_streams':True,'primary_body_census_and_geometry':True,'all_required_body_rows_present':True,
@@ -148,13 +161,26 @@ def audit(folder):
     selected={tid:tx for tid,tx in txs.items() if tx['sender'] in ('ROBOT','Q502') or tx['receiver']=='ROBOT' or tx['sender'] in zones or tx['receiver'] in zones}
     ticks={};expected={};carry_start={};export_ticks={};body_lids={};lid_until={}
     # Route by the declared fault profile, not by the controller: REJECT for weak_closure lane-A bodies, GOOD otherwise.
-    route_of={uid:'REJECT' if expected_verdict(m,uid)=='REJECT' else 'GOOD' for uid in uids}
+    route_of={uid:'REJECT' if expected_verdict(m,uid)=='REJECT' else 'GOOD' for uid in handled}
     loose=flagged_loose_lids(m,r)
     # S0-1N v4 reader revision: under a Q502 v9 profile every REJECT-route body (its weak retainer must be broken, checked
     # below) keeps the lid-on-own-body rule over its carry window, not only the v9-flagged jobs: a free lid within the
     # recoverable offset is on its body but need not be inside the seated domain (acceptance_v3, A002: 1.50 mm, unflagged).
     recoverable=m.get('q502_proof_plan',{}).get('maximum_recoverable_lid_offset_y_m')
-    on_body_rule={uid for uid in uids if recoverable is not None and route_of[uid]=='REJECT'}|{uid for uid in loose if route_of.get(uid)=='REJECT'}
+    on_body_rule={uid for uid in handled if recoverable is not None and route_of[uid]=='REJECT'}|{uid for uid in loose if route_of.get(uid)=='REJECT'}
+    if drop_plan:
+        releases=[e for e in (load(folder/'forced_release_events.json') if (folder/'forced_release_events.json').exists() else []) if e['event']=='forced_release_start']
+        recs=[e for e in load(folder/'handling_reservation_events.json')['q502'] if e['event']=='held_transfer_reconciled']
+        checks['dropped_orders_reconciled_into_tray']=all(any(e['item_id']==uid and e['outcome']=='diverted' and e['witnessed_zone']==drop_plan['drop_tray']['zone'] for e in recs)
+            and r['physical_items'][uid]['owner']==drop_plan['drop_tray']['zone'] and any(e['item_id']==uid for e in releases) for uid in dropped)
+    for uid in dropped:
+        # Pick and tray receipt only; the lid-on-body rule holds until the forced release (the drop itself is read by
+        # setup/audit_filled_grip.py).
+        body_lids[uid]=r['capper_claims'][uid[0]][uid]['lid_id']
+        expected.update({'physical_robot_pick_'+uid:('PICK_'+uid[0],'ROBOT'),'physical_robot_drop_'+uid:('ROBOT',drop_plan['drop_tray']['zone'])})
+        carry_start[uid]=txs['physical_robot_pick_'+uid]['departed_tick'];export_ticks[uid]=None
+        lid_until[uid]=min((e['tick'] for e in releases if e['item_id']==uid),default=None)
+        checks['dropped_orders_reconciled_into_tray'] &= lid_until[uid] is not None
     for uid in uids:
         body_lids[uid]=r['capper_claims'][uid[0]][uid]['lid_id']
         expected.update({'physical_robot_pick_'+uid:('PICK_'+uid[0],'ROBOT'),'physical_robot_place_'+uid:('ROBOT','Q502'),
@@ -217,7 +243,7 @@ def audit(folder):
             for j,name in enumerate(('ROBOT_JAW_MINUS','ROBOT_JAW_PLUS')):
                 contact=body['handling_contact_forces_N'].get(name,[0,0,0]);other=raw['jaw_normal_forces_N'][j][ids.index(uid)]
                 max_reaction=max(max_reaction,*[abs(x+y) for x,y in zip(contact,other)])
-            if uid in uids and tick>=carry_start[uid] and (lid_until[uid] is None or tick<=lid_until[uid]):
+            if uid in handled and tick>=carry_start[uid] and (lid_until[uid] is None or tick<=lid_until[uid]):
                 lid=caps[uid[0]]['lid_states'][body_lids[uid]]
                 pose_now={'p':body['position_world_m'],'q':body['orientation_wxyz']}
                 checks['same_original_lid_through_export'] &= (lid_on_body(pose_now,lid,m['package'],m['capper_plan'],m['q502_proof_plan']['maximum_recoverable_lid_offset_y_m'])
@@ -241,7 +267,7 @@ def audit(folder):
         for book in books:
             for res in book.get('records',[]):
                 if res['departed_tick'] is not None and tick>res['ready_until_tick'] and res['claimed_received_tick'] is None:
-                    expired_rows+=1;checks['finite_receiving_obligation_survives_TTL'] &= res['state'] in ('IN_TRANSIT','FAULT_HELD')
+                    expired_rows+=1;checks['finite_receiving_obligation_survives_TTL'] &= res['state'] in ('IN_TRANSIT','FAULT_HELD') or res['item_id'] in dropped and res['state']=='RECONCILED_DIVERTED'
         for route in paths:
             entry=paths[route][0];image=b['entry_images'].get(route)
             if image:

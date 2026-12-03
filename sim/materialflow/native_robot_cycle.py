@@ -70,6 +70,9 @@ parser.add_argument('--c3-resume',type=Path,help='C3 segment 2: restore every pa
 parser.add_argument('--boundary-backpressure-hold-s',type=float,help='S0-1N: boundary collection paused from the start until this long after the first dock_full refusal, then resumed')
 parser.add_argument('--surface-rest-off',action='store_true',help='S0-1N v3: a deck whose commanded surface velocity is exactly zero has its PhysX surface-velocity API switched off (resting-creep fix)')
 parser.add_argument('--scrap-tray-exchange',action='store_true',help='S0-1N v4: a full Q502 scrap tray is exchanged (its lids leave the model) while Q502 is idle, parked and robot-clear')
+parser.add_argument('--grip-hold-lock',type=Path,help='S0-2N Amendment 2: declared self-locking jaw hold (configs/design/grip_hold_lock_v1.json)')
+parser.add_argument('--arm-velocity-feedforward',action='store_true',help='S0-2N Amendment 3: arm joint drives get the reference trajectory rate as velocity target')
+parser.add_argument('--drop-recovery',type=Path,help='S0-2N: declared drop tray, forced mid-carry release, grip-load instruments and controller drop recovery (configs/design/drop_recovery_v1.json)')
 parser.add_argument('--development-unadmitted',action='store_true',help='Development diagnostic only: skip the source-matched Q502 preflight gates; the episode carries no qualification credit')
 args=parser.parse_args();args.output.mkdir(parents=True,exist_ok=False)
 design_path=ROOT/'configs/design/material_chain_v2.json';plan_path=args.plan.resolve()
@@ -82,6 +85,7 @@ proof_plan=json.loads(proof_plan_path.read_text()) if proof_plan_path else None
 if proof_plan is None:raise ValueError('Continuous cycle requires the actual Q502 fixture')
 if args.case!='nominal' and not proof_plan.get('reject_recovery'):raise ValueError('Rejected-package recovery must be implemented and admitted before a full weak-closure cycle')
 # S0-1N v3: wall cap 36,000 s, since 3600 s of simulation takes about 27,000 s of wall at the measured 7.5x (acceptance v2).
+if args.drop_recovery and (args.cell_control!='python' or args.robot_jobs!='adapter'):raise ValueError('S0-2N drop recovery is declared for Python cell control only')
 if args.order_count<1 or not 0<args.maximum_sim_s<=3600 or not 0<args.maximum_wall_s<=36000:raise ValueError('Predeclare bounded finite commissioning horizon/orders')
 if not math.isfinite(args.record_period_s) or args.record_period_s<0 or args.record_period_s and args.record_period_s<plan['control_period_s']:
     raise ValueError('Native recording interval must be zero or at least the macro scan period')
@@ -264,6 +268,18 @@ if args.surface_rest_off:
     sources.append(ROOT/'sim/materialflow/surface_rest.py');manifest['source_sha256']['sim/materialflow/surface_rest.py']=sha(ROOT/'sim/materialflow/surface_rest.py')
     manifest['surface_rest_off']=True
 if args.scrap_tray_exchange:manifest['scrap_tray_exchange']=True
+drop_plan=None
+if args.drop_recovery:
+    # S0-2N (docs/scenarios/S0_2_FILLED_GRIP_20261203_EN.md)
+    drop_path=args.drop_recovery.resolve();drop_plan=json.loads(drop_path.read_text())
+    sources.append(drop_path);manifest['source_sha256'][drop_path.relative_to(ROOT).as_posix()]=sha(drop_path)
+    manifest['drop_recovery']={'path':drop_path.relative_to(ROOT).as_posix(),'plan':drop_plan}
+if args.arm_velocity_feedforward:manifest['arm_velocity_feedforward']=True
+hold_lock=None
+if args.grip_hold_lock:
+    lock_path=args.grip_hold_lock.resolve();hold_lock=json.loads(lock_path.read_text())
+    sources.append(lock_path);manifest['source_sha256'][lock_path.relative_to(ROOT).as_posix()]=sha(lock_path)
+    manifest['grip_hold_lock']={'path':lock_path.relative_to(ROOT).as_posix(),'plan':hold_lock}
 write('manifest.json',manifest)
 write('runtime_identity.json',{'pid':os.getpid(),'executable':sys.executable,
     'started_utc':datetime.now(timezone.utc).isoformat(),'case':args.case,'output':str(args.output.resolve())})
@@ -399,7 +415,9 @@ def main():
         outbound_commands={z.id:0. for z in outbound_scene.zones}
         robot=CycleRobot(stage,app,ROOT,transfer_plan,package,dict(zip(item_ids,body_paths)),args.output,unload_plan=unload_plan,outbound_plan=outbound_plan)
         robot.job_bridge=robot_jobs
-        handling=CellControl(InspectHandlingControl(transfer_plan.copy()),unload_plan,order_count=args.order_count)
+        if hold_lock:robot.tool.set_hold_lock(hold_lock)
+        if args.arm_velocity_feedforward:robot.velocity_feedforward=True
+        handling=CellControl(InspectHandlingControl({**transfer_plan,**({'_drop_recovery':drop_plan} if drop_plan else {})}),unload_plan,order_count=args.order_count)
         if args.robot_path_preflight:handling=CyclePathSweepControl(transfer_plan,unload_plan)
         proof_control=ProofControl(proof_plan)
         if cell_plc_mode:
@@ -413,6 +431,26 @@ def main():
         robot.contact_paths += proof_scene.contact_paths+outbound_scene.contact_paths
         other=list(dict.fromkeys(path for path in outbound_scene.all_geometry_paths+proof_scene.fixed_paths if path not in robot.contact_paths))
         robot.contact_names += ['FIXTURE_MISC:'+path for path in other];robot.contact_paths += other
+        tray_paths=[];tray_sensor=None;lid_sensor=None;lid_sensor_ids=[];lid_filter_names=[]
+        if drop_plan:
+            # S0-2N: a static catch tray under the pickup-to-Q502 corridor; its parts join every body's contact filters.
+            t=drop_plan['drop_tray'];(x0,y0),(x1,y1)=t['inner_min_xy_m'],t['inner_max_xy_m'];top=t['floor_top_z_m'];th=t['wall_thickness_m'];hw=t['wall_height_m']
+            cx,cy=(x0+x1)/2,(y0+y1)/2;wx,wy=x1-x0,y1-y0;color=[.3,.55,.3]
+            parts={'Floor':([cx,cy,top-t['floor_thickness_m']/2],[wx+2*th,wy+2*th,t['floor_thickness_m']]),
+                'WallXMinus':([x0-th/2,cy,top+hw/2],[th,wy+2*th,hw]),'WallXPlus':([x1+th/2,cy,top+hw/2],[th,wy+2*th,hw]),
+                'WallYMinus':([cx,y0-th/2,top+hw/2],[wx,th,hw]),'WallYPlus':([cx,y1+th/2,top+hw/2],[wx,th,hw])}
+            for name,(center,size) in parts.items():
+                path='/World/DropTray/'+name;box(path,center,size,color);tray_paths.append(path)
+            sup=t['support_size_xy_m'];base=top-t['floor_thickness_m']
+            box('/World/DropTray/Support',[cx,cy,base/2],[sup[0],sup[1],base],[.25,.3,.25])
+            robot.contact_names += ['DROP_TRAY:'+p.rsplit('/',1)[-1] for p in tray_paths];robot.contact_paths += tray_paths
+            # The collider-checked robot/tool links that already carry contact reports (the Q502 fixture-contact set).
+            if not proof_scene:raise ValueError('--drop-recovery needs the Q502 scene for collider-checked robot links')
+            tray_sensor=RigidPrim(list(proof_scene.robot_paths),contact_filter_paths=tray_paths,max_contact_count=4096)
+            lid_map={uid:path for cap in cappers.values() for uid,path in cap.lid_paths.items()};lid_sensor_ids=list(lid_map)
+            lid_filter_names=['ROBOT_JAW_MINUS','ROBOT_JAW_PLUS','ROBOT_CARRIER']+['DROP_TRAY:'+v.rsplit('/',1)[-1] for v in tray_paths]+['FLOOR']
+            lid_sensor=RigidPrim(list(lid_map.values()),contact_filter_paths=robot.tool.jaw_paths+[robot.tool.tool_path]+tray_paths+['/World/Floor'],max_contact_count=8192)
+            robot.record_contact_points=True
         bodies=RigidPrim(body_paths,contact_filter_paths=belt_paths+[v['contact_path'] for v in mechanisms.values()]+robot.contact_paths,max_contact_count=16384)
         write('mechanisms.json',mechanisms)
         SimulationManager.setup_simulation(dt=dt,device='cpu')
@@ -424,7 +462,7 @@ def main():
             acceleration=design['mechanical_rules']['acceleration_limit_m_s2'],scan_s=plan['control_period_s'],
             anchor_distance=plan['encoder_anchor_distance_m'])
         observer=PhysicalCustody(set(initial.values()),{'native.pose_contact','native.robot_contact','native.outbound_contact'})
-        handling_observer=HandlingObserver(observer,{**transfer_plan,'_gripper_geometry':grip_plan},package)
+        handling_observer=HandlingObserver(observer,{**transfer_plan,'_gripper_geometry':grip_plan,**({'_drop_recovery':drop_plan} if drop_plan else {})},package)
         outbound_observer=ReceivingObserver(observer,transfer_plan,package,outbound_plan,grip_plan)
         for item,path in zip(item_ids,body_paths):observer.admit(item,path,initial[item],now=0)
         if plant_mode:
@@ -490,6 +528,7 @@ def main():
             from sim.materialflow.native_recording import NativeRecorder
             recorder=NativeRecorder(app,args.output,args.record_period_s,after_s=args.record_after_s,before_s=args.record_before_s)
         targets={z.id:0. for z in zones};pending_observations={};registered=set();entered=set()
+        forced_release={'state':'armed'};forced_events=[];tray_descents=[];maximum_tool_lid_contact=0.;maximum_robot_tray_contact=0.;lid_floor_contacts=[]
         first_cap={};first_pick={};full_since=None;frames=0;samples=0;falls=[];overlaps=[];cap_raw={};cap_images={};cap_commands={};forged_scans=0
         cap_scan_frames=round(cap_plan['control_period_s']/dt);pick_proofs={};weigh_images={};dry_event_counts={L:0 for L in cappers}
         stream=gzip.open(args.output/'trace.jsonl.gz','wt',encoding='utf-8')
@@ -635,6 +674,25 @@ def main():
             if abs(now-frames*dt)>1e-7:raise ValueError('Manual physics frame/time mismatch')
             items=snapshot()
             robot_raw=robot.read(frames)
+            drop_row={}
+            if drop_plan:
+                tn=tray_sensor.get_contact_force_matrix(dt=dt).numpy()
+                if not np.isfinite(tn).all():raise ValueError('Non-finite robot/tray contact reading')
+                robot_tray=float(np.max(np.linalg.norm(tn,axis=2))) if tn.size else 0.;maximum_robot_tray_contact=max(maximum_robot_tray_contact,robot_tray)
+                ln=lid_sensor.get_contact_force_matrix(dt=dt).numpy();lfr=np.zeros_like(ln)
+                if not np.isfinite(ln).all():raise ValueError('Non-finite lid contact reading')
+                ff,_,counts,starts=lid_sensor.get_friction_data(dt=dt);ff=ff.numpy();counts=counts.numpy();starts=starts.numpy()
+                lid_contacts={}
+                for i,lidid in enumerate(lid_sensor_ids):
+                    for j,name in enumerate(lid_filter_names):
+                        c0=int(counts[i,j])
+                        if c0:lfr[i,j]=ff[int(starts[i,j]):int(starts[i,j])+c0].sum(axis=0)
+                        total=ln[i,j]+lfr[i,j]
+                        if np.linalg.norm(total)>1e-8:
+                            lid_contacts.setdefault(lidid,{})[name]={'normal_N':ln[i,j].astype(float).tolist(),'friction_N':lfr[i,j].astype(float).tolist()}
+                            if name.startswith('ROBOT_'):maximum_tool_lid_contact=max(maximum_tool_lid_contact,float(np.linalg.norm(total)))
+                            if name=='FLOOR' and lidid not in lid_floor_contacts:lid_floor_contacts.append(lidid)
+                drop_row={'lid_contacts_N':lid_contacts,'robot_tray_contact_max_N':robot_tray,'forced_release':forced_release['state']}
             if proof_scene:proof_raw=proof_scene.read(frames,dt,items)
             if proof_scene:
                 n=np.array(proof_raw['robot_fixture_normal_forces_N']);f=np.array(proof_raw['robot_fixture_friction_forces_N'])
@@ -697,6 +755,8 @@ def main():
             outbound_observer.step(items,robot_raw,dict(zip(item_ids,actual_masses)),tick,outbound_control.transport.declarations)
             if frames%handling_scan_frames==0:
                 hi=robot.image(items,{L:w.claims for L,w in weighers.items()},cell_loop.lane_view if cell_loop else dry_loop.lane_view if dry_loop else handling);handling_images=asdict(hi)
+                if drop_plan and handling.item in handling_observer.tray_witnesses:
+                    hi=replace(hi,drop_tray_witness=handling_observer.tray_witnesses[handling.item]);handling_images=asdict(hi)
                 proof_image=proof_scene.image(items,hi,cap_plan)
                 parked=fixture_is_parked(proof_image,proof_plan)
             if frames%handling_scan_frames==0 and dry_loop:
@@ -756,6 +816,22 @@ def main():
                         reply=outbound_control.endpoint.handle(message)
                         receiver_replies.append(reply);outbound_messages.append({'tick':tick,'request':message,'reply':reply,'layer':'reported_control_bus_not_physical_custody'})
                 robot.apply(handling_command,frames)
+            if drop_plan and frames%handling_scan_frames==0:
+                # S0-2N forced release at the actuator (air/power loss): the controller still commands HOLD and is not told.
+                fr=drop_plan['forced_release'];G=robot_raw['predicted_grasp_world']
+                if (forced_release['state']=='armed' and handling_command.get('item_id')==fr['item_id'] and handling_command.get('state')==fr['controller_state']
+                        and handling_command.get('grip_mode')=='HOLD' and G is not None and G[1][3]>=fr['trigger_predicted_grasp_y_m']):
+                    forced_release['state']='active'
+                    body_p=np.array(items[fr['item_id']]['position_world_m']);lids_now={lid:v for raw in cap_raw.values() for lid,v in raw['lids'].items()}
+                    forced_release['lid_id']=min(lids_now,key=lambda k:float(np.linalg.norm(np.array(lids_now[k]['p'])-body_p))) if lids_now else None
+                    forced_events.append({'event':'forced_release_start','frame':frames,'tick':tick,'item_id':fr['item_id'],'controller_state':handling_command.get('state'),
+                        'controller_grip_mode':handling_command.get('grip_mode'),'predicted_grasp_world':G,'carrier':robot_raw['tool']['carrier'],'grip_load_kg':robot_raw['grip_load_kg'],
+                        'lid_id':forced_release['lid_id'],'body':items[fr['item_id']]})
+                if forced_release['state']=='active':
+                    if handling_command.get('grip_mode')=='OPEN':
+                        forced_release['state']='ended';forced_events.append({'event':'forced_release_end_controller_commands_open','frame':frames,'tick':tick,'controller_state':handling_command.get('state')})
+                    else:robot.mode='OPEN'
+                write('forced_release_events.json',forced_events) if forced_events and forced_events[-1]['frame']==frames else None
             if proof_stream:
                 proof_stream.write(json.dumps({'frame':frames,'tick':tick,'sim_s':now,'raw':proof_raw,'image':asdict(proof_image) if proof_image else None,'control':proof_control.summary(),'body':items.get(proof_control.item or handling.item or transfer_plan['target_body_id'])},allow_nan=False)+'\n')
             outbound_stream.write(json.dumps({'frame':frames,'tick':tick,'sim_s':now,'body_ids':item_ids,
@@ -765,11 +841,19 @@ def main():
             tracked={uid:row for uid,row in items.items() if uid==handling.item or observer.items[uid]['owner']=='ROBOT' or observer.items[uid]['in_transit'] and observer.items[uid]['in_transit'].startswith('physical_robot_')}
             handling_stream.write(json.dumps({'frame':frames,'sim_s':now,'body_ids':item_ids,'robot':robot_raw,'control':handling.summary(),
                 'instrument_image':handling_images,'command':handling_command,'bodies':tracked,'body_masses_kg':dict(zip(item_ids,actual_masses)),
-                'physical_owners':{uid:observer.items[uid] for uid in tracked}},allow_nan=False)+'\n')
+                'physical_owners':{uid:observer.items[uid] for uid in tracked},**drop_row,
+                **({'drop_item':{'item_id':drop_plan['forced_release']['item_id'],'body':items[drop_plan['forced_release']['item_id']],
+                    'owner':observer.items[drop_plan['forced_release']['item_id']],'lid_id':forced_release.get('lid_id'),
+                    'lid':next((raw['lids'][forced_release['lid_id']] for raw in cap_raw.values() if forced_release.get('lid_id') in raw['lids']),None)}}
+                   if drop_plan and forced_release['state']!='armed' else {})},allow_nan=False)+'\n')
             for item,row in items.items():
                 if row['aabb_max_cell_m'][0]<4.4 and item not in entered:
                     entered.add(item)
-                if row['position_cell_m'][2]<design['frame']['deck_z_m']-.04 and item not in falls:falls.append(item)
+                if row['position_cell_m'][2]<design['frame']['deck_z_m']-.04 and item not in falls and item not in tray_descents:
+                    t=drop_plan['drop_tray'] if drop_plan else None
+                    # S0-2N: a descent inside the tray footprint is recorded apart; any other fall still stops the run.
+                    if t and all(t['inner_min_xy_m'][k]-.05<=row['position_world_m'][k]<=t['inner_max_xy_m'][k]+.05 for k in range(2)):tray_descents.append(item)
+                    else:falls.append(item)
             if frames%scan_frames:continue
             wet_now=wet.step(feed_commands)
             if abs(wet_now['time']-now)>1e-7:raise ValueError('Wet/native clocks diverged')
@@ -881,8 +965,10 @@ def main():
                         # S0-1N v5: or it left the model in a scrap-tray exchange (acceptance_v4b never met its endpoint otherwise).
                         all_assemblies &= bool(outbound_observer.exported[uid]['route']=='REJECT' and lidid and rec.get('broken') is True
                             and (lidid in proof_raw['scrap_lid_ids'] or any(l['lid_id']==lidid for e in scrap_exchanges for l in e['lids'])))
-                full=bool(len(delivered)>=args.order_count and len(actual_exported)>=args.order_count and delivered<=actual_exported and all_assemblies and all(L+'000' in fillers[L].completed for L in plan['lanes'])
-                    and (not boundary_sink or len(outbound_control.shipped)>=args.order_count))
+                dropped=set(getattr(handling,'dropped',[]));exports_due=args.order_count-len(dropped)
+                in_tray=all(observer.items[uid]['owner']==drop_plan['drop_tray']['zone'] for uid in dropped) if drop_plan else not dropped
+                full=bool(len(delivered)+len(dropped)>=args.order_count and len(actual_exported)>=exports_due and delivered<=actual_exported and all_assemblies and all(L+'000' in fillers[L].completed for L in plan['lanes'])
+                    and in_tray and (not boundary_sink or len(outbound_control.shipped)>=exports_due))
             complete=full
             full_since=(now if full_since is None else full_since) if complete else None
             stream.write(json.dumps({'tick':tick,'sim_s':now,'items':items,'instrument_image':{n:asdict(v) for n,v in image.items()},
@@ -961,6 +1047,14 @@ def main():
             maximum_balance_kg_kg_J=maximum_balance,maximum_mass_mirror_pose_change_m=maximum_mirror_pose_change,mass_updates=mass_update_count)
         if rest_surfaces:result.update(surface_rest_off=True,surface_rest_switches=rest_surfaces.switches)
         if scrap_exchange:result.update(scrap_tray_exchange=True,scrap_tray_exchanges=scrap_exchanges);write('scrap_tray_exchanges.json',scrap_exchanges)
+        if drop_plan:
+            write('forced_release_events.json',forced_events)
+            result.update(drop_recovery=True,forced_release_events=forced_events,tray_descents=tray_descents,dropped_orders=list(getattr(handling,'dropped',[])),
+                maximum_tool_lid_contact_N=maximum_tool_lid_contact,maximum_robot_tray_contact_N=maximum_robot_tray_contact,lid_floor_contacts=lid_floor_contacts,
+                drop_tray_custody={uid:row['owner'] for uid,row in observer.items.items() if row['owner']==drop_plan['drop_tray']['zone']},
+                drop_tray_paths=tray_paths)
+        if args.arm_velocity_feedforward:result.update(arm_velocity_feedforward=True)
+        if hold_lock:result.update(grip_hold_lock=True,grip_hold_lock_events=robot.tool.lock_events)
         # S0-1N v3: the removals file exists even when nothing was removed (v2's boundary reader found no file).
         if boundary_sink:write('boundary_removals.json',boundary_removals)
         timeline.pause();stage.GetRootLayer().Export(str(args.output/'packaging.usda'))

@@ -1,0 +1,263 @@
+{
+  "folder": "outputs\\s02n_20261203\\smoke_v3",
+  "passed": true,
+  "checks": {
+    "source_snapshots": true,
+    "no_native_failure": true,
+    "drop_profile_snapshot": true,
+    "contiguous_frames": true,
+    "hold_lock_profile_snapshot": true,
+    "contact_points_recorded": true,
+    "contact_points_sum_to_jaw_forces": true,
+    "ledge_block_impulse_share_and_mean": true,
+    "judged_blocks_for_every_lifted_body": true,
+    "body_in_tool_motion_bound": true,
+    "tool_lid_contact_bound": true,
+    "exactly_one_forced_release_as_declared": true,
+    "grip_load_below_tenth_within_1_s": true,
+    "dropped_body_touches_only_tool_and_tray": true,
+    "rests_in_tray_within_10_s_and_stays": true,
+    "lid_in_tray_never_on_floor": true,
+    "detected_within_1_s": true,
+    "q502_transfer_reconciled_diverted_to_tray": true,
+    "custody_robot_to_tray": true,
+    "robot_never_touches_tray": true,
+    "order_closed_as_dropped": true,
+    "every_original_body_accounted": true
+  },
+  "judged_blocks": 717,
+  "failing_blocks": [],
+  "failing_block_count": 0,
+  "judged_blocks_per_body": {
+    "A000": 91,
+    "B000": 626
+  },
+  "maximum_ledge_point_offset_from_start_of_step_poses_m": 2.5728233293484393e-05,
+  "per_frame_ledge_share_min_max": [
+    0.9399282365031473,
+    1.149418923592244
+  ],
+  "per_frame_side_friction_weight_fraction_min_max": [
+    -0.15050065273844648,
+    0.07308885569632924
+  ],
+  "carries": [
+    {
+      "uid": "A000",
+      "start_frame": 23554,
+      "end_frame": 24102,
+      "frames": 549,
+      "maximum_motion_m": 1.3870149905453281e-05
+    },
+    {
+      "uid": "B000",
+      "start_frame": 33298,
+      "end_frame": 34859,
+      "frames": 1562,
+      "maximum_motion_m": 4.535764504037212e-05
+    },
+    {
+      "uid": "B000",
+      "start_frame": 43432,
+      "end_frame": 45629,
+      "frames": 2198,
+      "maximum_motion_m": 5.0183888042426166e-05
+    }
+  ],
+  "maximum_contact_point_sum_error_N": 2.225054743121291e-06,
+  "missing_point_pairs": 0,
+  "maximum_tool_lid_contact_N": 0.0,
+  "maximum_tool_lid_contact_all_frames_N": 1.693414127037665,
+  "dropped_lid_tool_contact_after_release_N": 1.693414127037665,
+  "lids_touching_floor": [],
+  "maximum_robot_tray_contact_N": 0.0,
+  "forced_release": {
+    "event": "forced_release_start",
+    "frame": 24102,
+    "tick": 120510,
+    "item_id": "A000",
+    "controller_state": "Q_HOVER",
+    "controller_grip_mode": "HOLD",
+    "predicted_grasp_world": [
+      [
+        0.9999999999239593,
+        -3.390712353491664e-06,
+        1.1856795012698748e-05,
+        0.6501720035815347
+      ],
+      [
+        3.3907244716551935e-06,
+        0.9999999999937289,
+        -1.022024127157591e-06,
+        -0.09663128408844411
+      ],
+      [
+        -1.1856791547175183e-05,
+        1.022064330188504e-06,
+        0.9999999999291864,
+        0.9899963876813892
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "carrier": {
+      "p": [
+        0.6501703262329102,
+        -0.09662646055221558,
+        0.989996075630188
+      ],
+      "q": [
+        1.0,
+        -5.58793499294552e-06,
+        -1.2814997489840607e-06,
+        1.7732377273205202e-06
+      ],
+      "v": [
+        -0.0014562869910150766,
+        0.18207953870296478,
+        0.0035938979126513004
+      ],
+      "w": [
+        0.0005402835668064654,
+        -0.006313944235444069,
+        -0.005511174909770489
+      ]
+    },
+    "grip_load_kg": 1.1308006048202515,
+    "lid_id": "LA000",
+    "body": {
+      "body_path": "/World/Bodies/A000",
+      "position_world_m": [
+        0.6501694321632385,
+        -0.0960884615778923,
+        0.9849905967712402
+      ],
+      "orientation_wxyz": [
+        1.0,
+        -5.613730991171906e-06,
+        2.6856330350710778e-06,
+        5.49922879145015e-06
+      ],
+      "velocity": [
+        -0.0007913395529612899,
+        0.1855417937040329,
+        0.003577719908207655,
+        0.0013774312101304531,
+        -0.006975959055125713,
+        -0.006492389366030693
+      ],
+      "aabb_min_world_m": [
+        0.570168557411794,
+        -0.15608979054433686,
+        0.9449894934221666
+      ],
+      "aabb_max_world_m": [
+        0.7301703069146831,
+        -0.036087132611447754,
+        1.0249917001203137
+      ],
+      "aabb_min_cell_m": [
+        0.570168557411794,
+        -0.15608979054433686,
+        0.2649894934221666
+      ],
+      "aabb_max_cell_m": [
+        0.7301703069146831,
+        -0.036087132611447754,
+        0.34499170012031366
+      ],
+      "position_cell_m": [
+        0.6501694321632385,
+        -0.0960884615778923,
+        0.3049905967712402
+      ],
+      "support_forces_N": {},
+      "mechanism_contact_forces_N": {},
+      "handling_contact_forces_N": {
+        "ROBOT_JAW_MINUS": [
+          1.2782475096173584e-05,
+          1.7158349752426147,
+          5.756840705871582
+        ],
+        "ROBOT_JAW_PLUS": [
+          4.595296559273265e-05,
+          -1.8736120462417603,
+          5.7164788246154785
+        ]
+      },
+      "friction_forces_N": {
+        "ROBOT_JAW_MINUS": [
+          -0.05959594249725342,
+          -0.1801624894142151,
+          -0.19799020886421204
+        ],
+        "ROBOT_JAW_PLUS": [
+          0.0005775205790996552,
+          0.35878217220306396,
+          -0.18217362463474274
+        ]
+      }
+    }
+  },
+  "foreign_contacts_of_dropped_body": [],
+  "tray_rest_from_frame": 24271,
+  "peak_drop_speed_m_s": 2.5586984157562256,
+  "peak_tray_support_N": 330.21807861328125,
+  "dropped_body_final": [
+    0.6499497890472412,
+    -0.04399987310171127,
+    0.5400000214576721
+  ],
+  "lid_id": "LA000",
+  "lid_final": {
+    "p": [
+      0.6550460457801819,
+      0.034000784158706665,
+      0.5544243454933167
+    ],
+    "q": [
+      0.4818282127380371,
+      0.8762657642364502,
+      -4.87499673909042e-05,
+      -2.6738201995613053e-05
+    ],
+    "v": [
+      -2.433699592074845e-06,
+      -5.68483374081552e-05,
+      -7.850689871702343e-05
+    ],
+    "w": [
+      0.0005471734330058098,
+      -0.0003708047734107822,
+      0.00033412803895771503
+    ]
+  },
+  "detection": [
+    {
+      "tick": 121050,
+      "event": "grip_loss_detected",
+      "item_id": "A000",
+      "state": "Q_HOVER",
+      "grip_load_kg": -0.0
+    }
+  ],
+  "reconciliation": [
+    {
+      "event": "held_transfer_reconciled",
+      "tick": 149010,
+      "epoch": 1,
+      "transfer_id": "q502_1_A000",
+      "item_id": "A000",
+      "outcome": "diverted",
+      "witnessed_zone": "DROP_TRAY"
+    }
+  ],
+  "recovery_to_next_pick_s": 71.45,
+  "hold_lock_events": 3,
+  "robot_or_production_performed": true,
+  "whole_testbed_qualified": false
+}

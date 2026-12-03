@@ -23,7 +23,8 @@
   "detection": {
     "loaded_carry_states": ["PICK_CLEAR", "Q_HOVER", "Q_LOW"],
     "grip_loss_weight_fraction": 0.25,
-    "grip_loss_stability_s": 0.1
+    "grip_loss_stability_s": 0.1,
+    "also_requires_q502_load_below_fraction": true
   },
   "tray_receipt": {
     "support_weight_fraction": 0.8,

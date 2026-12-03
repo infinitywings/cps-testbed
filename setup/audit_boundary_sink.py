@@ -21,6 +21,10 @@ MIN_PER_ROUTE = 6
 SUPPORT_FRACTION = .8
 HOLD_S = 60.
 FIRST_CHECKED_ZONE = 3  # the export receiver; through the last zone (index 7)
+# S0-2N declared reader scope (docs/scenarios/S0_2_FILLED_GRIP_20261203_EN.md): six orders with one drop and no
+# back-pressure hold; the S0-1N count and hold checks do not apply, every other check does.
+S0_1N_ONLY = ('six_per_route', 'collection_paused_before_any_request', 'dock_full_refusal_while_paused_with_four_bodies_stored',
+              'refused_body_later_reserved_and_exported_on_its_route', 'collection_resumed_after_declared_hold')
 
 
 def load(path):
@@ -39,7 +43,9 @@ def inside(row, z):
             and abs(lo[2] - z.deck_z) < .005)
 
 
-def audit(folder):
+def audit(folder, scope='s01n'):
+    if scope not in ('s01n', 's02n'):
+        raise ValueError('Unknown reader scope')
     result, manifest = load(folder / 'result.json'), load(folder / 'manifest.json')
     plan = manifest['outbound_plan']
     collection = plan.get('boundary_collection')
@@ -150,6 +156,9 @@ def audit(folder):
     report['bodies_moving_after_removal'] = [k for k, v in stay.items() if not v]
 
     checks = {k: bool(v) for k, v in checks.items()}
+    if scope == 's02n':
+        report['not_applicable_in_scope'] = {k: checks.pop(k) for k in S0_1N_ONLY}
+        report['scope'] = 's02n'
     return {'passed': all(checks.values()), 'checks': checks, **report,
             'removals': len(removals), 'shipped': len(shipped), 'final_sim_s': result.get('final_sim_s'),
             'inputs_sha256': {n: hashlib.sha256((folder / n).read_bytes()).hexdigest() for n in
@@ -161,9 +170,10 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     p.add_argument('folder', type=Path)
     p.add_argument('--output', type=Path, required=True)
+    p.add_argument('--scope', choices=('s01n', 's02n'), default='s01n', help='s02n: S0-2N drop-recovery run without the S0-1N count and hold checks')
     a = p.parse_args()
     try:
-        out = audit(a.folder)
+        out = audit(a.folder, a.scope)
     except Exception as exc:
         out = {'passed': False, 'error': repr(exc), 'whole_testbed_qualified': False}
     a.output.write_text(json.dumps(out, indent=2, allow_nan=False) + '\n')
