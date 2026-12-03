@@ -1,0 +1,43 @@
+{
+  "id": "s02n-filled-grip-drop-recovery-v1",
+  "status": "declared_3_december_2026_before_any_s02n_code_or_run",
+  "basis": "docs/scenarios/S0_2_FILLED_GRIP_20261203_EN.md",
+  "drop_tray": {
+    "zone": "DROP_TRAY",
+    "inner_min_xy_m": [0.47, -0.22],
+    "inner_max_xy_m": [0.83, 0.15],
+    "floor_top_z_m": 0.62,
+    "floor_thickness_m": 0.02,
+    "wall_height_m": 0.10,
+    "wall_thickness_m": 0.01,
+    "support_size_xy_m": [0.12, 0.12],
+    "scope": "Static catch tray under the pickup-to-Q502 carry corridor only. A drop anywhere else (above a pickup deck, on the Q502-to-outbound leg) is not covered."
+  },
+  "forced_release": {
+    "item_id": "A001",
+    "controller_state": "Q_HOVER",
+    "trigger_predicted_grasp_y_m": -0.10,
+    "layer": "actuator: the jaws are driven OPEN as by an air or power loss; the cell controller still commands HOLD and learns of the release only from its own grip-load instrument",
+    "override_ends_when": "the cell controller itself commands grip_mode OPEN"
+  },
+  "detection": {
+    "loaded_carry_states": ["PICK_CLEAR", "Q_HOVER", "Q_LOW"],
+    "grip_loss_weight_fraction": 0.25,
+    "grip_loss_stability_s": 0.1
+  },
+  "tray_receipt": {
+    "support_weight_fraction": 0.8,
+    "stationary_speed_m_s": 0.01,
+    "stability_s": 1.0,
+    "locate_deadline_after_detection_s": 90.0,
+    "observer": "native.robot_contact"
+  },
+  "load_path": {
+    "block_frames": 6,
+    "ledge_vertical_impulse_share_min": 0.8,
+    "ledge_block_mean_weight_fraction_min": 0.8,
+    "body_in_tool_motion_max_m": 0.001,
+    "tool_lid_contact_max_N": 0.1,
+    "ledge_contact_point_tolerance_m": 0.001
+  }
+}
