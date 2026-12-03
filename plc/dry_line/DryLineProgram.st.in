@@ -90,6 +90,10 @@ IF Req_1 <> AckVal THEN
     F := INT_TO_WORD(VCFlags[1]);
     EClearArr[1] := (F AND WORD#16#100) <> 0; ERelArr[1] := (F AND WORD#16#200) <> 0; EStopArr[1] := (F AND WORD#16#400) <> 0;
     EClearArr[2] := (F AND WORD#16#800) <> 0; ERelArr[2] := (F AND WORD#16#1000) <> 0; EStopArr[2] := (F AND WORD#16#2000) <> 0;
+    (* S0-6P: apply a reconciliation decided in Python on a native witness (the PLC requests, never decides) *)
+    IF NOT Latched AND VORecSeq[1] <> 0 AND VORecSeq[1] <> O.RecAck THEN
+      Reason := O.Reconcile(Seq := VORecSeq[1], Item := IdxOf(Code := VORecItem[1]), Outcome := VORecOutcome[1], Tick := Tick);
+    END_IF;
     IF NOT Latched THEN
       O.Step(Tick := Tick, Present := OPresArr, Fully := OFullyArr, Approach := OApprArr, Seated := OSeatArr, Stopped := OStopArr,
              Encoder := OEncArr, Belt := OBeltArr, Available := OAvailArr, ETag := ETagArr, ELoad := ELoadArr,

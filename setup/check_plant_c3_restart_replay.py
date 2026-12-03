@@ -83,7 +83,12 @@ def main():
         return seqs
 
     def check(channel, key, qw, ql, rqw, rql):
-        bad = qw != rqw or ql != rql
+        if channel == 'dry':  # S0-6P: compare and chain the legacy part; appended output words must stay zero
+            qw, appended = dry_io.legacy_qw(qw)
+            st['appended_nonzero'] = st.get('appended_nonzero', 0) + appended
+            bad = qw != rqw or ql != rql or bool(appended)
+        else:
+            bad = qw != rqw or ql != rql
         st[channel + '_mismatch'] += bad
         if bad and len(first) < 10:
             first.append({'channel': channel, 'at': key})
@@ -146,7 +151,7 @@ def main():
                 if r['frame'] != 12 * step:
                     raise ValueError('S transaction frame does not match the macro step')
                 wet_tick(jt + step - 1, next(rows))
-            written = list(r['written'])
+            written = dry_io.from_legacy_written(r['written'])  # S0-6P: legacy-layout trace
             transact('dry', lambda seq: [seq] + written[1:], (r['frame'], r['block']), r['qw'], r['ql'])
         expected = len(recorded_wet) + sum(1 for _ in gzip.open(c / 'dry_plc_trace.jsonl.gz', 'rt'))
         result.update(stats=st, first_differences=first, chain_sha256=chain.hexdigest(), steps=step, expected_transactions=expected)

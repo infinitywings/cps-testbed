@@ -118,6 +118,8 @@ def status_lines():
         a(f'  ORState_{i} := INT_TO_UINT(O.RState[{i}]); OLoc_{i} := INT_TO_UINT(O.T.LocZone[{i}]); SLoc_{i} := INT_TO_UINT(TI.LocZone[{i}]);')
     a('  ONPending_1 := INT_TO_UINT(O.NPending); ONActive_1 := INT_TO_UINT(O.T.NActive); OTransfers_1 := INT_TO_UINT(O.T.TransferCount);')
     a('  OLastSeq_1 := INT_TO_UINT(O.LastSeq);')
+    a('  ORecReq_1 := INT_TO_UINT(CodeOf(Idx := O.RecReq[1])); ORecReq_2 := INT_TO_UINT(CodeOf(Idx := O.RecReq[2]));'
+      ' ORecAck_1 := INT_TO_UINT(O.RecAck); ORecReason_1 := INT_TO_UINT(O.RecReason);')
     for k in range(1, 5):
         a(f'  OPdItem_{k} := INT_TO_UINT(O.PdItem[{k}]); OPdRoute_{k} := INT_TO_UINT(O.PdRoute[{k}]);'
           f' OPdStable_{k} := O.PdStable[{k}]; OPdRecv_{k} := O.PdReceivedTick[{k}];')

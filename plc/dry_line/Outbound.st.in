@@ -23,6 +23,12 @@ FUNCTION_BLOCK Outbound
     PdReceivedTick, PdStable : ARRAY[1..32] OF LINT;
     LastSeq : INT := 0;
     Overflow : BOOL := FALSE;
+    (* S0-6P: per-route request for reconciliation of a held delivery (item index, 0 none); the decision is Python's
+       ReceiverReservations.reconcile_held on a native witness, applied through Reconcile. RState 6 RECONCILED_RECEIVED,
+       7 RECONCILED_DIVERTED. *)
+    RecReq : ARRAY[1..2] OF INT;
+    RecAck : INT := 0;
+    RecReason : INT := 0;
   END_VAR
 
   METHOD PUBLIC Configure : BOOL
@@ -96,6 +102,33 @@ FUNCTION_BLOCK Outbound
     Message := 0;
   END_METHOD
 
+  METHOD PUBLIC Reconcile : INT
+    VAR_INPUT
+      Seq, Item, Outcome : INT;
+      Tick : LINT;
+    END_VAR
+    VAR
+      K, P : INT;
+    END_VAR
+    IF Seq <> RecAck + 1 THEN RecReason := 11; Reconcile := 11; RETURN; END_IF;
+    RecAck := Seq; RecReason := 12; Reconcile := 12;
+    IF Item < 1 OR Item > 32 OR (Outcome <> 1 AND Outcome <> 2) THEN RETURN; END_IF;
+    IF RState[Item] <> 4 THEN RETURN; END_IF;
+    P := 0;
+    FOR K := 1 TO NPending DO
+      IF PdItem[K] = Item THEN P := K; END_IF;
+    END_FOR;
+    IF P = 0 THEN RETURN; END_IF;
+    IF PdReceivedTick[P] >= 0 THEN RETURN; END_IF;
+    IF Outcome = 1 THEN
+      RState[Item] := 6; Reported[PdRoute[P]] := Item;
+      T.SetLocation(Item := Item, Z := Entry[PdRoute[P]]); PdReceivedTick[P] := Tick;
+    ELSE
+      RState[Item] := 7;
+    END_IF;
+    RecReason := 0; Reconcile := 0;
+  END_METHOD
+
   METHOD PUBLIC Step : BOOL
     VAR_INPUT
       Tick : LINT;
@@ -150,6 +183,12 @@ FUNCTION_BLOCK Outbound
         IF PdRoute[K] = R AND (RState[PdItem[K]] = 1 OR RState[PdItem[K]] = 2 OR RState[PdItem[K]] = 4) THEN Hold := TRUE; END_IF;
       END_FOR;
       IF Hold THEN T.ZeroCommand(Z := Entry[R]); END_IF;
+    END_FOR;
+    (* S0-6P: request reconciliation of a delivery held past its deadline without a receipt *)
+    RecReq[1] := 0; RecReq[2] := 0;
+    FOR K := 1 TO NPending DO
+      Item := PdItem[K];
+      IF RState[Item] = 4 AND PdReceivedTick[K] < 0 THEN RecReq[PdRoute[K]] := Item; END_IF;
     END_FOR;
     Step := TRUE;
   END_METHOD

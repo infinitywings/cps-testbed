@@ -75,6 +75,35 @@ class OutboundControl:
         if enabled!=self.collection_enabled:self.events.append({'tick':self.now,'operation':'boundary_collection_'+('resumed' if enabled else 'paused')})
         self.collection_enabled=enabled
 
+    def reconciliation_requests(self):
+        """S0-6P: route -> item of the pending robot delivery held past its arrival deadline without a receipt.
+
+        The controller (and its PLC port) only requests; the decision is ReceiverReservations.reconcile_held on a
+        native witness, applied through reconcile_held below. A timeout never decides."""
+        return {row['route']:row['item_id'] for tid,row in self.pending.items()
+                if self.robot_book.records[tid].state=='FAULT_HELD' and row['reported_received_tick'] is None}
+
+    def reconcile_held(self,item_id,witness,tick):
+        """S0-6P: resolve the held delivery of item_id on a trusted, current, supported location witness.
+
+        On the route's entry the body enters the outbound transport as on a stable receipt (RECONCILED_RECEIVED);
+        anywhere else the delivery is closed and the body gets no outbound location (RECONCILED_DIVERTED; the custody
+        ledger must still witness the physical move). A refused witness raises ValueError and changes nothing."""
+        if type(tick) is not int or tick<self.now:raise ValueError('Invalid reconciliation tick')
+        held=[tid for tid,row in self.pending.items() if row['item_id']==item_id and self.robot_book.records[tid].state=='FAULT_HELD'
+              and row['reported_received_tick'] is None]
+        if len(held)!=1:raise ValueError('No held robot delivery of this item')
+        tid=held[0];row=self.pending[tid]
+        snapshot=self.robot_book.reconcile_held(tid,witness,epoch=1,now=tick)
+        if snapshot['state']=='RECONCILED_RECEIVED':
+            self.transport.locations[item_id]=row['entry'];row['reported_received_tick']=tick
+            operation='held_delivery_reconciled_received'
+        else:
+            row['reconciled_diverted_tick']=tick;operation='held_delivery_reconciled_diverted'
+        self.events.append({'tick':tick,'operation':operation,'item_id':item_id,'transfer_id':tid,'route':row['route'],
+                            'witnessed_zone':witness['zone'],'kind':'decided_on_native_witness'})
+        return snapshot
+
     def dock_full(self,route):
         """All storage zones of the route hold a body (controller location or present in the zone image)."""
         return all(any(z==name for z in self.transport.locations.values()) or (self.last_images is not None and self.last_images[name].present)

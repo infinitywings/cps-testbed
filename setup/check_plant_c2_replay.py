@@ -166,9 +166,11 @@ def main():
                 if not deny and {k: float(v) for k, v in recorded_steps[step - 1].items()} != feed:
                     st['request_ne_recorded'] += 1
                 wet_tick(jt + step - 1, next(rows), dict(feed))
-            qw, ql = dry_exchange(dry, r['written'])
+            qw, ql = dry_exchange(dry, dry_io.from_legacy_written(r['written']))  # S0-6P: legacy-layout trace
             st['dry'] += 1
-            if not deny and (qw != r['qw'] or ql != r['ql']):
+            old_qw, appended = dry_io.legacy_qw(qw)
+            st['appended_nonzero'] = st.get('appended_nonzero', 0) + appended
+            if not deny and (old_qw != r['qw'] or ql != r['ql'] or appended):
                 st['dry_image_mismatch'] += 1
                 if len(first) < 10:
                     first.append({'frame': r['frame'], 'block': r['block'], 'dry_image_mismatch': True})
