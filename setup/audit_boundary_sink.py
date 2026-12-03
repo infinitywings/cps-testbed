@@ -98,7 +98,11 @@ def audit(folder):
     report['failed_removals'] = [k for k, v in removal_ok.items() if not v]
 
     # 4/5. Shipped after physical absence; back-pressure under paused collection.
-    ship_ticks = {s['shipped_tick']: s['item_id'] for s in shipped}
+    # S0-1N v5 reader revision: two routes can ship at the same scan (acceptance_v4b: B000 and A000 at tick 923430); a
+    # tick -> one-item map dropped B000's absence record. Map each tick to every item shipped at it.
+    ship_ticks = {}
+    for s in shipped:
+        ship_ticks.setdefault(s['shipped_tick'], []).append(s['item_id'])
     paused = [e['tick'] for e in events if e['operation'] == 'boundary_collection_paused']
     resumed = [e['tick'] for e in events if e['operation'] == 'boundary_collection_resumed']
     requests = [e['tick'] for e in events if e['operation'] == 'boundary_collection_requested']
@@ -113,7 +117,8 @@ def audit(folder):
             continue
         seen.add(t)
         if t in ship_ticks:
-            absent[ship_ticks[t]] = not any(ship_ticks[t] in img['present'] for img in rec['images'].values())
+            for uid in ship_ticks[t]:
+                absent[uid] = not any(uid in img['present'] for img in rec['images'].values())
         full_at[t] = {r: all(any(inside(row, zones[z]) for row in rec['items'].values()) for z in storage[r]) for r in paths}
     checks['shipped_only_after_physical_absence'] = (all(absent.get(s['item_id']) is True for s in shipped)
         and all(s['shipped_tick'] > removals[s['item_id']]['tick'] for s in shipped if s['item_id'] in removals))

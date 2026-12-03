@@ -878,8 +878,9 @@ def main():
                             and seat_geometry(cap_raw[uid[0]]['bodies'][uid],cap_raw[uid[0]]['lids'][lidid],package,cap_plan)['seated'])
                     else:
                         # A rejected original body leaves on the REJECT route without its separated lid, which must be in the scrap tray.
+                        # S0-1N v5: or it left the model in a scrap-tray exchange (acceptance_v4b never met its endpoint otherwise).
                         all_assemblies &= bool(outbound_observer.exported[uid]['route']=='REJECT' and lidid and rec.get('broken') is True
-                            and lidid in proof_raw['scrap_lid_ids'])
+                            and (lidid in proof_raw['scrap_lid_ids'] or any(l['lid_id']==lidid for e in scrap_exchanges for l in e['lids'])))
                 full=bool(len(delivered)>=args.order_count and len(actual_exported)>=args.order_count and delivered<=actual_exported and all_assemblies and all(L+'000' in fillers[L].completed for L in plan['lanes'])
                     and (not boundary_sink or len(outbound_control.shipped)>=args.order_count))
             complete=full

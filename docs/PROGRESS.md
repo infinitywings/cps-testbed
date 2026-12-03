@@ -133,7 +133,7 @@ R1 → CIP → R2 in 5,274 s with no state reset.
   - The receiver holds about two batches per line.
 
 **[Plan S0-1N](scenarios/S0_1_BOUNDARY_SINK_20261201_EN.md) (1–2 December): native boundary sink; acceptance v1b,
-v2 and v3 FAIL upstream of the dock, revision v4 declared.**
+v2 and v3 FAIL upstream of the dock; v4b met every physical criterion but FAIL on two defects; revision v5 declared.**
 - **v3: the creep fix worked.** 3600 s of simulation in 27,966 s of wall time. The robot
   no longer stalled at the pickup: 5 bodies exported, at v2's cadence.
 - **v3: what stopped it.** The Q502 scrap tray held its capacity of 3 lids after three
@@ -150,7 +150,10 @@ v2 and v3 FAIL upstream of the dock, revision v4 declared.**
   - `--scrap-tray-exchange`: a full tray's lids leave the model while Q502 is idle,
     parked and robot-clear.
   - Reader rule: every REJECT-route body under Q502 v9 uses lid-on-own-body.
-  - 11 new tests; launch v4 stopped at the gate (idle reader counted a literal 6 lids), launch v4b.
+  - 13 new tests; launch v4 stopped at the gate (idle reader counted a literal 6 lids).
+- **v4b: every physical criterion met, FAIL on two defects of mine.** 12 shipped (6 per route), dock_full
+  back-pressure and 60 s hold, two tray exchanges; the endpoint ignored exchanged lids, and the boundary reader
+  dropped one of two same-tick shipments. v5 declared with both fixes.
 - **v1b.** A weak lane-A lid broke in transport, and Q502 held it INDETERMINATE.
   [Q502 v9](scenarios/Q502_LOOSE_LID_20261201_EN.md) now rejects such a loose lid.
 - **v2: the stall.** Q502 v9 worked: 5 jobs, exactly one flagged lid (A002, 1.50 mm),

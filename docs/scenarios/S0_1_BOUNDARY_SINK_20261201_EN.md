@@ -520,6 +520,55 @@ Outputs are in `outputs/s01n_20261201/creep_probe_v1` and `creep_probe_v1b`.
   [`launch_s01n_v4b.ps1`](../evidence/s01n-20261201/launch_s01n_v4b.ps1). The failed v4
   launch outputs are kept.
 
+### Acceptance v4b: FAIL on two defects of mine; every physical criterion met (2 December)
+
+- **Run.** `acceptance_v4b` (12:49 to 21:04, 29,653 s of wall time for 3600 s of
+  simulation, 8.2 s per simulated second), exit 1: endpoint not met. No fault, falls or
+  overlaps.
+- **What it did.** All 12 orders went through:
+  - Exports: A000 to A005 as REJECT, and B000 to B005 as GOOD, the last at 2068.7 s.
+  - Two scrap-tray exchanges, at 928.2 s (LA000 to LA002) and 1886.6 s (LA003 to LA005).
+  - Collection paused from tick 0. The first `dock_full` refusal came at 1478.9 s, and
+    30 refusals followed (the 2 s retry) while paused with all four storage zones full.
+    Collection resumed 60.0 s after the first refusal.
+  - All 12 bodies were removed from the last zones (1539.0 to 2195.1 s) and shipped one
+    scan later.
+  - The cell ended in `ORDERS_COMPLETE`.
+- **Boundary reader: fails 2 of 13.**
+  - `six_per_route`, support on every transit, removal only from the last zone after the
+    rest, the whole back-pressure sequence, and parking without contact all pass.
+  - `run_completed_without_fault` fails because the endpoint was never met (below).
+  - `shipped_only_after_physical_absence` fails on a reader bug. B000 and A000 shipped at
+    the same scan (tick 923430). The reader mapped each tick to one item, so B000's
+    absence record was overwritten. A direct scan finds every shipped body in no zone
+    image at its shipped scan, each shipped one scan after its removal.
+- **Cycle reader: fails 2 checks** (plus the packaging sub-reader's endpoint check), all
+  from the unmet endpoint. The Q502 proof sub-reader passes: 12 jobs and every exchange
+  check. `same_original_lid_through_export` passes.
+- **Why the endpoint was never met (writer defect, introduced in v4).** The endpoint
+  requires each REJECT body's separated lid to be in the scrap tray. After an exchange
+  those lids are outside the model, so from 1886.6 s on the condition could not hold,
+  and the run ran to its 3600 s limit.
+
+### Declared revision v5 (before any v5 run)
+
+- **Writer.** In the endpoint, a REJECT body's separated lid counts if it is in the tray
+  *or* left in a recorded scrap-tray exchange. Nothing else changes.
+- **Boundary reader.** `shipped_only_after_physical_absence` maps each shipped tick to
+  every item shipped at it.
+  - On `acceptance_v4b` the revised reader leaves only `run_completed_without_fault`
+    failing.
+  - On `smoke_v1` its readback is identical apart from its own hash.
+- **Tests.** Two more in `tests/test_s01n_v4.py` (13): the endpoint accepts exchanged
+  lids, and same-tick shipments are each checked.
+- **What v5 is.** The v4 configuration with these two fixes. The cycle source changed,
+  so a fresh admission preflight is needed. Steps: `path_preflight_v5` and its two
+  readers, `acceptance_v5`, and both verdict readers, from
+  [`launch_s01n_v5.ps1`](../evidence/s01n-20261201/launch_s01n_v5.ps1). The wall budget
+  stays 30,000 s; v4b used 29,653 s for the full 3600 s, and an endpoint near 2200 s
+  needs about 18,000 s.
+- **Unchanged.** The criteria and every other flag and profile. The v4b verdict stands.
+
 ## Preregistered acceptance run (S0-1N v1)
 
 **Configuration.**

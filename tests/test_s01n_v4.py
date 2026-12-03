@@ -73,6 +73,19 @@ class IdleReaderLidCensus(unittest.TestCase):
         self.assertNotIn("len(raw['lid_normal_forces_N'])==6",s)
 
 
+class EndpointAndShipments(unittest.TestCase):
+    def test_endpoint_counts_exchanged_rejected_lids(self):
+        # acceptance_v4b: after the exchange at 1886.6 s the in-tray condition could never hold again.
+        s=source('sim/materialflow/native_robot_cycle.py')
+        self.assertIn("and (lidid in proof_raw['scrap_lid_ids'] or any(l['lid_id']==lidid for e in scrap_exchanges for l in e['lids'])))",s)
+
+    def test_same_tick_shipments_are_each_checked(self):
+        # acceptance_v4b: B000 and A000 shipped at tick 923430; a tick -> item map lost B000.
+        s=source('setup/audit_boundary_sink.py')
+        self.assertIn("ship_ticks.setdefault(s['shipped_tick'], []).append(s['item_id'])",s)
+        self.assertIn("for uid in ship_ticks[t]:",s)
+
+
 class RejectLidRule(unittest.TestCase):
     def test_every_reject_route_body_under_v9_uses_the_on_body_rule(self):
         s=source('setup/audit_robot_cycle.py')
