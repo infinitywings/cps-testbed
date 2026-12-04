@@ -69,6 +69,7 @@ parser.add_argument('--c3-crash-frame',type=int,help='C3 segment 1: declared cra
 parser.add_argument('--c3-resume',type=Path,help='C3 segment 2: restore every participant from this segment-1 attempt folder and re-execute Isaac to its checkpoint frame')
 parser.add_argument('--boundary-backpressure-hold-s',type=float,help='S0-1N: boundary collection paused from the start until this long after the first dock_full refusal, then resumed')
 parser.add_argument('--surface-rest-off',action='store_true',help='S0-1N v3: a deck whose commanded surface velocity is exactly zero has its PhysX surface-velocity API switched off (resting-creep fix)')
+parser.add_argument('--boundary-supply',type=Path,help='Goal 2 M1 D4: boundary supply profile (container ingress and lid magazine refill by external suppliers); absent: pre-placed staging only')
 parser.add_argument('--scrap-tray-exchange',action='store_true',help='S0-1N v4: a full Q502 scrap tray is exchanged (its lids leave the model) while Q502 is idle, parked and robot-clear')
 parser.add_argument('--grip-hold-lock',type=Path,help='S0-2N Amendment 2: declared self-locking jaw hold (configs/design/grip_hold_lock_v1.json)')
 parser.add_argument('--arm-velocity-feedforward',action='store_true',help='S0-2N Amendment 3: arm joint drives get the reference trajectory rate as velocity target')
@@ -280,6 +281,24 @@ if args.grip_hold_lock:
     lock_path=args.grip_hold_lock.resolve();hold_lock=json.loads(lock_path.read_text())
     sources.append(lock_path);manifest['source_sha256'][lock_path.relative_to(ROOT).as_posix()]=sha(lock_path)
     manifest['grip_hold_lock']={'path':lock_path.relative_to(ROOT).as_posix(),'plan':hold_lock}
+supply=None
+if args.boundary_supply:
+    # Goal 2 M1 D4 boundary supply actors (docs/scenarios/S1_W2_BOUNDARY_SUPPLY_20261203_EN.md).
+    from sim.materialflow import boundary_supply as bsup
+    if args.robot_path_preflight or args.fixture_preflight:raise ValueError('Boundary supply needs a full cycle (no preflight)')
+    supply_path=args.boundary_supply.resolve();supply_profile=bsup.load_profile(supply_path,tuple(plan['lanes']))
+    stock={L:supply_profile['container_ingress']['external_stock_per_lane'][L] for L in plan['lanes']}
+    if dry_mode and any(stock.values()):
+        raise ValueError('Container ingress under the dry-line PLC needs its identity image redesigned (dry_plc.BODIES and the '
+                         'IdxOf modulus hold bodies_per_lane bodies per lane); see the S1 W2 report. Lid refill alone is admitted.')
+    for path in (supply_path,ROOT/'sim/materialflow/boundary_supply.py'):
+        sources.append(path);manifest['source_sha256'][path.relative_to(ROOT).as_posix()]=sha(path)
+    supply={'path':supply_path.relative_to(ROOT).as_posix(),'plan':supply_profile,'supplier':bsup.SUPPLIER,
+        'entry_zones':{L:bsup.infeed_zone_id(plan['bodies_per_lane'],L) for L in plan['lanes']},
+        'body_pool_ids':{L:bsup.body_pool_ids(L,plan['bodies_per_lane'],stock[L]) for L in plan['lanes']},
+        'lid_pool_ids':{L:bsup.lid_pool_ids(L,cap_plan['lids_per_lane'],supply_profile['lid_refill']['pool_per_lane'][L]) for L in plan['lanes']},
+        'lid_capacity_per_lane':cap_plan['lids_per_lane'],'transfer_id_prefix':'supply_'}
+    manifest['boundary_supply']=supply
 write('manifest.json',manifest)
 write('runtime_identity.json',{'pid':os.getpid(),'executable':sys.executable,
     'started_utc':datetime.now(timezone.utc).isoformat(),'case':args.case,'output':str(args.output.resolve())})
@@ -355,10 +374,23 @@ def main():
                 box('/World/'+name+'_'+L,center,[.01,.20,.04],[.65,.15,.15])
         item_ids=list(initial);body_paths=[];mass=design['package']['body_tare_kg'];liquid_visuals={}
         sx,sy,sz=design['package']['body_size_m'];thickness=plan['body_wall_m']
+        pool_cells={}
+        if supply:
+            # D4: the supplier's stock - the same rigid bodies, parked on an external rack beyond the boundary (in line
+            # with each lane, past the floor end); simulation off after start, handed in only onto the free infeed zone.
+            for L in plan['lanes']:
+                zone=by_name[supply['entry_zones'][L]];cells=[]
+                for k,uid in enumerate(supply['body_pool_ids'][L]):
+                    item_ids.append(uid);pool_cells[uid]=bsup.body_parking_cell(supply['plan'],zone.y,k,design['frame']['package_root_z_m']);cells.append(pool_cells[uid])
+                if cells:
+                    half=supply['plan']['container_ingress']['pool_rack']['spacing_m']/2;x0=cells[0][0]-half;x1=cells[-1][0]+half
+                    box('/World/BoundarySupply/BodyRack_'+L,np.array([(x0+x1)/2,zone.y,zone.deck_z-.025])+offset,[x1-x0,zone.width,.05],[.35,.3,.25])
         for item in item_ids:
-            z=by_name[initial[item]];path='/World/Bodies/'+item;body_paths.append(path)
+            path='/World/Bodies/'+item;body_paths.append(path)
             root=UsdGeom.Xform.Define(stage,path)
-            root.AddTranslateOp().Set(Gf.Vec3d(*map(float,np.array([z.stop_x,z.y,design['frame']['package_root_z_m']])+offset)))
+            if item in initial:z=by_name[initial[item]];cell=[z.stop_x,z.y,design['frame']['package_root_z_m']]
+            else:cell=pool_cells[item]
+            root.AddTranslateOp().Set(Gf.Vec3d(*map(float,np.array(cell)+offset)))
             UsdPhysics.RigidBodyAPI.Apply(root.GetPrim());UsdPhysics.MassAPI.Apply(root.GetPrim()).CreateMassAttr(mass)
             PhysxSchema.PhysxContactReportAPI.Apply(root.GetPrim()).CreateThresholdAttr(0.)
             PhysxSchema.PhysxRigidBodyAPI.Apply(root.GetPrim()).CreateSleepThresholdAttr(0.)
@@ -407,7 +439,18 @@ def main():
         mechanics=RigidPrim(mechanism_paths)
         rollers=RigidPrim(roller_paths)
         for L in plan['lanes']:
-            z=by_name['CAP_'+L];cappers[L]=CapperScene(stage,cap_plan,package,dict(zip(item_ids,body_paths)),lane=L,x=z.stop_x,y=z.y,weak=args.case=='weak_closure' and L=='A')
+            z=by_name['CAP_'+L];cappers[L]=CapperScene(stage,cap_plan,package,dict(zip(item_ids,body_paths)),lane=L,x=z.stop_x,y=z.y,weak=args.case=='weak_closure' and L=='A',
+                **({'lids':cap_plan['lids_per_lane']+len(supply['lid_pool_ids'][L])} if supply else {}))
+            if supply and supply['lid_pool_ids'][L]:
+                # D4: the refill's lids (CapperScene names them L<lane>006, ...) are re-authored, before any physics, onto an
+                # external rack in line with the source rails beyond their end; simulation off after start.
+                cap=cappers[L];top=cap_plan['source_top_z_m'];lz=package['lid_size_m'][2];ss=[]
+                for k,uid in enumerate(supply['lid_pool_ids'][L]):
+                    if cap.lid_ids.index(uid)!=cap_plan['lids_per_lane']+k:raise ValueError('Lid pool identity order')
+                    s=bsup.lid_parking_s(supply['plan'],cap_plan,k);ss.append(s)
+                    UsdGeom.Xformable(stage.GetPrimAtPath(cap.lid_paths[uid])).GetOrderedXformOps()[0].Set(Gf.Vec3d(cap.x,cap.y_at(s),top+lz/2))
+                half=supply['plan']['lid_refill']['pool_rack']['pitch_m']/2;s0=ss[0]-half;s1=ss[-1]+half
+                box('/World/BoundarySupply/LidRack_'+L,[cap.x,cap.y_at((s0+s1)/2),top-.01],[.2,s1-s0,.02],[.35,.3,.25])
             attrs['CAP_'+L]=cappers[L].body_belt_attr;cap_controls[L]=CapControl(cap_plan)
             weighers[L]=WeighControl(package['nominal_sealed_gross_kg'],plan['weigh_gross_tolerance_kg'],plan['weigh_settle_s'])
         outbound_scene=OutboundScene(stage,outbound_plan);outbound_control=OutboundControl(outbound_plan)
@@ -461,10 +504,10 @@ def main():
         controller=HandlingDryChain(zones,paths,body_length=sx,
             acceleration=design['mechanical_rules']['acceleration_limit_m_s2'],scan_s=plan['control_period_s'],
             anchor_distance=plan['encoder_anchor_distance_m'])
-        observer=PhysicalCustody(set(initial.values()),{'native.pose_contact','native.robot_contact','native.outbound_contact'})
+        observer=PhysicalCustody(set(initial.values())|({bsup.SUPPLIER} if supply else set()),{'native.pose_contact','native.robot_contact','native.outbound_contact'})
         handling_observer=HandlingObserver(observer,{**transfer_plan,'_gripper_geometry':grip_plan,**({'_drop_recovery':drop_plan} if drop_plan else {})},package)
         outbound_observer=ReceivingObserver(observer,transfer_plan,package,outbound_plan,grip_plan)
-        for item,path in zip(item_ids,body_paths):observer.admit(item,path,initial[item],now=0)
+        for item,path in zip(item_ids,body_paths):observer.admit(item,path,initial[item] if item in initial else bsup.SUPPLIER,now=0)
         if plant_mode:
             # C1: the plant PLC must serve its wet channel before the native line runs production.
             from sim.materialflow.dry_plc_loop import DryPLCLoop
@@ -522,6 +565,20 @@ def main():
             clock_checks.append({'manual_dt_s':t1-t0,'manual_steps':n1-n0,'render_extra_steps':n2-n1})
         write('clock_driver_checks.json',clock_checks)
         if any(abs(v['manual_dt_s']-dt)>1e-8 or v['manual_steps']!=1 or v['render_extra_steps']!=0 for v in clock_checks):raise ValueError('Manual clock contract failed')
+        supply_bodies={};supply_lids={};supply_pending={};supply_entries={};supply_events=[];lid_pooled={}
+        if supply:
+            # D4: the pools leave the simulation where they rest on their racks (zero velocity, simulation off, invisible).
+            disable=supply['plan']['pool_simulation_disabled'];ci=supply['plan']['container_ingress'];lr=supply['plan']['lid_refill']
+            pool=[uid for L in plan['lanes'] for uid in supply['body_pool_ids'][L]]
+            bsup.deactivate(bodies,[item_ids.index(uid) for uid in pool],lambda i:UsdGeom.Imageable(stage.GetPrimAtPath(body_paths[i])).MakeInvisible(),disable=disable)
+            for L,cap in cappers.items():
+                lid_pooled[L]=set(supply['lid_pool_ids'][L])
+                bsup.deactivate(cap.lids,[cap.lid_ids.index(uid) for uid in supply['lid_pool_ids'][L]],
+                    lambda i,cap=cap:UsdGeom.Imageable(stage.GetPrimAtPath(cap.lid_paths[cap.lid_ids[i]])).MakeInvisible(),disable=disable)
+            supply_bodies={L:bsup.BodySupplier(L,supply['entry_zones'][L],supply['body_pool_ids'][L],ci['minimum_interval_s'],
+                require_belt_stopped=ci['require_belt_stopped']) for L in plan['lanes']}
+            supply_lids={L:bsup.LidRefill(L,supply['lid_pool_ids'][L],cap_plan['lids_per_lane'],lr['low_count'],lr['minimum_interval_s']) for L in plan['lanes']}
+            supply_events.append({'event':'pools_parked','tick':0,'body_pool':pool,'lid_pool':{L:sorted(v) for L,v in lid_pooled.items()},'simulation_disabled':disable})
         origin=SimulationManager.get_simulation_time();deadline=time.monotonic()+plan['maximum_wall_s']
         robot.initialize(dt)
         if args.record_period_s>0:
@@ -603,6 +660,59 @@ def main():
             scrap_exchanges.append({'tick':tick,'q502_state':proof_control.state,'q502_item':proof_control.item,'robot_clear':True,
                 'fixture_parked':True,'tray_count_before':len(lids),'capacity':proof_plan['scrap_capacity_lids'],'lids':moved,'simulation_disabled':True})
             write('scrap_tray_exchanges.json',scrap_exchanges);scrap_rest_history.clear()
+            return None
+        def supply_step(tick,items):
+            """Goal 2 M1 D4: the boundary suppliers act on native state only - body AABBs and support forces, the infeed
+            belt's actual drive speed, the capper's native mechanism and lid states - never on a controller's state."""
+            ci=supply['plan']['container_ingress'];lr=supply['plan']['lid_refill'];entry_zones=set(supply['entry_zones'].values())
+            for uid,entry in list(supply_pending.items()):
+                # The hand-over's arrival: the body rests fully inside the infeed zone, on its deck and supported.
+                zone=by_name[entry['zone']];row=items[uid];force=row['support_forces_N'].get(zone.id,[0,0,0])[2]
+                if bsup.placement_inside(asdict(zone),row) and force>.25*mass*9.81:
+                    if not observer.observe_arrival(entry['transfer_id'],witness(row,zone.id,'arrival',tick,{'fully_inside':True,'supported':True,'released':True}),now=tick):
+                        return 'boundary_entry_arrival_rejected:'+uid
+                    supply_entries[uid].update(confirmed_tick=tick,confirm_support_N=force)
+                    supply_events.append({'event':'body_entry_confirmed','tick':tick,'item_id':uid,'zone':zone.id,'support_N':force,'position_cell_m':row['position_cell_m']})
+                    supply_pending.pop(uid)
+                elif tick-entry['tick']>round(ci['confirm_timeout_s']*600):return 'boundary_supply_unconfirmed:'+uid
+            for L,sup in supply_bodies.items():
+                zone=by_name[sup.zone_id]
+                inside={u:r for u,r in items.items() if observer.items[u]['owner']!=bsup.SUPPLIER}
+                free,blocking=bsup.zone_footprint_free(asdict(zone),inside,ci['free_clearance_m']);speed=drives[zone.id].speed
+                n=len(sup.events);uid=sup.step(tick,free=free,belt_speed_m_s=speed,blocking=blocking);supply_events += sup.events[n:]
+                if uid is None:continue
+                if observer.items[uid]['owner']!=bsup.SUPPLIER:return 'boundary_supply_not_in_stock:'+uid
+                i=item_ids.index(uid);position=(np.array([zone.stop_x,zone.y,design['frame']['package_root_z_m']])+offset).tolist()
+                tid=supply['transfer_id_prefix']+uid;row=items[uid]
+                w={'observer':'native.pose_contact','tick':tick,'body_path':body_paths[i],'zone':bsup.SUPPLIER,'kind':'departure',
+                    'checks':{'crossed_source_boundary':True,'infeed_zone':True,'position_free':bool(free and (speed==0. or not ci['require_belt_stopped'])),'supplier_stock':True},
+                    'receiver':zone.id,'placement_position_world_m':position,'placement_orientation_wxyz':[1.,0.,0.,0.],
+                    'position_world_m':row['position_world_m'],'orientation_wxyz':row['orientation_wxyz'],
+                    'aabb_min_world_m':row['aabb_min_world_m'],'aabb_max_world_m':row['aabb_max_world_m'],
+                    'infeed_belt_speed_m_s':speed,'free_clearance_m':ci['free_clearance_m'],'blocking':blocking,
+                    'stock_remaining':sup.remaining,'supplied_count':len(sup.supplied)}
+                if not observer.observe_boundary_entry(tid,uid,zone.id,w,now=tick,entry_zones=entry_zones,supplier=bsup.SUPPLIER):
+                    return 'boundary_entry_witness_rejected:'+uid
+                bsup.activate(bodies,i,position,[1.,0.,0.,0.],lambda k:UsdGeom.Imageable(stage.GetPrimAtPath(body_paths[k])).MakeVisible(),
+                    enable=supply['plan']['pool_simulation_disabled'])
+                supply_pending[uid]={'tick':tick,'zone':zone.id,'transfer_id':tid}
+                supply_entries[uid]={'tick':tick,'lane':L,'zone':zone.id,'transfer_id':tid,'placement_position_world_m':position,'parked_position_world_m':row['position_world_m']}
+            for L,ref in supply_lids.items():
+                cap=cappers[L];raw=cap_raw[L];custody=raw['lid_source_custody']
+                magazine=[lid for lid in cap.lid_ids if lid not in lid_pooled[L] and custody[lid]=='EXTERNAL_LID_SOURCE']
+                transit=[lid for lid in cap.lid_ids if custody[lid]=='TRANSIT']
+                idle=bsup.capper_idle_native(cap.instruments(raw),transit);slots=bsup.lid_slots_s(cap_plan)
+                free=bsup.free_lid_slots(slots,[cap.sign*(raw['lids'][lid]['p'][1]-cap.y) for lid in magazine],package['lid_size_m'][1],lr['slot_clearance_m'])
+                n=len(ref.events);placed=ref.step(tick,magazine_count=len(magazine),capper_idle=idle,free_slots=free);supply_events += ref.events[n:]
+                for lid,slot in placed:
+                    j=cap.lid_ids.index(lid);position=[cap.x,cap.y_at(slots[slot]),cap_plan['source_top_z_m']+package['lid_size_m'][2]/2]
+                    bsup.activate(cap.lids,j,position,[1.,0.,0.,0.],lambda k,cap=cap:UsdGeom.Imageable(stage.GetPrimAtPath(cap.lid_paths[cap.lid_ids[k]])).MakeVisible(),
+                        enable=supply['plan']['pool_simulation_disabled'])
+                    lid_pooled[L].discard(lid)
+                    # The lid ledger (lid_events.json): the lid enters the magazine from the external refill.
+                    cap._dry_events.append({'event':'lid_boundary_supply','frame':frames,'tick':tick,'lid_id':lid,'sender':bsup.SUPPLIER,
+                        'slot':slot,'s_m':slots[slot],'placement_position_world_m':position,'parked_position_world_m':raw['lids'][lid]['p'],
+                        'magazine_count_before':len(magazine),'capper_idle':idle})
             return None
         def snapshot():
             pos,quat=bodies.get_world_poses();linear,angular=bodies.get_velocities()
@@ -926,6 +1036,9 @@ def main():
             else:targets={name:0. for name in targets} if args.robot_path_preflight else controller.step(tick,image,permits)
             for tid,tx in controller.declarations.items():
                 if tid not in registered:registered.add(tid);pending_observations[tid]=copy_tx=dict(tx)
+            if supply:
+                supply_failure=supply_step(tick,items)
+                if supply_failure:result['failure_reason']=supply_failure;break
             for i,left in enumerate(item_ids):
                 for right in item_ids[i+1:]:
                     a,b=items[left],items[right]
@@ -1046,6 +1159,10 @@ def main():
             contents=contents.snapshot(),fillers={L:{'state':f.state,'completed':f.completed} for L,f in fillers.items()},
             maximum_balance_kg_kg_J=maximum_balance,maximum_mass_mirror_pose_change_m=maximum_mirror_pose_change,mass_updates=mass_update_count)
         if rest_surfaces:result.update(surface_rest_off=True,surface_rest_switches=rest_surfaces.switches)
+        if supply:
+            result.update(boundary_supply=True,boundary_supply_entries=supply_entries,boundary_supply_pending=sorted(supply_pending),
+                boundary_supply_bodies={L:s.summary() for L,s in supply_bodies.items()},boundary_supply_lids={L:s.summary() for L,s in supply_lids.items()},
+                boundary_supply_lids_parked={L:sorted(v) for L,v in lid_pooled.items()})
         if scrap_exchange:result.update(scrap_tray_exchange=True,scrap_tray_exchanges=scrap_exchanges);write('scrap_tray_exchanges.json',scrap_exchanges)
         if drop_plan:
             write('forced_release_events.json',forced_events)
@@ -1099,6 +1216,7 @@ def main():
             write('controller_checkpoint.json',controller.summary())
         if observer:
             write('physical_events.json',observer.events);write('physical_transfers.json',observer.transfers)
+        if supply:write('boundary_supply_events.json',supply_events)
         if contents:write('liquid_transfer_events.json',contents.events)
         if fillers:write('filler_events.json',{L:f.events for L,f in fillers.items()})
         if cappers:

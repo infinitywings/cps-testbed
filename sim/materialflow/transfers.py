@@ -396,6 +396,29 @@ class PhysicalCustody:
         self.events.append({'event':'boundary_exit','tick':now,'item_id':item_id,'zone':zone,'body_path':row['body_path']})
         return True
 
+    def observe_boundary_entry(self, transfer_id, item_id, zone, witness, *, now, entry_zones, supplier='EXTERNAL_SUPPLY'):
+        """D4 (Goal 2 M1 W2): a body enters the testbed at the boundary from the external supplier, onto a declared
+        infeed staging zone only.
+
+        The body was admitted at reset with the supplier as its owner (its stock, parked beyond the boundary). The
+        hand-over is an ordinary physical transfer from the supplier port to the infeed zone: this is its departure,
+        whose witness (registered observer, zone = the supplier) must also show the infeed zone, its native free
+        judgement and the supplier stock; its arrival is the ordinary arrival witness (observe_arrival) once the body
+        rests fully inside and supported. No other entry into the model exists."""
+        self.clock.advance(now)
+        row = self.items[item_id]
+        if (supplier not in self.external_sources or zone not in set(entry_zones)
+                or row['owner'] != supplier or row['in_transit'] is not None):
+            raise ValueError('Boundary entry only from the external supplier onto a declared infeed zone')
+        if not self._witness(witness,now=now,body_path=row['body_path'],zone=supplier,kind='departure',
+                             required=('crossed_source_boundary','infeed_zone','position_free','supplier_stock')):
+            return False
+        if not self.observe_departure(transfer_id,item_id,supplier,zone,witness,now=now):
+            return False
+        self.events.append({'event':'boundary_entry','tick':now,'transfer_id':transfer_id,'item_id':item_id,
+                            'sender':supplier,'zone':zone,'body_path':row['body_path']})
+        return True
+
     def control_claim(self, transfer_id, item_id, claimed_receiver, *, now):
         self.clock.advance(now)
         row = self.items[item_id]

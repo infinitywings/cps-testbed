@@ -11,6 +11,7 @@ import json
 import math
 from pathlib import Path
 from sim.materialflow.transfers import PhysicalCustody
+from sim.materialflow.boundary_supply import zone_footprint_free
 
 
 def load(p):return json.loads(p.read_text(encoding='utf-8'))
@@ -38,6 +39,14 @@ def expected_properties(size,wall,tare,liquid,density):
     return m,c,[inertia[0],0.,0.,0.,inertia[1],0.,0.,0.,inertia[2]]
 
 
+def supplied_body_ids(m):
+    """Declared reader revision Goal 2 M1 W2 (D4, docs/scenarios/S1_W2_BOUNDARY_SUPPLY_20261203_EN.md): with a
+    boundary-supply profile the supplier's pool bodies (admitted at reset to EXTERNAL_SUPPLY, parked beyond the
+    boundary) are persistent bodies of the run, after the initial ones in the driver's order. Absent: none."""
+    s=m.get('boundary_supply')
+    return [uid for L in m['plan']['lanes'] for uid in s['body_pool_ids'][L]] if s else []
+
+
 def world_bounds(body,size):
     w,x,y,z=body['orientation_wxyz'];p=body['position_world_m']
     r=[[1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y)],
@@ -53,7 +62,14 @@ def audit(folder,*,packaging=False,robot_loading=False,robot_cycle=False,minimum
     if type(minimum_fills_per_lane) is not int or minimum_fills_per_lane<1:raise ValueError('Positive declared fill count required')
     m=load(folder/'manifest.json');result=load(folder/'result.json');initial=load(folder/'wet_initial.json');p=m['plan']
     if robot_cycle and not m.get('continuous_same_body_cycle_requested'):raise ValueError('Explicit native cycle manifest required')
-    ids=list(m['initial_locations']);size=m['body_size_m'];t=p['body_wall_m'];tare=m['body_tare_kg']
+    ids=list(m['initial_locations'])+supplied_body_ids(m);size=m['body_size_m'];t=p['body_wall_m'];tare=m['body_tare_kg']
+    # Declared reader revision Goal 2 M1 W2 (D4): a supplied body is not judged for the macro step across its hand-over
+    # (pool rack -> infeed zone, between the row of its departure tick and the next row); the supplier's act is re-judged
+    # from that departure row instead (infeed footprint free of every body inside the testbed, infeed belt stopped).
+    supply=m.get('boundary_supply')
+    supplied_at={tx['item_id']:tx['departed_tick'] for tx in load(folder/'physical_transfers.json').values()
+                 if supply and tx['sender']==supply['supplier']}
+    supply_rejudged=True
     # Declared revision S0-1N (docs/scenarios/S0_1_BOUNDARY_SINK_20261201_EN.md): with a boundary-collection profile, a body
     # that left the model through a witnessed boundary exit is not judged for motion or final support after its exit tick.
     sink=robot_cycle and (m.get('outbound_plan') or {}).get('boundary_collection') is not None
@@ -123,7 +139,8 @@ def audit(folder,*,packaging=False,robot_loading=False,robot_cycle=False,minimum
                 max_properties[1]=max(max_properties[1],*[abs(a-b) for a,b in zip(row['body_com_m'][k],com)])
                 max_properties[2]=max(max_properties[2],*[abs(a-b) for a,b in zip(row['body_inertias_kg_m2'][k],inertia)])
                 after_drop=item in dropped_from and row['tick']>=dropped_from[item]
-                if previous and not (item in exited and row['tick']>exited[item]) and not after_drop:
+                handed_in=item in supplied_at and previous and previous['tick']<=supplied_at[item]<row['tick']
+                if previous and not (item in exited and row['tick']>exited[item]) and not after_drop and not handed_in:
                     delta=math.dist(row['items'][item]['position_world_m'],previous['items'][item]['position_world_m']);max_step=max(max_step,delta)
                     owners=[v.get('physical_owners',{}).get(item,'') for v in (previous,row)]
                     robot_leg=robot_loading and any(o in ('ROBOT','Q502') or o.startswith('transit:physical_robot_') for o in owners)
@@ -132,6 +149,11 @@ def audit(folder,*,packaging=False,robot_loading=False,robot_cycle=False,minimum
                 boxes[item]=world_bounds(row['items'][item],size)
                 max_bounds_error=max(max_bounds_error,*[abs(a-b) for a,b in zip(boxes[item][0]+boxes[item][1],row['items'][item]['aabb_min_world_m']+row['items'][item]['aabb_max_world_m'])])
                 support_history[-1][item]=sum(f[2] for group in normal_groups+('friction_forces_N',) for f in row['items'][item][group].values())
+            for uid,entry_tick in supplied_at.items():
+                if row['tick']!=entry_tick:continue
+                zone=next(z for z in m['zones'] if z['id']==supply['entry_zones'][uid[0]]);ci=supply['plan']['container_ingress']
+                inside={u:v for u,v in row['items'].items() if u!=uid and row['physical_owners'].get(u)!=supply['supplier']}
+                supply_rejudged &= zone_footprint_free(zone,inside,ci['free_clearance_m'])[0] and (row['drive_speed_m_s'][zone['id']]==0. or not ci['require_belt_stopped'])
             for a,b in itertools.combinations(ids,2):
                 alo,ahi=boxes[a];blo,bhi=boxes[b]
                 sampled_overlap |= min(min(ahi[i],bhi[i])-max(alo[i],blo[i]) for i in range(3))>.005
@@ -150,13 +172,21 @@ def audit(folder,*,packaging=False,robot_loading=False,robot_cycle=False,minimum
                 outbound[name]={'route':route,'x':datum['world_x_m'],'y0':start,'y1':start+length}
                 start+=length
             outbound_paths[route]=path
-    custody=PhysicalCustody(set(m['initial_locations'].values()),observers)
+    custody=PhysicalCustody(set(m['initial_locations'].values())|({supply['supplier']} if supply else set()),observers)
     for item,source in m['initial_locations'].items():custody.admit(item,'/World/Bodies/'+item,source,now=0)
+    for item in supplied_body_ids(m):custody.admit(item,'/World/Bodies/'+item,supply['supplier'],now=0)
     witness_ok=True;ordered=[]
     for tid,tx in txs.items():
         dry=tx['sender'] in zones and tx['receiver'] in zones
-        if not dry and not robot_loading:raise ValueError('Undeclared non-dry transfer')
-        if dry:
+        entry=bool(supply) and tx['sender']==supply['supplier']  # D4 hand-over: supplier -> declared infeed zone
+        if entry:
+            dw=tx['departure_witness'];dz=zones.get(tx['receiver'],{});plo,phi=world_bounds({'position_world_m':dw['placement_position_world_m'],'orientation_wxyz':dw['placement_orientation_wxyz']},size)
+            witness_ok &= (tid==supply['transfer_id_prefix']+tx['item_id'] and tx['receiver']==supply['entry_zones'][tx['item_id'][0]]
+                and dw['receiver']==tx['receiver'] and world_bounds(dw,size)[0][0]-offset[0]>dz['inlet_x']
+                and phi[0]-offset[0]<dz['inlet_x'] and plo[0]-offset[0]>dz['outlet_x'] and abs(plo[2]-offset[2]-dz['deck_z'])<.005)
+        elif not dry and not robot_loading:raise ValueError('Undeclared non-dry transfer')
+        if entry:pass
+        elif dry:
             path=m['lane_paths'][tx['item_id'][0]];witness_ok &= path.index(tx['receiver'])==path.index(tx['sender'])+1
         else:
             allowed=(tx['sender']=='PICK_'+tx['item_id'][0] and tx['receiver']=='ROBOT') or (tx['sender']=='ROBOT' and tx['receiver']=='Q502')
@@ -173,7 +203,7 @@ def audit(folder,*,packaging=False,robot_loading=False,robot_cycle=False,minimum
         ordered.append((tx['departed_tick'],0,tid,tx,w))
         if tx['received_tick'] is not None:
             w=tx['arrival_witness'];lo,hi=world_bounds(w,size)
-            if dry:
+            if dry or entry:
                 z=zones[tx['receiver']]
                 witness_ok &= (hi[0]<z['inlet_x'] and lo[0]>z['outlet_x'] and lo[1]>=z['y']-z['width']/2
                     and hi[1]<=z['y']+z['width']/2 and abs(lo[2]-offset[2]-z['deck_z'])<.005
@@ -193,6 +223,9 @@ def audit(folder,*,packaging=False,robot_loading=False,robot_cycle=False,minimum
             ordered.append((w['tick'],2,uid,{'zone':w['zone']},w))
     for tick,kind,tid,tx,w in sorted(ordered,key=lambda e:e[:3]):
         if kind==2:custody.observe_boundary_exit(tid,tx['zone'],w,now=tick,terminal_zones=terminals)
+        elif not kind and supply and tx['sender']==supply['supplier']:
+            witness_ok &= custody.observe_boundary_entry(tid,tx['item_id'],tx['receiver'],w,now=tick,
+                entry_zones=set(supply['entry_zones'].values()),supplier=supply['supplier'])
         elif kind:custody.observe_arrival(tid,w,now=tick)
         else:custody.observe_departure(tid,tx['item_id'],tx['sender'],tx['receiver'],w,now=tick)
     completed=[item for L,f in result['fillers'].items() for item in f['completed']]
@@ -230,6 +263,14 @@ def audit(folder,*,packaging=False,robot_loading=False,robot_cycle=False,minimum
         checks['nonhandling_macro_motion_bound']=max_nonhandling_step<.012
         checks['dry_geometry_and_all_custody_replay']=checks.pop('physical_witness_geometry_and_custody_replay')
     if minimum_fills_per_lane!=2:checks['declared_actual_fills_per_lane']=checks.pop('two_actual_fills_per_lane')
+    if supply:
+        # D4: every hand-over re-judged from its departure row, in the pool's identity order and no faster than declared.
+        ci=supply['plan']['container_ingress'];gap=round(ci['minimum_interval_s']*600)
+        order_ok=True
+        for L in p['lanes']:
+            got=sorted((v,u) for u,v in supplied_at.items() if u[0]==L)
+            order_ok &= [u for _,u in got]==supply['body_pool_ids'][L][:len(got)] and all(b[0]-a[0]>=gap for a,b in zip(got,got[1:]))
+        checks['boundary_supply_rejudged']=supply_rejudged and order_ok and all(supplied_at[u]%60==0 for u in supplied_at)
     if m['case']=='no_container_override':
         checks['absent_container_override_spills']=tray[0]+floor[0]>.05
         actual_ticks=[e['tick'] for e in load(folder/'command_override_events.json')]

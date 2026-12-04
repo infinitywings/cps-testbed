@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 from setup.audit_arm_mount import pose,turn,urdf_records,forward,difference
 from setup.audit_capping import load,local,world,seated,matrix
+from setup.audit_native_filling import supplied_body_ids
 from setup.audit_native_filling import world_bounds
 from setup.audit_native_packaging import audit as packaging_audit
 from setup.audit_cycle_q502 import audit as proof_audit, expected_verdict
@@ -130,7 +131,7 @@ def audit(folder):
     if (not m.get('continuous_same_body_cycle_requested') or r['unloaded_robot_path_preflight']
             or m['case'] not in ('nominal','weak_closure') or m['case']=='weak_closure' and not m['q502_proof_plan'].get('reject_recovery')):
         raise ValueError('Full fresh nominal or declared reject-recovery cycle required; unloaded/reference scopes cannot substitute')
-    completed=r['handling']['completed_receiving_orders'];exports=r['supported_exports'];ids=list(m['initial_locations']);zones,paths=outbound_geometry(op)
+    completed=r['handling']['completed_receiving_orders'];exports=r['supported_exports'];ids=list(m['initial_locations'])+supplied_body_ids(m);zones,paths=outbound_geometry(op)  # + D4 supplied bodies (W2)
     txs=load(folder/'physical_transfers.json')
     # A receiving claim may precede export, and a later job may stop halfway.
     # Audit every actually handled original body without inventing missing
