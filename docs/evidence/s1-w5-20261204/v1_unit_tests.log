@@ -1,0 +1,13 @@
+python.exe : .............................................................s............................................
+.......................................
+At <repo>\docs\evidence\s1-w5-20261204
+\launch_w5_v1.ps1:77 char:1
++ & $Py -m unittest tests.test_s1_w5_planned_stop tests.test_s1_w3b_joi ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (.................................:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+----------------------------------------------------------------------
+Ran 145 tests in 0.274s
+
+OK (skipped=1)

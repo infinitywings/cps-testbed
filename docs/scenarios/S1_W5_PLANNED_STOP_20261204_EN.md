@@ -332,3 +332,37 @@ run inside `Enter-RuntimeLock 'w5'` / `Exit-RuntimeLock` (`setup/runtime_lock.ps
 - No unplanned (emergency) stop.
 - Outbound collection and boundary supply are not frozen in STOPPED.
 - A planned stop issued while a station is faulted ends in the stop timeout, by design.
+
+## Results
+
+Implementation commit `4bc67f0`. Launcher `launch_w5_v1.ps1` (log
+`docs/evidence/s1-w5-20261204/launch_w5_v1.log`).
+
+### Run v1 (4 December, from 07:38): failed at the g++ build
+
+- Windows-side steps passed: the unit tests (`unit_tests.log`, 145 tests), the materialflow
+  suite (206 tests), and the twin-only parity run of the declared variant (`parity_twin`, passed:
+  STOPPING at dry tick 146040 with mask 269, STOPPED at 196830 with mask 0 and wet codes [8, 8],
+  resume issued 202830, RUN at 202890, one refusal (the probe), 1,893 withheld C scans, no gated
+  wet transition).
+- The launcher waited 3,787 s Windows-side for M1e-a and the merge check, then took the lock.
+- Generation and the STruC++ translation (`node`) passed for every program, and the regenerated
+  programs equal the committed ones. **Every g++ build failed** (`build_plant_variant`,
+  `build_plant_gc_variant`, `build_dry`) with one error: `no matching function for call to
+  'NOT(int)'` at the block-C in-flight term
+  `IF CellFault <> 0 OR NOT ((Mode = 1 AND L.State = IDLE AND NOT ResetNeeded) OR Mode = 3) THEN`.
+  STruC++ emits `NOT(...)` over the parenthesized expression, whose C++ type is `int` (`bool | bool`),
+  and the runtime library's `NOT` overloads accept only bit types. The statement is compiled in
+  every program (the mode switch is a run-time constant), so the default programs were affected too.
+- The PLC parity (`parity_plc`) then failed at start (no build receipt). I stopped the launcher
+  (my process) after `build_dry` failed, to free the runtime lock: every remaining step needs a
+  build. No runtime step ran. `plc/` was left equal to the committed programs.
+
+**Revision R1** (declared here, before the fix). The in-flight term is rewritten by De Morgan
+without `NOT` over an expression:
+`IF CellFault <> 0 OR ((Mode <> 1 OR L.State <> IDLE OR ResetNeeded) AND Mode <> 3) THEN`.
+The two are equal for every input (`Mode`, `L.State` integers, `ResetNeeded` boolean); the twin
+(`planned_stop.robot_busy`) is unchanged. The committed programs are regenerated from their
+manifests, and a unit test asserts the new text. The acceptance then reruns from the start as
+`launch_w5_v2.ps1`
+(identical except its output folder `outputs/s1_w5_20261204_v2`).
