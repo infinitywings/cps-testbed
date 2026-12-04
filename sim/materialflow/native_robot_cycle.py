@@ -28,6 +28,7 @@ from sim.materialflow.transfers import PhysicalCustody
 from sim.materialflow.filling import Contents,FillerControl,FillerReading,body_properties,protect_feed
 from sim.materialflow.wet_bridge import WetBridge
 from sim.materialflow.native_line_bridge import NativeLineBridge
+from sim.materialflow import s1_campaign
 from sim.materialflow.capping import CapControl
 from sim.materialflow.weighing import WeighControl,WeighReading
 from sim.materialflow.handling import HandlingControl,HandlingDryChain
@@ -87,7 +88,9 @@ if proof_plan is None:raise ValueError('Continuous cycle requires the actual Q50
 if args.case!='nominal' and not proof_plan.get('reject_recovery'):raise ValueError('Rejected-package recovery must be implemented and admitted before a full weak-closure cycle')
 # S0-1N v3: wall cap 36,000 s, since 3600 s of simulation takes about 27,000 s of wall at the measured 7.5x (acceptance v2).
 if args.drop_recovery and (args.cell_control!='python' or args.robot_jobs!='adapter'):raise ValueError('S0-2N drop recovery is declared for Python cell control only')
-if args.order_count<1 or not 0<args.maximum_sim_s<=3600 or not 0<args.maximum_wall_s<=36000:raise ValueError('Predeclare bounded finite commissioning horizon/orders')
+# Goal 2 M1 W3a (D5): caps 3,600 s / 36,000 s for every plan; 10,800 s / 129,600 s only for a declared S1 campaign plan.
+s1_caps=s1_campaign.check_horizon(args.maximum_sim_s,args.maximum_wall_s,args.order_count,plan)
+s1_plan=s1_campaign.check_profiles(plan,args,ROOT)
 if not math.isfinite(args.record_period_s) or args.record_period_s<0 or args.record_period_s and args.record_period_s<plan['control_period_s']:
     raise ValueError('Native recording interval must be zero or at least the macro scan period')
 unload_path=args.unload_profile.resolve();unload_plan=json.loads(unload_path.read_text())
@@ -170,11 +173,13 @@ if native_line:
     if line_gate.get('filling_gate_passed') is not True or not line_gate.get('inputs_unchanged'):raise ValueError('F1 native filling audit has not passed')
     f1_case=next(Path(k).parent for k in line_gate['input_sha256'] if k.endswith('result.json'))
     f1_case=f1_case if f1_case.is_absolute() else ROOT/f1_case;f1_plan=json.loads((f1_case/'plan.json').read_text())
-    if not f1_plan['build'].replace('\\','/').endswith(plan['native_line']['build']):raise ValueError('Native plant build differs from the F1-qualified build')
+    # W3a: an S1 campaign build is a horizon-only rebuild; the F1 audit names its qualified build (s1_campaign.admitted_build).
+    if not f1_plan['build'].replace('\\','/').endswith(s1_campaign.admitted_build(plan,ROOT,f1_plan['build'])):raise ValueError('Native plant build differs from the F1-qualified build')
     for name in ('sim/materialflow/line_channels.py','sim/materialflow/recipe_plc.py','sim/processnet/native_io.py'):
-        if f1_plan['source_sha256'][name]!=sha(ROOT/name):raise ValueError('Native line source changed since F1: '+name)
+        if not s1_campaign.source_matches(ROOT/name,f1_plan['source_sha256'][name]):raise ValueError('Native line source changed since F1: '+name)
     built=json.loads((ROOT/(plan['native_line']['build']+'_bounded_receipt.json')).read_text())
-    if built['source_sha256']['models/materialflow/CPSWetThermal.mo']!=sha(ROOT/'models/materialflow/CPSWetThermal.mo'):raise ValueError('Plant model changed since the F1 build')
+    s1_campaign.check_build_sources(plan,ROOT,built)
+    if s1_plan and built['horizon_s']<s1_campaign.required_join_s(plan,args.maximum_sim_s):raise ValueError('The native build horizon does not cover the latest join plus the Isaac horizon')
 wet_gate=json.loads(args.wet_gate.read_text())
 qualified_path=args.wet_gate.parent/wet_gate.get('plan_snapshot','filling_commissioning_v1.json.snapshot');qualified=json.loads(qualified_path.read_text())
 wet_keys=['fmu_sha256','initial_accepted_buffer_kg_per_lane','mass_residual_tolerance_kg','tracer_residual_tolerance_kg',
@@ -203,7 +208,7 @@ for lane,offset in [('A',0.),('B',0.),('B',.0025)]:
 for name in ('sim/materialflow/capping.py','sim/materialflow/native_capping.py',plan['package_profile'],plan['capper_plan']):
     if cap_gate['runs'][0]['source_sha256'][name]!=sha(ROOT/name):raise ValueError('Capper reference source/profile changed: '+name)
 wet_sources=([ROOT/'sim/materialflow/native_line_bridge.py',ROOT/'sim/materialflow/native_line_worker.py',ROOT/'sim/processnet/native_io.py',
-    ROOT/'sim/materialflow/line_channels.py',ROOT/'sim/materialflow/recipe_plc.py',ROOT/'models/materialflow/CPSWetThermal.mo'] if native_line else
+    ROOT/'sim/materialflow/line_channels.py',ROOT/'sim/materialflow/recipe_plc.py',*[ROOT/n for n in s1_campaign.wet_model_sources(plan)]] if native_line else
     [ROOT/'sim/materialflow/wet_bridge.py',ROOT/'sim/materialflow/wet_worker.py',ROOT/'sim/processnet/model_exchange.py',ROOT/'sim/processnet/fmi.py',
     ROOT/'sim/processnet/state_domains.py',ROOT/'setup/check_filling_wet.py',ROOT/plan.get('modelica_source','models/materialflow/CPSDosing.mo')])
 sources=[Path(__file__),ROOT/'sim/materialflow/dry_chain.py',ROOT/'sim/materialflow/transfers.py',
@@ -244,6 +249,11 @@ manifest={'case':args.case,'scope':plan['scope'],'source_sha256':{p.relative_to(
 manifest['wet_component_readback_sha256']=None if native_line else sha(args.wet_gate)
 manifest['wet_inlet_readback_sha256']=None if native_line else sha(args.inlet_gate)
 manifest['native_line_readback_sha256']=sha(args.native_line_gate) if native_line else None
+if s1_plan:
+    # W3a: the S1 admission module and the declared caps/build are part of an S1 run's provenance.
+    p=ROOT/'sim/materialflow/s1_campaign.py';sources.append(p);manifest['source_sha256'][p.relative_to(ROOT).as_posix()]=sha(p)
+    manifest['s1_campaign']={'declaration':s1_plan['declaration'],'maximum_simulation_s_cap':s1_caps[0],'maximum_wall_s_cap':s1_caps[1],
+        'native_build':plan['native_line']['build'],'qualified_build':plan['native_line']['qualified_build'],'native_build_horizon_s':built['horizon_s']}
 manifest['development_unadmitted']=args.development_unadmitted
 manifest['expected_q502_verdict_rule']='REJECT for lane-A bodies under weak_closure, otherwise PASS'
 manifest['capper_reference_readback_sha256']=sha(cap_gate_path)
@@ -305,6 +315,8 @@ write('runtime_identity.json',{'pid':os.getpid(),'executable':sys.executable,
     'started_utc':datetime.now(timezone.utc).isoformat(),'case':args.case,'output':str(args.output.resolve())})
 for p in sources:
     target=args.output/'source'/p.relative_to(ROOT);target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(p.read_bytes())
+# W3a: refused after the manifest is written (a plant-PLC generator reads it) and before Isaac starts.
+if native_line:s1_campaign.check_batch_coupling(plan)
 os.environ.update(OMNI_KIT_ACCEPT_EULA='YES',KMP_DUPLICATE_LIB_OK='TRUE',ROS_DISTRO='jazzy',RMW_IMPLEMENTATION='rmw_zenoh_cpp')
 from isaacsim import SimulationApp
 app=SimulationApp({'headless':True,'renderer':'RayTracedLighting','width':1280,'height':720,

@@ -44,12 +44,18 @@ def main():
     p.add_argument('--replay-cip',action='store_true',help='replayed plant is a ProductionLineInput')
     p.add_argument('--replay-filling',action='store_true',help='replayed plant is a FillingLineInput')
     p.add_argument('--diagnostic-filter',help='diagnostic only: extra result-file regex on top of the I/O contract channels')
-    p.add_argument('--simulation-flags',default='',help='diagnostic only: OpenModelica runtime flags for a --simulate reference');a=p.parse_args()
+    p.add_argument('--simulation-flags',default='',help='diagnostic only: OpenModelica runtime flags for a --simulate reference')
+    # Goal 2 M1 W3a (decision D5, docs/scenarios/S1_W3A_RUNNER_CAMPAIGN_20261204_EN.md): the S1 campaign needs the dual H-fix
+    # plant beyond 7,200 s. Declared for that one profile only; the build is otherwise identical (same sources, model,
+    # tolerance, filter and 0.1 s communication interval), so only its stop time differs.
+    p.add_argument('--campaign-horizon',action='store_true',help='S1 campaign: filling-slt-hfix-dual-input horizon up to 18,000 s');a=p.parse_args()
     if (a.diagnostic_filter or a.simulation_flags) and a.profile!='replay-reference':raise ValueError('Diagnostic output options are for replay references only')
     # The cold-transfer (40 s), close-trip (80 s) and asymmetric dual (100 s) gates need longer horizons and wall budgets;
     # all other profiles keep 20 s / 300 s.
     horizons={'transfer-':40,'trip-':80,'asym-':100,'thermal-':700,'recipe-':a.seconds,'replay-':a.seconds,'production-':a.seconds,'filling-':a.seconds}
-    if a.profile.startswith(('recipe-','replay-','production-','filling-')) and not (a.seconds and 30<=a.seconds<=7200):raise ValueError('Declared recipe horizon required')
+    if a.campaign_horizon and a.profile!='filling-slt-hfix-dual-input':raise ValueError('The campaign horizon is declared for the dual H-fix plant only')
+    longest=18000 if a.campaign_horizon else 7200
+    if a.profile.startswith(('recipe-','replay-','production-','filling-')) and not (a.seconds and 30<=a.seconds<=longest):raise ValueError('Declared recipe horizon required')
     if (a.profile=='replay-reference')!=bool(a.replay_source and a.replay_model):raise ValueError('Replay source and model go with replay-reference only')
     transfer=a.profile.startswith(tuple(horizons))
     seconds=next((v for k,v in horizons.items() if a.profile.startswith(k)),20)

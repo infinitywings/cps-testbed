@@ -1,0 +1,50 @@
+{
+  "profile": "boundary_supply_s1_v1",
+  "lineage": "Goal 2 M1 W3a: boundary_supply_v1 with the S1 stock counts (docs/scenarios/S1_W3A_RUNNER_CAMPAIGN_20261204_EN.md, supply counts). 56 orders, 28 per lane: 9 pre-placed + 21 supplied bodies and 6 + 24 lids per lane leave 2 of each. Every other value is unchanged.",
+  "scope": "Goal 2 M1 decision D4: boundary supply actors. An external container supplier hands one new empty body at a time onto each lane's infeed staging zone when it is physically free, from a counted stock, no faster than a minimum interval; an external lid refill tops a lane's magazine up to the capper plan's lids_per_lane when it holds no more than low_count lids and the capper is idle. Opt-in by native_robot_cycle.py --boundary-supply; without it the pre-placed staging is unchanged. Design and limits: docs/scenarios/S1_W2_BOUNDARY_SUPPLY_20261203_EN.md.",
+  "supplier": "EXTERNAL_SUPPLY",
+  "container_ingress": {
+    "external_stock_per_lane": {
+      "A": 21,
+      "B": 21
+    },
+    "minimum_interval_s": 30.0,
+    "free_clearance_m": 0.02,
+    "confirm_timeout_s": 2.0,
+    "require_belt_stopped": true,
+    "pool_rack": {
+      "first_x_cell_m": 10.5,
+      "spacing_m": 0.5
+    }
+  },
+  "lid_refill": {
+    "pool_per_lane": {
+      "A": 24,
+      "B": 24
+    },
+    "low_count": 1,
+    "minimum_interval_s": 60.0,
+    "slot_clearance_m": 0.02,
+    "pool_rack": {
+      "first_s_beyond_outer_m": 2.5,
+      "pitch_m": 0.2
+    }
+  },
+  "pool_simulation_disabled": true,
+  "sources_of_positions": {
+    "infeed_zone": "dry_chain.topology(design, plan.bodies_per_lane, lanes): the most upstream staging zone STAGE<bodies_per_lane-1>_<lane> (inlet_x 4.7+0.4*(bodies_per_lane-1), outlet_x 0.4 lower, external_source true); placement at its stop_x, lane y",
+    "lane_y": "configs/design/material_chain_v2.json lanes[].y_m (A -0.35, B -0.75)",
+    "body_root_z": "configs/design/material_chain_v2.json frame.package_root_z_m (0.16) plus frame.world_translation_m",
+    "deck_z": "configs/design/material_chain_v2.json lanes[].segments[0].deck_z_m (the staging zones' deck; the body rack top)",
+    "body_size": "configs/design/material_chain_v2.json package.body_size_m",
+    "lid_slots": "configs/design/capping_commissioning_v3.json source_first_s_m + i*source_pitch_m, i < lids_per_lane (the initial lid placement of native_capping.CapperScene)",
+    "lid_rack": "configs/design/capping_commissioning_v3.json source_outer_s_m + first_s_beyond_outer_m + k*pitch_m along the source rail axis, z source_top_z_m",
+    "lid_size": "configs/design/reference_package_v3.json lid_size_m (index 1: the length along the source rails)",
+    "boundary": "configs/design/robot_packaging_commissioning_v3.json factory_floor_center_m/factory_floor_size_m (x -2..9, y -2.5..3.5): both racks lie beyond the floor (body rack x >= 10.25; lid racks |y - lane y| >= 4.05)"
+  },
+  "identities": {
+    "bodies": "<lane><bodies_per_lane+k:03d> (A009, A010, ...), continuing the lane's sequence; refused beyond 998 (cell_plc.item_code)",
+    "lids": "L<lane><lids_per_lane+k:03d> (LA006, LA007, ...)"
+  },
+  "plc_admission": "Container ingress (stock > 0) is refused under --cell-control plc_dry/plc_plant: the dry-line PLC identity image holds bodies_per_lane bodies per lane. Lid refill is admitted (lid identities are item codes carried in words)."
+}
