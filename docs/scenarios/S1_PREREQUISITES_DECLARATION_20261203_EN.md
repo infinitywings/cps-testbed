@@ -149,3 +149,30 @@ the PLC ([W2 report](S1_W2_BOUNDARY_SUPPLY_20261203_EN.md)).
 - The order count is no longer baked in.
 - The `dry_plc` twin is mirrored.
 - The earlier identities must replay unchanged, as in W1.
+
+## Amendment 2 (4 December): W3b, per-batch join
+
+**Why.** W3a found that the coupled worker joins the dry cell only after a line's whole
+programme ends, and the plant PLC runs with the batch hold forced off. Under R1, CIP, R2
+both batches (about 34 kg) would collect and mix in the receiver before filling starts.
+The driver now refuses multi-batch programmes
+([W3a report](S1_W3A_RUNNER_CAMPAIGN_20261204_EN.md)).
+
+**Decision: hold at release, not at charge.** Holding the next batch before charging
+starves each lane for about 3,400 s at the changeover. W3a estimates, from the DC1
+timeline, 13–16 packages per hour against the 18.5 target. Holding at release lets CIP
+and the next recipe run while batch 1 is still being filled; only the discharge into the
+receiver waits.
+
+**W3b scope.**
+- **Release hold.** A batch-release hold in the plant PLC's wet sequence, with its twin
+  in the worker's sequencer: the next batch's discharge waits until the receiver has
+  drained to its declared heel.
+- **Per-batch join.** A `first_batch` (per-batch) join rule in the worker and the bridge,
+  added to `SUPPORTED_JOIN_RULES`.
+- **Recipe changeover in the receiver.** The R1 heel left in the receiver before R2 is
+  discharged is handled by a declared mechanism (drain, or purge to waste as in the
+  filling start-up purge). Its effect on package stock share is a reported quantity, not
+  hidden.
+- **Registers.** Appended only.
+- **Replays.** The earlier identities replay unchanged.
