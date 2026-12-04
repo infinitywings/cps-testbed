@@ -229,3 +229,230 @@ Every step logs its exit code and the launcher continues on failure.
 
 Not claimed: no Isaac run, no coupled closed-loop run with the dry PLC, no planned stop, no
 whole-testbed gate. The S1 plant-PLC regeneration with order count 56 still waits for W4.
+
+## Results
+
+Implementation: commit `ecb9dce` (release hold, `first_batch`, S1 v2 plan, unit tests). Acceptance
+tooling: `2d84ce6` and `20b5d61`. The acceptance launcher ran once (`launch_w3b_v1.ps1` at
+`20b5d61`, 4 December 2026, 02:40-06:36 local). Each step wrote its own exit code; every
+non-zero exit is kept below. Raw outputs are under `outputs/s1_w3b_20261204/` (not committed).
+Summaries, build receipts, the variant manifest and the logs are in
+[`docs/evidence/s1-w3b-20261204/`](../evidence/s1-w3b-20261204/); local paths are replaced by
+`<repo>`.
+
+| Item | Step | Exit | Verdict |
+|---|---|---|---|
+| 1 | unit tests (W3b, W3a, W1, S0-6P, S0-1N v4) | 1 | environment fault, see below; rerun 93/93 OK |
+| 1 | every `tests/test_materialflow_*` | 0 | pass |
+| 2 | variant manifest, generation, compile, build | 0 | pass, variant program `ad95c4f9...` |
+| 3 | parity `hold` | 1 | 0 differences; one mis-specified check, see R2; re-read passes |
+| 3 | parity `recorded` | 0 | pass, 0 differences |
+| 4 | regeneration from the recorded manifests | - | equal to the committed programs |
+| 5 | R4-P1 replay, gap, repeat; S0-6P x3; C2-P1 + denials; C3-P1 | 0 | every identity equals W1 |
+| 5 | plant gate-C compile + build (default program) | 0 | pass |
+| 6 | wet-only native run (Tier B) | 0 | pass |
+
+### Item 1: unit tests
+
+`unit_tests.log`: 93 tests, one failure,
+`Programs.test_default_programs_compile_the_hold_off` (`plant_gc`: 0 occurrences of
+`ReleaseHoldMode := FALSE`, 2 expected). Cause: before the launcher I had built and run a
+development trial of the variant program (`outputs/s1_w3b_dev/`, not evidence), which
+regenerates `plc/plant_gc` from the variant manifest. I left it in the working tree, and the
+test reads the working-tree program. Launcher step 2 then regenerates the variant anyway, and
+step 3 restores the committed program. That step reported the regenerated programs equal to
+the committed ones.
+
+The same 93 tests, rerun after the launcher on the restored tree (`unit_tests_rerun.log`): OK.
+
+v1 launcher defect, kept as is: the unit tests run before the regeneration step, so they depend
+on the state of the working tree. A later launcher should regenerate first.
+
+`unit_tests_materialflow.log`: all `tests/test_materialflow_*` pass. Full discovery outside the
+launcher still shows two errors that predate W3b and are environmental:
+- `test_native_attack_path_media`: render import;
+- `test_native_input_receipts`: `os.killpg` on Windows.
+
+### Items 2-3: release-hold variant and PLC/twin parity
+
+**Variant.**
+- The variant manifest (`s1_w3b_variant_manifest.json`) is the recorded gate-C manifest plus S1
+  v2's `native_line` wet keys.
+- It generates the gate-C program `ad95c4f970297a7a...`.
+- Its base is `3c0c0d0f6c5b5817...`, not the default gate-C base. The base comes from the
+  manifest plan's programmes, and here those are S1's `R1,CIP,R2` / `R2,CIP,R1`.
+- Compiled with STruC++ 0.7.0 (`fcccfbd`) and built on OpenPLC runtime `8d69d93`
+  (`plant_gc_build_variant_receipt.json`).
+
+**Waiting for the runtime.** The step waited 6,840 s before it could take the OpenPLC runtime.
+W4's acceptance launchers (`launch_w4_v1.ps1`, then `launch_w4_v1_r2.ps1`) held it until then.
+No other job's runtime was touched. My development trial had been refused twice by the
+runtime's own socket check while W4 held it. That trial is also why the launcher waits for
+other launchers, not only for `plc_main` (commit `20b5d61`).
+
+**`recorded`** (the DC1 v1 rows unchanged, 63,000 ticks to 6,300 s): 0 protocol errors and 0
+command, status, number, appended-word and grant differences. Chain `d95d9746306e3191...`.
+- The hold condition is true on 11,907 ticks (line 1) and 10,211 ticks (line 2). These are
+  receiver readings above the threshold while a released batch was filling.
+- Neither line is held at its second release: in DC1 v1 both receivers had already drained
+  (release at 5,678.7 s and 5,758.3 s, as recorded).
+- The release heels exported by the PLC are 1.731 and 1.760 kg. These equal DC1 v1's downstream
+  heels.
+
+**`hold`** (synthetic receiver trace, 63,000 ticks): **0 differences** of any kind. Chain
+`5ac424e8fea5bb14...`, runtime exit 0.
+- Line 1:
+  - held from 5,678.7 s to 5,992.3 s: 3,137 held ticks, `reactor -> buffer` closed on every one;
+  - one episode;
+  - released at 5,992.4 s on a tick whose hold word is 0.
+- Line 2:
+  - held from 5,758.3 s to 6,092.3 s: 3,341 ticks, closed throughout;
+  - one episode;
+  - released at 6,092.4 s.
+- Charges:
+  - the first charge is planned on the measured heel (2.0 kg);
+  - the second on D = 1.75 kg, while the measured heel was 1.731 and 1.760 kg;
+  - the planned shares are 0.63324 and 0.27050.
+- The exported heels (5.93 and 6.86 kg) equal buffer + receiver on the release tick. They are
+  large because the buffer reading comes from the recorded rows (open loop), not from a drained
+  plant.
+
+The run's verdict is `passed: false`. Two checks failed:
+`line{1,2}_second_release_after_drain`. These checks required the release at or after the end
+of the drain ramp (6,000 / 6,100 s). The declared hold, however, releases once the reading is
+below 1.99775 kg, and the ramp from 8 to 1.5 kg crosses that before its end. The PLC and the
+twin both released on the first tick below the threshold. The check was wrong; the behaviour
+was not.
+
+**Revision R2** (declared here, after hold v1, before the re-read).
+`check_s1_w3b_release_hold.py --reread` re-evaluates the stored hold run without the runtime:
+- The second release must fall on the first tick whose quantized trace reading is below
+  `0.74775 + 1.0 + 0.25`. Expected: 5,992.4 and 6,092.4 s.
+- Every other check carries over unchanged.
+
+Result `parity_hold_summary_r2.json`: all checks true, `passed: true`, source chain
+`5ac424e8...`. The v1 summary stays as recorded.
+
+The head-busy clause is not exercised open loop; it is covered by the unit tests and item 6.
+
+### Item 4: regeneration
+
+The launcher regenerated every program from its recorded manifest: robot cell, dry, plant,
+plant C2 and gate C. The diff check over `plc` reported them equal to the committed ones.
+
+The committed `program_sha256` values:
+
+| Program | `program_sha256` | Changed by W3b |
+|---|---|---|
+| dry | `a63da29388ebf3e8...` | no |
+| plant | `87dd22ab0fcb300b...` | yes |
+| plant C2 | `6a5af1960341e73a...` | yes |
+| plant gate C | `6c159f289f766f2c...` | yes |
+
+`plc/plant_c3` is a superseded record and was not regenerated (W1 precedent); C3-P1 replays on
+the C2 build.
+
+### Item 5: identity replays
+
+Every identity equals W1's recorded one
+([W1 report](S1_W1_PLC_PARITY_20261203_EN.md), evidence `docs/evidence/s1-w1-20261203/`):
+
+| Replay | W1 | W3b | Equal |
+|---|---|---|---|
+| R4-P1 replay (legacy projection / PLC trace) | `7795f3dd...` / `507a77f8...` | same | yes |
+| R4-P1 gap | `dcbbc4c7...` / `b2d5682f...` | same | yes |
+| R4-P1 repeat | `8ce16b66...` / `f96b5ee5...` | same | yes |
+| S0-6P received / diverted / refused (rows) | `cea50506...` / `4c81f7b1...` / `23f9b3df...` | same | yes |
+| C2-P1 chain | `91acad49...` | `91acad49...` | yes |
+| C2-P1d (deny 1.5 kg) | `2b779e59...` | `2b779e59...` | yes |
+| C2-P1d2 (deny 2.5 kg, B waits) | `b123a5a7...` | `b123a5a7...` | yes |
+| C3-P1 (six restarts, 54,284 transactions) | `61221753...` | `61221753...` | yes |
+
+The dry replays report 0 non-zero appended dry words. The plant replays read the wet image at
+its earlier size (N_QW 112, N_QL 19). Their chains therefore show that every earlier wet word
+is unchanged, with the plugin at 118/21.
+
+The appended words of these programs are compiled inside `IF FALSE THEN`. The unit tests check
+this in the generated text. No identity replay reads the appended words, so "they stay zero"
+rests on the generated code, not on a runtime reading. The variant run reads them every tick
+(`RQOn` = 1).
+
+### Item 6: wet-only native run (Tier B, report only)
+
+**Development trial and revision R1.** Before the launcher, one development trial ran the
+runner as committed in its first form (`dev_wet_trial_summary.json`, from `outputs/s1_w3b_dev/`):
+- Join, holds and releases behaved as in the final run.
+- Line 2's first-ever package was 0.5686, while its receiver was at 0.5893 and the recipe at 0.6.
+  The hose's initial contents explain this: about 0.035 kg at share 0, which is not a changeover
+  effect.
+- That breached the runner's own first-batch tolerance check.
+
+Revision R1, declared then: each lane's first request is a 0.25 kg hose purge, as the dry
+filler does (`fill_sequencer.PURGE_KG`). The purge is reported and excluded from the share
+checks. It is in commit `2d84ce6`, before the launcher.
+
+**Run `wet_v1`.**
+- Setup:
+  - build: the campaign H-fix build `dual_build_v2`;
+  - worker: `NativeLine` with S1 v2's wet keys, `first_batch`, the release hold and `python_grant`;
+  - synthetic consumer: 0.99 kg packages, 3 s index, 240 s gap until the line had been held 60 s,
+    then no gap.
+- Ran 810.7 s wall, to 6,936.6 s native. Stop reason `packages`; native exit 0.
+- Summary sha256 `f807fa51af70e33d...`.
+
+**Join.** 2,931.8 s. Both lines had released one batch and their discharges had closed.
+Receivers held 19.78 kg (line 1) and 17.80 kg (line 2). The releases themselves began at
+2,254 / 2,469 s. The rule also waits for each buffer discharge into its receiver to close,
+which is why the join is later.
+
+| Line | Programme | Held from - released | Held ticks (`to_buffer` open) | Heel at release (receiver + buffer) | Receiver share after release (recipe / predicted) |
+|---|---|---|---|---|---|
+| 1 | R1,CIP,R2 | 5,678.7 - 6,131.7 s | 4,530 (0) | 2.073 kg (1.578 + 0.495) | 0.5886 (0.6 / 0.5952) |
+| 2 | R2,CIP,R1 | 5,762.1 - 6,291.3 s | 5,292 (0) | 2.088 kg (1.598 + 0.491) | 0.3065 (0.3 / 0.3046) |
+
+- One held episode per line. The second charges are planned on D = 1.75 kg, with measured
+  buffer + receiver at charge of 19.0 and 16.0 kg: the previous batch was still being filled,
+  as declared.
+
+Packages, by the release count when the grant opened the head:
+- **Line 1, first batch.** 18 packages at 0.29419 (recipe 0.3). The purge was 0.2542.
+- **Line 1, second batch.** 8 packages.
+  - The first after the changeover is 0.5782 (hose holdup of R1).
+  - The rest are 0.5886.
+- **Line 2, first batch.** 16 packages at 0.58930 (recipe 0.6). The purge was 0.5093.
+- **Line 2, second batch.** 3 packages.
+  - The first after the changeover is 0.3165.
+  - The rest are 0.3065.
+
+Every share check passes at the 0.03 tolerance (`passed: true`).
+
+**What this shows, and its limits:**
+- The hold engaged at both second batches, kept the cooled batch in the reactor until the
+  receiver was below the declared threshold with the head idle, and released once.
+- Charging, CIP and the next batch's production were not held.
+- The packages from each batch are separated: no package mixes two batches beyond the declared
+  heel and the hose holdup.
+- The worst post-changeover deviations from the recipe share are:
+  - first package -0.022 / +0.017;
+  - receiver -0.011 / +0.007.
+  Both are inside 0.03 but not zero.
+- The actual heel (2.07-2.09 kg) is larger than the declared planning heel (1.75 kg). The
+  buffer keeps about 0.49 kg after its discharge closes, and the receiver ends at 1.58-1.60 kg:
+  below 1.99775 kg, because the last package can only start above it.
+- The measured receiver share is 0.0066 below the heel-compensated prediction on line 1 and
+  0.0019 above it on line 2. The prediction uses the recipe batch mass and the recorded heel. It
+  does not model the reactor's residual or the planned-versus-delivered batch, so it is a guide
+  only.
+- Tier B, Python grant, synthetic consumer. No wet PLC, no dry PLC, no robot cell, no Isaac. It
+  is not a coupled or whole-testbed result.
+
+### Not done
+
+- **No closed-loop run with the plant PLC's release hold.** That would be the coupled worker
+  with `wet_plc_port` and `dose_grant`, the dry PLC and the robot cell. The hold has been
+  checked against its twin open loop (item 3) and run natively with the Python grant (item 6).
+- **No S1 plant-PLC regeneration with order count 56.** It needs W4 merged, then a
+  driver-written manifest with S1's arguments and v2's wet keys. W3b's generator path accepts
+  those keys; the resulting program has not been built.
+- **No planned stop** (W3a's design). Its wet words now start after QW117 (updated in the W3a
+  report).

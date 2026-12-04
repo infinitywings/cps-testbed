@@ -1,0 +1,44 @@
+== S1 W3b acceptance 2026-12-04T02:40:30.9096518-05:00 at 20b5d61ba09044dbd62d309a7a0ec9572c017553
+unit tests exit 1
+materialflow unit tests exit 0
+variant manifest exit 0
+gen plant gate C variant exit 0
+compile plant gate C variant exit 0
+build_plant_gc_variant exit 0
+parity_hold waited 6840 s for another plc_main or launcher
+parity_hold exit 1
+parity_recorded exit 0
+powershell.exe : warning: in the working copy of 'plc/dry_line/DryLineControl.st', LF will be replaced by CRLF the 
+next time Git touches it
+At line:1 char:374
++ ... | Out-Null; powershell.exe -NoProfile -ExecutionPolicy Bypass -File d ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (warning: in the... Git touches it:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+warning: in the working copy of 'plc/plant/PlantControl.st', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'plc/plant_c2/PlantControl.st', LF will be replaced by CRLF the next time Git touches 
+it
+warning: in the working copy of 'plc/plant_gc/PlantControl.st', LF will be replaced by CRLF the next time Git touches 
+it
+warning: in the working copy of 'plc/robot_cell/RobotCellControl.st', LF will be replaced by CRLF the next time Git 
+touches it
+regenerated programs equal the committed ones: True
+compile dry exit 0
+build_dry exit 0
+r4p1_replay exit 0
+r4p1_gap exit 0
+r4p1_repeat exit 0
+e2e_received exit 0
+e2e_diverted exit 0
+e2e_refused exit 0
+compile plant C2 exit 0
+build_plant_c2 exit 0
+c2p1_replay exit 0
+c2p1d_deny exit 0
+c2p1d2_deny exit 0
+c3p1_replay exit 0
+compile plant gate C exit 0
+build_plant_gc exit 0
+wet_v1 exit 0
+== done 2026-12-04T06:35:52.1498661-05:00

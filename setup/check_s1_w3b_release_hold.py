@@ -20,6 +20,11 @@ Variants:
   one held episode, the release heel equal to buffer + receiver on that tick; first charge planned with the measured
   heel, second with 1.75 kg.
 - recorded: the rows unchanged. Required: 0 differences (the episodes are reported).
+Revision R2 (W3b report, declared after hold v1): v1's check "second release after the drain" compared the release with
+the end of the drain ramp, but the declared hold releases as soon as the receiver reading is below 0.74775 + 1.0 + 0.25
+kg, which the ramp crosses before its end. --reread SUMMARY re-evaluates a stored hold run without the runtime: the
+second release must fall on the first tick whose quantized trace reading is below that threshold (the hold is computed
+before the recipe scan on the same row). The other checks are carried over unchanged; summary_r2.json is written beside.
 The head-busy clause of the hold (grant state 2 or 4) is not exercised open loop (no requests); it is covered by the unit
 tests and the wet-only run. --write-manifest writes the variant manifest (no runtime; Windows or WSL).
 """
@@ -68,6 +73,36 @@ def receiver_override(i, t):
     return LOW_KG
 
 
+def first_drained_tick(i):
+    """First tick of the hold trace whose quantized reading is below the declared drained-receiver threshold."""
+    from sim.materialflow import wet_plc
+    a, b, c = HOLD_TRACE[i]
+    for k in range(round(b / .1), round(c / .1) + 1):
+        v = receiver_override(i, k * .1)
+        if wet_plc.dequantize(wet_plc.quantize(v)) < 0.74775 + 1.0 + 0.25:
+            return round(k * .1, 1)
+    return None
+
+
+def reread(path):
+    """Revision R2: re-evaluate a stored hold run with the corrected release criterion (no runtime)."""
+    s = json.loads(path.read_text())
+    if s.get('variant') != 'hold':
+        raise SystemExit('R2 re-read applies to the hold variant only')
+    checks = {k: v for k, v in s['checks'].items() if not k.endswith('_second_release_after_drain')}
+    expected = {}
+    for i in (1, 2):
+        second = [r for r in s['lines'][str(i)]['releases'] if r['step'] == 2]
+        expected[i] = first_drained_tick(i)
+        checks[f'line{i}_second_release_on_first_drained_tick'] = len(second) == 1 and second[0]['time_s'] == expected[i]
+    out = {'revision': 'R2', 'source_summary': str(path), 'source_chain_sha256': s.get('chain_sha256'),
+           'source_passed': s.get('passed'), 'source_checks': s['checks'], 'expected_second_release_s': expected,
+           'checks': checks, 'passed': all(checks.values()) and s.get('runtime_exit') == 0}
+    (path.parent / 'summary_r2.json').write_text(json.dumps(out, indent=2) + '\n')
+    print(json.dumps(out, indent=1))
+    raise SystemExit(0 if out['passed'] else 1)
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--write-manifest', type=Path)
@@ -78,9 +113,12 @@ def main():
     p.add_argument('--output', type=Path)
     p.add_argument('--variant', choices=('hold', 'recorded'))
     p.add_argument('--end-s', type=float, default=6300.)
+    p.add_argument('--reread', type=Path, help='stored hold-variant summary.json to re-evaluate (revision R2)')
     a = p.parse_args()
     if a.write_manifest:
         return write_manifest(a.base_manifest, a.plan, a.write_manifest)
+    if a.reread:
+        return reread(a.reread)
 
     from sim.materialflow import wet_plc
     from sim.materialflow.dose_grant import DoseTwin

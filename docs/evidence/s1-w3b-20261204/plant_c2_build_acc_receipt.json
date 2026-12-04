@@ -1,0 +1,108 @@
+{
+  "runtime_revision": "8d69d935a7915bef9b67bbea46cf87c68d112246",
+  "compiler_version": "0.7.0",
+  "compiler_revision": "fcccfbdf53704fad1f5e71dd2a05d440b9028b47",
+  "retain_shim": false,
+  "files": [
+    {
+      "path": "setup/gen_plant_c2_plc.py",
+      "sha256": "c8a826f000c6b44ad106902bb21ecadd8f06b4290575025de0514ebb6140c18f",
+      "bytes": 6879
+    },
+    {
+      "path": "plc/plant_c2/PlantControl.st",
+      "sha256": "6a5af1960341e73ac3d74feb36493a2f1b54ca0342c2289e91589d5903eeb2cf",
+      "bytes": 213197
+    },
+    {
+      "path": "plc/plant/modbus_io.c",
+      "sha256": "dba3889de16f99fc732ad78fee04899c3c1b2edfb1b62d96cd5e5abaf3b47a85",
+      "bytes": 10067
+    },
+    {
+      "path": "external/openplc-runtime/build/plc_main",
+      "sha256": "2ad3997c890a8012d3c032defbfb12c0fa2537a41270a933f538f32fb7578079",
+      "bytes": 157920
+    },
+    {
+      "path": "outputs/s1_w3b_20261204/plant_c2_build_acc/build/libplc_plant.so",
+      "sha256": "8fea02082ed4e9b10c5a29ebd29129f1278e6647d815cdd1a1d804d8053a5978",
+      "bytes": 931624
+    },
+    {
+      "path": "outputs/s1_w3b_20261204/plant_c2_build_acc/build/cps_modbus.so",
+      "sha256": "c3e535556b7d5816975968ba772d7d432ab82372cb04e494fa12329da894795a",
+      "bytes": 16984
+    },
+    {
+      "path": "outputs/s1_w3b_20261204/plant_c2_build_acc/build/cps_wet.so",
+      "sha256": "db991bf77818d3334c3c107fa6ab57c29f9fd4d56a9f55a8b289f149dac786f4",
+      "bytes": 16984
+    },
+    {
+      "path": "outputs/s1_w3b_20261204/plant_c2_build_acc/generated/compile_receipt.json",
+      "sha256": "3d6239e47bf9d623cdebd553fc2c154657d2931a6ff0bdb4a234eef2aea16670",
+      "bytes": 275
+    },
+    {
+      "path": "plc/plant_c2/plan_constants.json",
+      "sha256": "420587a7e04bcb307c01e251c139158d36bcd0b1936410ceab97d9802fb2c8c2",
+      "bytes": 10012
+    },
+    {
+      "path": "plc/wet_line/WetLineControl.st",
+      "sha256": "d3f59a7dd9a9bd31454b32c5bf7443459f86cf5aab2a24aefc2ff1e989dd3883",
+      "bytes": 28105
+    },
+    {
+      "path": "setup/gen_plant_plc.py",
+      "sha256": "37cc6dec0d104edd72dce28565bf614d79fba5e2b4e6854d25af498f53f78264",
+      "bytes": 12442
+    },
+    {
+      "path": "plc/robot_cell/RobotCellControl.st.in",
+      "sha256": "83206a2679058acb8cf834155c630c6bff1ae160e87992fffa79eef833cf51aa",
+      "bytes": 51263
+    },
+    {
+      "path": "plc/dry_line/Stations.st.in",
+      "sha256": "36080d21be8e9c0c680b8c409bfc077facfebe76338a3b1ba087b293df035c5d",
+      "bytes": 10581
+    },
+    {
+      "path": "plc/dry_line/Transport.st.in",
+      "sha256": "46a33adc8f24269da4bffd04265bdf55ddc47ba02f88fe40e1d9b65f60607df2",
+      "bytes": 10883
+    },
+    {
+      "path": "plc/dry_line/Outbound.st.in",
+      "sha256": "94cc604638deaad00dad37856adb840fd303528beca0bc5ef6bf364e0a150634",
+      "bytes": 11785
+    },
+    {
+      "path": "plc/dry_line/DryLineProgram.st.in",
+      "sha256": "6c251d46f45368290e91e85d78687f4273595d21df4a199c34cc051579b057fd",
+      "bytes": 15946
+    },
+    {
+      "path": "setup/gen_dry_plc.py",
+      "sha256": "3f988ea9334778428c9cfe8c1cd9da6f987db46953f6a73f5ae452e699c55d3b",
+      "bytes": 16758
+    },
+    {
+      "path": "setup/gen_cell_plc.py",
+      "sha256": "45fac07dc6a5c8406089275fe11b399c2af8fe319f2e7365197801cf1a956a5e",
+      "bytes": 9462
+    },
+    {
+      "path": "sim/materialflow/cell_plc.py",
+      "sha256": "9f70eda3b6794575193fe4191e07aead0c7f23ba10c2a6c5e62e2226de001f7a",
+      "bytes": 35600
+    },
+    {
+      "path": "sim/materialflow/dry_io.py",
+      "sha256": "650890271ab85a0a6c2c04a35d81f1b6c03e8a14840c316c02d29357f6fc399e",
+      "bytes": 9518
+    }
+  ]
+}
