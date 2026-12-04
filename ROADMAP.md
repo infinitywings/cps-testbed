@@ -35,8 +35,11 @@ run in this order; within a milestone, independent items run in parallel.
         declared campaign caps and the H-fix build v2 (horizon only) are merged
         ([W3a report](docs/scenarios/S1_W3A_RUNNER_CAMPAIGN_20261204_EN.md)). W3a found that
         a multi-batch programme would mix both batches in the receiver, so the driver refuses
-        it until **W3b** (per-batch join, hold at release; Amendment 2) lands. Still open:
-        the plant-PLC regeneration for the S1 plan, which needs W4, and the planned stop.
+        it until **W3b** (per-batch join, hold at release; Amendment 2) lands. W3b merged
+        4 December ([W3b report](docs/scenarios/S1_W3B_PER_BATCH_JOIN_20261204_EN.md)): the
+        `first_batch` join and the release hold, with 0 PLC/twin differences. Its plant-level
+        merge check is queued. Still open: the plant-PLC regeneration for the S1 plan and the
+        planned stop (**W5**, in progress).
         Original text: One episode on one clock with
         the H-fix wet plant (`SLT-HFIX`), the wet and dry PLCs, and the Isaac dry cell
         using the frozen dry profiles. Gate C ran on the pre-H-fix plant (review R17).

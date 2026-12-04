@@ -1,0 +1,613 @@
+{
+  "stage": "W3b acceptance item 6 (Tier B): wet-only native run of the per-batch join",
+  "plan": "robot_packaging_native_line_hfix_s1_v2",
+  "build": "outputs/rq_hfix_20261204/dual_build_v2",
+  "python_grant": true,
+  "consumer": {
+    "package_kg": 0.99,
+    "index_s": 3.0,
+    "slow_gap_s": 240.0,
+    "fast_gap_s": 0.0,
+    "hold_dwell_s": 60.0
+  },
+  "limits": {
+    "packages_after": 3,
+    "end_s": 7500.0,
+    "wall_limit_s": 1500.0
+  },
+  "whole_testbed_qualified": false,
+  "join": {
+    "native_time_s": 2931.8,
+    "tick": 29318,
+    "released": [
+      1,
+      1
+    ],
+    "lines": [
+      {
+        "line": 1,
+        "receiver_kg": 19.7772636211934,
+        "phase": "cip_drain"
+      },
+      {
+        "line": 2,
+        "receiver_kg": 17.802492042674242,
+        "phase": "cip_heat"
+      }
+    ],
+    "wall_s": 323.2
+  },
+  "packages": [
+    {
+      "lane": "A",
+      "line": 1,
+      "request_s": 2931.8,
+      "done_s": 2968.8,
+      "released_at_grant": 1,
+      "true_kg": 0.9979202645435284,
+      "stock_share": 0.2838481216459481
+    },
+    {
+      "lane": "A",
+      "line": 1,
+      "request_s": 3211.8,
+      "done_s": 3249.2,
+      "released_at_grant": 1,
+      "true_kg": 0.9989151244384609,
+      "stock_share": 0.29419038947306725
+    },
+    {
+      "lane": "A",
+      "line": 1,
+      "request_s": 3492.2,
+      "done_s": 3529.9,
+      "released_at_grant": 1,
+      "true_kg": 0.9968412370236224,
+      "stock_share": 0.29419038947702125
+    },
+    {
+      "lane": "A",
+      "line": 1,
+      "request_s": 3772.9,
+      "done_s": 3811.0,
+      "released_at_grant": 1,
+      "true_kg": 0.9972732629659946,
+      "stock_share": 0.29419038948126613
+    },
+    {
+      "lane": "A",
+      "line": 1,
+      "request_s": 4054.0,
+      "done_s": 4092.5,
+      "released_at_grant": 1,
+      "true_kg": 0.997339761687714,
+      "stock_share": 0.29419038948574544
+    },
+    {
+      "lane": "A",
+      "line": 1,
+      "request_s": 4335.5,
+      "done_s": 4374.4,
+      "released_at_grant": 1,
+      "true_kg": 0.9970367282853845,
+      "stock_share": 0.2941903894905313
+    },
+    {
+      "lane": "A",
+      "line": 1,
+      "request_s": 4617.4,
+      "done_s": 4656.7,
+      "released_at_grant": 1,
+      "true_kg": 0.9963601735974015,
+      "stock_share": 0.29419038949555293
+    },
+    {
+      "lane": "A",
+      "line": 1,
+      "request_s": 4899.7,
+      "done_s": 4939.5,
+      "released_at_grant": 1,
+      "true_kg": 0.9979571375711851,
+      "stock_share": 0.29419038950123755
+    },
+    {
+      "lane": "A",
+      "line": 1,
+      "request_s": 5182.5,
+      "done_s": 5222.7,
+      "released_at_grant": 1,
+      "true_kg": 0.9964569918008612,
+      "stock_share": 0.2941903895071112
+    },
+    {
+      "lane": "A",
+      "line": 1,
+      "request_s": 5465.7,
+      "done_s": 5506.4,
+      "released_at_grant": 1,
+      "true_kg": 0.9971561457122764,
+      "stock_share": 0.29419038951327553
+    },
+    {
+      "lane": "A",
+      "line": 1,
+      "request_s": 5749.4,
+      "done_s": 5790.6,
+      "released_at_grant": 1,
+      "true_kg": 0.9973658480442609,
+      "stock_share": 0.2941903895188771
+    },
+    {
+      "lane": "A",
+      "line": 1,
+      "request_s": 5793.6,
+      "done_s": 5835.3,
+      "released_at_grant": 1,
+      "true_kg": 0.9970793095371064,
+      "stock_share": 0.2941903895280802
+    },
+    {
+      "lane": "A",
+      "line": 1,
+      "request_s": 5838.3,
+      "done_s": 5880.5,
+      "released_at_grant": 1,
+      "true_kg": 0.9962908082804542,
+      "stock_share": 0.2941903895379784
+    },
+    {
+      "lane": "A",
+      "line": 1,
+      "request_s": 5883.5,
+      "done_s": 5926.3,
+      "released_at_grant": 1,
+      "true_kg": 0.9974443131705311,
+      "stock_share": 0.294190389548313
+    },
+    {
+      "lane": "A",
+      "line": 1,
+      "request_s": 5929.3,
+      "done_s": 5972.6,
+      "released_at_grant": 1,
+      "true_kg": 0.9955628457430006,
+      "stock_share": 0.2941903895596149
+    },
+    {
+      "lane": "A",
+      "line": 1,
+      "request_s": 5975.6,
+      "done_s": 6019.5,
+      "released_at_grant": 1,
+      "true_kg": 0.9955394316308421,
+      "stock_share": 0.29419038957510746
+    },
+    {
+      "lane": "A",
+      "line": 1,
+      "request_s": 6022.5,
+      "done_s": 6067.1,
+      "released_at_grant": 1,
+      "true_kg": 0.9972241862293156,
+      "stock_share": 0.2941903895935989
+    },
+    {
+      "lane": "A",
+      "line": 1,
+      "request_s": 6070.1,
+      "done_s": 6115.3,
+      "released_at_grant": 1,
+      "true_kg": 0.9958469932904919,
+      "stock_share": 0.29419038961863986
+    },
+    {
+      "lane": "A",
+      "line": 1,
+      "request_s": 6118.3,
+      "done_s": 6603.9,
+      "released_at_grant": 2,
+      "true_kg": 0.9967274178454346,
+      "stock_share": 0.5741731303178695
+    },
+    {
+      "lane": "A",
+      "line": 1,
+      "request_s": 6606.9,
+      "done_s": 6645.0,
+      "released_at_grant": 2,
+      "true_kg": 0.997179895868836,
+      "stock_share": 0.5843608507790938
+    },
+    {
+      "lane": "A",
+      "line": 1,
+      "request_s": 6648.0,
+      "done_s": 6686.5,
+      "released_at_grant": 2,
+      "true_kg": 0.9972374905017212,
+      "stock_share": 0.5843608507848587
+    },
+    {
+      "lane": "A",
+      "line": 1,
+      "request_s": 6689.5,
+      "done_s": 6728.4,
+      "released_at_grant": 2,
+      "true_kg": 0.9969252941922271,
+      "stock_share": 0.5843608507915136
+    },
+    {
+      "lane": "A",
+      "line": 1,
+      "request_s": 6731.4,
+      "done_s": 6770.7,
+      "released_at_grant": 2,
+      "true_kg": 0.9962393129792702,
+      "stock_share": 0.5843608507983062
+    },
+    {
+      "lane": "A",
+      "line": 1,
+      "request_s": 6773.7,
+      "done_s": 6813.5,
+      "released_at_grant": 2,
+      "true_kg": 0.9978262242251539,
+      "stock_share": 0.5843608508056016
+    },
+    {
+      "lane": "A",
+      "line": 1,
+      "request_s": 6816.5,
+      "done_s": 6856.7,
+      "released_at_grant": 2,
+      "true_kg": 0.996316044358867,
+      "stock_share": 0.5843608508124358
+    },
+    {
+      "lane": "A",
+      "line": 1,
+      "request_s": 6859.7,
+      "done_s": 6900.4,
+      "released_at_grant": 2,
+      "true_kg": 0.9970045782840522,
+      "stock_share": 0.584360850821989
+    },
+    {
+      "lane": "B",
+      "line": 2,
+      "request_s": 2931.8,
+      "done_s": 2969.5,
+      "released_at_grant": 1,
+      "true_kg": 0.9972554132088074,
+      "stock_share": 0.5685727720613397
+    },
+    {
+      "lane": "B",
+      "line": 2,
+      "request_s": 3212.5,
+      "done_s": 3250.6,
+      "released_at_grant": 1,
+      "true_kg": 0.9975953528647303,
+      "stock_share": 0.5893035953953015
+    },
+    {
+      "lane": "B",
+      "line": 2,
+      "request_s": 3493.6,
+      "done_s": 3532.1,
+      "released_at_grant": 1,
+      "true_kg": 0.9976647410495021,
+      "stock_share": 0.5893035954001699
+    },
+    {
+      "lane": "B",
+      "line": 2,
+      "request_s": 3775.1,
+      "done_s": 3814.0,
+      "released_at_grant": 1,
+      "true_kg": 0.997364572615596,
+      "stock_share": 0.5893035954151036
+    },
+    {
+      "lane": "B",
+      "line": 2,
+      "request_s": 4057.0,
+      "done_s": 4096.4,
+      "released_at_grant": 1,
+      "true_kg": 0.9966908756955997,
+      "stock_share": 0.5893035953945929
+    },
+    {
+      "lane": "B",
+      "line": 2,
+      "request_s": 4339.4,
+      "done_s": 4379.2,
+      "released_at_grant": 1,
+      "true_kg": 0.9982915348788239,
+      "stock_share": 0.5893035954387081
+    },
+    {
+      "lane": "B",
+      "line": 2,
+      "request_s": 4622.2,
+      "done_s": 4662.4,
+      "released_at_grant": 1,
+      "true_kg": 0.9967941246453513,
+      "stock_share": 0.5893035954507425
+    },
+    {
+      "lane": "B",
+      "line": 2,
+      "request_s": 4905.4,
+      "done_s": 4946.1,
+      "released_at_grant": 1,
+      "true_kg": 0.9974971254850704,
+      "stock_share": 0.5893035954673876
+    },
+    {
+      "lane": "B",
+      "line": 2,
+      "request_s": 5189.1,
+      "done_s": 5230.3,
+      "released_at_grant": 1,
+      "true_kg": 0.9977102762373136,
+      "stock_share": 0.589303595477849
+    },
+    {
+      "lane": "B",
+      "line": 2,
+      "request_s": 5473.3,
+      "done_s": 5515.0,
+      "released_at_grant": 1,
+      "true_kg": 0.9974272659458272,
+      "stock_share": 0.589303595497194
+    },
+    {
+      "lane": "B",
+      "line": 2,
+      "request_s": 5758.0,
+      "done_s": 5800.2,
+      "released_at_grant": 1,
+      "true_kg": 0.9966423658916224,
+      "stock_share": 0.5893035955192304
+    },
+    {
+      "lane": "B",
+      "line": 2,
+      "request_s": 6043.2,
+      "done_s": 6086.0,
+      "released_at_grant": 1,
+      "true_kg": 0.9978002808283737,
+      "stock_share": 0.5893035955450878
+    },
+    {
+      "lane": "B",
+      "line": 2,
+      "request_s": 6089.0,
+      "done_s": 6132.3,
+      "released_at_grant": 1,
+      "true_kg": 0.9959222610768954,
+      "stock_share": 0.5893035955713238
+    },
+    {
+      "lane": "B",
+      "line": 2,
+      "request_s": 6135.3,
+      "done_s": 6179.2,
+      "released_at_grant": 1,
+      "true_kg": 0.9959032074758039,
+      "stock_share": 0.5893035956051953
+    },
+    {
+      "lane": "B",
+      "line": 2,
+      "request_s": 6182.2,
+      "done_s": 6226.7,
+      "released_at_grant": 1,
+      "true_kg": 0.995248187926288,
+      "stock_share": 0.589303595642987
+    },
+    {
+      "lane": "B",
+      "line": 2,
+      "request_s": 6229.7,
+      "done_s": 6274.9,
+      "released_at_grant": 1,
+      "true_kg": 0.9962567765847474,
+      "stock_share": 0.5893035957012072
+    },
+    {
+      "lane": "B",
+      "line": 2,
+      "request_s": 6277.9,
+      "done_s": 6847.6,
+      "released_at_grant": 2,
+      "true_kg": 0.9980208697592801,
+      "stock_share": 0.32000062687881947
+    },
+    {
+      "lane": "B",
+      "line": 2,
+      "request_s": 6850.6,
+      "done_s": 6887.9,
+      "released_at_grant": 2,
+      "true_kg": 0.9963042842117744,
+      "stock_share": 0.3102140411909133
+    },
+    {
+      "lane": "B",
+      "line": 2,
+      "request_s": 6890.9,
+      "done_s": 6928.6,
+      "released_at_grant": 2,
+      "true_kg": 0.9970903401737736,
+      "stock_share": 0.3102140411862409
+    }
+  ],
+  "stop": "packages",
+  "wall_s": 807.6,
+  "final_native_s": 6928.6,
+  "native_process_exit_code": 0,
+  "lines": [
+    {
+      "line": 1,
+      "program": "R1,CIP,R2",
+      "released": 2,
+      "held_episodes": 1,
+      "held_ticks": 4366,
+      "held_ticks_with_to_buffer_open": 0,
+      "release_heel_kg": 2.3270151923731155,
+      "events": [
+        {
+          "time_s": 2.0,
+          "line": 1,
+          "step": 0,
+          "event": "charge_plan",
+          "planned_batch_share": 0.33296703296703295,
+          "downstream_heel_kg": 2.0,
+          "assumed_downstream_share": 0.0,
+          "delivered_batch_kg": 18.2,
+          "measured_downstream_heel_kg": 2.0,
+          "heel_basis": "measured"
+        },
+        {
+          "time_s": 3420.3,
+          "line": 1,
+          "step": 2,
+          "event": "charge_plan",
+          "planned_batch_share": 0.6332355339567834,
+          "downstream_heel_kg": 1.75,
+          "assumed_downstream_share": 0.3,
+          "delivered_batch_kg": 15.79634618425759,
+          "measured_downstream_heel_kg": 18.27579044735452,
+          "heel_basis": "planning"
+        },
+        {
+          "time_s": 5678.7,
+          "line": 1,
+          "step": 2,
+          "event": "release_held",
+          "receiver_kg": 9.804093944347798,
+          "buffer_kg": 0.4952747971763643
+        },
+        {
+          "time_s": 6115.3,
+          "line": 1,
+          "step": 2,
+          "event": "release_hold_released",
+          "receiver_kg": 1.831740395196751,
+          "buffer_kg": 0.4952747971763643
+        }
+      ],
+      "recipe_share": [
+        0.3,
+        0.6
+      ],
+      "receiver_after_second_release": {
+        "time_s": 6566.3,
+        "receiver_kg": 17.71355153053379,
+        "share": 0.5843528942272123
+      },
+      "predicted_receiver_share": 0.5914840149390509,
+      "packages_first_batch": 18,
+      "packages_second_batch": 8,
+      "first_batch_share_range": [
+        0.2838481216459481,
+        0.29419038961863986
+      ],
+      "second_batch_share_range": [
+        0.5741731303178695,
+        0.584360850821989
+      ],
+      "checks": {
+        "held_once": true,
+        "held_with_to_buffer_closed": true,
+        "second_released": true,
+        "first_batch_packages_within_tolerance": true,
+        "second_batch_packages_within_tolerance": true,
+        "receiver_share_matches_prediction": true
+      }
+    },
+    {
+      "line": 2,
+      "program": "R2,CIP,R1",
+      "released": 2,
+      "held_episodes": 1,
+      "held_ticks": 5128,
+      "held_ticks_with_to_buffer_open": 0,
+      "release_heel_kg": 2.34433211493338,
+      "events": [
+        {
+          "time_s": 60.0,
+          "line": 2,
+          "step": 0,
+          "event": "charge_plan",
+          "planned_batch_share": 0.674074074074074,
+          "downstream_heel_kg": 2.0,
+          "assumed_downstream_share": 0.0,
+          "delivered_batch_kg": 16.2,
+          "measured_downstream_heel_kg": 2.0,
+          "heel_basis": "measured"
+        },
+        {
+          "time_s": 3599.8,
+          "line": 2,
+          "step": 2,
+          "event": "charge_plan",
+          "planned_batch_share": 0.27049695548289265,
+          "downstream_heel_kg": 1.75,
+          "assumed_downstream_share": 0.6,
+          "delivered_batch_kg": 17.7947736782073,
+          "measured_downstream_heel_kg": 15.303880933041738,
+          "heel_basis": "planning"
+        },
+        {
+          "time_s": 5762.1,
+          "line": 2,
+          "step": 2,
+          "event": "release_held",
+          "receiver_kg": 7.738390153220115,
+          "buffer_kg": 0.4905688079278339
+        },
+        {
+          "time_s": 6274.9,
+          "line": 2,
+          "step": 2,
+          "event": "release_hold_released",
+          "receiver_kg": 1.8537633070055457,
+          "buffer_kg": 0.4905688079278339
+        }
+      ],
+      "recipe_share": [
+        0.6,
+        0.3
+      ],
+      "receiver_after_second_release": {
+        "time_s": 6810.7,
+        "receiver_kg": 19.719487578832386,
+        "share": 0.3102181427797762
+      },
+      "predicted_receiver_share": 0.3079796358898931,
+      "packages_first_batch": 16,
+      "packages_second_batch": 3,
+      "first_batch_share_range": [
+        0.5685727720613397,
+        0.5893035957012072
+      ],
+      "second_batch_share_range": [
+        0.3102140411862409,
+        0.32000062687881947
+      ],
+      "checks": {
+        "held_once": true,
+        "held_with_to_buffer_closed": true,
+        "second_released": true,
+        "first_batch_packages_within_tolerance": false,
+        "second_batch_packages_within_tolerance": true,
+        "receiver_share_matches_prediction": true
+      }
+    }
+  ],
+  "passed": false,
+  "summary_sha256": "0d77475562ebb1891b87eaf74462b0a94ea5482c71064d8a4ef06d1798ca5baf"
+}

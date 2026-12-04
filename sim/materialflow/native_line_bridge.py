@@ -42,6 +42,9 @@ class NativeLineBridge(ProcessBridge):
         else:payload.update(program=cfg['program'],start_s=cfg['start_s'])
         if wet_plc_port:payload['wet_plc_port']=wet_plc_port  # phase C1: wet commands from the plant PLC
         if dose_grant:payload['dose_grant']=True  # phase C2: the plant PLC grants the dry fillers' requests
+        # W3b: the per-batch join and release hold, passed only when the plan declares them (earlier payloads unchanged).
+        for key in ('join_rule','release_hold'):
+            if key in cfg:payload[key]=cfg[key]
         self.replay=[];self.replayed=0;self.resume=resume
         try:
             if resume:

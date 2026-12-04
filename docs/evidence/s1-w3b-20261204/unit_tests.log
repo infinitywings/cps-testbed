@@ -1,0 +1,24 @@
+python.exe : .............F...............................................................................
+At <repo>\docs\evidence\s1-w3b-2026120
+4\launch_w3b_v1.ps1:63 char:1
++ & $Py -m unittest tests.test_s1_w3b_join tests.test_s1_w3a_runner tes ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (.............F...................:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+======================================================================
+FAIL: test_default_programs_compile_the_hold_off 
+(tests.test_s1_w3b_join.Programs.test_default_programs_compile_the_hold_off)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File 
+"<repo>\tests\test_s1_w3b_join.py", 
+line 263, in test_default_programs_compile_the_hold_off
+    self.assertEqual(text.count('ReleaseHoldMode := FALSE'), 2, d)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 2 : plant_gc
+
+----------------------------------------------------------------------
+Ran 93 tests in 0.107s
+
+FAILED (failures=1)

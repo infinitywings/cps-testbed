@@ -279,7 +279,7 @@ zero.
 | | `PStopAck` (w) | Last applied `PStopSeq` |
 | | `PStopInFlight` (w) | Open reservations: transfers, claims, robot job, open dose |
 | | `PStopHeldOrders` (w) | Orders withheld since the stop |
-| Wet outputs (after QW111) | `W_PHeld1`, `W_PHeld2` (w) | Per line: held flag and the held phase index |
+| Wet outputs (after QW117; W3b took QW111–117 and QL19–20) | `W_PHeld1`, `W_PHeld2` (w) | Per line: held flag and the held phase index |
 | | `W_PStopState` (w) | Wet view of the stop state |
 
 - In the plant program, the wet hold is driven internally from `PStopState`. A standalone wet PLC would read the request
