@@ -37,7 +37,13 @@ run in this order; within a milestone, independent items run in parallel.
   - [ ] **M1c. Control-path parity for nominal operation.** The dry PLC gets the
         `dock_full` refusal. Boundary collection is placed explicitly, either in the
         PLC or as the external customer outside the controller.
-  - [ ] **M1d. Finite stocks for long campaigns.** Declared replenishment at the
+  - [ ] **M1d. Finite stocks for long campaigns.** Boundary supply actors (container
+        ingress, lid refill) merged 3 December for the Python path
+        ([W2 report](docs/scenarios/S1_W2_BOUNDARY_SUPPLY_20261203_EN.md)); not yet shown natively.
+        Under the PLC, container ingress needs W4 first: the dry PLC holds 9 bodies per lane
+        in fixed identity slots, and a supplied body would alias an existing one.
+        **W4** replaces them with recycled slots that fault explicitly on an unknown code.
+        Original text: Declared replenishment at the
         boundary for every stock a campaign exhausts: empty containers (the G2
         ingress item), lids, the scrap tray, raw water and stock, and waste.
   - [ ] **M1e. Coupled smoke and reader rehearsal.** A short coupled run of the frozen

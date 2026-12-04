@@ -126,3 +126,26 @@ logged with time, count and identity, and none moves an item inside the testbed.
 Each workstream ends with unit tests, regenerated PLC programs (W1 and W3) and identity
 replays of R4-P1, C2-P1 and C3-P1 with the appended words at zero. No native run is part
 of W1 or W2.
+
+## Amendment 1 (4 December): W4, PLC identity slots
+
+**Why.** W2 found that the dry PLC binds body identity to a fixed set: 9 bodies per lane,
+18 dense indices. The tables involved:
+- `dry_plc.BODIES = 9`;
+- the `IdxOf` modulus in `DryLineProgram.st.in`;
+- the `Transport` bitmasks;
+- the station claim arrays, sized 16;
+- `order_count = 4`, baked in by the generators.
+
+A supplied body A009 would alias B000. Container ingress is therefore refused under
+the PLC ([W2 report](S1_W2_BOUNDARY_SUPPLY_20261203_EN.md)).
+
+**W4, declared now; it starts after W1 lands.**
+- A recycled-slot identity table replaces `CodeOf`/`IdxOf`. A slot is bound when a body
+  enters at the boundary and freed when it leaves. An unknown code faults explicitly.
+- The bitmask and array widths are sized to the slot count.
+- The station claim arrays and the outbound pending entries become ring or retire
+  structures keyed by slot, each with an overflow flag.
+- The order count is no longer baked in.
+- The `dry_plc` twin is mirrored.
+- The earlier identities must replay unchanged, as in W1.
