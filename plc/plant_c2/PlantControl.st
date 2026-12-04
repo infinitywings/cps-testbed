@@ -1802,6 +1802,7 @@ FUNCTION_BLOCK LineRecipe
     RHeldNow : BOOL := FALSE;  (* W3b: at the release point and held this scan *)
     RHeldEpisodes : INT := 0;  (* W3b: releases held for at least one scan *)
     RHeelKg : LREAL := 0.0;  (* W3b: buffer + receiver at the last cool -> release *)
+    PHeldNow : BOOL := FALSE;  (* W5: at the release point and held by the planned stop this scan *)
   END_VAR
   VAR
     RinseStartKg, MarkT, MarkV, DMarkT, DMarkB, DStalledAt : LREAL := 0.0;
@@ -1809,6 +1810,7 @@ FUNCTION_BLOCK LineRecipe
     Tn, Mix, Reactor, Buffer, F1, F2, Receiver, TR : LREAL;
     Hold : BOOL;
     RHold, RMode, RHeldSeen : BOOL;
+    PHold : BOOL;
     BatchKg, Share, SetpointK, HoldTargetS, ReleaseK : LREAL;
     Recipe, Again, Done, Ph : INT;
     Hot, Cold, WaterTarget : LREAL;
@@ -1887,7 +1889,7 @@ FUNCTION_BLOCK LineRecipe
       OnW, OnR : LREAL;
     END_VAR
     Done := 0;
-    IF Phase = 0 THEN
+    IF Phase = 0 AND NOT PHold THEN  (* W5: no CIP start during a planned stop *)
       Rinse := 1; RinseStartKg := Mix; Enter(ToPhase := 10);
     END_IF;
     IF Phase = 10 AND Mix >= RinseStartKg + 4.0 THEN
@@ -1941,7 +1943,7 @@ FUNCTION_BLOCK LineRecipe
       ELSE
         LoadRecipe();
         Done := 0;
-        IF Phase = 0 AND Tn >= StartS AND NOT Hold THEN
+        IF Phase = 0 AND Tn >= StartS AND NOT Hold AND NOT PHold THEN  (* W5: no charge during a planned stop *)
           (* Heel-aware charging with the downstream-heel plan of the filling plants. *)
           HeelD := Buffer + Receiver;
           IF RMode AND Released > 0 THEN HeelD := 1.75; END_IF;  (* W3b: declared planning heel (heel-compensated blend) *)
@@ -1968,8 +1970,9 @@ FUNCTION_BLOCK LineRecipe
           END_IF;
         END_IF;
         IF Phase = 7 AND TR <= ReleaseK THEN
-          IF RHold THEN  (* W3b: the cooled batch waits in the reactor until the receiver has drained *)
-            RHeldNow := TRUE; RHeldSeen := TRUE;
+          IF RHold OR PHold THEN  (* W3b: until the receiver has drained; W5: until the planned stop resumes *)
+            IF PHold THEN PHeldNow := TRUE; END_IF;
+            IF RHold THEN RHeldNow := TRUE; RHeldSeen := TRUE; END_IF;
           ELSE
             IF RHeldSeen THEN RHeldEpisodes := RHeldEpisodes + 1; END_IF;
             RHeldSeen := FALSE; RHeelKg := Buffer + Receiver;
@@ -2039,11 +2042,13 @@ FUNCTION_BLOCK LineRecipe
     VAR_INPUT
       Now, MixKg, ReactorKg, BufferKg, Fraction1, Fraction2, ReceiverKg, ReactorK : LREAL;
       DownstreamHold : BOOL;
+      PStopHold : BOOL;  (* W5; declared in call order: STruC++ passes named arguments by position *)
       ReleaseHold, ReleaseHoldMode : BOOL;
     END_VAR
     Tn := Now; Mix := MixKg; Reactor := ReactorKg; Buffer := BufferKg; F1 := Fraction1; F2 := Fraction2;
     Receiver := ReceiverKg; TR := ReactorK; Hold := DownstreamHold;
     RHold := ReleaseHold; RMode := ReleaseHoldMode; RHeldNow := FALSE;
+    PHold := PStopHold; PHeldNow := FALSE;
     StepLine();
     StepDischarge();
     Scan := TRUE;
@@ -2251,6 +2256,13 @@ VAR
   W_RQEp2 AT %QW517 : UINT;
   W_RQHeel1 AT %QL219 : LINT;
   W_RQHeel2 AT %QL220 : LINT;
+  (* W5 planned stop: hold flag, held codes and appended output words. *)
+  W_PHold : BOOL;
+  W_PHeld1, W_PHeld2 : INT;
+  W_PQOn AT %QW518 : UINT;
+  W_PQHeld1 AT %QW519 : UINT;
+  W_PQHeld2 AT %QW520 : UINT;
+  W_PQHold AT %QW521 : UINT;
   Req_1 AT %IW0 : UINT;
   Block_1 AT %IW1 : UINT;
   CFlags_1 AT %IW2 : UINT;
@@ -2582,6 +2594,8 @@ VAR
   SHi_30 AT %IW571 : UINT;
   SHi_31 AT %IW572 : UINT;
   SHi_32 AT %IW573 : UINT;
+  PStopSeq_1 AT %IW574 : UINT;
+  PStopCmd_1 AT %IW575 : UINT;
   Tick_1 AT %IL0 : LINT;
   CGripLoad_1 AT %IL1 : LINT;
   CQLoad_1 AT %IL2 : LINT;
@@ -3080,6 +3094,12 @@ VAR
   IdSlotHi_44 AT %QW363 : UINT;
   IdSlotHi_45 AT %QW364 : UINT;
   IdSlotHi_46 AT %QW365 : UINT;
+  PStopState_1 AT %QW366 : UINT;
+  PStopAck_1 AT %QW367 : UINT;
+  PStopRefused_1 AT %QW368 : UINT;
+  PStopInFlight_1 AT %QW369 : UINT;
+  PStopHeldOrders_1 AT %QW370 : UINT;
+  PStopWet_1 AT %QW371 : UINT;
   TickEcho_1 AT %QL0 : LINT;
   CellL_1 AT %QL1 : LINT;
   CellL_2 AT %QL2 : LINT;
@@ -3361,6 +3381,8 @@ VAR
   VOHi : ARRAY[1..16] OF INT;
   VIdBind : ARRAY[1..2] OF INT;
   VSHi : ARRAY[1..32] OF INT;
+  VPStopSeq : ARRAY[1..1] OF INT;
+  VPStopCmd : ARRAY[1..1] OF INT;
   VTick : ARRAY[1..1] OF LINT;
   VCGripLoad : ARRAY[1..1] OF LINT;
   VCQLoad : ARRAY[1..1] OF LINT;
@@ -3409,6 +3431,10 @@ VAR
   HW : WORD;
   HB, HM : LWORD;
   IdMsgOk : BOOL;
+  (* S1 W5 planned stop (docs/scenarios/S1_W5_PLANNED_STOP_20261204_EN.md): 0 run, 1 stopping, 2 stopped, 3 resuming *)
+  PsState, PsAck, PsRefused, PsMask, PsHeld : INT := 0;
+  PStopWetHeld : BOOL := FALSE;  (* written by the wet statements of a plant program; constants in the dry program *)
+  PStopWetFree : BOOL := TRUE;
 END_VAR
 
 IF Req_1 <> AckVal THEN
@@ -3743,6 +3769,8 @@ IF Req_1 <> AckVal THEN
   VSHi[30] := UINT_TO_INT(SHi_30);
   VSHi[31] := UINT_TO_INT(SHi_31);
   VSHi[32] := UINT_TO_INT(SHi_32);
+  VPStopSeq[1] := UINT_TO_INT(PStopSeq_1);
+  VPStopCmd[1] := UINT_TO_INT(PStopCmd_1);
   VTick[1] := Tick_1;
   VCGripLoad[1] := CGripLoad_1;
   VCQLoad[1] := CQLoad_1;
@@ -4018,6 +4046,13 @@ IF Req_1 <> AckVal THEN
 
   IF Blk = 1 THEN
     (* ---------------- block C: outbound receiving, then the cell ---------------- *)
+    (* S1 W5: a planned-stop command is applied once per sequence; a command not valid in the current state is refused *)
+    IF NOT Latched AND FALSE AND VPStopSeq[1] <> 0 AND VPStopSeq[1] <> PsAck THEN
+      PsAck := VPStopSeq[1];
+      IF VPStopCmd[1] = 1 AND PsState = 0 THEN PsState := 1;
+      ELSIF VPStopCmd[1] = 2 AND PsState = 2 THEN PsState := 3;
+      ELSE PsRefused := PsRefused + 1; END_IF;
+    END_IF;
     FOR Z := 1 TO 16 DO
       OEncArr[Z] := LINT_TO_LREAL(VOEnc[Z]) * 9.094947017729282E-13; OBeltArr[Z] := LINT_TO_LREAL(VOBelt[Z]) * 9.094947017729282E-13;
       OAvailArr[Z] := (SHR(INT_TO_WORD(VOAvail[1]), Z - 1) AND WORD#1) <> WORD#0;
@@ -4054,6 +4089,15 @@ IF Req_1 <> AckVal THEN
       END_IF;
     END_FOR;
     FOR M := NReady + 1 TO 4 DO Ready[M] := 0; Gross[M] := 0.0; END_FOR;
+    (* S1 W5: no new order while stopping or stopped: the ready list is withheld from the cell *)
+    IF NOT Latched AND FALSE THEN
+      IF PsState = 1 OR PsState = 2 THEN
+        PsHeld := NReady; NReady := 0;
+        FOR M := 1 TO 4 DO Ready[M] := 0; Gross[M] := 0.0; END_FOR;
+      ELSE
+        PsHeld := 0;
+      END_IF;
+    END_IF;
     NClaimedOut := 0;
     FOR M := 1 TO 4 DO Claimed[M] := 0; END_FOR;
     (* S1 W4: the four newest received deliveries (the same set whenever at most four were received) *)
@@ -4404,6 +4448,21 @@ IF Req_1 <> AckVal THEN
   CellL_21 := QBaseZ;
   CellL_22 := QLoadFaultState;
   CellL_23 := QLoadFaultReason;
+    (* S1 W5: in-flight mask, then the stop/resume transitions *)
+    IF NOT Latched AND FALSE THEN
+      PsMask := 0;
+      IF TI.NActive > 0 THEN PsMask := PsMask + 1; END_IF;
+      IF O.T.NActive > 0 THEN PsMask := PsMask + 2; END_IF;
+      IF CapA.State <> 1 AND CapA.State <> 15 THEN PsMask := PsMask + 4; END_IF;
+      IF CapB.State <> 1 AND CapB.State <> 15 THEN PsMask := PsMask + 8; END_IF;
+      IF FA.State <> 1 AND FA.State <> 4 AND FA.State <> 8 THEN PsMask := PsMask + 16; END_IF;
+      IF FB.State <> 1 AND FB.State <> 4 AND FB.State <> 8 THEN PsMask := PsMask + 32; END_IF;
+      IF WA.Item <> 0 AND NOT WA.Permit THEN PsMask := PsMask + 64; END_IF;
+      IF WB.Item <> 0 AND NOT WB.Permit THEN PsMask := PsMask + 128; END_IF;
+      IF CellFault <> 0 OR ((Mode <> 1 OR L.State <> 2 OR ResetNeeded) AND Mode <> 3) THEN PsMask := PsMask + 256; END_IF;
+      IF PsState = 1 AND PsMask = 0 AND PStopWetHeld THEN PsState := 2;
+      ELSIF PsState = 3 AND PStopWetFree THEN PsState := 0; END_IF;
+    END_IF;
 
   ELSIF Blk = 2 AND NOT Latched THEN
     (* ---------------- block K: cappers, with the exit-beam tag hold ---------------- *)
@@ -4468,6 +4527,14 @@ IF Req_1 <> AckVal THEN
             NozzleUp := (INT_TO_WORD(VFBits[2]) AND WORD#32) <> 0, LoadKg := LINT_TO_LREAL(VFLoad[2]) * 9.094947017729282E-13,
             NozzleFlow := LINT_TO_LREAL(VFFlow[2]) * 9.094947017729282E-13, ValvePosition := LINT_TO_LREAL(VFValve[2]) * 9.094947017729282E-13);
     SPermit[27] := FB.CDeparture;
+    (* S1 W5: no order leaves the boundary zones while stopping; the inbound line is frozen while stopped *)
+    IF FALSE THEN
+      IF PsState = 1 THEN
+        SPermit[9] := FALSE; SPermit[25] := FALSE;
+      ELSIF PsState = 2 THEN
+        FOR Z := 1 TO 32 DO SPermit[Z] := FALSE; END_FOR;
+      END_IF;
+    END_IF;
     TI.Step(Tick := Tick, Present := SPresArr, Fully := SFullyArr, Approach := SApprArr, Seated := SSeatArr, Stopped := SStopArr,
             Encoder := SEncArr, Belt := SBeltArr, Available := SAvailArr, Permit := SPermit);
   END_IF;
@@ -4628,6 +4695,11 @@ IF Req_1 <> AckVal THEN
   IdSlotHi_44 := INT_TO_UINT(TI.LocZone[62] + 64 * O.T.LocZone[62] + 2048 * O.RState[62]);
   IdSlotHi_45 := INT_TO_UINT(TI.LocZone[63] + 64 * O.T.LocZone[63] + 2048 * O.RState[63]);
   IdSlotHi_46 := INT_TO_UINT(TI.LocZone[64] + 64 * O.T.LocZone[64] + 2048 * O.RState[64]);
+  IF FALSE THEN
+    PStopState_1 := INT_TO_UINT(PsState); PStopAck_1 := INT_TO_UINT(PsAck); PStopRefused_1 := INT_TO_UINT(PsRefused);
+    PStopInFlight_1 := INT_TO_UINT(PsMask); PStopHeldOrders_1 := INT_TO_UINT(PsHeld);
+    PStopWet_1 := BOOL_TO_UINT(PStopWetHeld) + 2 * BOOL_TO_UINT(PStopWetFree);
+  END_IF;
   AckVal := Req_1;
   Ack_1 := Req_1;
   BlockEcho_1 := INT_TO_UINT(Blk);
@@ -4691,6 +4763,7 @@ IF W_Req <> W_Ack THEN
     W_Hold2 := FALSE;
     W_RHold1 := FALSE;  (* W3b release hold: off unless the plan declares it (gate C) *)
     W_RHold2 := FALSE;
+    W_PHold := FALSE AND (PsState = 1 OR PsState = 2);  (* W5 planned stop: no charge, CIP start or release *)
 
     (* Shared supplies and utility skids. *)
     W_WaterPump := 0.8; W_StockPump := 0.8; W_HotPump := 0.8; W_ColdPump := 0.8;
@@ -4700,11 +4773,11 @@ IF W_Req <> W_Ack THEN
 
     W_L1.Scan(W_Now := W_Now, MixKg := W_X[1], ReactorKg := W_X[2], BufferKg := W_X[3], Fraction1 := W_X[4], Fraction2 := W_X[5],
             ReceiverKg := W_X[6], ReactorK := W_X[17], DownstreamHold := W_Hold1,
-            ReleaseHold := W_RHold1, ReleaseHoldMode := FALSE);
+            PStopHold := W_PHold, ReleaseHold := W_RHold1, ReleaseHoldMode := FALSE);
     IF W_NLines = 2 THEN
       W_L2.Scan(W_Now := W_Now, MixKg := W_X[9], ReactorKg := W_X[10], BufferKg := W_X[11], Fraction1 := W_X[12], Fraction2 := W_X[13],
               ReceiverKg := W_X[14], ReactorK := W_X[18], DownstreamHold := W_Hold2,
-              ReleaseHold := W_RHold2, ReleaseHoldMode := FALSE);
+              PStopHold := W_PHold, ReleaseHold := W_RHold2, ReleaseHoldMode := FALSE);
     END_IF;
 
     IF FALSE THEN  (* C1 external dosing: the dry fillers command the heads; sequencers do not run *)
@@ -4740,6 +4813,17 @@ IF W_Req <> W_Ack THEN
     W_Drained2 := W_A2.State <= 1 AND W_B2.State <= 1 AND NOT W_L2.DOpen AND W_X[14] < 0.74775 + 1.0 + 0.25;
     W_DoneNow := W_L1.Phase = 9 AND W_Drained1;
     IF W_NLines = 2 THEN W_DoneNow := W_DoneNow AND W_L2.Phase = 9 AND W_Drained2; END_IF;
+    IF FALSE THEN  (* W5 planned stop: a line is held at wait (1), its release point (8) or done (10), no discharge open *)
+      W_PHeld1 := 0; W_PHeld2 := 0;
+      IF W_PHold AND NOT W_L1.DOpen AND TRUE THEN
+        IF W_L1.Phase = 0 OR W_L1.Phase = 9 OR W_L1.PHeldNow THEN W_PHeld1 := W_L1.Phase + 1; END_IF;
+      END_IF;
+      IF W_PHold AND NOT W_L2.DOpen AND TRUE THEN
+        IF W_L2.Phase = 0 OR W_L2.Phase = 9 OR W_L2.PHeldNow THEN W_PHeld2 := W_L2.Phase + 1; END_IF;
+      END_IF;
+      PStopWetHeld := W_PHeld1 <> 0 AND W_PHeld2 <> 0;
+      PStopWetFree := W_PHeld1 = 0 AND W_PHeld2 = 0;
+    END_IF;
     IF W_L1.Overflow OR W_L2.Overflow THEN W_FaultCode := 2; END_IF;
   ELSE
     W_WaterPump := 0.0; W_StockPump := 0.0; W_HotPump := 0.0; W_ColdPump := 0.0; W_HotSource := 0.0; W_ColdSource := 0.0;
@@ -4801,6 +4885,9 @@ IF W_Req <> W_Ack THEN
     W_RQHeld1 := BOOL_TO_UINT(W_L1.RHeldNow); W_RQHeld2 := BOOL_TO_UINT(W_L2.RHeldNow);
     W_RQEp1 := INT_TO_UINT(W_L1.RHeldEpisodes); W_RQEp2 := INT_TO_UINT(W_L2.RHeldEpisodes);
     W_RQHeel1 := LREAL_TO_LINT(W_L1.RHeelKg * 1099511627776.0); W_RQHeel2 := LREAL_TO_LINT(W_L2.RHeelKg * 1099511627776.0);
+  END_IF;
+  IF FALSE THEN  (* W5 planned stop: appended words, written only when the plan declares the stop *)
+    W_PQOn := 1; W_PQHeld1 := INT_TO_UINT(W_PHeld1); W_PQHeld2 := INT_TO_UINT(W_PHeld2); W_PQHold := BOOL_TO_UINT(W_PHold);
   END_IF;
   W_AllDone := BOOL_TO_UINT(W_DoneNow);
   W_ClockEcho := W_SimTick;

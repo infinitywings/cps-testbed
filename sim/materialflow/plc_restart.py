@@ -222,15 +222,18 @@ def wet_drive(client, regs, seq, timeout=5.):
 
 
 def wet_collect(client, seq, timeout=5.):
+    # S1 W5: the client's own image sizes (a WetPLCClient reads the plan P image unless built with release_hold or
+    # planned_stop; any other client object gets the plan P sizes as before)
+    n_qw, n_ql = getattr(client, 'n_qw', wet_plc.N_QW), getattr(client, 'n_ql', wet_plc.N_QL)
     deadline = time.monotonic() + timeout
     while True:
-        qw = client.read(wet_plc.QW_BASE, wet_plc.N_QW)
+        qw = client.read(wet_plc.QW_BASE, n_qw)
         if qw[0] == seq:
             break
         if time.monotonic() >= deadline:
             raise TimeoutError('wet channel did not acknowledge')
         time.sleep(.0005)
-    return qw, wet_plc._words(client.read(wet_plc.QL_BASE, 4 * wet_plc.N_QL))
+    return qw, wet_plc._words(client.read(wet_plc.QL_BASE, 4 * n_ql))
 
 
 class PLCJournal:

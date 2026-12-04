@@ -1,0 +1,27 @@
+== S1 W5 acceptance 2026-12-04T08:45:18.5589660-05:00 at 9b808d0691ae4f1d172065e3682d6e51f4fc053a
+unit tests exit 0
+materialflow unit tests exit 0
+variant manifest exit 0
+parity_twin exit 0
+waited 421 s (Windows side) for: m1ea_wait_launch|launch_m1ea_|launch_merge_v1
+runtime lock busy; w5 waits (Windows side only)
+runtime lock acquired by w5 after 45 min
+gen plant C1 variant exit 0
+compile plant C1 variant exit 0
+build_plant_variant exit 0
+parity_plc exit 1
+gate C variant manifest exit 0
+gen plant gate C variant exit 0
+compile plant gate C variant exit 0
+build_plant_gc_variant exit 0
+regenerated programs equal the committed ones: True
+compile dry exit 0
+build_dry exit 0
+r4p1_replay exit 0
+r4p1_gap exit 0
+r4p1_repeat exit 0
+e2e_received exit 0
+e2e_diverted exit 0
+e2e_refused exit 0
+compile plant C2 exit 0
+build_plant_c2 exit -1

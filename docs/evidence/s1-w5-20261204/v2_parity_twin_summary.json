@@ -1,0 +1,183 @@
+{
+  "case": "outputs\\dry_plc_r4_20261116\\trace_v1\\attempt_1",
+  "manifest": "outputs\\s1_w5_20261204_v2\\s1_w5_variant_manifest.json",
+  "twin_only": true,
+  "parity_key": {
+    "declaration": "docs/scenarios/S1_W5_PLANNED_STOP_20261204_EN.md#design",
+    "stop_at_s": 243.4,
+    "hold_s": 10.0,
+    "stop_timeout_s": 600.0
+  },
+  "probe_tick": 120000,
+  "wet_t0_ticks": 54333,
+  "rows": "outputs\\rq_hfix_20261130\\dc1_v1\\line_res.csv",
+  "plan": "configs\\design\\robot_packaging_native_line_hfix_s1_v2.json",
+  "program_sha256": "fce2f0fd5d3abe81cb8c96ae10086ec16bf487d52ac4d461ef2cd13798fc9105",
+  "plan_constants_source_manifest": "outputs\\dry_plc_r4_20261116\\trace_v1\\attempt_1\\manifest.json",
+  "restart_after_stopped_ticks": 300,
+  "stats": {
+    "dry": {
+      "K": 10196,
+      "C": 10196,
+      "S": 5098
+    },
+    "wet": 59431,
+    "dry_mismatch": 0,
+    "safe_latched": 0,
+    "wet_protocol_errors": 0,
+    "wet_command_diff": 0,
+    "wet_status_diff": 0,
+    "wet_number_diff": 0,
+    "release_hold_nonzero": 0,
+    "planned_stop_diff": 0,
+    "held_orders_max": 2
+  },
+  "timeline": {
+    "states": [
+      {
+        "tick": 30,
+        "state": "RUN",
+        "mask": 256,
+        "wet": 2,
+        "ack": 0,
+        "refused": 0,
+        "wet_codes": [
+          0,
+          0
+        ]
+      },
+      {
+        "tick": 146040,
+        "state": "STOPPING",
+        "mask": 269,
+        "wet": 2,
+        "ack": 2,
+        "refused": 1,
+        "wet_codes": [
+          0,
+          0
+        ]
+      },
+      {
+        "tick": 196830,
+        "state": "STOPPED",
+        "mask": 0,
+        "wet": 1,
+        "ack": 2,
+        "refused": 1,
+        "wet_codes": [
+          8,
+          8
+        ]
+      },
+      {
+        "tick": 202830,
+        "state": "RESUMING",
+        "mask": 258,
+        "wet": 1,
+        "ack": 3,
+        "refused": 1,
+        "wet_codes": [
+          8,
+          8
+        ]
+      },
+      {
+        "tick": 202890,
+        "state": "RUN",
+        "mask": 258,
+        "wet": 2,
+        "ack": 3,
+        "refused": 1,
+        "wet_codes": [
+          0,
+          0
+        ]
+      }
+    ],
+    "transfers_in_stopping_from_ext": [],
+    "transfers_in_stopped": [],
+    "wet_held_at_stopped": [
+      8,
+      8
+    ],
+    "mask_at_stopped": 0,
+    "hold_word_ticks": 947,
+    "gated_wet_transitions": [],
+    "wet_transitions": [
+      {
+        "wet_tick": 57714,
+        "line": 1,
+        "to": 8,
+        "step": 2,
+        "hold": false
+      },
+      {
+        "wet_tick": 57714,
+        "line": 2,
+        "to": 8,
+        "step": 2,
+        "hold": false
+      }
+    ],
+    "refused_final": 1,
+    "withheld_c_scans": 1893,
+    "end_dry_tick": 305880,
+    "schedule": {
+      "key": {
+        "declaration": "docs/scenarios/S1_W5_PLANNED_STOP_20261204_EN.md#design",
+        "stop_at_s": 243.4,
+        "hold_s": 10.0,
+        "stop_timeout_s": 600.0
+      },
+      "events": [
+        {
+          "tick": 120000,
+          "event": "probe_issued",
+          "seq": 1,
+          "cmd": 2
+        },
+        {
+          "tick": 146040,
+          "event": "stop_issued",
+          "seq": 2,
+          "cmd": 1
+        },
+        {
+          "tick": 196830,
+          "event": "stopped"
+        },
+        {
+          "tick": 202830,
+          "event": "resume_issued",
+          "seq": 3,
+          "cmd": 2
+        },
+        {
+          "tick": 202890,
+          "event": "resumed"
+        }
+      ],
+      "stop_issued": 146040,
+      "stopped_at": 196830,
+      "resume_issued": 202830,
+      "resumed_at": 202890
+    },
+    "twin_cell_faults": []
+  },
+  "restarts": [],
+  "first_differences": [],
+  "checks": {
+    "zero_differences": true,
+    "one_refusal_the_probe": true,
+    "stopping_stopped_resumed": true,
+    "no_ext_departure_in_stopping": true,
+    "no_inbound_departure_in_stopped": true,
+    "wet_held_at_declared_points": true,
+    "no_charge_cip_or_release_while_held": true,
+    "mask_zero_at_stopped": true,
+    "orders_withheld": true
+  },
+  "chain_sha256": null,
+  "passed": true
+}

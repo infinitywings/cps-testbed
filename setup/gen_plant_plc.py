@@ -13,6 +13,12 @@
   the mode literal and writes the appended words QW511..517 / QL219..220 inside IF <mode>. wet_parts(release_hold=False)
   (every program generated from a manifest without the plan key) compiles this code with the constant FALSE; gate C
   (setup/gen_plant_gc_plc.py) opts in from the plan key and replaces W_RHold1/2 with the hold condition.
+- S1 W5 planned stop (docs/scenarios/S1_W5_PLANNED_STOP_20261204_EN.md), in every plant program: LineRecipe.Scan gains
+  PStopHold; while it is set no batch is charged, no CIP starts and a cooled batch waits at its release point (PHeldNow).
+  The body sets W_PHold := <mode> AND (dry state STOPPING or STOPPED), passes it to both Scan calls and, after the scans,
+  writes the held codes W_PHeld1/2 (1 wait, 8 release point, 10 done; no discharge open; gate C adds its head term), the
+  dry part's PStopWetHeld / PStopWetFree, and the appended words QW518..521, all inside IF <mode>. The dry part's
+  PStopWetHeld starts FALSE in a plant program. The mode is TRUE only when the manifest's plan declares planned_stop.
 The generator refuses to write if any patch anchor is missing or any placeholder is left.
 """
 from __future__ import annotations
@@ -29,6 +35,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'setup'))
 import gen_cell_plc  # noqa: E402
 import gen_dry_plc as dry  # noqa: E402
+from sim.materialflow import planned_stop as ps  # noqa: E402
 
 WET = ROOT / 'plc/wet_line/WetLineControl.st'
 OUTPUT = ROOT / 'plc/plant/PlantControl.st'
@@ -108,7 +115,85 @@ def release_hold_body(body, var_block, mode):
     return body, var_block
 
 
-def wet_parts(release_hold=False):
+PSTOP_WORDS = (('PQOn', 'QW', 118), ('PQHeld1', 'QW', 119), ('PQHeld2', 'QW', 120), ('PQHold', 'QW', 121))
+PSTOP_HOLD = '    W_PHold := {lit} AND (PsState = 1 OR PsState = 2);  (* W5 planned stop: no charge, CIP start or release *)\n'
+PSTOP_DRY_WET = ('  PStopWetHeld : BOOL := TRUE;', '  PStopWetHeld : BOOL := FALSE;')
+
+
+def planned_stop_fb(fbs):
+    """W5: the LineRecipe patches (declared; applied after the W3b patches, active only through PStopHold)."""
+    def one(old, new):
+        nonlocal fbs
+        if fbs.count(old) != 1:
+            raise ValueError('W5 planned-stop anchor missing or repeated: ' + old.strip()[:90])
+        fbs = fbs.replace(old, new)
+    one('    RHeelKg : LREAL := 0.0;  (* W3b: buffer + receiver at the last cool -> release *)\n',
+        '    RHeelKg : LREAL := 0.0;  (* W3b: buffer + receiver at the last cool -> release *)\n'
+        '    PHeldNow : BOOL := FALSE;  (* W5: at the release point and held by the planned stop this scan *)\n')
+    one('    RHold, RMode, RHeldSeen : BOOL;\n', '    RHold, RMode, RHeldSeen : BOOL;\n    PHold : BOOL;\n')
+    one('        IF Phase = 0 AND Tn >= StartS AND NOT Hold THEN\n',
+        '        IF Phase = 0 AND Tn >= StartS AND NOT Hold AND NOT PHold THEN  (* W5: no charge during a planned stop *)\n')
+    one('    IF Phase = 0 THEN\n      Rinse := 1; RinseStartKg := Mix; Enter(ToPhase := 10);\n',
+        '    IF Phase = 0 AND NOT PHold THEN  (* W5: no CIP start during a planned stop *)\n      Rinse := 1; RinseStartKg := Mix; Enter(ToPhase := 10);\n')
+    one('          IF RHold THEN  (* W3b: the cooled batch waits in the reactor until the receiver has drained *)\n'
+        '            RHeldNow := TRUE; RHeldSeen := TRUE;\n          ELSE\n',
+        '          IF RHold OR PHold THEN  (* W3b: until the receiver has drained; W5: until the planned stop resumes *)\n'
+        '            IF PHold THEN PHeldNow := TRUE; END_IF;\n'
+        '            IF RHold THEN RHeldNow := TRUE; RHeldSeen := TRUE; END_IF;\n          ELSE\n')
+    # Revision R2: declared before ReleaseHold, in the order of the named arguments of the Scan calls (STruC++ passes a
+    # method's named arguments by position).
+    one('      ReleaseHold, ReleaseHoldMode : BOOL;\n    END_VAR\n',
+        '      PStopHold : BOOL;  (* W5; declared in call order: STruC++ passes named arguments by position *)\n'
+        '      ReleaseHold, ReleaseHoldMode : BOOL;\n    END_VAR\n')
+    one('    RHold := ReleaseHold; RMode := ReleaseHoldMode; RHeldNow := FALSE;\n',
+        '    RHold := ReleaseHold; RMode := ReleaseHoldMode; RHeldNow := FALSE;\n    PHold := PStopHold; PHeldNow := FALSE;\n')
+    return fbs
+
+
+def planned_stop_body(body, var_block, mode, head_quiet=None):
+    """W5: the program-body patches. head_quiet: two ST conditions (gate C's head term per line) or None."""
+    lit = 'TRUE' if mode else 'FALSE'
+    q1, q2 = head_quiet or ('TRUE', 'TRUE')
+
+    def one(old, new):
+        nonlocal body
+        if body.count(old) != 1:
+            raise ValueError('W5 planned-stop anchor missing or repeated: ' + old.strip()[:90])
+        body = body.replace(old, new)
+    one(RELEASE_HOLD_OFF, RELEASE_HOLD_OFF + PSTOP_HOLD.format(lit=lit))
+    one('ReleaseHold := W_RHold1, ReleaseHoldMode := ', 'PStopHold := W_PHold, ReleaseHold := W_RHold1, ReleaseHoldMode := ')
+    one('ReleaseHold := W_RHold2, ReleaseHoldMode := ', 'PStopHold := W_PHold, ReleaseHold := W_RHold2, ReleaseHoldMode := ')
+    one('    IF W_L1.Overflow OR W_L2.Overflow THEN W_FaultCode := 2; END_IF;\n',
+        f'    IF {lit} THEN  (* W5 planned stop: a line is held at wait (1), its release point (8) or done (10), no discharge open *)\n'
+        '      W_PHeld1 := 0; W_PHeld2 := 0;\n'
+        f'      IF W_PHold AND NOT W_L1.DOpen AND {q1} THEN\n'
+        '        IF W_L1.Phase = 0 OR W_L1.Phase = 9 OR W_L1.PHeldNow THEN W_PHeld1 := W_L1.Phase + 1; END_IF;\n'
+        '      END_IF;\n'
+        f'      IF W_PHold AND NOT W_L2.DOpen AND {q2} THEN\n'
+        '        IF W_L2.Phase = 0 OR W_L2.Phase = 9 OR W_L2.PHeldNow THEN W_PHeld2 := W_L2.Phase + 1; END_IF;\n'
+        '      END_IF;\n'
+        '      PStopWetHeld := W_PHeld1 <> 0 AND W_PHeld2 <> 0;\n'
+        '      PStopWetFree := W_PHeld1 = 0 AND W_PHeld2 = 0;\n'
+        '    END_IF;\n'
+        '    IF W_L1.Overflow OR W_L2.Overflow THEN W_FaultCode := 2; END_IF;\n')
+    one('  W_AllDone := BOOL_TO_UINT(W_DoneNow);\n',
+        f'  IF {lit} THEN  (* W5 planned stop: appended words, written only when the plan declares the stop *)\n'
+        '    W_PQOn := 1; W_PQHeld1 := INT_TO_UINT(W_PHeld1); W_PQHeld2 := INT_TO_UINT(W_PHeld2); W_PQHold := BOOL_TO_UINT(W_PHold);\n'
+        '  END_IF;\n'
+        '  W_AllDone := BOOL_TO_UINT(W_DoneNow);\n')
+    decls = ''.join(f'  W_{n} AT %{k}{a + OFFSETS[k]} : UINT;\n' for n, k, a in PSTOP_WORDS)
+    var_block = var_block + '  (* W5 planned stop: hold flag, held codes and appended output words. *)\n  W_PHold : BOOL;\n  W_PHeld1, W_PHeld2 : INT;\n' + decls
+    return body, var_block
+
+
+def plant_dry(text):
+    """W5: in a plant program the dry part's wet-held flag starts FALSE (the wet statements write it)."""
+    if text.count(PSTOP_DRY_WET[0]) != 1:
+        raise ValueError('W5 planned-stop dry anchor missing or repeated')
+    return text.replace(*PSTOP_DRY_WET)
+
+
+def wet_parts(release_hold=False, planned_stop=False, head_quiet=None):
     text = WET.read_text(encoding='utf-8')
     fbs = text[:text.index('PROGRAM WetLineControl')]
     prog = text[text.index('PROGRAM WetLineControl'):text.index('END_PROGRAM')]
@@ -140,6 +225,8 @@ def wet_parts(release_hold=False):
             + body[start:end] + '\n    END_IF;' + body[end:])
     fbs = release_hold_fb(fbs)
     body, var_block = release_hold_body(body, var_block, release_hold)
+    fbs = planned_stop_fb(fbs)
+    body, var_block = planned_stop_body(body, var_block, planned_stop, head_quiet)
     return fbs, var_block, body, sorted(names)
 
 
@@ -149,8 +236,9 @@ def main():
     a = p.parse_args()
     m = json.loads(a.manifest.read_text())
     text, c, tables, r2c = dry_text(m)
-    fbs, wet_vars, wet_body, names = wet_parts()
-    text = text.replace('PROGRAM DryLineControl\nVAR\n', fbs + 'PROGRAM PlantControl\nVAR\n' + wet_vars, 1)
+    pstop = ps.from_plan(m['plan'])
+    fbs, wet_vars, wet_body, names = wet_parts(planned_stop=pstop is not None)
+    text = plant_dry(text).replace('PROGRAM DryLineControl\nVAR\n', fbs + 'PROGRAM PlantControl\nVAR\n' + wet_vars, 1)
     head, tail = text.rsplit('END_PROGRAM', 1)
     text = head + '(* ---------------- wet line: plan P statements, external dosing (phase C1) ---------------- *)\n' + wet_body + 'END_PROGRAM' + tail
     text = text.replace('PROGRAM Main WITH MainTask : DryLineControl;', 'PROGRAM Main WITH MainTask : PlantControl;')
@@ -168,6 +256,11 @@ def main():
               'w3b_release_hold': {'mode': False, 'patches': ['LineRecipe ReleaseHold/ReleaseHoldMode, cool -> release gate, planning heel 1.75',
                                    'W_RHold1/W_RHold2 := FALSE', 'appended words inside IF FALSE'],
                                    'appended_words': {n: f'%{k}{a + OFFSETS[k]}' for n, k, a in RELEASE_HOLD_WORDS}},
+              'w5_planned_stop': {'mode': pstop is not None, 'key': pstop,
+                                  'patches': ['LineRecipe PStopHold: charge, CIP start and cool -> release gated; PHeldNow',
+                                              'W_PHold := <mode> AND (PsState = 1 OR PsState = 2)', 'held codes, PStopWetHeld/Free and '
+                                              'appended words inside IF <mode>', 'dry PStopWetHeld starts FALSE'],
+                                  'appended_words': {n: f'%{k}{a + OFFSETS[k]}' for n, k, a in PSTOP_WORDS}},
               'templates_sha256': {str(f.relative_to(ROOT)): hashlib.sha256(f.read_bytes()).hexdigest()
                                    for f in [gen_cell_plc.TEMPLATE, *dry.PARTS, dry.PROGRAM_TEMPLATE, WET]},
               'zone_order': {'inbound': tables[0], 'outbound': tables[3]}}

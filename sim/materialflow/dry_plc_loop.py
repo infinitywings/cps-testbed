@@ -16,6 +16,13 @@ PLC transactions (both channels, the cycle's order) up to frame F before READY (
 PLC's dry acknowledgement must then equal the journal's last sequence up to F. With replay={'journal': <checkpoint run's
 journal>, 'until_frame': F} every transaction up to frame F is served from the journal: the image the driver builds must
 equal the journaled registers bit for bit, and the journaled outputs are returned. From frame F + 1 on it is live.
+
+S1 W5 (docs/scenarios/S1_W5_PLANNED_STOP_20261204_EN.md): when the manifest's plan declares planned_stop, the driver's
+planned_stop.Schedule writes the stop and resume words into block C and reads only the PLC's PStopState back; a stop
+or resume not reported within stop_timeout_s raises planned_stop.PlannedStopTimeout. In plant mode the twin's wet flags
+(pstop_wet) are the PLC's PStopWet word of the same dry transaction: the status lines write the value the block-C
+transition read (the wet statements run after the dry part in a program cycle). The wet held condition itself is checked
+in the wet channel.
 """
 from __future__ import annotations
 
@@ -28,7 +35,7 @@ import subprocess
 import time
 from types import SimpleNamespace
 
-from sim.materialflow import cell_plc, dry_io, dry_plc
+from sim.materialflow import cell_plc, dry_io, dry_plc, planned_stop
 from sim.materialflow.cell_plc_loop import _wsl_path
 from sim.materialflow.wsl_stdio_relay import DEFAULT_DISTRO, WSL_PYTHON, WslRelaySocket
 
@@ -84,6 +91,10 @@ class DryPLCLoop:
         # next block C. Each is written once.
         self.pending_binds = {}
         self.pending_exit = None
+        # S1 W5: the planned-stop schedule (opt-in by the plan key)
+        key = planned_stop.from_plan(manifest['plan'])
+        self.pstop_schedule = planned_stop.Schedule(key) if key is not None else None
+        self.pstop_events = []
 
     def bind_entry(self, lane, item):
         """Queue the boundary binding of `item` entering at `lane` (A/B) for the next block S."""
@@ -187,6 +198,8 @@ class DryPLCLoop:
                                           'value': fault[1], 'plc_id_fault': [o['IdFault'][0], o['IdFaultCode'][0]],
                                           'safe_latched': o['SafeLatched'][0]})
             raise DryPLCDivergence(self.divergence)
+        if self.plant and self.twin.pstop is not None:  # S1 W5: the wet flags this transaction's block C read
+            self.twin.pstop_wet = o['PStopWet'][0]
         result = run_twin()
         diff = dry_plc.compare(o, dry_plc.encode(self.twin))
         echo_ok = o['TickEcho'][0] == values['Tick'][0] and o['BlockEcho'][0] == values['Block'][0] and o['Ack'][0] == self.client.sequence
@@ -228,8 +241,10 @@ class DryPLCLoop:
 
     # ---- block C
     def scan_c(self, frame, tick, hi, proof_image, entries, out_images, cands):
+        sched = self.pstop_schedule
         values = dry_plc.block_c(tick, hi, proof_image, entries, out_images, cands, self.layout,
-                                 collection_paused=self.collection_paused, exit_item=self.pending_exit)
+                                 collection_paused=self.collection_paused, exit_item=self.pending_exit,
+                                 planned_stop=sched.words(tick) if sched else None)
         self.pending_exit = None
 
         def check(o, result):
@@ -250,7 +265,13 @@ class DryPLCLoop:
             self.last_qw = qw
             self.lane_view.lane = cell_plc.name(cell_plc.LANES, qw[cell_plc.QW_FIELDS.index('load_lane')])
             return {'command': cmd, 'proof': proof, 'inbound': in_rebuilt, 'outbound': out_rebuilt, 'belts': belts}, ok
-        _, d = self._exchange(frame, 'C', values, lambda: self.twin.scan_c(tick, *dry_plc.view_c(values, self.layout)), check)
+        o, d = self._exchange(frame, 'C', values, lambda: self.twin.scan_c(tick, *dry_plc.view_c(values, self.layout),
+                                                                            pstop=dry_plc.view_pstop(values)), check)
+        if sched:
+            try:
+                sched.observe(tick, o['PStopState'][0])
+            finally:  # issued / stopped / resumed / timeout, tagged with the driver frame
+                self.pstop_events += [{**e, 'frame': frame} for e in sched.events[len(self.pstop_events):]]
         return d
 
     # ---- block S
@@ -278,6 +299,8 @@ class DryPLCLoop:
         summary = {'build': str(self.build), 'build_receipt': self.receipt, 'ready': getattr(self, 'ready', None), **s,
                    'mean_exchange_ms': round(s['exchange_wall_s'] / max(n, 1) * 1e3, 3), 'divergence': self.divergence}
         summary['replayed_transactions'] = self.replayed
+        if self.pstop_schedule:
+            summary['planned_stop'] = {**self.pstop_schedule.record(), 'events': self.pstop_events}
         if self.log:
             self.log.close()
         if getattr(self, 'journal', None):

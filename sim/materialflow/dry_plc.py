@@ -24,7 +24,7 @@ import struct
 import subprocess
 import time
 
-from sim.materialflow import cell_plc, dry_io
+from sim.materialflow import cell_plc, dry_io, planned_stop
 
 ROOT = Path(__file__).resolve().parents[2]
 PORT = 15205
@@ -201,12 +201,13 @@ class Layout:
 
 # ------------------------------------------------------------------------------------------------- input builders
 def block_c(tick, hi, proof_image, entries, out_images, pick_candidates, layout, decision=None, collection_paused=False,
-            exit_item=None):
+            exit_item=None, planned_stop=None):
     """Cell + outbound inputs. `hi.ready_bodies` is ignored: the PLC builds ready bodies from its own weigh claims.
 
     `decision` (S0-6P): the ORecSeq/ORecItem/ORecOutcome words of a reconciliation decided by DryTwin.reconcile; omitted
     means none (zeros). `collection_paused` (S1 W1): the OColPause word (external boundary collection paused).
-    `exit_item` (S1 W4): the IdExit word, a body exchanged out of the testbed (its slot is freed)."""
+    `exit_item` (S1 W4): the IdExit word, a body exchanged out of the testbed (its slot is freed).
+    `planned_stop` (S1 W5): the (PStopSeq, PStopCmd) words; omitted means none (zeros)."""
     v = cell_plc.build_inputs(tick, replace(hi, ready_bodies=()), proof_image, entries, set(), [], [])
     out = {'Block': [1], 'Tick': [tick], 'CFlags': [v['flags']], 'CTokKind': [v['tok_kind']], 'CTokState': [v['tok_state']],
            'CTokItem': [v['tok_item']], 'CQTag': [v['q_tag']], 'CBodyTag': [v['body_tag']], 'CLidTag': [v['lid_tag']],
@@ -222,6 +223,8 @@ def block_c(tick, hi, proof_image, entries, out_images, pick_candidates, layout,
         out['OColPause'] = [1]
     if exit_item is not None:
         out['IdExit'] = [cell_plc.item_code(exit_item)]
+    if planned_stop is not None and any(planned_stop):
+        out['PStopSeq'], out['PStopCmd'] = [planned_stop[0]], [planned_stop[1]]
     return out
 
 
@@ -298,6 +301,11 @@ def view_c(v, layout):
     return hi, proof, entries, images, cands, paused
 
 
+def view_pstop(v):
+    """S1 W5: the planned-stop command words of a block C image (zeros when absent)."""
+    return v.get('PStopSeq', [0])[0], v.get('PStopCmd', [0])[0]
+
+
 def zone_view(prefix, v, order, avail, ZoneReading, ids=None):
     """Decode the zone masks (slots 1..32) and high-slot words (33..64) against the slot table (after its binds)."""
     ids = ids or _DEFAULT_IDS
@@ -344,6 +352,9 @@ def view_s(v, layout):
 
 # ------------------------------------------------------------------------------------------------------------ twin
 class DryTwin:
+    pstop = pstop_key = None  # S1 W5 class defaults: twins pickled before W5 (C3 checkpoints) restore without them
+    pstop_wet = 3
+
     def __init__(self, m, layout):
         from sim.materialflow.capping import CapControl
         from sim.materialflow.dry_chain import ZoneSpec
@@ -378,6 +389,11 @@ class DryTwin:
         layout.ids = SlotTable(layout.bodies_per_lane)
         self.ids = layout.ids
         self.n_shipped = 0
+        # S1 W5: the planned stop (opt-in by the plan key); pstop_wet stands for PStopWetHeld + 2 * PStopWetFree (the dry
+        # program's constants TRUE, TRUE; a plant driver sets it from the wet statements)
+        self.pstop_key = planned_stop.from_plan(plan)
+        self.pstop = planned_stop.new_state() if self.pstop_key is not None else None
+        self.pstop_wet = 3
 
     # ---------------------------------------------------------------------------------------- S1 W4 identity gate
     @property
@@ -458,8 +474,10 @@ class DryTwin:
         self.rec_seq += 1
         return {'ORecSeq': [self.rec_seq], 'ORecItem': [cell_plc.item_code(item_id)], 'ORecOutcome': [REC_OUTCOMES[row['state']]]}
 
-    def scan_c(self, tick, hi, proof_image, entries, out_images, cands, paused=False):
+    def scan_c(self, tick, hi, proof_image, entries, out_images, cands, paused=False, pstop=(0, 0)):
         from sim.materialflow.handling import ReadyBody
+        if self.pstop is not None:  # S1 W5: the command, at the top of block C
+            planned_stop.apply_command(self.pstop, *pstop)
         if self.outbound.collection is not None:  # S1 W1: as the PLC reads OColPause before its outbound step
             self.outbound.set_collection(not paused)
         self.out_cmd = self.outbound.step(tick, out_images, entries)
@@ -471,6 +489,12 @@ class DryTwin:
         claimed = {row['item_id'] for row in self.outbound.pending.values() if row['reported_received_tick'] is not None}
         ready = tuple(ReadyBody(c, L, float(self.weighs[L].claims[c]['reported_gross_kg']))
                       for L, c in cands.items() if c and c in self.weighs[L].claims)
+        if self.pstop is not None:  # S1 W5: the ready list is withheld while stopping or stopped
+            if planned_stop.withholding(self.pstop):
+                self.pstop['held_orders'] = len(ready)
+                ready = ()
+            else:
+                self.pstop['held_orders'] = 0
         command, proof_command, inbound, outbound = self.cell.scan(tick, replace(hi, ready_bodies=ready), proof_image, entries,
                                                                    claimed, self.out_replies, self.in_replies)
         self.cell_encoded = cell_plc.encode_twin(self.cell, command, proof_command, inbound, outbound, tick, completed_ring=True)
@@ -484,7 +508,16 @@ class DryTwin:
         self.in_replies = [self.inbound.external_endpoint.handle(msg) for msg in inbound]
         self.out_replies = [self.outbound.endpoint.handle(msg) for msg in outbound]
         self.last['c'] = (command, proof_command, inbound, outbound)
+        if self.pstop is not None:  # S1 W5: in-flight mask and transitions, at the end of block C
+            self.pstop['mask'] = self.pstop_mask()
+            planned_stop.transition(self.pstop, self.pstop_wet)
         return command, proof_command, inbound, outbound
+
+    def pstop_mask(self):
+        return planned_stop.in_flight(bool(self.inbound.active), bool(self.outbound.transport.active),
+                                      [self.caps[L].state for L in LANES], [self.fills[L].state for L in LANES],
+                                      [(self.weighs[L].item, bool(self.weigh_permit[L])) for L in LANES],
+                                      planned_stop.robot_busy(self.cell.cell))
 
     def scan_k(self, tick, raw, exit_blocked):
         for L in LANES:
@@ -515,6 +548,8 @@ class DryTwin:
             permits['FILL_' + L] = cmd['departure']
             self.feed[L] = protect_feed(cmd['valve'], fill[L])
         permits = {k: v for k, v in permits.items() if v is not None}
+        if self.pstop is not None:  # S1 W5: departure gating after the station permits
+            planned_stop.gate_permits(self.pstop, permits, ['EXT_' + L for L in LANES], self.layout.inbound)
         self.in_cmd = self.inbound.step(tick, images, permits)
         return self.in_cmd, self.fill_cmd, self.feed
 
@@ -619,6 +654,8 @@ def encode(twin):
         e.setdefault('WSince', []).append(_t(w.since))
         e.setdefault('WClaimGross', []).append(FIX(list(w.claims.values())[-1]['reported_gross_kg']) if w.claims else 0)
     e.update(encode_s1_w4(twin, zi, zo, rows))
+    pst = twin.pstop  # S1 W5
+    e.update(planned_stop.outputs(pst, twin.pstop_wet) if pst is not None else planned_stop.ZERO_OUTPUTS)
     return e
 
 

@@ -35,7 +35,8 @@ class RegisterTests(unittest.TestCase):
         expected = {'IdExit': ('w', 1, 523), 'OHi': ('w', 16, 524), 'IdBind': ('w', 2, 540), 'SHi': ('w', 32, 542)}
         for name, spec in expected.items():
             self.assertEqual(dry_io.IN[name], spec, name)
-        self.assertEqual((dry_io.N_IW, dry_io.N_IL), (574, 132))
+        self.assertEqual((dry_io.W4_N_IW, dry_io.N_IL), (574, 132))
+        self.assertEqual(dry_io.N_IW, 576)  # S1 W5 appended PStopSeq, PStopCmd (IW574..575)
 
     def test_outputs_appended_after_qw312(self):
         self.assertEqual(dry_io.OUT['OQ502Outside'], ('w', 1, 312))
@@ -43,11 +44,12 @@ class RegisterTests(unittest.TestCase):
                     'IdBindSlot': ('w', 2, 317), 'IdOverflow': ('w', 1, 319), 'IdSlotHi': ('w', 46, 320)}
         for name, spec in expected.items():
             self.assertEqual(dry_io.OUT[name], spec, name)
-        self.assertEqual((dry_io.N_QW, dry_io.N_QL), (366, 162))
+        self.assertEqual((dry_io.W4_N_QW, dry_io.N_QL), (366, 162))
+        self.assertEqual(dry_io.N_QW, 372)  # S1 W5 appended PStopState .. PStopWet (QW366..371)
 
     def test_written_layouts_and_wet_offsets(self):
         self.assertEqual((dry_io.W1_N_IW, dry_io.W1_N_QW), (523, 313))
-        self.assertEqual(dry_io.WRITTEN_WORD_LAYOUTS, (519, 522, 523, 574))
+        self.assertEqual(dry_io.WRITTEN_WORD_LAYOUTS, (519, 522, 523, 574, 576))  # S1 W5: 576
         self.assertLess(dry_io.N_IW, 600)  # the plant programs place the wet line at IW600 / QW400
         self.assertLess(dry_io.N_QW, 400)
 

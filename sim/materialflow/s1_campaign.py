@@ -69,6 +69,11 @@ def check_s1_plan(plan):
     profiles = s1.get('profiles', {})
     if set(profiles) != set(PROFILE_ARGUMENTS) or set(s1.get('flags', {})) != set(FLAG_ARGUMENTS):
         raise ValueError('An S1 campaign plan pins every frozen profile and flag')
+    if plan.get('planned_stop') is not None:  # S1 W5: a declared planned stop must have the declared shape
+        from sim.materialflow import planned_stop
+        key = planned_stop.check_config(plan['planned_stop'])
+        if key['stop_at_s'] + key['stop_timeout_s'] >= S1_MAXIMUM_SIM_S:
+            raise ValueError('An S1 planned stop must be declared to end inside the simulation cap')
     return s1
 
 

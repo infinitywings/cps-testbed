@@ -13,6 +13,9 @@ Declared in docs/PLAN_NEXT_STEPS_20261109_EN.md, gate C design:
   later batch waits at cool -> release until no discharge is open, its mapped grant block is neither dosing (2) nor
   settling (4) and its receiver is below 0.74775 + 1.0 + 0.25 kg (grant states of the previous scan). Without the key the
   program is generated with the constant FALSE.
+- S1 W5 planned stop (docs/scenarios/S1_W5_PLANNED_STOP_20261204_EN.md), opt-in by the plan's planned_stop key: the C1 base
+  generated with the planned-stop mode TRUE; a line counts as held only when its mapped grant block is quiet (HEAD_QUIET,
+  this scan's grant states: neither dosing, settling, nor a request its receiver could grant).
 The generator refuses to write if any anchor is missing or repeated.
 
 Usage: python setup/gen_plant_gc_plc.py --manifest <a dual run's manifest.json>
@@ -34,6 +37,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'setup'))
 import gen_plant_plc as c1  # noqa: E402
 from gen_plant_c2_plc import DOSE_FB, RECEIVER_LOW_KG  # noqa: E402
+from sim.materialflow import planned_stop as ps  # noqa: E402
 from sim.materialflow import release_hold as rh  # noqa: E402
 
 OUTPUT = ROOT / 'plc/plant_gc/PlantControl.st'
@@ -45,6 +49,8 @@ CALLS = '''
     W_GA1(Request := FA.CFeed, LineOpen := W_LineOpen1, OtherDosing := FALSE, Now := W_Now, Total := W_X[7], ReceiverKg := W_X[6], Tick := W_SimTick);
     W_GB2(Request := FB.CFeed, LineOpen := W_LineOpen2, OtherDosing := FALSE, Now := W_Now, Total := W_X[16], ReceiverKg := W_X[14], Tick := W_SimTick);
 '''
+HEAD_QUIET = ('W_GA1.State <> 2 AND W_GA1.State <> 4 AND (W_GA1.State <> 3 OR W_X[6] < 0.74775 + 1.0 + 0.25)',
+              'W_GB2.State <> 2 AND W_GB2.State <> 4 AND (W_GB2.State <> 3 OR W_X[14] < 0.74775 + 1.0 + 0.25)')
 RELEASE_HOLD = '''    (* W3b release hold: a line's later batch waits at cool -> release until its receiver has drained to the declared
        heel; the grant states are those of the previous scan (the grant blocks are called after the recipe scans). *)
     W_RDrained1 := NOT W_L1.DOpen AND W_GA1.State <> 2 AND W_GA1.State <> 4 AND W_X[6] < 0.74775 + 1.0 + 0.25;
@@ -104,8 +110,10 @@ def main():
         m, src = manifest(a.plan, a.order_count)
     hold = rh.check_native_line(m['plan'].get('native_line') or {})
     text, c, tables, r2c = c1.dry_text(m)
-    fbs, wet_vars, wet_body, names = c1.wet_parts(release_hold=hold is not None)
-    text = text.replace('PROGRAM DryLineControl\nVAR\n', fbs + 'PROGRAM PlantControl\nVAR\n' + wet_vars, 1)
+    pstop = ps.from_plan(m['plan'])
+    fbs, wet_vars, wet_body, names = c1.wet_parts(release_hold=hold is not None, planned_stop=pstop is not None,
+                                                  head_quiet=HEAD_QUIET)
+    text = c1.plant_dry(text).replace('PROGRAM DryLineControl\nVAR\n', fbs + 'PROGRAM PlantControl\nVAR\n' + wet_vars, 1)
     head, tail = text.rsplit('END_PROGRAM', 1)
     text = head + '(* ---------------- wet line: plan P statements, external dosing (phase C1) ---------------- *)\n' + wet_body + 'END_PROGRAM' + tail
     text = text.replace('PROGRAM Main WITH MainTask : DryLineControl;', 'PROGRAM Main WITH MainTask : PlantControl;')
@@ -128,7 +136,9 @@ def main():
                                        'request': 'FA.CFeed -> W_GA1 (head 1A), FB.CFeed -> W_GB2 (head 2B)'},
               'w3b_release_hold': hold and {**hold, 'join_rule': rh.JOIN_RULE,
                                             'drained': 'NOT DOpen AND grant state not 2 or 4 AND receiver < 0.74775 + 1.0 + 0.25',
-                                            'appended_words': {n: f'%{k}{a + c1.OFFSETS[k]}' for n, k, a in c1.RELEASE_HOLD_WORDS}}}
+                                            'appended_words': {n: f'%{k}{a + c1.OFFSETS[k]}' for n, k, a in c1.RELEASE_HOLD_WORDS}},
+              'w5_planned_stop': pstop and {**pstop, 'head_quiet': list(HEAD_QUIET),
+                                            'appended_words': {n: f'%{k}{a + c1.OFFSETS[k]}' for n, k, a in c1.PSTOP_WORDS}}}
     CONSTANTS.write_text(json.dumps(record, indent=2), encoding='utf-8')
     print(json.dumps({k: record[k] for k in ('program_sha256', 'base_program_sha256', 'order_count')}, indent=2))
 

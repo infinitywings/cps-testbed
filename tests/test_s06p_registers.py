@@ -13,9 +13,10 @@ from sim.materialflow import cell_plc, dry_io, dry_plc
 NEW_INPUTS = ('ORecSeq', 'ORecItem', 'ORecOutcome')
 NEW_OUTPUTS = ('ORecReq', 'ORecAck', 'ORecReason')
 # S1 W1 appended further words after these (tests/test_s1_w1_parity.py); they are excluded from the legacy layout too.
-LATER_INPUTS = ('OColPause', 'IdExit', 'OHi', 'IdBind', 'SHi')  # S1 W1, S1 W4
+LATER_INPUTS = ('OColPause', 'IdExit', 'OHi', 'IdBind', 'SHi', 'PStopSeq', 'PStopCmd')  # S1 W1, S1 W4, S1 W5
 LATER_OUTPUTS = ('OColReq', 'OColRest', 'OShipped', 'OColPaused', 'ODockRefusals', 'OUDockHold', 'OQ502Outside',
-                 'IdFault', 'IdFaultCode', 'IdBinds', 'IdFrees', 'IdBindSlot', 'IdOverflow', 'IdSlotHi')  # S1 W1, S1 W4
+                 'IdFault', 'IdFaultCode', 'IdBinds', 'IdFrees', 'IdBindSlot', 'IdOverflow', 'IdSlotHi',
+                 'PStopState', 'PStopAck', 'PStopRefused', 'PStopInFlight', 'PStopHeldOrders', 'PStopWet')  # S1 W1, W4, W5
 # The pre-S0-6P totals (R4-P1 build, 16 November 2026).
 LEGACY_TOTALS = {'N_IW': 519, 'N_IL': 132, 'N_QW': 300, 'N_QL': 162}
 

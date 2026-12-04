@@ -52,10 +52,12 @@ def build(out: Path, source_dir: str = "plc/plant"):
         *sorted(gen.glob("*.cpp")), upstream / "core/strucpp_runtime/runtime_v4_entry.cpp",
         "-lpthread", "-lrt", "-o", binaries / "libplc_plant.so")
     common = ["-shared", "-fPIC", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-pthread", "-I", upstream / "core/src/drivers"]
-    dry = {"N_IW": 574, "N_IL": 132, "N_QW": 366, "N_QL": 162, "IW_OFF": 0, "IL_OFF": 0, "QW_OFF": 0, "QL_OFF": 0,
+    # S1 W5: N_IW 574 -> 576, N_QW 366 -> 372 (appended planned-stop words IW574..575, QW366..371)
+    dry = {"N_IW": 576, "N_IL": 132, "N_QW": 372, "N_QL": 162, "IW_OFF": 0, "IL_OFF": 0, "QW_OFF": 0, "QL_OFF": 0,
            "PORT_DEFAULT": 15205, "PORT_ENV": '"CPS_PLC_PORT"', "IO_TAG": '"CPS_DRY_IO"'}
     # W3b: N_QW 112 -> 118, N_QL 19 -> 21 (appended release-hold words QW511..517, QL219..220; earlier offsets unchanged)
-    wet = {"N_IW": 16, "N_IL": 23, "N_QW": 118, "N_QL": 21, "IW_OFF": 600, "IL_OFF": 200, "QW_OFF": 400, "QL_OFF": 200,
+    # S1 W5: N_QW 118 -> 122 (appended planned-stop words QW518..521)
+    wet = {"N_IW": 16, "N_IL": 23, "N_QW": 122, "N_QL": 21, "IW_OFF": 600, "IL_OFF": 200, "QW_OFF": 400, "QL_OFF": 200,
            "QW_BASE": 256, "QL_BASE": 512, "PORT_DEFAULT": 15206, "PORT_ENV": '"CPS_WET_PORT"', "IO_TAG": '"CPS_WET_IO"'}
     for name, macros in (("cps_modbus.so", dry), ("cps_wet.so", wet)):
         run("gcc", *common, *[f"-D{k}={v}" for k, v in macros.items()], ROOT / "plc/plant/modbus_io.c", "-o", binaries / name)
@@ -70,7 +72,8 @@ def build(out: Path, source_dir: str = "plc/plant"):
              binaries / "libplc_plant.so", binaries / "cps_modbus.so", binaries / "cps_wet.so", gen / 'compile_receipt.json', ROOT / source_dir / 'plan_constants.json', ROOT / 'plc/wet_line/WetLineControl.st', ROOT / 'setup/gen_plant_plc.py',
              ROOT / 'plc/robot_cell/RobotCellControl.st.in', ROOT / 'plc/dry_line/Stations.st.in', ROOT / 'plc/dry_line/Transport.st.in',
              ROOT / 'plc/dry_line/Outbound.st.in', ROOT / 'plc/dry_line/DryLineProgram.st.in', ROOT / 'setup/gen_dry_plc.py',
-             ROOT / 'setup/gen_cell_plc.py', ROOT / 'sim/materialflow/cell_plc.py', ROOT / 'sim/materialflow/dry_io.py']
+             ROOT / 'setup/gen_cell_plc.py', ROOT / 'sim/materialflow/cell_plc.py', ROOT / 'sim/materialflow/dry_io.py',
+             ROOT / 'sim/materialflow/planned_stop.py']  # S1 W5: imported by the generators
     receipt = {"runtime_revision": PIN, "compiler_version": "0.7.0", "compiler_revision": compilation['compiler_revision'], "retain_shim": bool(retain), "files": [
         {"path": str(p.relative_to(ROOT)), "sha256": hashlib.sha256(p.read_bytes()).hexdigest(), "bytes": p.stat().st_size}
         for p in files]}

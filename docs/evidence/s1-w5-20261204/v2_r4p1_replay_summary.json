@@ -1,0 +1,119 @@
+{
+  "case": "outputs/dry_plc_r4_20261116/trace_v1/attempt_1",
+  "mode": "replay",
+  "plant": false,
+  "build_receipt": {
+    "runtime_revision": "8d69d935a7915bef9b67bbea46cf87c68d112246",
+    "compiler_version": "0.7.0",
+    "compiler_revision": "fcccfbdf53704fad1f5e71dd2a05d440b9028b47",
+    "files": [
+      {
+        "path": "plc/dry_line/DryLineControl.st",
+        "sha256": "f581561ed56547528addfb07a628b87d9172fe0516c9bbfb1e35d63633b47aaf",
+        "bytes": 205779
+      },
+      {
+        "path": "plc/dry_line/modbus_io.c",
+        "sha256": "f68ddb3b71e6f5a4c115e66bcc6b41700563a42d0202504fa845c6a3ed3cb7fd",
+        "bytes": 9107
+      },
+      {
+        "path": "external/openplc-runtime/build/plc_main",
+        "sha256": "2ad3997c890a8012d3c032defbfb12c0fa2537a41270a933f538f32fb7578079",
+        "bytes": 157920
+      },
+      {
+        "path": "outputs/s1_w5_20261204_v2/plc_build_acc/build/libplc_dry.so",
+        "sha256": "9e012f59be9ae529c2074715ee8e75be0964c8ae96794b94973e35abed8edef8",
+        "bytes": 951088
+      },
+      {
+        "path": "outputs/s1_w5_20261204_v2/plc_build_acc/build/cps_modbus.so",
+        "sha256": "ea87294c4f6267f1dc7da5b3d6311704d2164894a0fca19142b78de600fa8622",
+        "bytes": 16984
+      },
+      {
+        "path": "outputs/s1_w5_20261204_v2/plc_build_acc/generated/compile_receipt.json",
+        "sha256": "d607bce6b5d5b9ad3196fe95c14852fda58fa20d7827f29f6075a968ee7545d9",
+        "bytes": 275
+      },
+      {
+        "path": "plc/dry_line/plan_constants.json",
+        "sha256": "c5ed426c237121b3fead999846de0a26a797b9cd8b2e88f1485003fd4458369e",
+        "bytes": 6362
+      },
+      {
+        "path": "plc/robot_cell/RobotCellControl.st.in",
+        "sha256": "83206a2679058acb8cf834155c630c6bff1ae160e87992fffa79eef833cf51aa",
+        "bytes": 51263
+      },
+      {
+        "path": "plc/dry_line/Stations.st.in",
+        "sha256": "c82631a105e8f26813bb93b050571dd8a70afe14f19cadb3c6654622cca088af",
+        "bytes": 11059
+      },
+      {
+        "path": "plc/dry_line/Transport.st.in",
+        "sha256": "cad39ba3da8b1eaffb6bae809782c035fb1c53a24419cebf6072d829fb385c6e",
+        "bytes": 12467
+      },
+      {
+        "path": "plc/dry_line/Outbound.st.in",
+        "sha256": "6529690d5eeba49898de37b5910f42dd6209f9f62e0a0eb43e830e2c8455d668",
+        "bytes": 13516
+      },
+      {
+        "path": "plc/dry_line/DryLineProgram.st.in",
+        "sha256": "9b7526f50cc2cad9cbedce1b280833792bb218987dce3bb9d6f0b9431decca0d",
+        "bytes": 27197
+      },
+      {
+        "path": "setup/gen_dry_plc.py",
+        "sha256": "ca76221089d83472e018b49ab1053f20538923e1d9f8e5d7ee928321b0f05068",
+        "bytes": 20181
+      },
+      {
+        "path": "setup/gen_cell_plc.py",
+        "sha256": "45fac07dc6a5c8406089275fe11b399c2af8fe319f2e7365197801cf1a956a5e",
+        "bytes": 9462
+      },
+      {
+        "path": "sim/materialflow/cell_plc.py",
+        "sha256": "1919bed6acefd1e06bd836d2ba6d389f19503e42494faaad5ca05911a51bde86",
+        "bytes": 36023
+      },
+      {
+        "path": "sim/materialflow/dry_io.py",
+        "sha256": "383d86a1a0583be5db9151c7a4e7233cc0924ce72fde75ee2e5fb92ff15fcc0e",
+        "bytes": 11185
+      },
+      {
+        "path": "sim/materialflow/planned_stop.py",
+        "sha256": "ffde0475efab3d151b16ffb955cdaabe3b6c14ea94dbd28846668e5516b7dcca",
+        "bytes": 11431
+      }
+    ]
+  },
+  "transactions": {
+    "K": 10196,
+    "C": 10196,
+    "S": 5098
+  },
+  "mismatched_transactions": 0,
+  "echo_errors": 0,
+  "first_mismatches": [],
+  "plc_trace_sha256_of_rows": "8a8e8175fe656e03537d6c236c30c31b64c3b98c2aae66a670a12e55745ad77e",
+  "legacy_projection_sha256_of_rows": "7795f3dd72506b32dfc6e0ea1ef5ea2f4ebe8705f863f41fb13bd287e19e478d",
+  "appended_register_nonzero_values": 0,
+  "w1_projection_sha256_of_rows": "507a77f836fd30205a61ddcd0464d29db6a66b62548cf0fa19203fe9de796fa7",
+  "w1_projection_dropped_nonzero_values": 0,
+  "wall_s": 255.5,
+  "wall_ms_per_transaction": 10.02,
+  "twin_cell_state": "ORDERS_COMPLETE",
+  "twin_completed": [
+    "A000",
+    "B000"
+  ],
+  "passed": true,
+  "runtime_exit": 0
+}

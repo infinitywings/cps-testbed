@@ -1,0 +1,15 @@
+== build_plant_variant.log
+t_build_variant/generated/generated.cpp:4195:44: error: no matching function for call to ‘NOT(int)’
+e/include/iec_std_lib.hpp:1297:45: error: no type named ‘type’ in ‘struct std::enable_if<false, int>’
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['g++', '-shared', '-Wl,--no-undefined', '-fPIC', '-std=c++17', '-O1', 
+== build_plant_gc_variant.log
+t_gc_build_variant/generated/generated.cpp:4195:44: error: no matching function for call to ‘NOT(int)’
+e/include/iec_std_lib.hpp:1297:45: error: no type named ‘type’ in ‘struct std::enable_if<false, int>’
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['g++', '-shared', '-Wl,--no-undefined', '-fPIC', '-std=c++17', '-O1', 
+== build_dry.log
+build_acc/generated/generated.cpp:3881:44: error: no matching function for call to ‘NOT(int)’
+e/include/iec_std_lib.hpp:1297:45: error: no type named ‘type’ in ‘struct std::enable_if<false, int>’
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['g++', '-shared', '-Wl,--no-undefined', '-fPIC', '-std=c++17', '-O1', 
