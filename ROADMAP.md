@@ -10,9 +10,53 @@ and [issues](https://github.com/infinitywings/plantarena/issues).
 
 Legend: ✅ done · 🚧 in progress · ⬜ not started
 
-## Current goal: design freeze (G0) with the wet-line fixes
+## Current goal: qualified whole-plant operation (G1, G2, G4, G5)
 
-**Goal 1, set 30 November 2026.** Close the open design issues S0 and the two wet-line
+**Goal 2, set 3 December 2026** (PI: "设定一个长期一些的goal"). Starting from the frozen
+design ([freeze record](docs/scenarios/G0_DESIGN_FREEZE_20261203_EN.md)), make the
+physical testbed run as a plant: sustained production on both lines, every remaining
+wet and discrete item, and faults with recovery. Interfaces and the release package
+(G6, G7) are the goal after this one.
+
+Done when G1, G2, G4 and G5 pass, each by its own preregistered gate. The milestones
+run in this order; within a milestone, independent items run in parallel.
+
+- [ ] **M1. S1 prerequisites (Tier B).** Each item is declared first, then exercised
+      by the shortest run that shows it.
+  - [ ] **M1a. Filler slowdown (review R13).** In S0-1N and S0-2N each fill took longer
+        than the last (52 → 88 s). Find the cause from the stored runs, with no new
+        physics, and decide whether it is a property of the held-input wet source or
+        of the frozen plant.
+  - [ ] **M1b. Coupled runner for the frozen design.** One episode on one clock with
+        the H-fix wet plant (`SLT-HFIX`), the wet and dry PLCs, and the Isaac dry cell
+        using the frozen dry profiles. Gate C ran on the pre-H-fix plant (review R17).
+  - [ ] **M1c. Control-path parity for nominal operation.** The dry PLC gets the
+        `dock_full` refusal. Boundary collection is placed explicitly, either in the
+        PLC or as the external customer outside the controller.
+  - [ ] **M1d. Finite stocks for long campaigns.** Declared replenishment at the
+        boundary for every stock a campaign exhausts: empty containers (the G2
+        ingress item), lids, the scrap tray, raw water and stock, and waste.
+  - [ ] **M1e. Coupled smoke and reader rehearsal.** A short coupled run of the frozen
+        design, with every S1 reader run on it.
+- [ ] **M2. S1 campaigns (G4, Tier A).** Preregistered: both lines through at least two
+      production cycles each, with CIP, a recipe change, a planned stop and a restart,
+      at 18.5 packages per hour, with no state reset and at least one weak-closure
+      body per campaign. Report capacity, backlog and stock trajectories.
+- [ ] **M3. G1 remainder.** STAG-OPEN
+      ([#4](https://github.com/infinitywings/plantarena/issues/4)). Concentration and
+      condensation integration, S0-5
+      ([#5](https://github.com/infinitywings/plantarena/issues/5)), which starts once S1
+      runs.
+- [ ] **M4. S2 fault matrix (G5).** First the S2 preconditions from the review: a
+      physical receiver for a diverted outbound delivery (R3), and requesters for
+      robot-cell and zone-transfer holds (R6, R7). Then one preregistered case each,
+      with matched references: receiver blockage, utility or CIP interruption, a fill
+      with no container, a bad closure, a jam or drop, a false ready signal, a lost
+      receipt, and full stocks.
+
+## Goal 1 (done 3 December): design freeze (G0) with the wet-line fixes
+
+**Goal 1, set 30 November 2026; done 3 December.** Close the open design issues S0 and the two wet-line
 plant defects found in plan H, requalify the wet line on the revised plant, and freeze
 the design so that sustained operation (S1) can start.
 
@@ -21,8 +65,8 @@ Done when all of these pass, each by its own preregistered reader. The two H-fix
 on 1 December ([report](docs/scenarios/WET_HFIX_REQUALIFY_20261130_EN.md)). S0-1 passed natively on 3 December
 ([report](docs/scenarios/S0_1_BOUNDARY_SINK_20261201_EN.md)). S0-2 (filled grip and drop recovery) and S0-6 (PLC
 reconciliation wiring) passed on 3 December ([S0-2](docs/scenarios/S0_2_FILLED_GRIP_20261203_EN.md),
-[S0-6P](docs/scenarios/S0_6_PLC_RECONCILIATION_20261203_EN.md)). The G0 review package is assembled and the
-[design-freeze record](docs/scenarios/G0_DESIGN_FREEZE_20261203_EN.md) awaits the PI's review.
+[S0-6P](docs/scenarios/S0_6_PLC_RECONCILIATION_20261203_EN.md)). The G0 review package was assembled and the
+PI approved the [design freeze](docs/scenarios/G0_DESIGN_FREEZE_20261203_EN.md) as proposed on 3 December: **G0 is closed.**
 - [x] **H-fix: mix-low switch** ([#1](https://github.com/infinitywings/plantarena/issues/1)) reads the combined mix inventory with hysteresis; a
       driven drain to the switch shows no chatter.
 - [x] **H-fix: isolating recirculation valve** ([#2](https://github.com/infinitywings/plantarena/issues/2)); a stopped recirculation passes no flow
@@ -35,9 +79,9 @@ reconciliation wiring) passed on 3 December ([S0-2](docs/scenarios/S0_2_FILLED_G
 - [x] **S0-2 filled grip, native** ([#7](https://github.com/infinitywings/plantarena/issues/7)): filled 1.10 kg ledge-grip lifts and forced-release
       drop recovery.
 - [x] **S0-6 PLC wiring** ([#8](https://github.com/infinitywings/plantarena/issues/8)): FAULT_HELD reconciliation in the dry-line PLC program.
-- [ ] **G0 review package** ([#9](https://github.com/infinitywings/plantarena/issues/9)): process graph, station purposes, support and clearance,
+- [x] **G0 review package** ([#9](https://github.com/infinitywings/plantarena/issues/9)): process graph, station purposes, support and clearance,
       gripper and load path, cycle chart, reservation and timeout semantics; then the
-      design freeze is recorded.
+      design freeze is recorded. Approved by the PI, 3 December.
 
 Concentration and condensation (S0-5) stay in G1 but start after S1, as declared on
 24 November; so G1 closes after this goal, not with it.
@@ -46,7 +90,7 @@ Concentration and condensation (S0-5) stay in G1 but start after S1, as declared
 
 | Gate | Status | Milestone work |
 |---|---|---|
-| G0 Process rationale | 🚧 | S0-1 ✅ (native, 3 December), S0-2 ✅ (native, 3 December), S0-3 ✅, S0-4 ✅, S0-5 (after S1) ⬜, S0-6 ✅ (PLC wiring, 3 December), review package 🚧 (freeze proposed, awaiting PI review) |
+| G0 Process rationale | ✅ | S0-1 ✅ (native, 3 December), S0-2 ✅ (native, 3 December), S0-3 ✅, S0-4 ✅, S0-5 (after S1) ⬜, S0-6 ✅ (PLC wiring, 3 December), review package and design freeze ✅ (PI approval, 3 December) |
 | G1 Wet loop | 🚧 | Lines, CIP, filling and switches ✅; mix-low hysteresis ✅ (HF1); isolating recirculation valve and inlet-high hysteresis ✅ (HF2); requalification ✅ (RQ-HFIX, 8/8); STAG-OPEN ⬜; concentration and condensation ⬜ |
 | G2 Discrete loop | 🚧 | Fill to GOOD/REJECT export ✅; external container ingress ⬜; supported dock and boundary sink (S0-1) ✅; filled grip and drop recovery (S0-2) ✅ |
 | G3 Control and clock | ✅ | R1–R4, C1–C3, Gate C (19 November) |
@@ -63,8 +107,8 @@ Concentration and condensation (S0-5) stay in G1 but start after S1, as declared
   grants; C3 restarts and epochs; Gate C dual-line campaign with causal trace.
 - ✅ **Q: exploratory stress tests** (not gate evidence). Q2 adversarial search, Q1 single
   bounded faults.
-- 🚧 **S0: design resolutions and plant fixes** (current goal).
-- ⬜ **S1: sustained operation** (G4).
+- ✅ **S0: design resolutions and plant fixes** (S0-5 continues in G1 after S1 starts).
+- 🚧 **S1: sustained operation** (G4), Goal 2: prerequisites M1 under way.
 - ⬜ **S2: faults and recovery** (G5).
 - ⬜ **G: interfaces and release package** (G6, G7).
 - ⬜ **L: Linux replication** (L1 install, L2 wet cross-machine, L3 native dry cycle,

@@ -16,5 +16,5 @@
 <text x="64" y="144" font-size="72" font-weight="700" fill="#ffffff" text-anchor="start">PlantArena</text>
 <text x="64" y="200" font-size="24" font-weight="400" fill="#d5dee6" text-anchor="start">A physically closed factory testbed for evaluating</text>
 <text x="64" y="232" font-size="24" font-weight="400" fill="#d5dee6" text-anchor="start">anomaly detectors and attackers on industrial control.</text>
-<text x="64" y="279" font-size="15" font-weight="400" fill="#93a7b8" text-anchor="start">Research preview · gate G3 passed · G0–G2 in progress · G4–G7 open</text>
+<text x="64" y="279" font-size="15" font-weight="400" fill="#93a7b8" text-anchor="start">Research preview · gates G0 and G3 passed · G1–G2 in progress · G4–G7 open</text>
 </svg>

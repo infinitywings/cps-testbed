@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="704" viewBox="0 0 1280 704" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" role="img" aria-label="PlantArena completion gates G0–G7">
 <defs><marker id="head" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#52606d"/></marker></defs>
 <rect x="0" y="0" width="1280" height="704" fill="#ffffff"/>
-<rect x="72" y="160" width="248" height="168" rx="10" fill="#fdf3e1" stroke="#b26b16" stroke-width="1.5"/>
+<rect x="72" y="160" width="248" height="168" rx="10" fill="#e7f4ec" stroke="#2e8a57" stroke-width="1.5"/>
 <text x="196" y="212.5" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">G0 · Process rationale</text>
-<text x="196" y="231" font-size="12" font-weight="700" fill="#8a4f0c" text-anchor="middle" letter-spacing="0.06em">IN PROGRESS</text>
-<text x="196" y="250.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">S0 fixes closed (S0-5 after</text>
-<text x="196" y="268.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">S1); design freeze proposed,</text>
-<text x="196" y="286.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">awaiting PI review</text>
+<text x="196" y="231" font-size="12" font-weight="700" fill="#1f6b41" text-anchor="middle" letter-spacing="0.06em">PASSED</text>
+<text x="196" y="250.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">design frozen and approved</text>
+<text x="196" y="268.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">(3 December); S0-5</text>
+<text x="196" y="286.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">continues in G1</text>
 <rect x="368" y="160" width="248" height="168" rx="10" fill="#fdf3e1" stroke="#b26b16" stroke-width="1.5"/>
 <text x="492" y="212.5" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">G1 · Wet loop</text>
 <text x="492" y="231" font-size="12" font-weight="700" fill="#8a4f0c" text-anchor="middle" letter-spacing="0.06em">PARTLY QUALIFIED</text>

@@ -132,6 +132,12 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**G0 closed; Goal 2 set (3 December).** The PI approved the design freeze as proposed
+("Approve as proposed"), adopting R4 (WEIGH is a non-routing record) and R11 (a late
+receiver claim may end FAULT_HELD). RKA: `dec_01M8ZJYBAV5CPTXQBCW90AVC2G`. Goal 2 is
+qualified whole-plant operation: G1, G2, G4 and G5, in milestones M1 (S1 prerequisites)
+to M4 (S2); see the [roadmap](../ROADMAP.md).
+
 **G0 review package assembled; design freeze proposed (3 December).** All six G0
 deliverables exist and were reviewed. The [freeze record](scenarios/G0_DESIGN_FREEZE_20261203_EN.md)
 awaits the PI's review, so G0 is not closed yet.

@@ -247,7 +247,7 @@ def overview():
 def gates():
     f = Fig('gates', 'Gates', 1280, 704, 'PlantArena completion gates G0–G7',
             f'The testbed counts as done only when all eight gates pass. Status as of {AS_OF}.')
-    rows = [('G0 · Process rationale', 'progress', 'IN PROGRESS', ['S0 fixes closed (S0-5 after', 'S1); design freeze proposed,', 'awaiting PI review']),
+    rows = [('G0 · Process rationale', 'passed', 'PASSED', ['design frozen and approved', '(3 December); S0-5', 'continues in G1']),
             ('G1 · Wet loop', 'progress', 'PARTLY QUALIFIED', ['dual lines, CIP, trips and', 'H-fixes pass; open:', 'concentration, STAG-OPEN']),
             ('G2 · Discrete loop', 'progress', 'PARTLY QUALIFIED', ['fill → robot → dock sink and', 'filled grip pass; open:', 'container ingress']),
             ('G3 · Control and clock', 'passed', 'PASSED', ['PLC + ROS2 (R1–R4),', 'restart (C1–C3), one clock', '(Gate C, 19 November)']),
@@ -272,7 +272,7 @@ def banner():
     f.text(64, 72, 640, 'PlantArena', 72, 700, '#ffffff')
     f.text(64, 176, 720, 'A physically closed factory testbed for evaluating', 24, 400, '#d5dee6')
     f.text(64, 208, 720, 'anomaly detectors and attackers on industrial control.', 24, 400, '#d5dee6')
-    f.text(64, 264, 720, 'Research preview · gate G3 passed · G0–G2 in progress · G4–G7 open', 15, 400, '#93a7b8')
+    f.text(64, 264, 720, 'Research preview · gates G0 and G3 passed · G1–G2 in progress · G4–G7 open', 15, 400, '#93a7b8')
     for i, (t, sub, col) in enumerate([('Wet process', 'OpenModelica', '#6aa5e8'), ('Dry chain and robot', 'Isaac Sim · UR10', '#5cc08a'),
                                        ('Control', 'OpenPLC (IEC 61131-3) · ROS 2', '#e3a557'),
                                        ('One causal clock', 'lockstep bridges', '#a9b6c3')]):

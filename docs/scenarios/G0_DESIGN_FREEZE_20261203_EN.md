@@ -1,13 +1,13 @@
-# G0 design freeze record (proposed 3 December 2026; awaiting PI review)
+# G0 design freeze record (approved by the PI, 3 December 2026)
 
 This record closes the G0 review package
 ([issue #9](https://github.com/infinitywings/plantarena/issues/9)) once the PI approves it.
 It lists the design that S1 starts from, the evidence for each G0 deliverable, how each of
 the goal's six known design issues was resolved or deferred, and what stays open.
 
-**Status: proposed.** G0 is not closed by this file alone. It closes when the PI approves
-the freeze; the approval is then recorded at the end of this file and in RKA. Changes
-after approval are declared plant or controller revisions with new identities, as before.
+**Status: approved (3 December 2026).** The PI approved the freeze as proposed; see §8.
+G0 is closed. Changes from here on are declared plant or controller revisions with new
+identities, as before.
 
 ## 1. What G0 requires
 
@@ -176,12 +176,16 @@ PI as decisions; R3, R6, R7 and R13 become S1/S2 obligations.
 
 ## 8. PI review
 
-*Pending.* The PI is asked to:
+The PI was asked to approve or amend the freeze of §3, and to decide R4 (WEIGH as a
+non-routing record, or a pre-robot reject path) and R11 (accept a late receiver claim as
+ending FAULT_HELD, or restrict it).
 
-1. approve or amend the freeze of §3;
-2. decide R4: keep WEIGH as a non-routing record, or add a pre-robot reject path as a
-   declared revision before S1;
-3. decide R11: accept a late receiver claim as ending FAULT_HELD, or restrict claims made
-   from FAULT_HELD as a declared revision.
+**Decision (3 December 2026), verbatim:** "Approve as proposed".
 
-The PI's decision, verbatim, and its date go here, with the RKA record.
+"As proposed" adopts the dispositions written in this record:
+- the freeze of §3;
+- R4: WEIGH is a non-routing record, and Q502 is the only routing outcome;
+- R11: a late receiver claim may end FAULT_HELD, logged as `receiver_claim_not_physical_proof`.
+
+RKA: PI directive `jrn_01M8ZJY76XD3XYMYZ0NXM6MSP7`, decision
+`dec_01M8ZJYBAV5CPTXQBCW90AVC2G`; review log `jrn_01M8ZGS9X0KJYEXMKRXAT0C68T`.
