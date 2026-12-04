@@ -1,0 +1,27 @@
+wsl.exe : Traceback (most recent call last):
+At <worktree>\docs\evidence\s1-w4-20261204
+\launch_w4_v1.ps1:29 char:3
++   & wsl.exe -d CPS-OpenModelica-1.27.1 --cd $Mnt -- env "PYTHONPATH=$ ...
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File "<home>/OneDrive/Desktop/workspace/CPS/.claude/worktrees/agent-abb0aaba47b858810/setup/check_s1_w1_p
+arity.py", line 266, in <module>
+    main()
+    ~~~~^^
+  File "<home>/OneDrive/Desktop/workspace/CPS/.claude/worktrees/agent-abb0aaba47b858810/setup/check_s1_w1_p
+arity.py", line 136, in main
+    values = dry_plc.block_c(tick, hi, proof, entries, d['images'], cands, layout, collection_paused=paused)
+  File "<home>/OneDrive/Desktop/workspace/CPS/.claude/worktrees/agent-abb0aaba47b858810/sim/materialflow/dr
+y_plc.py", line 217, in block_c
+    out.update(zone_fields('O', out_images, layout.outbound, layout.ids))
+               ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<home>/OneDrive/Desktop/workspace/CPS/.claude/worktrees/agent-abb0aaba47b858810/sim/materialflow/dr
+y_plc.py", line 246, in zone_fields
+    sets = [{slot(item) for item in getattr(img, key)} for key in ZONE_FIELDS]
+             ~~~~^^^^^^
+  File "<home>/OneDrive/Desktop/workspace/CPS/.claude/worktrees/agent-abb0aaba47b858810/sim/materialflow/dr
+y_plc.py", line 239, in slot
+    raise cell_plc.ImageRefused(f'body without an identity slot in a zone image: {item}')
+sim.materialflow.cell_plc.ImageRefused: body without an identity slot in a zone image: A000

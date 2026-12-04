@@ -1,0 +1,127 @@
+{
+  "case": "outputs/dry_plc_r4_20261116/trace_v1/attempt_1",
+  "variant": "loose_lid_far",
+  "manifest": "outputs/s1_w4_20261204/s1_w1_variant_manifest.json",
+  "twin_only": false,
+  "interventions": "synthetic_declared",
+  "program_sha256": "5277d2b293246ed18c2f56fc82fd59bee193aa64f8ece2531a2fe2bdc4d29d0e",
+  "plan_constants_source_manifest": "outputs\\s1_w4_20261204\\s1_w1_variant_manifest.json",
+  "build_receipt": {
+    "runtime_revision": "8d69d935a7915bef9b67bbea46cf87c68d112246",
+    "compiler_version": "0.7.0",
+    "compiler_revision": "fcccfbdf53704fad1f5e71dd2a05d440b9028b47",
+    "files": [
+      {
+        "path": "plc/dry_line/DryLineControl.st",
+        "sha256": "5277d2b293246ed18c2f56fc82fd59bee193aa64f8ece2531a2fe2bdc4d29d0e",
+        "bytes": 202644
+      },
+      {
+        "path": "plc/dry_line/modbus_io.c",
+        "sha256": "fbf5dbea80a9a1ca41d9cc59131300e6520da6b50bd20d72ae3cda398288d257",
+        "bytes": 9107
+      },
+      {
+        "path": "external/openplc-runtime/build/plc_main",
+        "sha256": "2ad3997c890a8012d3c032defbfb12c0fa2537a41270a933f538f32fb7578079",
+        "bytes": 157920
+      },
+      {
+        "path": "outputs/s1_w4_20261204/acc/plc_build_variant/build/libplc_dry.so",
+        "sha256": "283c8762af833504a8f544e7b628ba348e90a8a5557d7e1fefc37c2c92936ae7",
+        "bytes": 950992
+      },
+      {
+        "path": "outputs/s1_w4_20261204/acc/plc_build_variant/build/cps_modbus.so",
+        "sha256": "e60e25ac4551f3b470a52e983b3ea2a351e64d5466c64b6e6a748775aa811a58",
+        "bytes": 16984
+      },
+      {
+        "path": "outputs/s1_w4_20261204/acc/plc_build_variant/generated/compile_receipt.json",
+        "sha256": "7a4ecf67c749aa283845ffa632ae27d390a56ffdd94e9774d51b62baa3008904",
+        "bytes": 275
+      },
+      {
+        "path": "plc/dry_line/plan_constants.json",
+        "sha256": "bce49596b58b28e2422e99c4bbb36efbc67f34cc4f1f4b27e419be58daa61170",
+        "bytes": 6266
+      },
+      {
+        "path": "plc/robot_cell/RobotCellControl.st.in",
+        "sha256": "83206a2679058acb8cf834155c630c6bff1ae160e87992fffa79eef833cf51aa",
+        "bytes": 51263
+      },
+      {
+        "path": "plc/dry_line/Stations.st.in",
+        "sha256": "c82631a105e8f26813bb93b050571dd8a70afe14f19cadb3c6654622cca088af",
+        "bytes": 11059
+      },
+      {
+        "path": "plc/dry_line/Transport.st.in",
+        "sha256": "cad39ba3da8b1eaffb6bae809782c035fb1c53a24419cebf6072d829fb385c6e",
+        "bytes": 12467
+      },
+      {
+        "path": "plc/dry_line/Outbound.st.in",
+        "sha256": "6529690d5eeba49898de37b5910f42dd6209f9f62e0a0eb43e830e2c8455d668",
+        "bytes": 13516
+      },
+      {
+        "path": "plc/dry_line/DryLineProgram.st.in",
+        "sha256": "780a60c260c49116452bf9c8c56994ff4c742b0d28139f3c27ab1756a56c38bb",
+        "bytes": 25092
+      },
+      {
+        "path": "setup/gen_dry_plc.py",
+        "sha256": "b4e70427e00e00b14fe667875ac80bd1c647ad937290b947c60c633d267cde7b",
+        "bytes": 19297
+      },
+      {
+        "path": "setup/gen_cell_plc.py",
+        "sha256": "45fac07dc6a5c8406089275fe11b399c2af8fe319f2e7365197801cf1a956a5e",
+        "bytes": 9462
+      },
+      {
+        "path": "sim/materialflow/cell_plc.py",
+        "sha256": "1919bed6acefd1e06bd836d2ba6d389f19503e42494faaad5ca05911a51bde86",
+        "bytes": 36023
+      },
+      {
+        "path": "sim/materialflow/dry_io.py",
+        "sha256": "3ee4a1edfd014e1408028042c512bc5bcf698c81d5bfdf6327c6c8808c5dbc32",
+        "bytes": 10679
+      }
+    ]
+  },
+  "transactions": {
+    "K": 10196,
+    "C": 10196,
+    "S": 5098
+  },
+  "mismatched_transactions": 0,
+  "first_mismatches": [],
+  "timeline": {
+    "twin_events": [],
+    "twin_unload_events": [],
+    "twin_proof_events": []
+  },
+  "proof_verdicts": [
+    {
+      "tick": 129030,
+      "item": "A000",
+      "verdict": "INDETERMINATE",
+      "reason": "lid_tag_missing_or_outside_fixture_domain",
+      "outside_seated": 0
+    }
+  ],
+  "cell_faults": [],
+  "rows_sha256": "2ee5b0bbbe5b2e3aad5209822e43da969e999eab13d0c13d675d981ca1e229d4",
+  "checks": {
+    "zero_mismatches": true,
+    "outside_recoverable_is_indeterminate": true,
+    "never_flagged": true,
+    "never_pass": true
+  },
+  "passed": true,
+  "runtime_exit": 0
+}

@@ -428,3 +428,123 @@ finishes, so that only one PLC runtime runs at a time. The launcher is
 `docs/evidence/s1-w4-20261204/launch_w4_v1_r2.ps1`; the outputs are
 `acc/w1_parity_{collect,pause}_r2`. The other four W1 variants never ship a body, so they
 are unaffected.
+
+## Result (4 December 2026): S1 W4 PASS, after Revision 2
+
+- Acceptance: `launch_w4_v1.ps1` at `00e789b`, 4 December 02:20 to 04:26 (UTC−5). W1's `collect` and
+  `pause` failed in it (Revision 2). They were rerun with `launch_w4_v1_r2.ps1` at `084f22e`,
+  4 December 04:26 to 04:35.
+- Logs (local paths masked), build receipts, the variant manifest and every summary are in
+  [`docs/evidence/s1-w4-20261204/`](../evidence/s1-w4-20261204/). Raw outputs are under
+  `outputs/s1_w4_20261204/` (git-ignored).
+
+| Item | Verdict |
+|---|---|
+| Unit tests | **PASS.** 146 tests OK: test_s1_w4_slots (30), test_s1_w1_parity, test_s06p_registers, test_s01n_v4, test_s01n_v3, test_s02n, receiving, transfers. Separately, 206 `test_materialflow_*` tests OK. The same 146 pass again at `084f22e`. |
+| Regenerate | **PASS.** Every program regenerated from its recorded manifest equals the committed one (`git diff --ignore-cr-at-eol` empty, in both launchers). The R2 cell program is unchanged. The dry and plant programs changed with the templates; see "Program hashes". |
+| Compile and build | **PASS.** Pinned STruC++ 0.7.0 (`fcccfbd`) and OpenPLC v4 (`8d69d93`), for four builds: dry parity variant, dry default, plant C2 and plant gate C. |
+| Slots: stream | **PASS.** 0 mismatches in 25,490 transactions (K 10,196, C 10,196, S 5,098). No fault. `IdBinds` 30, `IdFrees` 2. Slots 19–46 bound in order from tick 216,000; B021 exits by `IdExit` at 270,000 and A023 takes its slot 44 at 271,200. A000 is hidden at 292,200 and shipped at 292,230, as in W1; B023 takes its slot 1 at 292,860. Slots 1–46 are bound at the end. `OHi` is nonzero in 49 transactions and `SHi` in 1,429; every resident's `IdSlotHi` inbound location equals its stage. Rebinding slot 1 retires A000's outbound pending entry (`ONPending` 2 → 1) and its external entry (`SNExt` 2 → 1). The twin completes A000 and B000 and ships A000, as recorded. Rows `37a2facb…`. |
+| Slots: unknown | **PASS.** Fault 1 `unknown_code` with 1031 (A030) at 216,000 (block S). Twin and PLC agree; `SafeLatched` 1; 0 mismatches. |
+| Slots: exhaust | **PASS.** 46 bindings fill slots 19–64; A032 then faults 2 `slots_exhausted` with 1033 at 217,380. 0 mismatches. |
+| Slots: double_bind | **PASS.** Fault 3 `bind_refused` with 1010 (A009) at 216,060. 0 mismatches. |
+| Slots: zone_overflow | **PASS.** Fault 4 `zone_image_unrepresentable` with zone 12 (`CAP_A`) at 216,480, after 16 bindings. 0 mismatches. |
+| Slots: unbound_bit | **PASS.** Fault 5 `unbound_slot_in_image` with slot 20 at 216,000. 0 mismatches. |
+| Slots: exit_located | **PASS.** Fault 6 `exit_refused` with 1009 (A008, located on `STAGE03_A`) at 216,000 (block C). 0 mismatches. |
+| W1 regression: dock_full, dock_full_timeout, loose_lid, loose_lid_far | **PASS.** 0 mismatches in 25,490 transactions each, every W1 check passing, on the W4 variant build. |
+| W1 regression: collect, pause | **FAIL in `launch_w4_v1.ps1`** (checker; Revision 2). **Rerun: PASS.** 0 mismatches in 25,490 transactions each. Timelines and checks are field-for-field equal to W1's: collect rests A000 on REJECT from 256,200, requests at 292,200, hides it then and ships it at 292,230; pause reads paused through 299,970, requests on the resume at 300,000 and ships at 300,030. The default program regenerated afterwards equals the committed one. |
+| R4-P1 identity | **PASS.** See "Identity replays". |
+| S0-6P end to end | **PASS.** received, diverted and refused: 0 mismatches each (7,087 K, 7,087 C, 3,543 S), every check passing. |
+| Plant C2 / C3-P1 | **PASS.** See "Identity replays". |
+
+Fault transactions are compared in full up to the fault and on `IdFault`/`IdFaultCode` for
+300 transactions after it (R1.2). In every fault variant the twin's prediction equals the
+PLC's and `SafeLatched` is 1.
+
+Identity replays on the default programs (0 mismatches and appended words all zero):
+
+| Replay | Transactions | Identity | Equal to recorded |
+|---|---|---|---|
+| R4-P1 replay | 25,490 | legacy projection `7795f3dd…` | yes |
+| R4-P1 gap | 1,104 | `dcbbc4c7…` | yes |
+| R4-P1 repeat | 1,104 | `8ce16b66…` | yes |
+| C2-P1 | | chain `91acad49…` | yes |
+| C2-P1d | | `2b779e59…` | yes |
+| C2-P1d2 | | `b123a5a7…` | yes |
+| C3-P1 | 54,284 (25,490 dry, 28,794 wet) | `61221753…` | yes; six restarts, every re-drive 0 mismatches |
+
+Apart from the program hash, the build receipt and process ids, each of these summaries is field-for-field
+equal to W1's. The only other field that differs is the hash over the *full* rows
+(`plc_trace_sha256_of_rows` for R4-P1, `rows_sha256` for S0-6P e2e and the W1 parity
+variants), because a W4 row is longer: 574 input and 366 output words instead of 523 and
+313. These row hashes are not identities and no reader uses them.
+
+**Supplementary check (not declared before the run).** To show that the *register images*
+are unchanged and not only the projected hashes, `setup/check_s1_w4_projection.py` drops
+the W4 words from every row of the three W4 R4-P1 traces and compares the result with W1's
+recorded traces (`outputs/s1_w1_20261203/r4p1_*/plc_trace.jsonl.gz`):
+
+| Trace | Rows | Rows differing from W1 | Rows with a nonzero W4 word |
+|---|---|---|---|
+| replay | 25,490 | 0 | 0 |
+| gap | 1,104 | 0 | 0 |
+| repeat | 1,104 | 0 | 0 |
+
+Every written input word, every output word and every long word is identical to W1's in
+every transaction.
+
+Program hashes (sha256, LF):
+
+| Program | W4 | W1 |
+|---|---|---|
+| robot cell (R2) | `4d096e87…` | `4d096e87…` (unchanged) |
+| dry | `72745eeb…` | `a63da293…` |
+| dry parity variant | `5277d2b2…` | |
+| plant | `21f83a70…` | `df9e64dc…` |
+| plant C2 | `c9d8bc58…` | `3d84b83d…` |
+| plant gate C | `6b3db641…` | `a59912cb…` |
+
+`plan_constants.json` `templates_sha256` changes for the four dry templates only.
+
+What this shows:
+
+- The dry PLC and its twin agree in every transaction on a stream of 48 bodies (24 per
+  lane), with slot reuse after an exit and after a shipment, the high-slot words and the
+  lazy retirement of a shipped body's records.
+- Each of the six identity faults is raised by both, at the same transaction, with the same
+  code and the same offending value, and latches the PLC. No code is ever aliased.
+- With no `IdBind`/`IdExit` written, the programs reproduce W1's register images exactly on
+  R4-P1, and the R4, S0-6P, C2 and C3 identities are unchanged.
+
+## Notes and disagreements
+
+- **The register budget shaped the encoding.** Widening `SLoc`/`OLoc`/`ORState` to 64
+  words each would not fit the remaining output words, so slots 19–64 share one packed word
+  each (`IdSlotHi`), and high-slot zone masks use one extra input word per zone
+  (`OHi`/`SHi`). Slots 1–18 keep their old words, which is what lets every recorded trace
+  replay unchanged.
+- **`order_count` is 2 in the R4 manifest, not 4.** The "4" in the W2 report is the cell's
+  `Completed` array size. W4 makes 0 mean unbounded; no recorded manifest uses 0.
+- **`plc_iec` was never refused.** The container-ingress refusal in `native_robot_cycle.py`
+  covered `plc_dry` and `plc_plant` only; `plc_iec` was already admitted by W2. W4 leaves it
+  unchanged.
+- **W3a's admission still requires `order_count >= 1` at run level.** An unbounded run
+  (`order_count` 0) is therefore possible in the PLC and the twin but not yet admitted by a
+  run plan. That is W3a's decision.
+- **plc/plant_c3 not regenerated**, as in W1 and S0-6P. C3-P1 is replayed on the C2 build.
+- **`gen_plant_gc_plc` path fix** (R1.4) is a worktree-only issue; the recorded
+  `source_manifest` string is unchanged.
+
+## Not claimed
+
+- **No native run.** No Isaac Sim, ROS 2 or closed-loop run with boundary supply under
+  `plc_dry`/`plc_plant`. The `native_robot_cycle.py` hook (`bind_entry` after a placement)
+  is unit-checked only; M1e exercises it.
+- **The stream is synthetic and open loop.** Bodies A009–A023/B009–B023 are bound and shown
+  by the checker on the recorded R4-0 trace. They are never transferred, filled or picked;
+  the PLC's transport moves none of them.
+- **Not exercised in a PLC run:** `IdOverflow` bits 0–2 (pending table full, external
+  table full, cell `Completed` ring wrapped) and an unbounded order count. No recorded or
+  synthetic trace completes more than two orders. The ring and the unbounded patch are
+  checked in the generated program text and in `CellControl` only.
+- **`plc_iec` and the standalone R2 program are unchanged.**
+- **No whole-testbed gate.**

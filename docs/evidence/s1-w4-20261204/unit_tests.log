@@ -1,0 +1,13 @@
+python.exe : ..........................................................................................................
+........................................
+At <worktree>\docs\evidence\s1-w4-20261204
+\launch_w4_v1.ps1:33 char:1
++ & $Py -m unittest tests.test_s1_w4_slots tests.test_s1_w1_parity test ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (.................................:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+----------------------------------------------------------------------
+Ran 146 tests in 0.113s
+
+OK

@@ -1,0 +1,53 @@
+== S1 W4 acceptance 2026-12-04T02:20:16.2305103-05:00 at 00e789b982cdfe085ed616607bae8c9b2e4f896e
+unit tests exit 0
+materialflow unit tests exit 0
+variant manifest exit 0
+gen dry variant exit 0
+compile dry variant exit 0
+build_dry_variant exit 0
+slots_stream exit 0
+slots_unknown exit 0
+slots_exhaust exit 0
+slots_double_bind exit 0
+slots_zone_overflow exit 0
+slots_unbound_bit exit 0
+slots_exit_located exit 0
+w1_parity_collect exit 1
+w1_parity_pause exit 1
+w1_parity_dock_full exit 0
+w1_parity_dock_full_timeout exit 0
+w1_parity_loose_lid exit 0
+w1_parity_loose_lid_far exit 0
+powershell : warning: in the working copy of 'plc/dry_line/DryLineControl.st', LF will be replaced by CRLF the next 
+time Git touches it
+At line:1 char:302
++ ... tch {} } }; powershell -NoProfile -ExecutionPolicy Bypass -File docs/ ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (warning: in the... Git touches it:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+warning: in the working copy of 'plc/plant/PlantControl.st', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'plc/plant_c2/PlantControl.st', LF will be replaced by CRLF the next time Git touches 
+it
+warning: in the working copy of 'plc/plant_gc/PlantControl.st', LF will be replaced by CRLF the next time Git touches 
+it
+warning: in the working copy of 'plc/robot_cell/RobotCellControl.st', LF will be replaced by CRLF the next time Git 
+touches it
+regenerated programs equal the committed ones: True
+compile dry exit 0
+build_dry exit 0
+r4p1_replay exit 0
+r4p1_gap exit 0
+r4p1_repeat exit 0
+e2e_received exit 0
+e2e_diverted exit 0
+e2e_refused exit 0
+compile plant C2 exit 0
+build_plant_c2 exit 0
+c2p1_replay exit 0
+c2p1d_deny exit 0
+c2p1d2_deny exit 0
+c3p1_replay exit 0
+compile plant gate C exit 0
+build_plant_gc exit 0
+== done 2026-12-04T04:26:48.7004887-05:00
