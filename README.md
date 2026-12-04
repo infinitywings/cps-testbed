@@ -127,13 +127,13 @@ The [material chain](docs/figures/material_chain.svg) and the
 </p>
 
 PlantArena counts as complete only when all eight gates of the
-[goal](docs/GOAL_TESTBED_CLOSED_LOOP_V1_EN.md) pass. As of 30 November 2026:
+[goal](docs/GOAL_TESTBED_CLOSED_LOOP_V1_EN.md) pass. As of 3 December 2026:
 
 | Gate | Status | Key evidence |
 |---|---|---|
-| G0 Process rationale | 🟡 In progress | [S0 design resolutions](docs/PLAN_NEXT_STEPS_20261109_EN.md#4-phase-s--sustained-operation-faults-and-recovery-g4-g5): 2 closed, 2 coded, 2 open |
-| G1 Wet loop | 🟡 Partly qualified | [RQ](docs/scenarios/WET_NATIVE_REQUALIFY_SLM2B_20261104_EN.md), [DC1](docs/scenarios/WET_NATIVE_DUALCIP_SLM2B_20261105_EN.md), [TR](docs/scenarios/WET_NATIVE_TRIP_SLM2B_20261105_EN.md), [H](docs/scenarios/WET_NATIVE_HIGH_TRIP_SLM2B_20261106_EN.md); concentration and two plant fixes open |
-| G2 Discrete loop | 🟡 Partly qualified | [F2](docs/scenarios/NATIVE_CYCLE_F2_20261103_EN.md), [F2-R](docs/scenarios/NATIVE_REJECT_PATH_F2R_20261104_EN.md); container ingress, boundary sink and filled grip open |
+| G0 Process rationale | 🟡 In progress | [S0 design resolutions](docs/PLAN_NEXT_STEPS_20261109_EN.md#4-phase-s--sustained-operation-faults-and-recovery-g4-g5): S0-1–S0-4 and S0-6 closed ([S0-1](docs/scenarios/S0_1_BOUNDARY_SINK_20261201_EN.md), [S0-2](docs/scenarios/S0_2_FILLED_GRIP_20261203_EN.md), [S0-6](docs/scenarios/S0_6_PLC_RECONCILIATION_20261203_EN.md)); review package open; S0-5 after S1 |
+| G1 Wet loop | 🟡 Partly qualified | [RQ](docs/scenarios/WET_NATIVE_REQUALIFY_SLM2B_20261104_EN.md), [DC1](docs/scenarios/WET_NATIVE_DUALCIP_SLM2B_20261105_EN.md), [TR](docs/scenarios/WET_NATIVE_TRIP_SLM2B_20261105_EN.md), [H](docs/scenarios/WET_NATIVE_HIGH_TRIP_SLM2B_20261106_EN.md); two plant fixes and requalification passed ([HF](docs/scenarios/WET_HFIX_REQUALIFY_20261130_EN.md)); STAG-OPEN, concentration and condensation open |
+| G2 Discrete loop | 🟡 Partly qualified | [F2](docs/scenarios/NATIVE_CYCLE_F2_20261103_EN.md), [F2-R](docs/scenarios/NATIVE_REJECT_PATH_F2R_20261104_EN.md); boundary sink ([S0-1](docs/scenarios/S0_1_BOUNDARY_SINK_20261201_EN.md)) and filled grip with drop recovery ([S0-2](docs/scenarios/S0_2_FILLED_GRIP_20261203_EN.md)) passed; container ingress open |
 | G3 Control and clock | 🟢 Passed | [R1](docs/scenarios/ROS2_ROBOT_GATE_R1_20261109_EN.md)–[R4](docs/scenarios/DRY_LINE_PLC_GATE_R4_20261116_EN.md), [C1](docs/scenarios/PLANT_PLC_GATE_C1_20261117_EN.md)–[C3](docs/scenarios/PLANT_RESTART_GATE_C3_20261117_EN.md), [Gate C](docs/scenarios/PLANT_DUAL_LINE_GATE_C_20261119_EN.md) (19 November) |
 | G4 Sustained operation | ⚪ Not started | S1 campaigns at 18.5 packages per hour |
 | G5 Faults and recovery | ⚪ Not started | S2 fault matrix |

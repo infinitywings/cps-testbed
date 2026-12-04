@@ -1,6 +1,6 @@
 # Progress log
 
-Last updated 2026-12-01. Current branch: `codex/native-factory-loop` (also `main`); public
+Last updated 2026-12-03. Current branch: `codex/native-factory-loop` (also `main`); public
 GitHub remote: `infinitywings/plantarena` (renamed from `cps-testbed` on 30 November). The whole-factory goal remains active and
 incomplete. **The current status, the testbed boundary and the G0–G7 table of PlantArena (the project's name since 30 November) are in the
 [README](../README.md#project-status); the step-by-step plan is
@@ -131,6 +131,53 @@ R1 → CIP → R2 in 5,274 s with no state reset.
   - The discharge stall test runs only with the reactor → buffer transfer
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
+
+**Tiered acceptance (3 December).** S0 was slow, which raised the question of
+overthinking. S0-1N took seven launches over three days. Most of its failures were
+reader or tooling defects, and each one cost a full native rerun of several hours. The
+working rules in the [ROADMAP](../ROADMAP.md) now separate two tiers:
+- **Tier A: gate evidence.** Preregistered, long, fresh native runs.
+- **Tier B: sub-phases.** The shortest native run that exercises the behaviour.
+  Reader-only faults are fixed by a declared reader revision and a re-read of the
+  stored run. Only the thresholds that later gates rely on are judged.
+
+Every reader is now rehearsed on a smoke run before any native run longer than
+30 minutes. Failures are still kept, and every revision is still declared before it is
+applied.
+
+**[Plan S0-2N](scenarios/S0_2_FILLED_GRIP_20261203_EN.md) (3 December): filled ledge
+grip and forced-release drop recovery, native; v1 FAIL in the cycle reader only, PASS on
+reader revision v2.**
+- **v1 (17:47–20:56).** The filled-grip and boundary readers pass. The cycle reader
+  failed for two reasons, which a diagnostic attributed sample by sample:
+  - it did not exempt the declared A001 drop: the impact residual, the lid fall, the
+    below-floor samples in the tray and the `ROBOT → DROP_TRAY` custody;
+  - it still expected the 2 N closing limit while the declared hold lock carried 40 N.
+- **Revision v2** was declared before any re-read and changes no threshold. The
+  S0-1N v5 regression is identical apart from hashes. The stored v1 run passes, with no
+  new physics run.
+- **Measured.** 3,221 load-path blocks with 0 failing; ledge points within 26 µm. Tool–lid
+  contact in controlled handling was 0 N. The fall reached 2.30 m/s and the body rests
+  in the tray. The Q502 transfer was reconciled `RECONCILED_DIVERTED` and the next pick
+  followed after 71.45 s. Closes #7.
+
+**[Plan S0-6P](scenarios/S0_6_PLC_RECONCILIATION_20261203_EN.md) (3 December): the dry
+PLC requests reconciliation of a held robot delivery, Python decides it with
+`reconcile_held`, and the PLC applies it. PASS.**
+- **Change.** The registers are appended (input words 519 → 522, output words
+  300 → 304); every legacy offset is unchanged.
+- **Unit tests.** 61 pass, including 11 new register spec tests.
+- **Identity.** On R4-P1 the legacy projection is `7795f3dd…`, equal to the admitted
+  row hash. Gap and repeat match their recorded runs.
+- **Plant replays.** On the regenerated plant build, C2-P1 and both denials, and the
+  C3-P1 six-restart re-drive, reproduce their recorded chains.
+- **End to end** (FAULT_HELD at tick 199,980, decision at 200,610), 0 mismatches:
+  - received → state 6, and the entry belt is released;
+  - diverted → state 7;
+  - a refused stale witness leaves the hold and the request in place.
+- **Not claimed.** The witnesses are synthetic; native witnesses and S2 are not
+  claimed. Built on worktree branch `codex/s06p-plc-reconcile` while S0-2N ran, then
+  merged. Closes #8.
 
 **[Plan S0-1N](scenarios/S0_1_BOUNDARY_SINK_20261201_EN.md) (1–2 December): native boundary sink; acceptance v1b,
 v2 and v3 FAIL upstream of the dock; v4b met every physical criterion but FAIL on two defects; acceptance v5 PASS.**
