@@ -1289,6 +1289,12 @@ FUNCTION_BLOCK Outbound
     PdReceivedTick, PdStable : ARRAY[1..32] OF LINT;
     LastSeq : INT := 0;
     Overflow : BOOL := FALSE;
+    (* S0-6P: per-route request for reconciliation of a held delivery (item index, 0 none); the decision is Python's
+       ReceiverReservations.reconcile_held on a native witness, applied through Reconcile. RState 6 RECONCILED_RECEIVED,
+       7 RECONCILED_DIVERTED. *)
+    RecReq : ARRAY[1..2] OF INT;
+    RecAck : INT := 0;
+    RecReason : INT := 0;
   END_VAR
 
   METHOD PUBLIC Configure : BOOL
@@ -1362,6 +1368,33 @@ FUNCTION_BLOCK Outbound
     Message := 0;
   END_METHOD
 
+  METHOD PUBLIC Reconcile : INT
+    VAR_INPUT
+      Seq, Item, Outcome : INT;
+      Tick : LINT;
+    END_VAR
+    VAR
+      K, P : INT;
+    END_VAR
+    IF Seq <> RecAck + 1 THEN RecReason := 11; Reconcile := 11; RETURN; END_IF;
+    RecAck := Seq; RecReason := 12; Reconcile := 12;
+    IF Item < 1 OR Item > 32 OR (Outcome <> 1 AND Outcome <> 2) THEN RETURN; END_IF;
+    IF RState[Item] <> 4 THEN RETURN; END_IF;
+    P := 0;
+    FOR K := 1 TO NPending DO
+      IF PdItem[K] = Item THEN P := K; END_IF;
+    END_FOR;
+    IF P = 0 THEN RETURN; END_IF;
+    IF PdReceivedTick[P] >= 0 THEN RETURN; END_IF;
+    IF Outcome = 1 THEN
+      RState[Item] := 6; Reported[PdRoute[P]] := Item;
+      T.SetLocation(Item := Item, Z := Entry[PdRoute[P]]); PdReceivedTick[P] := Tick;
+    ELSE
+      RState[Item] := 7;
+    END_IF;
+    RecReason := 0; Reconcile := 0;
+  END_METHOD
+
   METHOD PUBLIC Step : BOOL
     VAR_INPUT
       Tick : LINT;
@@ -1416,6 +1449,12 @@ FUNCTION_BLOCK Outbound
         IF PdRoute[K] = R AND (RState[PdItem[K]] = 1 OR RState[PdItem[K]] = 2 OR RState[PdItem[K]] = 4) THEN Hold := TRUE; END_IF;
       END_FOR;
       IF Hold THEN T.ZeroCommand(Z := Entry[R]); END_IF;
+    END_FOR;
+    (* S0-6P: request reconciliation of a delivery held past its deadline without a receipt *)
+    RecReq[1] := 0; RecReq[2] := 0;
+    FOR K := 1 TO NPending DO
+      Item := PdItem[K];
+      IF RState[Item] = 4 AND PdReceivedTick[K] < 0 THEN RecReq[PdRoute[K]] := Item; END_IF;
     END_FOR;
     Step := TRUE;
   END_METHOD
@@ -2180,6 +2219,9 @@ VAR
   WBits_1 AT %IW516 : UINT;
   WBits_2 AT %IW517 : UINT;
   PickClear_1 AT %IW518 : UINT;
+  ORecSeq_1 AT %IW519 : UINT;
+  ORecItem_1 AT %IW520 : UINT;
+  ORecOutcome_1 AT %IW521 : UINT;
   Tick_1 AT %IL0 : LINT;
   CGripLoad_1 AT %IL1 : LINT;
   CQLoad_1 AT %IL2 : LINT;
@@ -2612,6 +2654,10 @@ VAR
   SXState_4 AT %QW297 : UINT;
   SXLastSeq_1 AT %QW298 : UINT;
   Overflow_1 AT %QW299 : UINT;
+  ORecReq_1 AT %QW300 : UINT;
+  ORecReq_2 AT %QW301 : UINT;
+  ORecAck_1 AT %QW302 : UINT;
+  ORecReason_1 AT %QW303 : UINT;
   TickEcho_1 AT %QL0 : LINT;
   CellL_1 AT %QL1 : LINT;
   CellL_2 AT %QL2 : LINT;
@@ -2885,6 +2931,9 @@ VAR
   VWBody : ARRAY[1..2] OF INT;
   VWBits : ARRAY[1..2] OF INT;
   VPickClear : ARRAY[1..1] OF INT;
+  VORecSeq : ARRAY[1..1] OF INT;
+  VORecItem : ARRAY[1..1] OF INT;
+  VORecOutcome : ARRAY[1..1] OF INT;
   VTick : ARRAY[1..1] OF LINT;
   VCGripLoad : ARRAY[1..1] OF LINT;
   VCQLoad : ARRAY[1..1] OF LINT;
@@ -3206,6 +3255,9 @@ IF Req_1 <> AckVal THEN
   VWBits[1] := UINT_TO_INT(WBits_1);
   VWBits[2] := UINT_TO_INT(WBits_2);
   VPickClear[1] := UINT_TO_INT(PickClear_1);
+  VORecSeq[1] := UINT_TO_INT(ORecSeq_1);
+  VORecItem[1] := UINT_TO_INT(ORecItem_1);
+  VORecOutcome[1] := UINT_TO_INT(ORecOutcome_1);
   VTick[1] := Tick_1;
   VCGripLoad[1] := CGripLoad_1;
   VCQLoad[1] := CQLoad_1;
@@ -3418,6 +3470,10 @@ IF Req_1 <> AckVal THEN
     F := INT_TO_WORD(VCFlags[1]);
     EClearArr[1] := (F AND WORD#16#100) <> 0; ERelArr[1] := (F AND WORD#16#200) <> 0; EStopArr[1] := (F AND WORD#16#400) <> 0;
     EClearArr[2] := (F AND WORD#16#800) <> 0; ERelArr[2] := (F AND WORD#16#1000) <> 0; EStopArr[2] := (F AND WORD#16#2000) <> 0;
+    (* S0-6P: apply a reconciliation decided in Python on a native witness (the PLC requests, never decides) *)
+    IF NOT Latched AND VORecSeq[1] <> 0 AND VORecSeq[1] <> O.RecAck THEN
+      Reason := O.Reconcile(Seq := VORecSeq[1], Item := IdxOf(Code := VORecItem[1]), Outcome := VORecOutcome[1], Tick := Tick);
+    END_IF;
     IF NOT Latched THEN
       O.Step(Tick := Tick, Present := OPresArr, Fully := OFullyArr, Approach := OApprArr, Seated := OSeatArr, Stopped := OStopArr,
              Encoder := OEncArr, Belt := OBeltArr, Available := OAvailArr, ETag := ETagArr, ELoad := ELoadArr,
@@ -3864,6 +3920,7 @@ IF Req_1 <> AckVal THEN
   ORState_18 := INT_TO_UINT(O.RState[18]); OLoc_18 := INT_TO_UINT(O.T.LocZone[18]); SLoc_18 := INT_TO_UINT(TI.LocZone[18]);
   ONPending_1 := INT_TO_UINT(O.NPending); ONActive_1 := INT_TO_UINT(O.T.NActive); OTransfers_1 := INT_TO_UINT(O.T.TransferCount);
   OLastSeq_1 := INT_TO_UINT(O.LastSeq);
+  ORecReq_1 := INT_TO_UINT(CodeOf(Idx := O.RecReq[1])); ORecReq_2 := INT_TO_UINT(CodeOf(Idx := O.RecReq[2])); ORecAck_1 := INT_TO_UINT(O.RecAck); ORecReason_1 := INT_TO_UINT(O.RecReason);
   OPdItem_1 := INT_TO_UINT(O.PdItem[1]); OPdRoute_1 := INT_TO_UINT(O.PdRoute[1]); OPdStable_1 := O.PdStable[1]; OPdRecv_1 := O.PdReceivedTick[1];
   IF 1 <= O.T.NActive THEN OAItem_1 := INT_TO_UINT(O.T.AItem[1]); OASender_1 := INT_TO_UINT(O.T.ASender[1]); OAReceiver_1 := INT_TO_UINT(O.T.AReceiver[1]); ELSE OAItem_1 := 0; OASender_1 := 0; OAReceiver_1 := 0; END_IF;
   OPdItem_2 := INT_TO_UINT(O.PdItem[2]); OPdRoute_2 := INT_TO_UINT(O.PdRoute[2]); OPdStable_2 := O.PdStable[2]; OPdRecv_2 := O.PdReceivedTick[2];

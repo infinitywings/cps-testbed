@@ -32,7 +32,9 @@ BODIES = 9
 CAP_STATES = ('IDLE', 'CENTER', 'WAIT_LID', 'LOWER_PUSH', 'OPEN_ESCAPE', 'PUSH', 'RELIEVE', 'LIFT_PUSH', 'RETRACT_PUSH',
               'DROP', 'PRESS', 'UNLOAD', 'OPEN_GUIDES', 'LOWER_BODY_STOP', 'DONE', 'FAULT')
 FILL_STATES = ('IDLE', 'CLAMP', 'LOWER', 'FILL', 'TAIL', 'RAISE', 'UNCLAMP', 'DONE', 'FAULT')
-RES_STATES = {'RESERVED': 1, 'IN_TRANSIT': 2, 'EXPIRED_UNUSED': 3, 'FAULT_HELD': 4, 'CLAIMED_RECEIVED': 5}
+RES_STATES = {'RESERVED': 1, 'IN_TRANSIT': 2, 'EXPIRED_UNUSED': 3, 'FAULT_HELD': 4, 'CLAIMED_RECEIVED': 5,
+              'RECONCILED_RECEIVED': 6, 'RECONCILED_DIVERTED': 7}  # S0-6P
+REC_OUTCOMES = {'RECONCILED_RECEIVED': 1, 'RECONCILED_DIVERTED': 2}
 CAP_BITS = ('body_present', 'indexed', 'stopped', 'guides_closed', 'guides_open', 'body_stop_up', 'body_stop_down',
             'source_ready', 'source_stop_up', 'source_stop_down', 'pusher_home', 'pusher_feed', 'pusher_relieved',
             'pusher_up', 'pusher_down', 'fingers_in', 'fingers_out', 'head_up', 'head_down', 'lid_at_nest', 'lid_seated')
@@ -90,8 +92,11 @@ class Layout:
 
 
 # ------------------------------------------------------------------------------------------------- input builders
-def block_c(tick, hi, proof_image, entries, out_images, pick_candidates, layout):
-    """Cell + outbound inputs. `hi.ready_bodies` is ignored: the PLC builds ready bodies from its own weigh claims."""
+def block_c(tick, hi, proof_image, entries, out_images, pick_candidates, layout, decision=None):
+    """Cell + outbound inputs. `hi.ready_bodies` is ignored: the PLC builds ready bodies from its own weigh claims.
+
+    `decision` (S0-6P): the ORecSeq/ORecItem/ORecOutcome words of a reconciliation decided by DryTwin.reconcile; omitted
+    means none (zeros)."""
     v = cell_plc.build_inputs(tick, replace(hi, ready_bodies=()), proof_image, entries, set(), [], [])
     out = {'Block': [1], 'Tick': [tick], 'CFlags': [v['flags']], 'CTokKind': [v['tok_kind']], 'CTokState': [v['tok_state']],
            'CTokItem': [v['tok_item']], 'CQTag': [v['q_tag']], 'CBodyTag': [v['body_tag']], 'CLidTag': [v['lid_tag']],
@@ -101,6 +106,8 @@ def block_c(tick, hi, proof_image, entries, out_images, pick_candidates, layout)
            'CProof': [v[k] for k in cell_plc.IL_FIELDS[7:28]], 'CEntryLoad': [v['entry_load_good'], v['entry_load_reject']]}
     out.update(zone_fields('O', out_images, layout.outbound))
     out['OAvail'] = [sum(1 << k for k, z in enumerate(layout.outbound) if out_images[z].available)]
+    if decision:
+        out.update(decision)
     return out
 
 
@@ -211,6 +218,14 @@ class DryTwin:
         self.out_cmd = {}
         self.cell_encoded = None
         self.last = {}
+        self.rec_seq = 0  # S0-6P: last reconciliation decision written to the PLC
+
+    def reconcile(self, tick, item_id, witness):
+        """S0-6P: decide the held delivery of item_id on a native witness (OutboundControl.reconcile_held) and return the
+        block-C decision words for the PLC. A refused witness raises ValueError: nothing changes and nothing is written."""
+        row = self.outbound.reconcile_held(item_id, witness, tick)
+        self.rec_seq += 1
+        return {'ORecSeq': [self.rec_seq], 'ORecItem': [cell_plc.item_code(item_id)], 'ORecOutcome': [REC_OUTCOMES[row['state']]]}
 
     def scan_c(self, tick, hi, proof_image, entries, out_images, cands):
         from sim.materialflow.handling import ReadyBody
@@ -293,6 +308,10 @@ def encode(twin):
                                for z in order]
     e['OTransfers'] = [tr.transfer_count]
     e['OLastSeq'] = [o.endpoint.last_sequence]
+    requests = o.reconciliation_requests()
+    e['ORecReq'] = [cell_plc.item_code(requests.get(route)) for route in ('GOOD', 'REJECT')]
+    e['ORecAck'] = [twin.rec_seq]
+    e['ORecReason'] = [0]
     e['OCmd'] = [FIX(twin.out_cmd.get(z, 0.)) for z in lay.outbound]
     e['SCmd'] = [FIX(tin.commands.get(z, 0.)) for z in lay.inbound]
     e['SPParkTick'] = [_t(tin.positioners[z].park_tick) for z in lay.inbound]

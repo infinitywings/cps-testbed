@@ -22,7 +22,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'setup'))
-from sim.materialflow import cell_plc, dry_plc  # noqa: E402
+from sim.materialflow import cell_plc, dry_io, dry_plc  # noqa: E402
 from check_dry_trace import decode, lines  # noqa: E402
 
 
@@ -110,6 +110,10 @@ def main():
         first = []
         latch_ok = None
         digest = hashlib.sha256()
+        # S0-6P: the reconciliation words are appended to the word areas. The legacy projection drops them from each
+        # row, so a build with them reproduces the row hash of an older build exactly when nothing else changed.
+        legacy, appended_nonzero = hashlib.sha256(), 0
+        w_cut, q_cut = dry_io.IN['ORecSeq'][2], dry_io.OUT['ORecReq'][2]
         t0 = time.perf_counter()
         n = 0
         with gzip.open(out / 'plc_trace.jsonl.gz', 'wt', encoding='utf-8') as log:
@@ -163,12 +167,16 @@ def main():
                     entry['mismatch'] = sorted(diff)
                 line = json.dumps(entry, separators=(',', ':'))
                 digest.update(line.encode())
+                appended_nonzero += sum(1 for x in regs[w_cut:dry_io.N_IW] if x) + sum(1 for x in qw[q_cut:] if x)
+                legacy.update(json.dumps({**entry, 'written': regs[:w_cut] + regs[dry_io.N_IW:], 'qw': qw[:q_cut]},
+                                         separators=(',', ':')).encode())
                 log.write(line + '\n')
                 if a.limit and n >= a.limit:
                     break
         wall = time.perf_counter() - t0
         result.update(transactions=counts, mismatched_transactions=mismatched, echo_errors=echo_bad, first_mismatches=first,
-                      plc_trace_sha256_of_rows=digest.hexdigest(), wall_s=round(wall, 1),
+                      plc_trace_sha256_of_rows=digest.hexdigest(),
+                      legacy_projection_sha256_of_rows=legacy.hexdigest(), appended_register_nonzero_values=appended_nonzero, wall_s=round(wall, 1),
                       wall_ms_per_transaction=round(wall / max(n, 1) * 1e3, 2),
                       twin_cell_state=twin.cell.cell.summary()['state'], twin_completed=twin.cell.cell.completed)
         if a.fault:

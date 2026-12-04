@@ -24,6 +24,8 @@ INPUTS = [
     ('SAvail', 'd', 1),
     ('SPres', 'd', 32), ('SFully', 'd', 32), ('SAppr', 'd', 32), ('SSeat', 'd', 32), ('SStop', 'd', 32),
     ('FItem', 'w', 2), ('FBits', 'w', 2), ('WBody', 'w', 2), ('WBits', 'w', 2), ('PickClear', 'w', 1),
+    # S0-6P (appended, block C): a Python reconciliation decision of a held robot delivery; 0 = none
+    ('ORecSeq', 'w', 1), ('ORecItem', 'w', 1), ('ORecOutcome', 'w', 1),
     # LINTs
     ('Tick', 'l', 1),
     ('CGripLoad', 'l', 1), ('CQLoad', 'l', 1), ('CProof', 'l', 21), ('CEntryLoad', 'l', 2),
@@ -48,6 +50,8 @@ OUTPUTS = [
     ('SLoc', 'w', 18), ('SPItem', 'w', 32), ('SPBits', 'w', 32), ('SNActive', 'w', 1), ('SAItem', 'w', 8),
     ('SASender', 'w', 8), ('SAReceiver', 'w', 8), ('STransfers', 'w', 1), ('SNExt', 'w', 1), ('SXState', 'w', 4),
     ('SXLastSeq', 'w', 1), ('Overflow', 'w', 1),
+    # S0-6P (appended): per-route reconciliation request (item code, 0 none), last applied decision and its reason
+    ('ORecReq', 'w', 2), ('ORecAck', 'w', 1), ('ORecReason', 'w', 1),
     # LINTs
     ('TickEcho', 'l', 1), ('CellL', 'l', 23), ('OCmd', 'l', 16), ('OPdStable', 'l', 4), ('OPdRecv', 'l', 4),
     ('KSince', 'l', 2), ('KStateSince', 'l', 2), ('KClaimTick', 'l', 2),
@@ -72,6 +76,24 @@ def layout(fields):
 
 IN, N_IW, N_IL = layout(INPUTS)
 OUT, N_QW, N_QL = layout(OUTPUTS)
+# S0-6P: the reconciliation words were appended to the word areas on 3 December 2026. Traces recorded before then
+# carry the legacy layout; replays convert their written registers and compare the legacy part of the output words.
+LEGACY_N_IW, LEGACY_N_QW = IN['ORecSeq'][2], OUT['ORecReq'][2]
+
+
+def from_legacy_written(regs):
+    """Written registers of a legacy-layout trace in the current layout (the appended input words are zero)."""
+    regs = list(regs)
+    if len(regs) == N_IW + 4 * N_IL:
+        return regs
+    if len(regs) != LEGACY_N_IW + 4 * N_IL:
+        raise ValueError(f'written image of {len(regs)} registers matches neither layout')
+    return regs[:LEGACY_N_IW] + [0] * (N_IW - LEGACY_N_IW) + regs[LEGACY_N_IW:]
+
+
+def legacy_qw(qw):
+    """(legacy part of the output words, number of nonzero appended output words)."""
+    return list(qw[:LEGACY_N_QW]), sum(1 for x in qw[LEGACY_N_QW:] if x)
 
 
 def st_declarations():

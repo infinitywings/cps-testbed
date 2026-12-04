@@ -1,0 +1,11 @@
+python.exe : .............................................................
+At C:\Users\missi\OneDrive\Desktop\workspace\CPS-s06p\docs\evidence\s06p-20261203\launch_s06p_v1.ps1:22 char:1
++ & $Py -m unittest tests.test_materialflow_receiving tests.test_materi ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (.................................:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+----------------------------------------------------------------------
+Ran 61 tests in 0.013s
+
+OK
