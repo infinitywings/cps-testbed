@@ -79,6 +79,23 @@ class DryPLCLoop:
         # OColPause word of the next block C); the PLC issues the collection requests (OColReq), read back below.
         self.collection_paused = False
         self.collect_codes = [0, 0]
+        # S1 W4: identity slots. A body placed at a lane's boundary by the external supplier is bound to a slot by the
+        # IdBind word of the next block S; a body exchanged out of the testbed frees its slot by the IdExit word of the
+        # next block C. Each is written once.
+        self.pending_binds = {}
+        self.pending_exit = None
+
+    def bind_entry(self, lane, item):
+        """Queue the boundary binding of `item` entering at `lane` (A/B) for the next block S."""
+        if lane not in dry_plc.LANES or lane in self.pending_binds:
+            raise ValueError(f'One boundary binding per lane and block S: {lane} {item}')
+        self.pending_binds[lane] = item
+
+    def exit_body(self, item):
+        """Queue the exit of `item` (exchanged out of the testbed) for the next block C."""
+        if self.pending_exit is not None:
+            raise ValueError('One exit per block C')
+        self.pending_exit = item
 
     def collection_requests(self):
         """The PLC's boundary collection requests (one per route at most), as OutboundControl.collection_requests rows.
@@ -164,6 +181,12 @@ class DryPLCLoop:
         s['transactions'][block] += 1
         s['exchange_wall_s'] += ms / 1e3
         s['max_exchange_ms'] = max(s['max_exchange_ms'], ms)
+        fault = self.twin.admit(values)  # S1 W4: the PLC's identity gate, before any controller step
+        if fault:
+            self.divergence = json.dumps({'frame': frame, 'block': block, 'identity_fault': dry_plc.ID_FAULTS[fault[0]],
+                                          'value': fault[1], 'plc_id_fault': [o['IdFault'][0], o['IdFaultCode'][0]],
+                                          'safe_latched': o['SafeLatched'][0]})
+            raise DryPLCDivergence(self.divergence)
         result = run_twin()
         diff = dry_plc.compare(o, dry_plc.encode(self.twin))
         echo_ok = o['TickEcho'][0] == values['Tick'][0] and o['BlockEcho'][0] == values['Block'][0] and o['Ack'][0] == self.client.sequence
@@ -206,7 +229,8 @@ class DryPLCLoop:
     # ---- block C
     def scan_c(self, frame, tick, hi, proof_image, entries, out_images, cands):
         values = dry_plc.block_c(tick, hi, proof_image, entries, out_images, cands, self.layout,
-                                 collection_paused=self.collection_paused)
+                                 collection_paused=self.collection_paused, exit_item=self.pending_exit)
+        self.pending_exit = None
 
         def check(o, result):
             command, proof_command, inbound, outbound = result
@@ -231,7 +255,8 @@ class DryPLCLoop:
 
     # ---- block S
     def scan_s(self, frame, tick, images, fill, weigh, pick_clear):
-        values = dry_plc.block_s(tick, images, fill, weigh, pick_clear, self.layout)
+        values = dry_plc.block_s(tick, images, fill, weigh, pick_clear, self.layout, binds=self.pending_binds)
+        self.pending_binds = {}
 
         def check(o, result):
             _, fill_cmd, feed = result

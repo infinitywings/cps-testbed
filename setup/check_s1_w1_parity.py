@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+from dataclasses import replace
 import hashlib
 import json
 from pathlib import Path
@@ -133,12 +134,13 @@ def main():
                         cands[cell_plc.item_name(code)[0]] = cell_plc.item_name(code)
                 tick = d['tick']
                 paused = a.variant == 'pause' and tick < a.resume_tick
-                values = dry_plc.block_c(tick, hi, proof, entries, d['images'], cands, layout, collection_paused=paused)
+                images = d['images']
                 if hidden is not None:
-                    bit = dry_plc.mask([hidden])
-                    for z in range(len(layout.outbound)):
-                        for f in FIELDS:
-                            values[f][z] &= ~bit & 0xFFFFFFFF
+                    # S1 W4 Revision 2: removed from the images before encoding (the same mask words while it holds its
+                    # slot); once shipped its slot is free and the image builder refuses a body without a slot
+                    images = {z: replace(img, **{k: tuple(i for i in getattr(img, k) if i != hidden) for k in dry_plc.ZONE_FIELDS})
+                              for z, img in images.items()}
+                values = dry_plc.block_c(tick, hi, proof, entries, images, cands, layout, collection_paused=paused)
                 if a.variant in ('dock_full', 'dock_full_timeout') and tick >= a.dock_from and (
                         a.variant == 'dock_full_timeout' or tick < a.dock_until):
                     for z in storage:

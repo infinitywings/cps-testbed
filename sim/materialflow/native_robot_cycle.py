@@ -299,9 +299,8 @@ if args.boundary_supply:
     if args.robot_path_preflight or args.fixture_preflight:raise ValueError('Boundary supply needs a full cycle (no preflight)')
     supply_path=args.boundary_supply.resolve();supply_profile=bsup.load_profile(supply_path,tuple(plan['lanes']))
     stock={L:supply_profile['container_ingress']['external_stock_per_lane'][L] for L in plan['lanes']}
-    if dry_mode and any(stock.values()):
-        raise ValueError('Container ingress under the dry-line PLC needs its identity image redesigned (dry_plc.BODIES and the '
-                         'IdxOf modulus hold bodies_per_lane bodies per lane); see the S1 W2 report. Lid refill alone is admitted.')
+    # S1 W4: under the dry-line PLC modes a supplied body is bound to a recycled identity slot (IdBind) on the first
+    # block S after its hand-over (docs/scenarios/S1_W4_PLC_IDENTITY_SLOTS_20261204_EN.md).
     for path in (supply_path,ROOT/'sim/materialflow/boundary_supply.py'):
         sources.append(path);manifest['source_sha256'][path.relative_to(ROOT).as_posix()]=sha(path)
     supply={'path':supply_path.relative_to(ROOT).as_posix(),'plan':supply_profile,'supplier':bsup.SUPPLIER,
@@ -713,6 +712,7 @@ def main():
                 bsup.activate(bodies,i,position,[1.,0.,0.,0.],lambda k:UsdGeom.Imageable(stage.GetPrimAtPath(body_paths[k])).MakeVisible(),
                     enable=supply['plan']['pool_simulation_disabled'])
                 supply_pending[uid]={'tick':tick,'zone':zone.id,'transfer_id':tid}
+                if dry_loop is not None:dry_loop.bind_entry(L,uid)  # S1 W4: the PLC binds a slot on the next block S
                 supply_entries[uid]={'tick':tick,'lane':L,'zone':zone.id,'transfer_id':tid,'placement_position_world_m':position,'parked_position_world_m':row['position_world_m']}
             for L,ref in supply_lids.items():
                 cap=cappers[L];raw=cap_raw[L];custody=raw['lid_source_custody']

@@ -6,21 +6,115 @@
      Block 3 (S, 0.1 s):  capper and PICK availability, weighers, fillers (with the feed interlock), the inbound
                           zone transport.
    Each block has its own tick check; a missing or repeated block tick latches the safe state for the whole program.
+   S1 W4: body identities are recycled slots of an IdTable, checked by an identity gate at the start of each block.
    Generated sections are marked {{...}}; the generator refuses any unresolved placeholder. *)
 
-FUNCTION CodeOf : INT
-  VAR_INPUT
-    Idx : INT;
+FUNCTION_BLOCK IdTable
+  (* S1 W4: recycled identity slots. Code[S] is the current or last occupant of slot S (0 never bound); Bound has bit S-1
+     set while S is bound. Pre-placed bodies are bound at configuration (lane A then lane B: slot = the old dense index);
+     a boundary entry binds the lowest free slot; shipment or an exit frees it. An unknown code is a fault, never an
+     alias. Mirrored by sim/materialflow/dry_plc.py SlotTable. *)
+  VAR_OUTPUT
+    Code : ARRAY[1..64] OF INT;
+    Bound : LWORD := LWORD#0;
+    NBinds : INT := 0;
+    NFrees : INT := 0;
+    BindSlot : ARRAY[1..2] OF INT;
+    Fault : INT := 0;
+    FaultCode : INT := 0;
   END_VAR
-  IF Idx < 1 THEN CodeOf := 0; ELSE CodeOf := ((Idx - 1) / $bodies_per_lane$ + 1) * 1000 + (Idx - 1) MOD $bodies_per_lane$ + 1; END_IF;
-END_FUNCTION
 
-FUNCTION IdxOf : INT
-  VAR_INPUT
-    Code : INT;
-  END_VAR
-  IF Code < 1001 THEN IdxOf := 0; ELSE IdxOf := (Code / 1000 - 1) * $bodies_per_lane$ + Code MOD 1000; END_IF;
-END_FUNCTION
+  METHOD PUBLIC Configure : BOOL
+    VAR_INPUT
+      PerLane : INT;
+    END_VAR
+    VAR
+      K : INT;
+    END_VAR
+    FOR K := 1 TO 2 * PerLane DO
+      Code[K] := ((K - 1) / PerLane + 1) * 1000 + (K - 1) MOD PerLane + 1;
+      Bound := Bound OR SHL(LWORD#1, K - 1);
+    END_FOR;
+    Configure := TRUE;
+  END_METHOD
+
+  METHOD PUBLIC IsBound : BOOL
+    VAR_INPUT
+      Slot : INT;
+    END_VAR
+    IF Slot < 1 OR Slot > 64 THEN IsBound := FALSE; ELSE IsBound := (SHR(Bound, Slot - 1) AND LWORD#1) <> LWORD#0; END_IF;
+  END_METHOD
+
+  METHOD PUBLIC SlotOf : INT
+    (* the slot that currently binds C, else 0 *)
+    VAR_INPUT
+      C : INT;
+    END_VAR
+    VAR
+      K : INT;
+    END_VAR
+    SlotOf := 0;
+    IF C > 0 THEN
+      FOR K := 64 TO 1 BY -1 DO
+        IF Code[K] = C AND IsBound(Slot := K) THEN SlotOf := K; END_IF;
+      END_FOR;
+    END_IF;
+  END_METHOD
+
+  METHOD PUBLIC Known : BOOL
+    (* a body-code word is admissible: 0 (none) or a bound code *)
+    VAR_INPUT
+      C : INT;
+    END_VAR
+    Known := C = 0;
+    IF NOT Known THEN Known := SlotOf(C := C) <> 0; END_IF;
+  END_METHOD
+
+  METHOD PUBLIC CodeOf : INT
+    (* the current or last occupant of a slot *)
+    VAR_INPUT
+      Slot : INT;
+    END_VAR
+    IF Slot < 1 OR Slot > 64 THEN CodeOf := 0; ELSE CodeOf := Code[Slot]; END_IF;
+  END_METHOD
+
+  METHOD PUBLIC Bind : INT
+    (* the bound slot, or -3 bind_refused (not a body code of the lane, or already bound), -2 slots_exhausted *)
+    VAR_INPUT
+      Lane, C : INT;
+    END_VAR
+    VAR
+      K, S : INT;
+    END_VAR
+    IF C < Lane * 1000 + 1 OR C > Lane * 1000 + 999 THEN Bind := -3; RETURN; END_IF;
+    IF SlotOf(C := C) <> 0 THEN Bind := -3; RETURN; END_IF;
+    S := 0;
+    FOR K := 64 TO 1 BY -1 DO
+      IF NOT IsBound(Slot := K) THEN S := K; END_IF;
+    END_FOR;
+    IF S = 0 THEN Bind := -2; RETURN; END_IF;
+    Code[S] := C; Bound := Bound OR SHL(LWORD#1, S - 1);
+    NBinds := NBinds + 1; BindSlot[Lane] := S;
+    Bind := S;
+  END_METHOD
+
+  METHOD PUBLIC Free : BOOL
+    VAR_INPUT
+      Slot : INT;
+    END_VAR
+    Free := IsBound(Slot := Slot);
+    IF Free THEN Bound := Bound AND NOT SHL(LWORD#1, Slot - 1); NFrees := NFrees + 1; END_IF;
+  END_METHOD
+
+  METHOD PUBLIC Fail : BOOL
+    (* the first fault is kept *)
+    VAR_INPUT
+      F, V : INT;
+    END_VAR
+    IF Fault = 0 THEN Fault := F; FaultCode := V; END_IF;
+    Fail := TRUE;
+  END_METHOD
+END_FUNCTION_BLOCK
 
 PROGRAM DryLineControl
 VAR
@@ -49,12 +143,18 @@ VAR
   PresentIn : BOOL;
   SAvailArr, SPermit : ARRAY[1..40] OF BOOL;
   OAvailArr : ARRAY[1..40] OF BOOL;
-  OPresArr, OFullyArr, OApprArr, OSeatArr, OStopArr, SPresArr, SFullyArr, SApprArr, SSeatArr, SStopArr : ARRAY[1..40] OF DWORD;
+  OPresArr, OFullyArr, OApprArr, OSeatArr, OStopArr, SPresArr, SFullyArr, SApprArr, SSeatArr, SStopArr : ARRAY[1..40] OF LWORD;
   OEncArr, OBeltArr, SEncArr, SBeltArr : ARRAY[1..40] OF LREAL;
   ETagArr : ARRAY[1..2] OF INT;
   ELoadArr : ARRAY[1..2] OF LREAL;
   EClearArr, ERelArr, EStopArr : ARRAY[1..2] OF BOOL;
   WReady : BOOL;
+  (* S1 W4 *)
+  Ids : IdTable;
+  IdF, IdV, HS : INT;
+  HW : WORD;
+  HB, HM : LWORD;
+  IdMsgOk : BOOL;
 END_VAR
 
 IF Req_1 <> AckVal THEN
@@ -63,6 +163,7 @@ IF Req_1 <> AckVal THEN
   Tick := VTick[1];
   IF NOT Configured THEN
     PeriodB[1] := $scan_c_ticks$; PeriodB[2] := $scan_k_ticks$; PeriodB[3] := $scan_s_ticks$;
+    Ids.Configure(PerLane := $bodies_per_lane$);
 {{CONFIG}}
     Configured := TRUE;
   END_IF;
@@ -76,15 +177,88 @@ IF Req_1 <> AckVal THEN
     StartedB[Blk] := TRUE; LastTickB[Blk] := Tick;
   END_IF;
 
+  (* ---------------- S1 W4: identity gate, before any controller step ----------------
+     Block C: an exit (IdExit), the body codes, the outbound high-slot words, every outbound mask bit.
+     Block K: the capper body codes. Block S: the boundary bindings (IdBind), the body codes, the inbound high-slot words,
+     every inbound mask bit. The zone masks are assembled here (slots 1..32 from the DWORD words, 33..64 from the
+     high-slot words). The first failure latches the safe state; lid codes are a separate space and are not gated. *)
+  IF NOT Latched AND Blk >= 1 AND Blk <= 3 THEN
+    IdF := 0; IdV := 0;
+    IF Blk = 1 THEN
+      IF VIdExit[1] <> 0 THEN
+        M := Ids.SlotOf(C := VIdExit[1]);
+        IF M = 0 THEN IdF := 6; IdV := VIdExit[1];
+        ELSIF TI.Holds(Item := M) OR O.Holds(Item := M) THEN IdF := 6; IdV := VIdExit[1];
+        ELSE Ids.Free(Slot := M); END_IF;
+      END_IF;
+      IF IdF = 0 AND NOT Ids.Known(C := VCTokItem[1]) THEN IdF := 1; IdV := VCTokItem[1]; END_IF;
+      IF IdF = 0 AND NOT Ids.Known(C := VCQTag[1]) THEN IdF := 1; IdV := VCQTag[1]; END_IF;
+      IF IdF = 0 AND NOT Ids.Known(C := VCBodyTag[1]) THEN IdF := 1; IdV := VCBodyTag[1]; END_IF;
+      IF IdF = 0 AND NOT Ids.Known(C := VCEntryTag[1]) THEN IdF := 1; IdV := VCEntryTag[1]; END_IF;
+      IF IdF = 0 AND NOT Ids.Known(C := VCEntryTag[2]) THEN IdF := 1; IdV := VCEntryTag[2]; END_IF;
+      IF IdF = 0 AND NOT Ids.Known(C := VCPickCand[1]) THEN IdF := 1; IdV := VCPickCand[1]; END_IF;
+      IF IdF = 0 AND NOT Ids.Known(C := VCPickCand[2]) THEN IdF := 1; IdV := VCPickCand[2]; END_IF;
+      IF IdF = 0 AND NOT Ids.Known(C := VORecItem[1]) THEN IdF := 1; IdV := VORecItem[1]; END_IF;
+      FOR Z := 1 TO 16 DO
+        HW := INT_TO_WORD(VOHi[Z]); HS := WORD_TO_INT(HW AND WORD#16#7F);
+        IF IdF = 0 AND HW <> WORD#0 AND ((HW AND WORD#16#E080) <> WORD#0 OR HS <= 32 OR HS > 64) THEN IdF := 4; IdV := Z; END_IF;
+      END_FOR;
+      FOR Z := 1 TO 16 DO
+        HW := INT_TO_WORD(VOHi[Z]); HS := WORD_TO_INT(HW AND WORD#16#7F); HB := LWORD#0;
+        IF HW <> WORD#0 AND HS >= 1 AND HS <= 64 THEN HB := SHL(LWORD#1, HS - 1); END_IF;
+        OPresArr[Z] := DWORD_TO_LWORD(VOPres[Z]); IF (HW AND WORD#16#100) <> WORD#0 THEN OPresArr[Z] := OPresArr[Z] OR HB; END_IF;
+        OFullyArr[Z] := DWORD_TO_LWORD(VOFully[Z]); IF (HW AND WORD#16#200) <> WORD#0 THEN OFullyArr[Z] := OFullyArr[Z] OR HB; END_IF;
+        OApprArr[Z] := DWORD_TO_LWORD(VOAppr[Z]); IF (HW AND WORD#16#400) <> WORD#0 THEN OApprArr[Z] := OApprArr[Z] OR HB; END_IF;
+        OSeatArr[Z] := DWORD_TO_LWORD(VOSeat[Z]); IF (HW AND WORD#16#800) <> WORD#0 THEN OSeatArr[Z] := OSeatArr[Z] OR HB; END_IF;
+        OStopArr[Z] := DWORD_TO_LWORD(VOStop[Z]); IF (HW AND WORD#16#1000) <> WORD#0 THEN OStopArr[Z] := OStopArr[Z] OR HB; END_IF;
+        HM := (OPresArr[Z] OR OFullyArr[Z] OR OApprArr[Z] OR OSeatArr[Z] OR OStopArr[Z] OR HB) AND NOT Ids.Bound;
+        IF IdF = 0 AND HM <> LWORD#0 THEN IdF := 5; IdV := FirstItem(M := HM); END_IF;
+      END_FOR;
+    ELSIF Blk = 2 THEN
+      IF IdF = 0 AND NOT Ids.Known(C := VKBody[1]) THEN IdF := 1; IdV := VKBody[1]; END_IF;
+      IF IdF = 0 AND NOT Ids.Known(C := VKBody[2]) THEN IdF := 1; IdV := VKBody[2]; END_IF;
+    ELSE
+      FOR Lane := 1 TO 2 DO
+        IF IdF = 0 AND VIdBind[Lane] <> 0 THEN
+          M := Ids.Bind(Lane := Lane, C := VIdBind[Lane]);
+          IF M < 0 THEN
+            IdF := -M; IdV := VIdBind[Lane];
+          ELSE
+            TI.Retire(Item := M); O.Retire(Item := M);  (* the slot's earlier body's records are retired now *)
+          END_IF;
+        END_IF;
+      END_FOR;
+      IF IdF = 0 AND NOT Ids.Known(C := VFItem[1]) THEN IdF := 1; IdV := VFItem[1]; END_IF;
+      IF IdF = 0 AND NOT Ids.Known(C := VFItem[2]) THEN IdF := 1; IdV := VFItem[2]; END_IF;
+      IF IdF = 0 AND NOT Ids.Known(C := VWBody[1]) THEN IdF := 1; IdV := VWBody[1]; END_IF;
+      IF IdF = 0 AND NOT Ids.Known(C := VWBody[2]) THEN IdF := 1; IdV := VWBody[2]; END_IF;
+      FOR Z := 1 TO 32 DO
+        HW := INT_TO_WORD(VSHi[Z]); HS := WORD_TO_INT(HW AND WORD#16#7F);
+        IF IdF = 0 AND HW <> WORD#0 AND ((HW AND WORD#16#E080) <> WORD#0 OR HS <= 32 OR HS > 64) THEN IdF := 4; IdV := Z; END_IF;
+      END_FOR;
+      FOR Z := 1 TO 32 DO
+        HW := INT_TO_WORD(VSHi[Z]); HS := WORD_TO_INT(HW AND WORD#16#7F); HB := LWORD#0;
+        IF HW <> WORD#0 AND HS >= 1 AND HS <= 64 THEN HB := SHL(LWORD#1, HS - 1); END_IF;
+        SPresArr[Z] := DWORD_TO_LWORD(VSPres[Z]); IF (HW AND WORD#16#100) <> WORD#0 THEN SPresArr[Z] := SPresArr[Z] OR HB; END_IF;
+        SFullyArr[Z] := DWORD_TO_LWORD(VSFully[Z]); IF (HW AND WORD#16#200) <> WORD#0 THEN SFullyArr[Z] := SFullyArr[Z] OR HB; END_IF;
+        SApprArr[Z] := DWORD_TO_LWORD(VSAppr[Z]); IF (HW AND WORD#16#400) <> WORD#0 THEN SApprArr[Z] := SApprArr[Z] OR HB; END_IF;
+        SSeatArr[Z] := DWORD_TO_LWORD(VSSeat[Z]); IF (HW AND WORD#16#800) <> WORD#0 THEN SSeatArr[Z] := SSeatArr[Z] OR HB; END_IF;
+        SStopArr[Z] := DWORD_TO_LWORD(VSStop[Z]); IF (HW AND WORD#16#1000) <> WORD#0 THEN SStopArr[Z] := SStopArr[Z] OR HB; END_IF;
+        HM := (SPresArr[Z] OR SFullyArr[Z] OR SApprArr[Z] OR SSeatArr[Z] OR SStopArr[Z] OR HB) AND NOT Ids.Bound;
+        IF IdF = 0 AND HM <> LWORD#0 THEN IdF := 5; IdV := FirstItem(M := HM); END_IF;
+      END_FOR;
+    END_IF;
+    IF IdF <> 0 THEN Ids.Fail(F := IdF, V := IdV); Latched := TRUE; END_IF;
+  END_IF;
+
   IF Blk = 1 THEN
     (* ---------------- block C: outbound receiving, then the cell ---------------- *)
     FOR Z := 1 TO 16 DO
-      OPresArr[Z] := VOPres[Z]; OFullyArr[Z] := VOFully[Z]; OApprArr[Z] := VOAppr[Z]; OSeatArr[Z] := VOSeat[Z]; OStopArr[Z] := VOStop[Z];
       OEncArr[Z] := LINT_TO_LREAL(VOEnc[Z]) * 9.094947017729282E-13; OBeltArr[Z] := LINT_TO_LREAL(VOBelt[Z]) * 9.094947017729282E-13;
       OAvailArr[Z] := (SHR(INT_TO_WORD(VOAvail[1]), Z - 1) AND WORD#1) <> WORD#0;
     END_FOR;
     FOR Lane := 1 TO 2 DO
-      ETagArr[Lane] := IdxOf(Code := VCEntryTag[Lane]);
+      ETagArr[Lane] := Ids.SlotOf(C := VCEntryTag[Lane]);
       ELoadArr[Lane] := LINT_TO_LREAL(VCEntryLoad[Lane]) * 9.094947017729282E-13;
     END_FOR;
     F := INT_TO_WORD(VCFlags[1]);
@@ -92,7 +266,7 @@ IF Req_1 <> AckVal THEN
     EClearArr[2] := (F AND WORD#16#800) <> 0; ERelArr[2] := (F AND WORD#16#1000) <> 0; EStopArr[2] := (F AND WORD#16#2000) <> 0;
     (* S0-6P: apply a reconciliation decided in Python on a native witness (the PLC requests, never decides) *)
     IF NOT Latched AND VORecSeq[1] <> 0 AND VORecSeq[1] <> O.RecAck THEN
-      Reason := O.Reconcile(Seq := VORecSeq[1], Item := IdxOf(Code := VORecItem[1]), Outcome := VORecOutcome[1], Tick := Tick);
+      Reason := O.Reconcile(Seq := VORecSeq[1], Item := Ids.SlotOf(C := VORecItem[1]), Outcome := VORecOutcome[1], Tick := Tick);
     END_IF;
     (* S1 W1: external boundary collection pause (S2 full-stocks case); an issued request stays issued *)
     IF NOT Latched AND $out_collection$ THEN O.SetPause(On := VOColPause[1] <> 0); END_IF;
@@ -100,22 +274,26 @@ IF Req_1 <> AckVal THEN
       O.Step(Tick := Tick, Present := OPresArr, Fully := OFullyArr, Approach := OApprArr, Seated := OSeatArr, Stopped := OStopArr,
              Encoder := OEncArr, Belt := OBeltArr, Available := OAvailArr, ETag := ETagArr, ELoad := ELoadArr,
              ERobotClear := EClearArr, EReleased := ERelArr, EStopped := EStopArr);
+      (* S1 W4: a body shipped at the boundary frees its slot *)
+      FOR M := 1 TO O.ShipN DO Ids.Free(Slot := O.ShipSlot[M]); END_FOR;
     END_IF;
     (* the R2 image, now from this program's own controllers *)
     NReady := 0;
     FOR Lane := 1 TO 2 DO
       M := VCPickCand[Lane];
-      IF Lane = 1 THEN WReady := M <> 0 AND WA.Claimed(Code := M); ELSE WReady := M <> 0 AND WB.Claimed(Code := M); END_IF;
+      Z := Ids.SlotOf(C := M);
+      IF Lane = 1 THEN WReady := M <> 0 AND WA.Claimed(Code := M, Slot := Z); ELSE WReady := M <> 0 AND WB.Claimed(Code := M, Slot := Z); END_IF;
       IF WReady THEN
         NReady := NReady + 1; Ready[NReady] := M;
-        IF Lane = 1 THEN Gross[NReady] := WA.ClaimedGross(Code := M); ELSE Gross[NReady] := WB.ClaimedGross(Code := M); END_IF;
+        IF Lane = 1 THEN Gross[NReady] := WA.ClaimedGross(Code := M, Slot := Z); ELSE Gross[NReady] := WB.ClaimedGross(Code := M, Slot := Z); END_IF;
       END_IF;
     END_FOR;
     FOR M := NReady + 1 TO 4 DO Ready[M] := 0; Gross[M] := 0.0; END_FOR;
     NClaimedOut := 0;
     FOR M := 1 TO 4 DO Claimed[M] := 0; END_FOR;
-    FOR M := 1 TO O.NPending DO
-      IF O.PdReceivedTick[M] >= 0 AND NClaimedOut < 4 THEN NClaimedOut := NClaimedOut + 1; Claimed[NClaimedOut] := CodeOf(Idx := O.PdItem[M]); END_IF;
+    (* S1 W4: the four newest received deliveries (the same set whenever at most four were received) *)
+    FOR M := O.NPending TO 1 BY -1 DO
+      IF O.PdReceivedTick[M] >= 0 AND NClaimedOut < 4 THEN NClaimedOut := NClaimedOut + 1; Claimed[NClaimedOut] := Ids.CodeOf(Slot := O.PdItem[M]); END_IF;
     END_FOR;
     GripLoad := LINT_TO_LREAL(VCGripLoad[1]) * 9.094947017729282E-13; QLoad := LINT_TO_LREAL(VCQLoad[1]) * 9.094947017729282E-13;
     BodyX := LINT_TO_LREAL(VCProof[1]) * 9.094947017729282E-13; BodyY := LINT_TO_LREAL(VCProof[2]) * 9.094947017729282E-13;
@@ -142,13 +320,22 @@ IF Req_1 <> AckVal THEN
     IF NOT Latched THEN
 {{CELL_BODY}}
     (* the cell's messages reach this program's own endpoints at once, as in the driver; replies go to the next scan *)
+    (* S1 W4: the endpoints take slots; a message about an unbound body is an identity fault *)
+    IdMsgOk := TRUE;
     IF InSeq <> 0 THEN
-      Reason := TI.ExternalMessage(Seq := InSeq, Op := InOp, Job := InJob, Item := IdxOf(Code := InItem),
+      IF Ids.SlotOf(C := InItem) = 0 THEN Ids.Fail(F := 1, V := InItem); IdMsgOk := FALSE; END_IF;
+    END_IF;
+    IF IdMsgOk AND OutSeq <> 0 THEN
+      IF Ids.SlotOf(C := OutItem) = 0 THEN Ids.Fail(F := 1, V := OutItem); IdMsgOk := FALSE; END_IF;
+    END_IF;
+    IF NOT IdMsgOk THEN Latched := TRUE; END_IF;
+    IF IdMsgOk AND InSeq <> 0 THEN
+      Reason := TI.ExternalMessage(Seq := InSeq, Op := InOp, Job := InJob, Item := Ids.SlotOf(C := InItem),
                                    Source := $zone_pick_a$ + (InLane - 1) * ($zone_pick_b$ - $zone_pick_a$), Tick := Tick);
       InRpN := 1; InRpSeq := InSeq; InRpAcc := BOOL_TO_INT(Reason = 0); InRpReason := Reason;
     END_IF;
-    IF OutSeq <> 0 THEN
-      Reason := O.Message(Seq := OutSeq, Op := OutOp, Item := IdxOf(Code := OutItem), Route := OutRoute, PayloadTick := Tick, Gross := OutGross);
+    IF IdMsgOk AND OutSeq <> 0 THEN
+      Reason := O.Message(Seq := OutSeq, Op := OutOp, Item := Ids.SlotOf(C := OutItem), Route := OutRoute, PayloadTick := Tick, Gross := OutGross);
       OutRpN := 1; OutRpSeq := OutSeq; OutRpAcc := BOOL_TO_INT(Reason = 0); OutRpReason := Reason;
     END_IF;
 {{CELL_QOUT}}
@@ -185,14 +372,13 @@ IF Req_1 <> AckVal THEN
   ELSIF Blk = 3 AND NOT Latched THEN
     (* ---------------- block S: availability glue, weighers, fillers, inbound transport ---------------- *)
     FOR Z := 1 TO 32 DO
-      SPresArr[Z] := VSPres[Z]; SFullyArr[Z] := VSFully[Z]; SApprArr[Z] := VSAppr[Z]; SSeatArr[Z] := VSSeat[Z]; SStopArr[Z] := VSStop[Z];
       SEncArr[Z] := LINT_TO_LREAL(VSEnc[Z]) * 9.094947017729282E-13; SBeltArr[Z] := LINT_TO_LREAL(VSBelt[Z]) * 9.094947017729282E-13;
       SAvailArr[Z] := (SHR(VSAvail[1], Z - 1) AND DWORD#1) <> DWORD#0; SPermit[Z] := TRUE;
     END_FOR;
     (* lane A *)
     SPermit[$zone_cap_a$] := CapA.CDeparture;
     SAvailArr[$zone_cap_a$] := CapA.State = $cs_idle$ AND CapImgReady[1];
-    WA.Step(Tick := Tick, BodyId := VWBody[1], Indexed := (INT_TO_WORD(VWBits[1]) AND WORD#1) <> 0,
+    WA.Step(Tick := Tick, BodyId := VWBody[1], BodySlot := Ids.SlotOf(C := VWBody[1]), Indexed := (INT_TO_WORD(VWBits[1]) AND WORD#1) <> 0,
             Stopped := (INT_TO_WORD(VWBits[1]) AND WORD#2) <> 0, GrossKg := LINT_TO_LREAL(VWGross[1]) * 9.094947017729282E-13,
             LidPresent := (INT_TO_WORD(VWBits[1]) AND WORD#4) <> 0);
     SPermit[$zone_weigh_a$] := WA.Permit;
@@ -200,7 +386,7 @@ IF Req_1 <> AckVal THEN
     (* lane B *)
     SPermit[$zone_cap_b$] := CapB.CDeparture;
     SAvailArr[$zone_cap_b$] := CapB.State = $cs_idle$ AND CapImgReady[2];
-    WB.Step(Tick := Tick, BodyId := VWBody[2], Indexed := (INT_TO_WORD(VWBits[2]) AND WORD#1) <> 0,
+    WB.Step(Tick := Tick, BodyId := VWBody[2], BodySlot := Ids.SlotOf(C := VWBody[2]), Indexed := (INT_TO_WORD(VWBits[2]) AND WORD#1) <> 0,
             Stopped := (INT_TO_WORD(VWBits[2]) AND WORD#2) <> 0, GrossKg := LINT_TO_LREAL(VWGross[2]) * 9.094947017729282E-13,
             LidPresent := (INT_TO_WORD(VWBits[2]) AND WORD#4) <> 0);
     SPermit[$zone_weigh_b$] := WB.Permit;

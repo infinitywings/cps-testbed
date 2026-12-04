@@ -1,0 +1,539 @@
+{
+  "case": "outputs/dry_plc_r4_20261116/trace_v1/attempt_1",
+  "variant": "exhaust",
+  "manifest": "outputs/s1_w4_20261204/s1_w1_variant_manifest.json",
+  "twin_only": false,
+  "interventions": "synthetic_declared",
+  "program_sha256": "5277d2b293246ed18c2f56fc82fd59bee193aa64f8ece2531a2fe2bdc4d29d0e",
+  "plan_constants_source_manifest": "outputs\\s1_w4_20261204\\s1_w1_variant_manifest.json",
+  "build_receipt": {
+    "runtime_revision": "8d69d935a7915bef9b67bbea46cf87c68d112246",
+    "compiler_version": "0.7.0",
+    "compiler_revision": "fcccfbdf53704fad1f5e71dd2a05d440b9028b47",
+    "files": [
+      {
+        "path": "plc/dry_line/DryLineControl.st",
+        "sha256": "5277d2b293246ed18c2f56fc82fd59bee193aa64f8ece2531a2fe2bdc4d29d0e",
+        "bytes": 202644
+      },
+      {
+        "path": "plc/dry_line/modbus_io.c",
+        "sha256": "fbf5dbea80a9a1ca41d9cc59131300e6520da6b50bd20d72ae3cda398288d257",
+        "bytes": 9107
+      },
+      {
+        "path": "external/openplc-runtime/build/plc_main",
+        "sha256": "2ad3997c890a8012d3c032defbfb12c0fa2537a41270a933f538f32fb7578079",
+        "bytes": 157920
+      },
+      {
+        "path": "outputs/s1_w4_20261204/acc/plc_build_variant/build/libplc_dry.so",
+        "sha256": "283c8762af833504a8f544e7b628ba348e90a8a5557d7e1fefc37c2c92936ae7",
+        "bytes": 950992
+      },
+      {
+        "path": "outputs/s1_w4_20261204/acc/plc_build_variant/build/cps_modbus.so",
+        "sha256": "e60e25ac4551f3b470a52e983b3ea2a351e64d5466c64b6e6a748775aa811a58",
+        "bytes": 16984
+      },
+      {
+        "path": "outputs/s1_w4_20261204/acc/plc_build_variant/generated/compile_receipt.json",
+        "sha256": "7a4ecf67c749aa283845ffa632ae27d390a56ffdd94e9774d51b62baa3008904",
+        "bytes": 275
+      },
+      {
+        "path": "plc/dry_line/plan_constants.json",
+        "sha256": "bce49596b58b28e2422e99c4bbb36efbc67f34cc4f1f4b27e419be58daa61170",
+        "bytes": 6266
+      },
+      {
+        "path": "plc/robot_cell/RobotCellControl.st.in",
+        "sha256": "83206a2679058acb8cf834155c630c6bff1ae160e87992fffa79eef833cf51aa",
+        "bytes": 51263
+      },
+      {
+        "path": "plc/dry_line/Stations.st.in",
+        "sha256": "c82631a105e8f26813bb93b050571dd8a70afe14f19cadb3c6654622cca088af",
+        "bytes": 11059
+      },
+      {
+        "path": "plc/dry_line/Transport.st.in",
+        "sha256": "cad39ba3da8b1eaffb6bae809782c035fb1c53a24419cebf6072d829fb385c6e",
+        "bytes": 12467
+      },
+      {
+        "path": "plc/dry_line/Outbound.st.in",
+        "sha256": "6529690d5eeba49898de37b5910f42dd6209f9f62e0a0eb43e830e2c8455d668",
+        "bytes": 13516
+      },
+      {
+        "path": "plc/dry_line/DryLineProgram.st.in",
+        "sha256": "780a60c260c49116452bf9c8c56994ff4c742b0d28139f3c27ab1756a56c38bb",
+        "bytes": 25092
+      },
+      {
+        "path": "setup/gen_dry_plc.py",
+        "sha256": "b4e70427e00e00b14fe667875ac80bd1c647ad937290b947c60c633d267cde7b",
+        "bytes": 19297
+      },
+      {
+        "path": "setup/gen_cell_plc.py",
+        "sha256": "45fac07dc6a5c8406089275fe11b399c2af8fe319f2e7365197801cf1a956a5e",
+        "bytes": 9462
+      },
+      {
+        "path": "sim/materialflow/cell_plc.py",
+        "sha256": "1919bed6acefd1e06bd836d2ba6d389f19503e42494faaad5ca05911a51bde86",
+        "bytes": 36023
+      },
+      {
+        "path": "sim/materialflow/dry_io.py",
+        "sha256": "3ee4a1edfd014e1408028042c512bc5bcf698c81d5bfdf6327c6c8808c5dbc32",
+        "bytes": 10679
+      }
+    ]
+  },
+  "final": {
+    "IdFault": [
+      2
+    ],
+    "IdFaultCode": [
+      1033
+    ],
+    "IdBinds": [
+      46
+    ],
+    "IdFrees": [
+      0
+    ],
+    "IdBindSlot": [
+      63,
+      64
+    ],
+    "IdOverflow": [
+      0
+    ],
+    "SafeLatched": 1,
+    "IdSlotHi": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "transactions": {
+    "K": 7366,
+    "C": 7366,
+    "S": 3683
+  },
+  "mismatched_transactions": 0,
+  "first_mismatches": [],
+  "timeline": {
+    "binds": [
+      {
+        "tick": 216000,
+        "item": "A009",
+        "slot": 19
+      },
+      {
+        "tick": 216000,
+        "item": "B009",
+        "slot": 20
+      },
+      {
+        "tick": 216060,
+        "item": "A010",
+        "slot": 21
+      },
+      {
+        "tick": 216060,
+        "item": "B010",
+        "slot": 22
+      },
+      {
+        "tick": 216120,
+        "item": "A011",
+        "slot": 23
+      },
+      {
+        "tick": 216120,
+        "item": "B011",
+        "slot": 24
+      },
+      {
+        "tick": 216180,
+        "item": "A012",
+        "slot": 25
+      },
+      {
+        "tick": 216180,
+        "item": "B012",
+        "slot": 26
+      },
+      {
+        "tick": 216240,
+        "item": "A013",
+        "slot": 27
+      },
+      {
+        "tick": 216240,
+        "item": "B013",
+        "slot": 28
+      },
+      {
+        "tick": 216300,
+        "item": "A014",
+        "slot": 29
+      },
+      {
+        "tick": 216300,
+        "item": "B014",
+        "slot": 30
+      },
+      {
+        "tick": 216360,
+        "item": "A015",
+        "slot": 31
+      },
+      {
+        "tick": 216360,
+        "item": "B015",
+        "slot": 32
+      },
+      {
+        "tick": 216420,
+        "item": "A016",
+        "slot": 33
+      },
+      {
+        "tick": 216420,
+        "item": "B016",
+        "slot": 34
+      },
+      {
+        "tick": 216480,
+        "item": "A017",
+        "slot": 35
+      },
+      {
+        "tick": 216480,
+        "item": "B017",
+        "slot": 36
+      },
+      {
+        "tick": 216540,
+        "item": "A018",
+        "slot": 37
+      },
+      {
+        "tick": 216540,
+        "item": "B018",
+        "slot": 38
+      },
+      {
+        "tick": 216600,
+        "item": "A019",
+        "slot": 39
+      },
+      {
+        "tick": 216600,
+        "item": "B019",
+        "slot": 40
+      },
+      {
+        "tick": 216660,
+        "item": "A020",
+        "slot": 41
+      },
+      {
+        "tick": 216660,
+        "item": "B020",
+        "slot": 42
+      },
+      {
+        "tick": 216720,
+        "item": "A021",
+        "slot": 43
+      },
+      {
+        "tick": 216720,
+        "item": "B021",
+        "slot": 44
+      },
+      {
+        "tick": 216780,
+        "item": "A022",
+        "slot": 45
+      },
+      {
+        "tick": 216780,
+        "item": "B022",
+        "slot": 46
+      },
+      {
+        "tick": 216840,
+        "item": "A023",
+        "slot": 47
+      },
+      {
+        "tick": 216840,
+        "item": "B023",
+        "slot": 48
+      },
+      {
+        "tick": 216900,
+        "item": "A024",
+        "slot": 49
+      },
+      {
+        "tick": 216900,
+        "item": "B024",
+        "slot": 50
+      },
+      {
+        "tick": 216960,
+        "item": "A025",
+        "slot": 51
+      },
+      {
+        "tick": 216960,
+        "item": "B025",
+        "slot": 52
+      },
+      {
+        "tick": 217020,
+        "item": "A026",
+        "slot": 53
+      },
+      {
+        "tick": 217020,
+        "item": "B026",
+        "slot": 54
+      },
+      {
+        "tick": 217080,
+        "item": "A027",
+        "slot": 55
+      },
+      {
+        "tick": 217080,
+        "item": "B027",
+        "slot": 56
+      },
+      {
+        "tick": 217140,
+        "item": "A028",
+        "slot": 57
+      },
+      {
+        "tick": 217140,
+        "item": "B028",
+        "slot": 58
+      },
+      {
+        "tick": 217200,
+        "item": "A029",
+        "slot": 59
+      },
+      {
+        "tick": 217200,
+        "item": "B029",
+        "slot": 60
+      },
+      {
+        "tick": 217260,
+        "item": "A030",
+        "slot": 61
+      },
+      {
+        "tick": 217260,
+        "item": "B030",
+        "slot": 62
+      },
+      {
+        "tick": 217320,
+        "item": "A031",
+        "slot": 63
+      },
+      {
+        "tick": 217320,
+        "item": "B031",
+        "slot": 64
+      }
+    ],
+    "exits": [],
+    "retire": {
+      "after": {
+        "ONPending": 1,
+        "OPdItem": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "SNExt": 2,
+        "SXState": [
+          2,
+          2,
+          0,
+          0
+        ]
+      },
+      "before": {
+        "ONPending": 1,
+        "OPdItem": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "SNExt": 2,
+        "SXState": [
+          2,
+          2,
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "fault_at": {
+    "frame": 43476,
+    "block": "S",
+    "tick": 217380,
+    "fault": [
+      2,
+      1033
+    ],
+    "name": "slots_exhausted"
+  },
+  "plc_fault": [
+    2,
+    1033
+  ],
+  "high_word_transactions": {
+    "OHi": 0,
+    "SHi": 0
+  },
+  "twin_bound_slots": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64
+  ],
+  "twin_completed": [
+    "A000"
+  ],
+  "twin_shipped": [],
+  "rows_sha256": "db4995027e1e0b5951c1ce525c67565a99b6e3ac70ff6b002ca43b565d8bdbd5",
+  "checks": {
+    "zero_mismatches": true,
+    "twin_fault_as_declared": true,
+    "plc_fault_equal": true,
+    "tail_compared": true
+  },
+  "passed": true,
+  "runtime_exit": 0
+}

@@ -1,0 +1,10 @@
+{
+  "w4_trace": "outputs/s1_w4_20261204/acc/r4p1_replay/plc_trace.jsonl.gz",
+  "w1_trace": "s1_w1_20261203/r4p1_replay/plc_trace.jsonl.gz",
+  "rows": 25490,
+  "rows_differing_from_w1_after_projection": 0,
+  "rows_with_nonzero_appended_words": 0,
+  "first_differences": [],
+  "projected_sha256": "daa00f7cd6fe1faf62595323d5cc595841d88833e0894e6982d262c09cb42935",
+  "passed": true
+}

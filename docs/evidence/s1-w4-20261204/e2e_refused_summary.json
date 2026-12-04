@@ -1,0 +1,142 @@
+{
+  "case": "outputs/dry_plc_r4_20261116/trace_v1/attempt_1",
+  "variant": "refused",
+  "build_receipt": {
+    "runtime_revision": "8d69d935a7915bef9b67bbea46cf87c68d112246",
+    "compiler_version": "0.7.0",
+    "compiler_revision": "fcccfbdf53704fad1f5e71dd2a05d440b9028b47",
+    "files": [
+      {
+        "path": "plc/dry_line/DryLineControl.st",
+        "sha256": "72745eebde47caffaf683cda62049936f10e98036dead9d84fcbc3883fd2a0dc",
+        "bytes": 202636
+      },
+      {
+        "path": "plc/dry_line/modbus_io.c",
+        "sha256": "fbf5dbea80a9a1ca41d9cc59131300e6520da6b50bd20d72ae3cda398288d257",
+        "bytes": 9107
+      },
+      {
+        "path": "external/openplc-runtime/build/plc_main",
+        "sha256": "2ad3997c890a8012d3c032defbfb12c0fa2537a41270a933f538f32fb7578079",
+        "bytes": 157920
+      },
+      {
+        "path": "outputs/s1_w4_20261204/acc/plc_build_acc/build/libplc_dry.so",
+        "sha256": "996bf0a1293658e156824349b548d3a5df9f036633ae013a43cffffc4e132ce6",
+        "bytes": 950960
+      },
+      {
+        "path": "outputs/s1_w4_20261204/acc/plc_build_acc/build/cps_modbus.so",
+        "sha256": "e60e25ac4551f3b470a52e983b3ea2a351e64d5466c64b6e6a748775aa811a58",
+        "bytes": 16984
+      },
+      {
+        "path": "outputs/s1_w4_20261204/acc/plc_build_acc/generated/compile_receipt.json",
+        "sha256": "b84a34f20f221abbe455606e44fe42abc3738a2ad324b93b9696de68725cfb6b",
+        "bytes": 275
+      },
+      {
+        "path": "plc/dry_line/plan_constants.json",
+        "sha256": "69b7a735f035e55d3112ab18068cd176c66b35db0c8f26f1791e3d2411f834a9",
+        "bytes": 6268
+      },
+      {
+        "path": "plc/robot_cell/RobotCellControl.st.in",
+        "sha256": "83206a2679058acb8cf834155c630c6bff1ae160e87992fffa79eef833cf51aa",
+        "bytes": 51263
+      },
+      {
+        "path": "plc/dry_line/Stations.st.in",
+        "sha256": "c82631a105e8f26813bb93b050571dd8a70afe14f19cadb3c6654622cca088af",
+        "bytes": 11059
+      },
+      {
+        "path": "plc/dry_line/Transport.st.in",
+        "sha256": "cad39ba3da8b1eaffb6bae809782c035fb1c53a24419cebf6072d829fb385c6e",
+        "bytes": 12467
+      },
+      {
+        "path": "plc/dry_line/Outbound.st.in",
+        "sha256": "6529690d5eeba49898de37b5910f42dd6209f9f62e0a0eb43e830e2c8455d668",
+        "bytes": 13516
+      },
+      {
+        "path": "plc/dry_line/DryLineProgram.st.in",
+        "sha256": "780a60c260c49116452bf9c8c56994ff4c742b0d28139f3c27ab1756a56c38bb",
+        "bytes": 25092
+      },
+      {
+        "path": "setup/gen_dry_plc.py",
+        "sha256": "b4e70427e00e00b14fe667875ac80bd1c647ad937290b947c60c633d267cde7b",
+        "bytes": 19297
+      },
+      {
+        "path": "setup/gen_cell_plc.py",
+        "sha256": "45fac07dc6a5c8406089275fe11b399c2af8fe319f2e7365197801cf1a956a5e",
+        "bytes": 9462
+      },
+      {
+        "path": "sim/materialflow/cell_plc.py",
+        "sha256": "1919bed6acefd1e06bd836d2ba6d389f19503e42494faaad5ca05911a51bde86",
+        "bytes": 36023
+      },
+      {
+        "path": "sim/materialflow/dry_io.py",
+        "sha256": "3ee4a1edfd014e1408028042c512bc5bcf698c81d5bfdf6327c6c8808c5dbc32",
+        "bytes": 10679
+      }
+    ]
+  },
+  "witness_kind": "synthetic_declared",
+  "transactions": {
+    "K": 7087,
+    "C": 7087,
+    "S": 3543
+  },
+  "mismatched_transactions": 0,
+  "first_mismatches": [],
+  "timeline": {
+    "departed_seen_tick": 164010,
+    "item": "A000",
+    "route": "REJECT",
+    "entry": "REJECT_00",
+    "transfer_id": "outbound_1_A000",
+    "plc_ack": 0,
+    "plc_reason": 0,
+    "plc_fault_held_tick": 199980,
+    "plc_request_first_tick": 199980,
+    "plc_request_last_tick": 212610,
+    "request_raised_tick": 200010,
+    "decision_tick": 200610,
+    "witness": {
+      "observer": "native.outbound_contact",
+      "item_id": "A000",
+      "kind": "synthetic_s06p",
+      "tick": 200609,
+      "zone": "SCRAP_BIN",
+      "checks": {
+        "fully_inside": true,
+        "supported": true
+      }
+    },
+    "refused": "Reconciliation requires a trusted, current, supported location witness for this item",
+    "twin_final_state": "FAULT_HELD",
+    "twin_requests_final": {
+      "REJECT": "A000"
+    },
+    "twin_location": null
+  },
+  "final_plc_state": 4,
+  "checks": {
+    "zero_mismatches": true,
+    "held_then_requested": true,
+    "decided": true,
+    "final_state_as_variant": true,
+    "request_cleared_iff_decided": true,
+    "ack_and_reason": true
+  },
+  "passed": true,
+  "rows_sha256": "08f2cf3aa1979b1f6506edac27f8d50e3472c14f26feb0bf0229345c1905ec5c",
+  "runtime_exit": 0
+}

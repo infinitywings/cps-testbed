@@ -2,8 +2,9 @@
      Capper  <- sim/materialflow/capping.py CapControl
      Filler  <- sim/materialflow/filling.py FillerControl (+ protect_feed, the driver's feed interlock)
      Weigher <- sim/materialflow/weighing.py WeighControl
-   Item and lid codes as in sim/materialflow/cell_plc.py; item index = (code / 1000 - 1) * 1000 + code MOD 1000 - 1 is
-   not used here: per-item records use the dense body index 0..17 given by the adapter (lane * 9 + n). *)
+   Item and lid codes as in sim/materialflow/cell_plc.py. S1 W4: the capper and filler records are rings of 16 with a
+   running count (only the count and the last entry are read); the weigher's claims are per identity slot (1..64, given
+   by the program's IdTable), so a stale claim of a slot's earlier body never matches its new code. *)
 
 FUNCTION_BLOCK Capper
   VAR_OUTPUT
@@ -16,6 +17,7 @@ FUNCTION_BLOCK Capper
     ClaimBody : ARRAY[1..16] OF INT;
     ClaimLid : ARRAY[1..16] OF INT;
     ClaimTick : ARRAY[1..16] OF LINT;
+    LastClaim : INT := 0;  (* ring position of the last claim *)
     (* command *)
     CHold, CGuidesClose, CBodyStopDown, CSourceStopDown, CPusherDown, CFingersOut, CHeadDown, CCreep, CSourceBelt, CDeparture : BOOL;
     CPusher : INT := 1;  (* 1 home, 2 feed, 3 relieve *)
@@ -71,7 +73,8 @@ FUNCTION_BLOCK Capper
     ELSIF State = CS#UNLOAD AND HeadUp THEN State := CS#OPEN_GUIDES;
     ELSIF State = CS#OPEN_GUIDES AND GuidesOpen THEN State := CS#LOWER_BODY_STOP;
     ELSIF State = CS#LOWER_BODY_STOP AND BodyStopDown THEN
-      IF NClaims < 16 THEN NClaims := NClaims + 1; ClaimBody[NClaims] := Body; ClaimLid[NClaims] := Lid; ClaimTick[NClaims] := Tick; END_IF;
+      NClaims := NClaims + 1; LastClaim := (NClaims - 1) MOD 16 + 1;
+      ClaimBody[LastClaim] := Body; ClaimLid[LastClaim] := Lid; ClaimTick[LastClaim] := Tick;
       State := CS#DONE;
     ELSIF State = CS#DONE AND BodyId <> Body THEN
       State := CS#IDLE; Body := 0; Lid := 0; Since := -1;
@@ -115,6 +118,7 @@ FUNCTION_BLOCK Filler
     DoneItem : ARRAY[1..16] OF INT;
     DoneTick : ARRAY[1..16] OF LINT;
     DoneLoad : ARRAY[1..16] OF LREAL;
+    LastDone : INT := 0;  (* ring position of the last completion *)
     CClamp, CNozzle, CValve, CDeparture, CFeed : BOOL;
   END_VAR
 
@@ -154,7 +158,8 @@ FUNCTION_BLOCK Filler
     END_IF;
     IF State = FS#RAISE AND NozzleUp THEN State := FS#UNCLAMP; END_IF;
     IF State = FS#UNCLAMP AND ClampOpen THEN
-      IF NDone < 16 THEN NDone := NDone + 1; DoneItem[NDone] := Item; DoneTick[NDone] := Tick; DoneLoad[NDone] := Filtered; END_IF;
+      NDone := NDone + 1; LastDone := (NDone - 1) MOD 16 + 1;
+      DoneItem[LastDone] := Item; DoneTick[LastDone] := Tick; DoneLoad[LastDone] := Filtered;
       State := FS#DONE;
     END_IF;
     IF State = FS#DONE AND ItemId <> Item THEN
@@ -181,46 +186,38 @@ FUNCTION_BLOCK Weigher
     NSamples : INT := 0;
     Gross : ARRAY[1..64] OF LREAL;
     LidSeen : ARRAY[1..64] OF BOOL;
-    NClaims : INT := 0;
-    ClaimItem : ARRAY[1..16] OF INT;
-    ClaimTick : ARRAY[1..16] OF LINT;
-    ClaimGross : ARRAY[1..16] OF LREAL;
-    ClaimLid : ARRAY[1..16] OF BOOL;
-    ClaimOk : ARRAY[1..16] OF BOOL;
+    NClaims : INT := 0;  (* running count *)
+    ClaimItem : ARRAY[1..64] OF INT;  (* per slot: the code of the slot's claimed body, 0 none *)
+    ClaimTick : ARRAY[1..64] OF LINT;
+    ClaimGross : ARRAY[1..64] OF LREAL;
+    ClaimLid : ARRAY[1..64] OF BOOL;
+    ClaimOk : ARRAY[1..64] OF BOOL;
+    LastGross : LREAL := 0.0;  (* gross of the last claim *)
     Permit : BOOL := FALSE;
-    Overflow : BOOL := FALSE;
+    Overflow : BOOL := FALSE;  (* the sample buffer was full *)
   END_VAR
 
   METHOD PUBLIC Claimed : BOOL
     VAR_INPUT
-      Code : INT;
+      Code, Slot : INT;
     END_VAR
-    VAR
-      K : INT;
-    END_VAR
-    Claimed := FALSE;
-    FOR K := 1 TO NClaims DO
-      IF ClaimItem[K] = Code THEN Claimed := TRUE; END_IF;
-    END_FOR;
+    Claimed := Code <> 0 AND Slot >= 1 AND Slot <= 64;
+    IF Claimed THEN Claimed := ClaimItem[Slot] = Code; END_IF;
   END_METHOD
 
   METHOD PUBLIC ClaimedGross : LREAL
     VAR_INPUT
-      Code : INT;
-    END_VAR
-    VAR
-      K : INT;
+      Code, Slot : INT;
     END_VAR
     ClaimedGross := 0.0;
-    FOR K := 1 TO NClaims DO
-      IF ClaimItem[K] = Code THEN ClaimedGross := ClaimGross[K]; END_IF;
-    END_FOR;
+    IF Claimed(Code := Code, Slot := Slot) THEN ClaimedGross := ClaimGross[Slot]; END_IF;
   END_METHOD
 
   METHOD PUBLIC Step : BOOL
     VAR_INPUT
       Tick : LINT;
       BodyId : INT;
+      BodySlot : INT;  (* S1 W4: the identity slot of BodyId *)
       Indexed, Stopped : BOOL;
       GrossKg : LREAL;
       LidPresent : BOOL;
@@ -236,7 +233,7 @@ FUNCTION_BLOCK Weigher
       Step := TRUE;
       RETURN;
     END_IF;
-    IF Claimed(Code := BodyId) THEN Permit := TRUE; Step := TRUE; RETURN; END_IF;
+    IF Claimed(Code := BodyId, Slot := BodySlot) THEN Permit := TRUE; Step := TRUE; RETURN; END_IF;
     IF Item <> BodyId THEN Item := BodyId; Since := Tick; NSamples := 0; END_IF;
     IF NSamples < 64 THEN
       NSamples := NSamples + 1; Gross[NSamples] := GrossKg; LidSeen[NSamples] := LidPresent;
@@ -250,11 +247,10 @@ FUNCTION_BLOCK Weigher
       AllLid := AllLid AND LidSeen[K];
     END_FOR;
     Mean := Sum / INT_TO_LREAL(NSamples);
-    IF NClaims < 16 THEN
-      NClaims := NClaims + 1; ClaimItem[NClaims] := Item; ClaimTick[NClaims] := Tick; ClaimGross[NClaims] := Mean;
-      ClaimLid[NClaims] := AllLid; ClaimOk[NClaims] := ABS(Mean - $weigh_nominal_kg$) <= $weigh_tolerance_kg$ AND AllLid;
-    ELSE
-      Overflow := TRUE;
+    NClaims := NClaims + 1; LastGross := Mean;
+    IF BodySlot >= 1 AND BodySlot <= 64 THEN
+      ClaimItem[BodySlot] := Item; ClaimTick[BodySlot] := Tick; ClaimGross[BodySlot] := Mean;
+      ClaimLid[BodySlot] := AllLid; ClaimOk[BodySlot] := ABS(Mean - $weigh_nominal_kg$) <= $weigh_tolerance_kg$ AND AllLid;
     END_IF;
     Permit := TRUE;
     Step := TRUE;
