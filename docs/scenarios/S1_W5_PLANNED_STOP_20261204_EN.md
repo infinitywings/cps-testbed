@@ -1,0 +1,325 @@
+# Goal 2 M1 W5: planned stop (4 December 2026)
+
+Workstream W5 of the [S1 prerequisites declaration](S1_PREREQUISITES_DECLARATION_20261203_EN.md)
+(decision D5) adds an orderly planned stop at PLC level for the S1 campaign:
+
+- the cell stops releasing new orders;
+- the transfers already in flight complete under their own reservations;
+- both wet lines hold at a phase boundary;
+- after a declared hold, operation resumes.
+
+The C3 journal restart is exercised at the STOPPED state.
+
+The design below was committed before any implementation. Results follow it. Every behaviour is
+opt-in through one plan key. Programs generated from a manifest without the key compile the new
+code but never run it, so their behaviour and identities are unchanged.
+
+## Design
+
+### Plan key (opt-in)
+
+The plan's top-level key `planned_stop`:
+
+```
+{"declaration": "docs/scenarios/S1_W5_PLANNED_STOP_20261204_EN.md#design",
+ "stop_at_s": <positive number>, "hold_s": <positive number>, "stop_timeout_s": <positive number>}
+```
+
+- `sim/materialflow/planned_stop.py` (new) checks the key:
+  - exactly these four keys;
+  - the declaration literal;
+  - finite positive numbers;
+  - `stop_at_s` and `hold_s` on the 0.1 s tick grid;
+  - `stop_timeout_s` at least 60 s.
+- An absent key means the old behaviour. A malformed key is refused by every generator and by the S1 check.
+
+**S1 plan v3.** The new file is `configs/design/robot_packaging_native_line_hfix_s1_v3.json`. It
+is v2 plus `planned_stop` and new `id`/`lineage` values:
+
+| Field | Value | Reason |
+|---|---|---|
+| `stop_at_s` | 5400 | mid-campaign; both lines are joined and orders remain |
+| `hold_s` | 300 | |
+| `stop_timeout_s` | 3600 | covers a batch charged just before the stop running to its release point |
+
+v2 stays unchanged as W3b's record. `s1_campaign.check_s1_plan` checks the key when it is present.
+The campaign length (10,800 s) is not changed. The throughput cost of the stop is measured in the
+S1 run, not assumed.
+
+### States (dry part, block C)
+
+`PStopState`: 0 RUN, 1 STOPPING, 2 STOPPED, 3 RESUMING.
+
+**Commands.** A command is a sequence number and a command word (`PStopSeq`, `PStopCmd`), written
+by the driver into every transaction once issued. It is applied once: at the top of block C, when
+`PStopSeq <> 0` and differs from `PStopAck`, the PLC sets `PStopAck := PStopSeq` and then applies:
+
+| Command | Accepted in state | Effect |
+|---|---|---|
+| 1 stop | RUN | RUN -> STOPPING |
+| 2 resume | STOPPED | STOPPED -> RESUMING |
+| anything else, or a valid command in another state | | `PStopRefused := PStopRefused + 1`, no state change |
+
+**Order withholding.** In STOPPING and STOPPED, after block C has built the robot cell's ready list
+from the weigher claims and before the cell body runs, the PLC:
+
+- sets `PStopHeldOrders := NReady`;
+- sets `NReady := 0`, with `Ready[1..4] := 0` and `Gross[1..4] := 0.0`.
+
+The cell therefore starts no new pick. In every other state `PStopHeldOrders := 0`.
+
+- The cell reads the ready list only in `LOAD` with `L.State = IDLE` (its `_select`). A robot
+  cycle in progress, and its unload, therefore run to completion under their own reservations.
+- The twin passes an empty candidate set (`cell_control._select` is likewise called only in
+  `IDLE`).
+
+**Departure gating (block S).** This is applied after the station permits and before `TI.Step`:
+
+- STOPPING: `SPermit[EXT_A] := FALSE; SPermit[EXT_B] := FALSE`. No new body (order) leaves the
+  external boundary zone into a lane. Every body already past `EXT` continues through filling,
+  capping and weighing to the next resting point. Staging moves upstream of `EXT` complete; bodies
+  queue behind it.
+- STOPPED: `SPermit[Z] := FALSE` for all 32 inbound zones, so the inbound line is frozen.
+- RUN and RESUMING: no change.
+
+**Not gated:** outbound receiving (`O.Step`), boundary collection (an external actor, with its
+own W1 pause), the robot's in-flight messages, the boundary supply of external stock into a
+staging zone vacated during STOPPING, and the dose grants (see below). Gating these would
+interrupt transfers that already hold reservations.
+
+**In flight.** At the end of block C, after the cell body and its messages, the PLC computes
+`PStopInFlight` as a bitmask:
+
+| Bit | Meaning |
+|---|---|
+| 0 | inbound transfer active (`TI.NActive > 0`) |
+| 1 | outbound transfer active (`O.T.NActive > 0`) |
+| 2, 3 | capper A, B in a state other than IDLE or DONE (FAULT counts) |
+| 4, 5 | filler A, B in CLAMP, LOWER, TAIL, RAISE, UNCLAMP or FAULT |
+| 6, 7 | weigher A, B: body present (`Item <> 0`) and not yet claimed (`NOT Permit`) |
+| 8 | robot busy: `CellFault <> 0 OR NOT ((Mode = 1 AND L.State = IDLE AND NOT ResetNeeded) OR Mode = 3)` |
+
+A filler in **FILL** (valve commanded, waiting for or receiving its dose) is not a dry in-flight
+term. Its dose is a wet-side transfer, and a dose in progress is covered by the wet held
+condition (gate C, below). A filler that waits for a dose its receiver cannot give is a resting
+state. Counting it would deadlock the stop, because the next batch's release is held by the stop
+itself. On resume, the held release proceeds and the fill completes. A station fault (capper or
+filler FAULT) blocks STOPPED, so the stop timeout reports it.
+
+**Transitions at the end of block C:**
+
+- STOPPING -> STOPPED when `PStopInFlight = 0 AND PStopWetHeld`;
+- RESUMING -> RUN when `PStopWetFree`.
+
+A command and a transition can fall in the same block C.
+
+- The state machine runs only when the program was generated with the key and is not latched.
+- A latched program keeps its state.
+- Blocks K and S read `PStopState` but never change it.
+
+`PStopWetHeld` and `PStopWetFree` are program BOOLs.
+
+- In the dry-only program, nothing writes them. They are TRUE constants: STOPPED depends on the
+  dry mask alone, and RESUMING -> RUN happens in the block C that accepts the resume.
+- In plant programs generated with the key, the wet statements write them on every wet transaction.
+  Their initial values are FALSE (held) and TRUE (free).
+
+`PStopWet` (output) = bit 0 `PStopWetHeld`, bit 1 `PStopWetFree`.
+
+### Wet hold points (plant programs)
+
+`plc/wet_line/WetLineControl.st` (plan P, frozen) is not edited. The plant generators patch the
+lifted `LineRecipe` after the W3b patches:
+
+- `Scan` gains the input `PStopHold`, the internal `PHold`, and the output `PHeldNow` (reset on
+  every scan).
+- **Charge:** `IF Phase = 0 AND Tn >= StartS AND NOT Hold AND NOT PHold THEN`. No new batch is
+  charged.
+- **CIP start:** `IF Phase = 0 AND NOT PHold THEN` (`StepCip`). No new CIP starts.
+- **Release point:** the W3b phase-7 block becomes
+  `IF RHold OR PHold THEN (PHold: PHeldNow := TRUE; RHold: RHeldNow, RHeldSeen as W3b) ELSE (W3b release) END_IF`.
+  - A cooled batch stays in the reactor under the cool phase's control, as with the W3b release
+    hold.
+  - The W3b words count only `RHold` episodes, so they are unchanged by a stop.
+- Everything in progress continues to the next of these points:
+  - water, stock, mix, transfer, heat, hold, cool, up to the release point;
+  - an open release runs to `Reactor <= 1.0`, then `NextStep` takes the line to phase 0, held,
+    or 9, done;
+  - an open CIP runs to its end (phase 0 or 9);
+  - an open buffer discharge (`StepDischarge`) is never gated.
+
+**Wet held condition, per line k** (program body, after both `Scan` calls):
+
+```
+W_PHeldK := 0, or Phase + 1 when PHold AND (Phase = 0 OR Phase = 9 OR PHeldNow) AND NOT DOpen [AND head quiet]
+```
+
+That is: 1 for wait, 8 for the release point, 10 for done.
+
+**Head quiet (gate C only).** Line 1 uses `W_GA1`, line 2 uses `W_GB2`:
+
+```
+State <> 2 AND State <> 4 AND (State <> 3 OR receiver < 0.74775 + 1.0 + 0.25)
+```
+
+- States 2 and 4 are a dose in progress and settling. Those complete before the line counts as
+  held.
+- A request that is waiting (state 3) counts as quiet only while its receiver cannot grant it.
+- Once both lines are held, no discharge is open, no release can start and no grant can be
+  issued, so the receivers do not change while STOPPED.
+
+The C1 plant program has no grant blocks (external dosing), so its condition has no head term.
+
+The hold flag is `W_PHold := <mode> AND (PStopState = 1 OR PStopState = 2)`. It is written after
+the W3b `RELEASE_HOLD_OFF` lines, so gate C still finds that anchor, and passed as `PStopHold`
+into both `Scan` calls. After the scans, the wet statements write:
+
+- `PStopWetHeld := W_PHeld1 <> 0 AND W_PHeld2 <> 0`;
+- `PStopWetFree := W_PHeld1 = 0 AND W_PHeld2 = 0`.
+
+In RESUMING, `W_PHold` is FALSE, the held words return to 0 on the next wet scan and the
+lines restart on that scan.
+
+**Interaction with the W3b release hold.** The two holds are independent inputs to the same
+point.
+
+- A batch held by W3b alone behaves exactly as before.
+- During a stop, a release that W3b would allow (receiver drained) still waits for the resume.
+- A line held by W3b at the release point is also a wet "held" line for the stop.
+
+### Registers
+
+**Dry part.** The plant addresses are identical (the dry part sits at offset 0).
+
+| Word | Name | Meaning |
+|---|---|---|
+| IW574 | `PStopSeq` | command sequence (0 = none) |
+| IW575 | `PStopCmd` | 1 stop, 2 resume |
+| QW366 | `PStopState` | 0 RUN, 1 STOPPING, 2 STOPPED, 3 RESUMING |
+| QW367 | `PStopAck` | last applied sequence |
+| QW368 | `PStopRefused` | refused commands |
+| QW369 | `PStopInFlight` | in-flight bitmask (above), as of the last block C |
+| QW370 | `PStopHeldOrders` | ready orders withheld in the last block C |
+| QW371 | `PStopWet` | bit 0 wet held, bit 1 wet free, as read by the dry part |
+
+- `sim/materialflow/dry_io`: N_IW changes from 574 to 576 and N_QW from 366 to 372. The dry
+  words stay below the wet offsets (IW600, QW400).
+- The W4 layout is added to `WRITTEN_WORD_LAYOUTS` (`W4_N_IW = 574`, `W4_N_QW = 366`).
+- Without the key, every W5 output is written as 0: the status lines are inside `IF <mode>`.
+
+**Wet channel.** Standalone numbering; the plant adds 400.
+
+| Wet word | Plant word | Name | Meaning |
+|---|---|---|---|
+| QW118 | QW518 | `PQOn` | 1 when the program was generated with the key |
+| QW119-120 | QW519-520 | `PQHeld1/2` | `W_PHeld1/2` (held code: 0, 1 wait, 8 release point, 10 done) |
+| QW121 | QW521 | `PQHold` | `W_PHold` this wet scan |
+
+- The wet plugin's N_QW in `setup/build_plant_plc.py` changes from 118 to 122.
+- `WetPLCClient(..., planned_stop=True)` reads 122 words. Every earlier client keeps its sizes.
+- The words are written inside `IF <mode>`.
+
+### Generators
+
+| Generator | Planned-stop mode |
+|---|---|
+| `setup/gen_dry_plc.py` | from `m['plan'].get('planned_stop')`: `pstop_mode`, plus the constants `zone_ext_a/b` and `cell_idle` (the R2 code of `IDLE`) |
+| `setup/gen_plant_plc.py` (C1) and `setup/gen_plant_gc_plc.py` (gate C) | from the same key; the LineRecipe patches and `W_PHold` / `W_PHeldK` / `PStopWet*` statements are always generated, the mode literal decides |
+| `setup/gen_plant_c2_plc.py` | refuses the key (C2 is the recorded single-line evidence program) |
+
+- `plan_constants.json` records the mode and the patches.
+- A missing or repeated anchor refuses the write.
+- The committed programs, regenerated from their recorded manifests (none declares the key),
+  change only by the inactive code.
+
+### Twin
+
+- `sim/materialflow/planned_stop.py` (new) holds:
+  - the plan-key check;
+  - the command, withholding, gating, in-flight and transition logic in the PLC's statement order;
+  - the wet held condition and the wet word image, decode and compare;
+  - the driver schedule (below).
+- `DryTwin` takes the command words in `block_c(..., planned_stop=(seq, cmd))`. Its attribute
+  `pstop_wet` (default 3) stands in for the wet flags.
+  - `scan_c` applies the command, withholds the candidates and evaluates the transition.
+  - `scan_s` overrides the departure permits.
+  - `encode` writes the W5 words (zero without the key).
+- `RecipePLC.pstop_hold`: per-line flags, class default None, set before `scan`. They gate the
+  charge, the CIP start and the release point exactly as above. Without them every statement is
+  unchanged.
+
+### Driver schedule
+
+`planned_stop.Schedule(key)`:
+
+- Stop: `(seq 1, cmd 1)` from the first block C with `tick >= round(stop_at_s * 600)`.
+- Resume: `(seq 2, cmd 2)` from the first block C with
+  `tick >= T_stopped + round(hold_s * 600)`, where `T_stopped` is the first block C tick at which
+  the PLC reports `PStopState = 2`.
+- The driver fails the run if the PLC does not report STOPPED within `stop_timeout_s` of the stop
+  command, or RUN within `stop_timeout_s` of the resume.
+- The schedule reads only the PLC's reported state. It never decides a transition.
+
+`DryPLCLoop` (the dry/plant driver) applies the schedule when the manifest's plan declares the
+key, and logs `planned_stop` events: issued, stopped, resumed, timeout. In plant mode the twin's
+`pstop_wet` is taken from the PLC's `PStopWet` word of the previous block-C read. The wet
+condition itself is checked against the wet twin in the wet channel.
+
+### Acceptance (launcher `docs/evidence/s1-w5-20261204/launch_w5_v1.ps1`)
+
+Every step logs its exit code; the launcher continues after a failure. All WSL and runtime steps
+run inside `Enter-RuntimeLock 'w5'` / `Exit-RuntimeLock` (`setup/runtime_lock.ps1`):
+
+- before taking the lock, the launcher waits on the Windows side until no process command line
+  matches `launch_merge_v1`, `m1ea_wait_launch` or `launch_m1ea_`;
+- the W3b `Wait-Runtime` check stays as a second guard before each runtime step.
+
+1. **Regeneration and unit tests:**
+   - every committed program regenerated from its recorded manifest (robot cell, dry, plant,
+     plant C2, plant gate C) equals the committed one (`git diff --exit-code -- plc`);
+   - `tests/test_s1_w5_planned_stop.py` (new);
+   - `test_s1_w3b_join`, `test_s1_w3a_runner`, `test_s1_w1_parity`, `test_s06p_registers`,
+     `test_s01n_v4`, `test_s1_w4_slots` and every `tests/test_materialflow_*`.
+2. **Planned-stop variant.** A declared variant manifest (the recorded R4 manifest plus a
+   `planned_stop` key) is generated with `gen_plant_plc.py` (C1 plant: R4 dry plus plan P wet),
+   compiled and built. The gate-C variant (the gate-C manifest plus the S1 v3 wet keys and
+   `planned_stop`) is generated, compiled and built. Its W5 text is checked by the unit test.
+3. **Open-loop PLC/twin parity of stop -> STOPPED -> resume** (`setup/check_s1_w5_planned_stop.py`,
+   C1 variant):
+   - The recorded R4-P1 dry transactions and the recorded DC1 v1 wet rows drive the PLC and the
+     twins. The wet rows are offset so that both wet lines are inside a batch when the stop
+     arrives. Wet ticks are interleaved before each dry transaction by time.
+   - A refused probe command, the stop, the hold and the resume are issued by the schedule.
+   - Required:
+     - 0 differences over every dry output, every wet output and every appended word;
+     - STOPPING, STOPPED and RUN reached;
+     - no EXT departure in STOPPING and no inbound departure in STOPPED;
+     - each wet line held at a declared point with no charge, CIP start or release during the hold;
+     - exactly one refusal.
+   - **Restart at STOPPED (C3-style, if feasible).** The runtime is restarted while STOPPED and
+     recovered from the journal (`plc_restart`). The recovered outputs must equal the journal and
+     the run continues to RUN with 0 differences. If it is not feasible on the C1 plant channels,
+     this is reported as not covered.
+4. **Identity replays**, with the appended words at zero:
+   - R4-P1 replay, gap and repeat;
+   - S0-6P end to end (received, diverted, refused);
+   - plant C2 build, C2-P1 and both denials;
+   - C3-P1 with its six restarts;
+   - plant gate-C build.
+
+   Each identity must equal the W1/W3b value. The legacy projections and the C2/C3 chains are
+   layout independent. The full-row hashes (`plc_trace_sha256_of_rows`, e2e `rows_sha256`)
+   depend on the layout. The checkers therefore also report a **W1 projection**: each row cut back
+   to the W1 layout (`written[:W1_N_IW] + written[N_IW:]`, `qw[:W1_N_QW]`), serialized exactly as
+   the original. It must equal the W1 full-row hashes, and every dropped word must be 0.
+
+### Not covered (declared)
+
+- No Isaac or native S1 run.
+- The native coupled worker (`native_line_worker`, whose wet twin would take `PQHold` from the
+  plant PLC) and the native robot-cycle driver are not wired to the schedule in W5. The S1 native
+  run needs that wiring. W5 wires the schedule into `DryPLCLoop` only.
+- No whole-testbed gate.
+- No unplanned (emergency) stop.
+- Outbound collection and boundary supply are not frozen in STOPPED.
+- A planned stop issued while a station is faulted ends in the stop timeout, by design.
