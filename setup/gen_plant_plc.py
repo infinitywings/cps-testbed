@@ -140,7 +140,11 @@ def planned_stop_fb(fbs):
         '          IF RHold OR PHold THEN  (* W3b: until the receiver has drained; W5: until the planned stop resumes *)\n'
         '            IF PHold THEN PHeldNow := TRUE; END_IF;\n'
         '            IF RHold THEN RHeldNow := TRUE; RHeldSeen := TRUE; END_IF;\n          ELSE\n')
-    one('      ReleaseHold, ReleaseHoldMode : BOOL;\n    END_VAR\n', '      ReleaseHold, ReleaseHoldMode : BOOL;\n      PStopHold : BOOL;\n    END_VAR\n')
+    # Revision R2: declared before ReleaseHold, in the order of the named arguments of the Scan calls (STruC++ passes a
+    # method's named arguments by position).
+    one('      ReleaseHold, ReleaseHoldMode : BOOL;\n    END_VAR\n',
+        '      PStopHold : BOOL;  (* W5; declared in call order: STruC++ passes named arguments by position *)\n'
+        '      ReleaseHold, ReleaseHoldMode : BOOL;\n    END_VAR\n')
     one('    RHold := ReleaseHold; RMode := ReleaseHoldMode; RHeldNow := FALSE;\n',
         '    RHold := ReleaseHold; RMode := ReleaseHoldMode; RHeldNow := FALSE;\n    PHold := PStopHold; PHeldNow := FALSE;\n')
     return fbs

@@ -328,6 +328,27 @@ class Programs(unittest.TestCase):
             self.assertTrue(record is None or record.get('mode') is False, d)
         self.assertNotIn('PStopHold', source('plc/wet_line/WetLineControl.st'))
 
+    def test_scan_named_arguments_in_declaration_order(self):
+        # Revision R2: STruC++ passes a method's named arguments by position, so every Scan call must name its arguments in
+        # the order of LineRecipe.Scan's VAR_INPUT declaration.
+        import re
+        import gen_plant_plc as c1
+        import gen_plant_gc_plc as gc
+        texts = {d: source(f'plc/{d}/PlantControl.st') for d in ('plant', 'plant_c2', 'plant_gc')}
+        fbs, _, body, _ = c1.wet_parts(release_hold=True, planned_stop=True, head_quiet=gc.HEAD_QUIET)
+        texts['variant'] = fbs + body
+        for d, text in texts.items():
+            block = re.search(r'METHOD PUBLIC Scan : BOOL\n    VAR_INPUT\n(.*?)    END_VAR', text, re.S).group(1)
+            declared = [n.strip() for line in block.splitlines() for n in line.split(':')[0].split(',')]
+            self.assertEqual(declared.index('PStopHold') + 1, declared.index('ReleaseHold'), d)
+            calls = re.findall(r'W_L\d\.Scan\((.*?)\);', text, re.S)
+            self.assertEqual(len(calls), 2, d)
+            for call in calls:
+                named = re.findall(r'(\w+) :=', call)
+                # (the first argument is written W_Now := in these calls; it is matched by position like every other)
+                self.assertEqual([x for x in named if x in declared], [x for x in declared if x in named], d)
+                self.assertEqual(len(named), len(declared), d)
+
     def test_generator_opt_in(self):
         import gen_dry_plc as dry
         import gen_plant_plc as c1

@@ -2042,8 +2042,8 @@ FUNCTION_BLOCK LineRecipe
     VAR_INPUT
       Now, MixKg, ReactorKg, BufferKg, Fraction1, Fraction2, ReceiverKg, ReactorK : LREAL;
       DownstreamHold : BOOL;
+      PStopHold : BOOL;  (* W5; declared in call order: STruC++ passes named arguments by position *)
       ReleaseHold, ReleaseHoldMode : BOOL;
-      PStopHold : BOOL;
     END_VAR
     Tn := Now; Mix := MixKg; Reactor := ReactorKg; Buffer := BufferKg; F1 := Fraction1; F2 := Fraction2;
     Receiver := ReceiverKg; TR := ReactorK; Hold := DownstreamHold;
