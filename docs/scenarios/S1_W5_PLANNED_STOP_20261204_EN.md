@@ -411,3 +411,62 @@ build).
 v2 after the declaration: R4-P1 replay, gap and repeat and S0-6P received, diverted and refused
 exited 0 on the final dry program (summaries `v2_*`, identities in the final results below). I
 stopped the launcher during `build_plant_c2` (exit -1 in the log is that stop).
+
+### Run v3 (4 December, 10:12 to 14:49, revisions R1 and R2): passed
+
+Launcher `launch_w5_v3.ps1` at `c2e6667` (log `launch_w5_v3.log`; summaries, build receipts and
+variant constants in `docs/evidence/s1-w5-20261204/`). It waited 9,802 s Windows-side for M1e-a
+and the merge check, then took the runtime lock with no wait. Every step exited 0.
+
+1. **Unit tests and regeneration.**
+   - Unit tests: 146 run, OK, 1 skipped.
+   - Materialflow suite: 206 run, OK.
+   - Every committed program regenerated from its recorded manifest equals the committed one
+     (`regenerated programs equal the committed ones: True`, empty diff stat).
+2. **Variants.** The C1 planned-stop variant and the gate-C variant (S1 v3 keys: per-batch join,
+   release hold, planned stop) were each generated, translated and built with g++.
+3. **Parity of stop -> STOPPED -> resume** (`parity_plc_summary.json`, `passed: true`, chain
+   `774d533c`; the twin-only run `parity_twin_summary.json` also passed):
+   - Coverage: every recorded transaction ran (K 10196, C 10196, S 5098; 59,431 wet).
+   - **0 differences** in:
+     - dry outputs, wet commands, status and numbers;
+     - the appended planned-stop words;
+     - the release-hold words, which stay zero.
+   - Timeline:
+     - the probe resume at dry tick 120000 was refused (the only refusal);
+     - stop issued at 146040, giving STOPPING with in-flight mask 269;
+     - STOPPED at 196830 with mask 0 and both wet lines held at their release points (codes [8, 8]);
+     - resume issued at 202830, giving RESUMING, then RUN at 202890;
+     - both lines released at wet tick 57714, after the resume.
+   - Checks:
+     - no EXT departure in STOPPING and no inbound departure in STOPPED;
+     - no charge, CIP start or release while held;
+     - 1,893 block-C scans withheld orders, with at most 2 orders held.
+   - **Restart at STOPPED.** The runtime was killed at dry tick 197130 (state STOPPED) and recovered
+     from the journal. All 74,043 journaled transactions were re-driven with 0 mismatches, and
+     the run then continued to RUN with 0 differences.
+4. **Identities on the default programs** (all `passed: true`, all equal to W1/W3b):
+
+   | step | legacy / chain | W1 projection | dropped non-zero |
+   |---|---|---|---|
+   | R4-P1 replay | 7795f3dd | 507a77f8 | 0 |
+   | R4-P1 gap | dcbbc4c7 | b2d5682f | 0 |
+   | R4-P1 repeat | 8ce16b66 | f96b5ee5 | 0 |
+   | S0-6P received | - | cea50506 | 0 |
+   | S0-6P diverted | - | 4c81f7b1 | 0 |
+   | S0-6P refused | - | 23f9b3df | 0 |
+   | C2-P1 | 91acad49 | - | - |
+   | C2-P1d (1.5 kg) | 2b779e59 | - | - |
+   | C2-P1d2 (2.5 kg) | b123a5a7 | - | - |
+   | C3-P1, six restarts | 61221753 (54,284 transactions, 0 mismatches) | - | - |
+
+   The full-row hashes change only with the layout: R4 replay `8a8e8175`, gap `86a79471`, repeat
+   `bcbb6685`; e2e rows `fa8a98b6`, `3b6298c7`, `d08e2018`. The plant gate-C default build passed.
+
+**Verdict:** W5 acceptance passed in v3, after two declared revisions:
+
+- R1: STruC++ cannot compile `NOT` over an expression;
+- R2: STruC++ passes named method arguments by position.
+
+v1 and v2 are preserved above: v1 found the fault R1 fixes and v2 the one R2 fixes. The twin-only parity
+cannot detect either fault, so the PLC parity is the step that carries the evidence.
