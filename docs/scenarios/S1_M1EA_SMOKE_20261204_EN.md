@@ -178,6 +178,25 @@ kept the real error, but the Kit stderr showed only the secondary one.
 - Finding for S1 and W3b: the single-runtime-per-distro limit serialises every PLC-bearing run on this machine.
   A multi-hour coupled run blocks other agents' PLC replays for its duration, and their replays block it.
 
+### smoke_v2: startup failure, environment (preserved)
+
+`outputs/s1_m1ea_20261204/smoke_v2/attempt_1` failed at the first native-line transaction (`initialize`), before the
+join. The dry plant PLC had started (the 5-minute PLC-quiet window held).
+
+**Cause.** The native owner refused with "Preserve existing local endpoint". A concurrent W3b wet run
+(`run_s1_w3b_wet.py`, another worktree) had launched its own native H-fix runtime about 10 s earlier. That runtime
+listens on the same fixed local OPC UA endpoint. Like the OpenPLC runtime, the native owner refuses a second
+instance cleanly. No leftover process of this run remained, in WSL or on Windows.
+
+**Revision 5 (declared before smoke_v3, the last permitted series).**
+
+- smoke_v3 starts only after the shared distro has run no user process for 10 consecutive minutes, polled every 20 s.
+- "User process" means anything other than `init`, `plan9` and the polling `ps`. This covers PLC runtimes, native
+  plant runtimes and OPC UA clients.
+- Everything else is unchanged.
+- Finding for S1 and W3b: the native wet owner's endpoint is a second machine-wide single-instance resource, besides
+  the OpenPLC control socket. Coupled runs and W3b wet runs cannot overlap on one machine.
+
 ## Results
 
 (appended after the run)
