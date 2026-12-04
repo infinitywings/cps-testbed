@@ -363,5 +363,32 @@ was refused with "Native line source changed since F1: sim/materialflow/recipe_p
 - *Left to S1.* A plan with a release hold (S1 v2) is still refused. Admitting W3b's release hold under the F1 gate
   needs its own decision there.
 
+**Revision 8 amendment (a launcher deadlock, before smoke_v4 started).** The first smoke_v4 launch waited for
+`launch_merge_v1` for an hour, and nothing ran: no lock was taken and no series folder was written. The two waits
+blocked each other:
+
+- `launch_merge_v1` (written before the lock) waits while any process command line matches `launch_m1ea_`, or any
+  other `launch_*.ps1`;
+- the M1e-a launcher waits while any command line matches `launch_merge_v1`.
+
+The fix:
+
+1. The waiting launcher was stopped.
+2. A scratch poll script whose command line names neither launcher waits, Windows side only, until no
+   `launch_merge_v1` process remains.
+3. It then starts the `run` step, which takes the runtime lock as declared.
+
+Finding: a Windows-side wait keyed on another launcher's name must not itself be visible to that launcher's wait.
+The runtime lock alone avoids this.
+
+The same pattern is now between two other launchers, and the M1e-a poll is behind both (08:40):
+
+- `launch_merge_v1` has two runtime steps left, and its `Wait-Runtime` treats W5's `launch_w5_v1.ps1` as busy;
+- W5 waits, Windows side, for `launch_merge_v1` to end before taking the lock.
+
+This is not permanent. Each merge-check step goes ahead after its 10,800 s timeout, so smoke_v4 is expected to start
+in the afternoon of 4 December. W5 and M1e-a then contend only for the lock; whichever loses waits on the lock, so
+there is no further deadlock. M1e-a did not start either of these processes and leaves them alone.
+
 **Run.** smoke_v4 has the same arguments as smoke_v1 to smoke_v3, with revisions 1 to 8 and the v2 PLC build. Every
 declared reader runs on it. A smoke_v5 needs a further declared revision here first.
