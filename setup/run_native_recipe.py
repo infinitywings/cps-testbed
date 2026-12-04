@@ -34,7 +34,13 @@ PARTIAL={}  # survives an exception or wall timeout so the controller log and tr
 async def run(build,bridge,out,plan,timeout=120):
     n=plan['n_lines'];filling=plan.get('filling',False);spec,_=thermal_line_spec(n,cip=plan.get('cip',False),filling=filling,steady_local=plan.get('steady_local',False));public=public_channels(n,filling)
     owner=NativeIOOwner(build,out/'owner',spec,input_bridge=bridge,request_timeout=timeout,port=plan.get('native_port',4841))
-    plc=RecipePLC([(r['program'],r['start_s']) for r in plan['lines']]);payload={k:0. for k in spec['payload']}
+    plc=RecipePLC([(r['program'],r['start_s']) for r in plan['lines']],release_hold=plan.get('release_hold'));payload={k:0. for k in spec['payload']}
+    pacer=None
+    if plc.release_mode:
+        # F1-RH (docs/scenarios/S1_F1_RELEASE_HOLD_20261204_EN.md): W3b's release hold instead of the at-charge downstream
+        # hold, and the declared paced filling. Without plan['release_hold'] nothing below changes.
+        from sim.materialflow import f1_release_hold
+        if plan.get('filling_pace'):pacer=f1_release_hold.FillPacer(**plan['filling_pace'])
     fillers=[FillSequencer(i,purge=plan.get('purge',False)) for i in range(1,n+1)] if filling else []
     PARTIAL.update(owner=owner,plc=plc,fillers=fillers)
     result={'producer_completed':False,'physical_endpoints':None,'whole_testbed_qualified':False}
@@ -49,8 +55,11 @@ async def run(build,bridge,out,plan,timeout=120):
                 line_drained=lambda f:(f.idle() and not plc.discharge[f.line]['open'] and seen[f'line[{f.line}].measuredReceiverMass']<
                     fill_sequencer.RECEIVER_LOW_KG+fill_sequencer.TARGET_KG+fill_sequencer.START_MARGIN_KG)
                 # Declared revision before RQ1 (per-batch filling): a line's next batch waits until its released batch is filled.
-                for f in fillers:plc.downstream_hold[f.line]=plc.lines[f.line-1].released>0 and not line_drained(f)
+                if plc.release_mode:f1_release_hold.hold_flags(plc,fillers,seen)
+                else:
+                    for f in fillers:plc.downstream_hold[f.line]=plc.lines[f.line-1].released>0 and not line_drained(f)
                 nxt=plc.scan(tick*.1,seen,payload)
+                if pacer:pacer.update(tick*.1,plc)
                 if fillers:
                     cmd=dict(payload if nxt is None else nxt)
                     # Declared revision after F1 v1: a batch goes to filling only once all of it is in the receiver (a batch
@@ -58,7 +67,8 @@ async def run(build,bridge,out,plan,timeout=120):
                     # programme; for a single-batch programme the two rules coincide.
                     for f in fillers:
                         L=plc.lines[f.line-1]
-                        f.scan(tick*.1,seen,cmd,production_open=L.released>0 and L.phase!='release' and not plc.discharge[f.line]['open'])
+                        f.scan(tick*.1,seen,cmd,production_open=L.released>0 and L.phase!='release' and not plc.discharge[f.line]['open']
+                            and (pacer is None or pacer.allow(tick*.1,f)))
                     nxt=cmd if cmd!=payload else None
                 if nxt is not None:payload=nxt;await owner.stage(f'recipe-{tick}',dict(payload))
                 drained=all(line_drained(f) for f in fillers)
@@ -72,6 +82,7 @@ async def run(build,bridge,out,plan,timeout=120):
         result['controller_log']=[e for L in plc.lines for e in L.log]
         if fillers:result.update(packages=[p for f in fillers for p in f.packages],purges=[p for f in fillers for p in f.purges],filler_log=[e for f in fillers for e in f.log])
         result['accepted']={L.line:L.accepted for L in plc.lines};result['final_phases']={L.line:L.phase for L in plc.lines}
+        if plc.release_mode:result['release_hold']={L.line:{'held_episodes':L.held_episodes,'release_heel_kg':L.release_heel_kg} for L in plc.lines}
         await owner.close(graceful=result['producer_completed'])
     result['native_process_exit_code']=owner.process.returncode
     return result
@@ -86,6 +97,9 @@ def main():
     p.add_argument('--purge',action='store_true',help='declared start-up purge of each water-primed hose before its first package (RQ2 v2)')
     p.add_argument('--horizon',type=float,required=True);p.add_argument('--tail',type=float,default=30.);p.add_argument('--wall-seconds',type=int,default=7200)
     p.add_argument('--port',type=int,default=4841,help='local OPC UA port of the native owner; distinct ports let native runs proceed concurrently')
+    p.add_argument('--release-hold',action='store_true',help='F1-RH: W3b release hold (declared key) instead of the at-charge hold; needs --filling')
+    p.add_argument('--pace-period-s',type=float,help='F1-RH paced filling: seconds between two openings of a line; needs --release-hold')
+    p.add_argument('--pace-hold-dwell-s',type=float,help='F1-RH paced filling: unpaced once the line has been held this long')
     a=p.parse_args();out=a.output.resolve();receipt=out.with_name(out.name+'_bounded_receipt.json')
     if not out.is_relative_to(ROOT/'outputs') or out.exists() or receipt.exists() or not 30<=a.wall_seconds<=7200:raise ValueError('Fresh bounded output required')
     lines=[{'program':s.split('@')[0],'start_s':float(s.split('@')[1])} for s in a.line]
@@ -94,8 +108,13 @@ def main():
     if a.filling and not a.cip:raise ValueError('The filling plant includes the CIP route')
     if a.steady_local and not a.filling:raise ValueError('SLM-1 is declared for the filling plant only')
     if a.purge and not a.filling:raise ValueError('The start-up purge is declared for the filling plant only')
+    if a.release_hold and not a.filling:raise ValueError('The release hold is declared for the filling plant only')
+    if (a.pace_period_s is None)!=(a.pace_hold_dwell_s is None) or (a.pace_period_s is not None and not a.release_hold):
+        raise ValueError('Paced filling needs both pace options and --release-hold')
     out.mkdir(parents=True,exist_ok=False);sources={}
-    for name in ['setup/run_native_recipe.py','sim/materialflow/recipe_plc.py','sim/materialflow/fill_sequencer.py','sim/materialflow/line_channels.py','sim/processnet/native_io.py']:
+    names=['setup/run_native_recipe.py','sim/materialflow/recipe_plc.py','sim/materialflow/fill_sequencer.py','sim/materialflow/line_channels.py','sim/processnet/native_io.py']
+    if a.release_hold:names+=['sim/materialflow/release_hold.py','sim/materialflow/f1_release_hold.py']
+    for name in names:
         data=(ROOT/name).read_bytes();sources[name]=hashlib.sha256(data).hexdigest();target=out/'source'/name
         target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(data)
     plan={'n_lines':len(lines),'lines':lines,'cip':a.cip,'filling':a.filling,'purge':a.purge,'steady_local':a.steady_local,'recipes':{k:RECIPES[k] for k in sorted(steps) if k in RECIPES},'horizon_s':a.horizon,'tail_s':a.tail,
@@ -103,6 +122,10 @@ def main():
         'wall_limit_s':a.wall_seconds,'source_sha256':sources,'scope':'Closed-loop recipe run on the native thermal line; not factory admission',
         'whole_testbed_qualified':False}
     if a.port!=4841:plan['native_port']=a.port
+    if a.release_hold:
+        from sim.materialflow import f1_release_hold,release_hold
+        plan['release_hold']=dict(release_hold.KEY);plan['f1_declaration']='docs/scenarios/S1_F1_RELEASE_HOLD_20261204_EN.md#decision'
+        if a.pace_period_s is not None:plan['filling_pace']=f1_release_hold.FillPacer(a.pace_period_s,a.pace_hold_dwell_s).describe()
     (out/'plan.json').write_text(json.dumps(plan,indent=2)+'\n');started=time.monotonic()
     record={'status':'running','whole_testbed_qualified':False};receipt.write_text(json.dumps(record,indent=2)+'\n')
     try:result=asyncio.run(asyncio.wait_for(run(a.build,a.input_bridge,out,plan),a.wall_seconds))

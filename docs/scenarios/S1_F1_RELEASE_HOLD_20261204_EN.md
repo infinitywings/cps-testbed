@@ -143,7 +143,25 @@ A failure is kept. A revision is declared before it is applied and before a reru
 `setup/launch_f1rh_20261204.ps1`, from the main checkout after merge: run, replay reference, F1 reader,
 release-hold reader. It dot-sources `setup/runtime_lock.ps1` and holds `Enter-RuntimeLock` for its whole
 run (the native wet endpoint on the fixed OPC UA port is a shared resource). Its gate file,
-`outputs/s1_f1rh_20261204/f1rh_audit_v1/gate.json`, is the `--native-line-gate` for S1 v2 once it passes.
+`outputs/s1_f1rh_20261204/f1rh_gate_v1/gate.json`, is the `--native-line-gate` for S1 v2 once it passes.
+(Path set when the launcher was written, before any run: the F1 reader owns the fresh folder
+`f1rh_audit_v1`, so the release-hold reader writes its own.)
+
+## Implementation (before any F1-RH data)
+
+| File | Change |
+|---|---|
+| `sim/materialflow/s1_campaign.py` | `check_f1_mode` (the driver's mode check), `f1_release_hold_log` and `check_f1_release_hold_plan` (the reader's checks), `F1_RELEASE_HOLD_DECLARATION`, `F1_PINNED_SOURCES`. `F1_SOURCE_SUCCESSORS` and `f1_source_matches` (revision 9) are unchanged. |
+| `sim/materialflow/native_robot_cycle.py` | one call, `s1_campaign.check_f1_mode(plan, f1_plan, line_gate)`, after the build check and before the source pins |
+| `sim/materialflow/f1_release_hold.py` (new) | the runner's hold flags and paced filling, and the held-transfer check |
+| `setup/run_native_recipe.py` | `--release-hold`, `--pace-period-s`, `--pace-hold-dwell-s` (opt-in) |
+| `setup/audit_f1_release_hold.py` (new) | the release-hold reader; writes the gate |
+| `tests/test_s1_f1_release_hold.py` (new) | 23 tests: mode check and refusals, revision 9 unchanged, log and plan checks, the hold flags equal `release_hold.update` with both heads of each line mapped, the pacer, the reader end to end on synthetic cases and its gate through `check_f1_mode` |
+| `setup/launch_f1rh_20261204.ps1` (new) | the launcher above |
+
+No `plc/` program, generator, frozen identity or recorded F1 run is touched. With the DC1 v1 gate the S1 v2
+plan is now refused by the mode check ("needs an F1 run of its own mode (F1-RH ...)") before the source pin
+is reached; the dev1 plan (no release hold) is admitted exactly as under revision 9.
 
 ## Not claimed
 
