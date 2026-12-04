@@ -1,44 +1,44 @@
 (* Zone transport of the dry line (sub-phase R4b), ported line by line from sim/materialflow/dry_chain.py
    DryChainController + Positioner and sim/materialflow/handling.py HandlingDryChain (the robot pick endpoint).
-   Items are dense indices 1..18 (lane A 1..9, lane B 10..18); zone identity sets arrive as DWORD bitmasks over them
-   (bit k-1 = item k). Zones are indices 1..NZ in the declared order; reservations reduce to what decides anything:
+   Items are identity slots 1..64 (S1 W4; DryLineProgram.st.in IdTable: pre-placed bodies keep the dense indices 1..18,
+   lane A then lane B); zone identity sets are LWORD bitmasks over them (bit k-1 = slot k). Zones are indices 1..NZ in the declared order; reservations reduce to what decides anything:
    an item with an active transfer (book.by_item). Receipts with zero delay complete in the same scan, as in Python. *)
 
 FUNCTION BitCount : INT
   VAR_INPUT
-    M : DWORD;
+    M : LWORD;
   END_VAR
   VAR
     K : INT;
   END_VAR
   BitCount := 0;
-  FOR K := 0 TO 31 DO
-    IF (SHR(M, K) AND DWORD#1) <> DWORD#0 THEN BitCount := BitCount + 1; END_IF;
+  FOR K := 0 TO 63 DO
+    IF (SHR(M, K) AND LWORD#1) <> LWORD#0 THEN BitCount := BitCount + 1; END_IF;
   END_FOR;
 END_FUNCTION
 
 FUNCTION FirstItem : INT
   VAR_INPUT
-    M : DWORD;
+    M : LWORD;
   END_VAR
   VAR
     K : INT;
   END_VAR
   FirstItem := 0;
-  FOR K := 31 TO 0 BY -1 DO
-    IF (SHR(M, K) AND DWORD#1) <> DWORD#0 THEN FirstItem := K + 1; END_IF;
+  FOR K := 63 TO 0 BY -1 DO
+    IF (SHR(M, K) AND LWORD#1) <> LWORD#0 THEN FirstItem := K + 1; END_IF;
   END_FOR;
 END_FUNCTION
 
 FUNCTION HasItem : BOOL
   VAR_INPUT
-    M : DWORD;
+    M : LWORD;
     Item : INT;
   END_VAR
-  IF Item < 1 OR Item > 32 THEN
+  IF Item < 1 OR Item > 64 THEN
     HasItem := FALSE;
   ELSE
-    HasItem := (SHR(M, Item - 1) AND DWORD#1) <> DWORD#0;
+    HasItem := (SHR(M, Item - 1) AND LWORD#1) <> LWORD#0;
   END_IF;
 END_FUNCTION
 
@@ -59,7 +59,7 @@ FUNCTION_BLOCK Transport
     PParkTick : ARRAY[1..40] OF LINT;
     PReleased : ARRAY[1..40] OF BOOL;
     (* control beliefs *)
-    LocZone : ARRAY[1..32] OF INT;
+    LocZone : ARRAY[1..64] OF INT;
     NActive : INT := 0;
     ATid : ARRAY[1..32] OF INT;
     AItem : ARRAY[1..32] OF INT;
@@ -70,10 +70,11 @@ FUNCTION_BLOCK Transport
     Cmd : ARRAY[1..40] OF LREAL;
     (* HandlingDryChain external robot transfers: 0 none, 1 STARTED, 2 REPORTED_RECEIVED *)
     NExt : INT := 0;
-    XJob : ARRAY[1..32] OF INT;
-    XItem : ARRAY[1..32] OF INT;
-    XSource : ARRAY[1..32] OF INT;
-    XState : ARRAY[1..32] OF INT;
+    XJob : ARRAY[1..64] OF INT;
+    XItem : ARRAY[1..64] OF INT;
+    XSource : ARRAY[1..64] OF INT;
+    XState : ARRAY[1..64] OF INT;
+    XOverflow : BOOL := FALSE;  (* S1 W4: the external-transfer table was full (the request was refused, reason 12) *)
     XLastSeq : INT := 0;
     Now : LINT := 0;
     Overflow : BOOL := FALSE;
@@ -166,12 +167,14 @@ FUNCTION_BLOCK Transport
       IF XJob[K] = Job AND XItem[K] = Item THEN Found := K; END_IF;
     END_FOR;
     IF Op = 1 THEN
-      IF Found <> 0 OR LocZone[Item] <> Source OR PItem[Source] <> Item OR NOT PParked[Source] OR NExt >= 32 THEN
+      IF Item < 1 OR Item > 64 THEN ExternalMessage := 12; RETURN; END_IF;
+      IF Found <> 0 OR LocZone[Item] <> Source OR PItem[Source] <> Item OR NOT PParked[Source] THEN
         ExternalMessage := 12; RETURN;
       END_IF;
+      IF NExt >= 64 THEN XOverflow := TRUE; ExternalMessage := 12; RETURN; END_IF;
       NExt := NExt + 1; XJob[NExt] := Job; XItem[NExt] := Item; XSource[NExt] := Source; XState[NExt] := 1;
     ELSIF Op = 2 THEN
-      IF Found = 0 THEN ExternalMessage := 12; RETURN; END_IF;
+      IF Found = 0 OR Item < 1 OR Item > 64 THEN ExternalMessage := 12; RETURN; END_IF;
       IF XSource[Found] <> Source OR XState[Found] <> 1 OR LocZone[Item] <> Source THEN ExternalMessage := 12; RETURN; END_IF;
       LocZone[Item] := 0; XState[Found] := 2;
     ELSE
@@ -180,16 +183,57 @@ FUNCTION_BLOCK Transport
     ExternalMessage := 0;
   END_METHOD
 
+  METHOD PUBLIC Holds : BOOL
+    (* S1 W4: the slot is still tracked here (located, in transfer, held by a positioner or a started external pick) *)
+    VAR_INPUT
+      Item : INT;
+    END_VAR
+    VAR
+      K : INT;
+    END_VAR
+    Holds := LocZone[Item] <> 0 OR Active(Item := Item);
+    FOR K := 1 TO NZ DO
+      IF PItem[K] = Item THEN Holds := TRUE; END_IF;
+    END_FOR;
+    FOR K := 1 TO NExt DO
+      IF XItem[K] = Item AND XState[K] = 1 THEN Holds := TRUE; END_IF;
+    END_FOR;
+  END_METHOD
+
+  METHOD PUBLIC Retire : BOOL
+    (* S1 W4: the slot is bound to a new body; its location and its external-transfer entries are retired *)
+    VAR_INPUT
+      Item : INT;
+    END_VAR
+    VAR
+      K, J : INT;
+    END_VAR
+    LocZone[Item] := 0;
+    K := 1;
+    WHILE K <= NExt DO
+      IF XItem[K] = Item THEN
+        FOR J := K TO NExt - 1 DO
+          XJob[J] := XJob[J + 1]; XItem[J] := XItem[J + 1]; XSource[J] := XSource[J + 1]; XState[J] := XState[J + 1];
+        END_FOR;
+        XJob[NExt] := 0; XItem[NExt] := 0; XSource[NExt] := 0; XState[NExt] := 0;
+        NExt := NExt - 1;
+      ELSE
+        K := K + 1;
+      END_IF;
+    END_WHILE;
+    Retire := TRUE;
+  END_METHOD
+
   METHOD PUBLIC Step : BOOL
     VAR_INPUT
       Tick : LINT;
-      Present, Fully, Approach, Seated, Stopped : ARRAY[1..40] OF DWORD;
+      Present, Fully, Approach, Seated, Stopped : ARRAY[1..40] OF LWORD;
       Encoder, Belt : ARRAY[1..40] OF LREAL;
       Available, Permit : ARRAY[1..40] OF BOOL;
     END_VAR
     VAR
       Z, K, J, I, Item, Target, Src : INT;
-      Ready : DWORD;
+      Ready : LWORD;
       D, V : LREAL;
       Sending, Receiving : ARRAY[1..40] OF BOOL;
       Blocked : BOOL;
@@ -220,7 +264,7 @@ FUNCTION_BLOCK Transport
         PLast[Z] := Encoder[Z]; PHasLast[Z] := TRUE;
       END_IF;
       IF External[Z] THEN
-        FOR I := 1 TO 32 DO
+        FOR I := 1 TO 64 DO
           IF HasItem(M := Fully[Z], Item := I) AND LocZone[I] = 0 THEN LocZone[I] := Z; END_IF;
         END_FOR;
       END_IF;
@@ -254,7 +298,7 @@ FUNCTION_BLOCK Transport
         Target := NextZ[Src];
         IF Target = 0 THEN Blocked := TRUE;
         ELSIF NOT Available[Target] THEN Blocked := TRUE;
-        ELSIF Present[Target] <> DWORD#0 THEN Blocked := TRUE;
+        ELSIF Present[Target] <> LWORD#0 THEN Blocked := TRUE;
         ELSIF Sending[Target] OR Receiving[Target] THEN Blocked := TRUE; END_IF;
       END_IF;
       IF NOT Blocked THEN
@@ -275,7 +319,7 @@ FUNCTION_BLOCK Transport
       IF HasItem(M := Present[ASender[K]], Item := AItem[K]) AND ASpeed[K] > Cmd[ASender[K]] THEN Cmd[ASender[K]] := ASpeed[K]; END_IF;
       IF ASpeed[K] > Cmd[AReceiver[K]] THEN Cmd[AReceiver[K]] := ASpeed[K]; END_IF;
     END_FOR;
-    FOR I := 1 TO 32 DO
+    FOR I := 1 TO 64 DO
       Z := LocZone[I];
       IF Z <> 0 AND NOT Active(Item := I) THEN
         IF HasItem(M := Present[Z], Item := I) AND NOT PParked[Z] AND Speed[Z] > Cmd[Z] THEN Cmd[Z] := Speed[Z]; END_IF;

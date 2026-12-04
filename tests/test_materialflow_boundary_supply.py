@@ -235,7 +235,9 @@ class AbsentProfileTests(unittest.TestCase):
         for gate in ("if supply:\n                supply_failure=supply_step(tick,items)","pool_cells={}\n        if supply:",
                      "if item in initial else bsup.SUPPLIER","if supply else {}))","if supply else set()"):
             self.assertIn(gate,driver.replace('\r\n','\n'))
-        self.assertIn('if dry_mode and any(stock.values()):',driver)
+        # S1 W4 lifted the container-ingress refusal under the dry-line PLC modes; a supplied body binds an identity slot.
+        self.assertNotIn('if dry_mode and any(stock.values()):',driver)
+        self.assertIn('if dry_loop is not None:dry_loop.bind_entry(L,uid)',driver)
 
 
 if __name__=='__main__':unittest.main()

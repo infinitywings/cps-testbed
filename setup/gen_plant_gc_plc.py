@@ -77,7 +77,7 @@ def main():
     p.add_argument('--order-count', type=int)
     a = p.parse_args()
     if a.manifest:
-        m, src = json.loads(a.manifest.read_text()), a.manifest.resolve()
+        m, src = json.loads(a.manifest.read_text()), a.manifest.absolute()  # S1 W4: absolute(), not resolve(): a junctioned outputs dir stays inside ROOT
         if m['order_count'] != 4 or not m['plan']['native_line'].get('lane_heads'):
             raise ValueError('A gate-C manifest (order count 4, dual native line) is required')
     else:

@@ -28,6 +28,11 @@ INPUTS = [
     ('ORecSeq', 'w', 1), ('ORecItem', 'w', 1), ('ORecOutcome', 'w', 1),
     # S1 W1 (appended, block C): boundary collection pause (0 = collect, the default; 1 = paused)
     ('OColPause', 'w', 1),
+    # S1 W4 (appended): identity slots. Block C: IdExit = code of a body exchanged out (frees its slot); OHi = per
+    # outbound zone, the body in slots 33..64 (bits 0-6 slot, 7 more than one, 8-12 present/fully/approach/seated/
+    # stopped). Block S: IdBind = per lane, the code of a body entering at the boundary (binds a slot); SHi = per inbound
+    # zone, as OHi. The DWORD zone masks carry slots 1..32.
+    ('IdExit', 'w', 1), ('OHi', 'w', 16), ('IdBind', 'w', 2), ('SHi', 'w', 32),
     # LINTs
     ('Tick', 'l', 1),
     ('CGripLoad', 'l', 1), ('CQLoad', 'l', 1), ('CProof', 'l', 21), ('CEntryLoad', 'l', 2),
@@ -58,6 +63,11 @@ OUTPUTS = [
     # shipped, collection paused, dock_full refusals, unloading holding on dock_full, Q502 job outside the seated domain
     ('OColReq', 'w', 2), ('OColRest', 'w', 2), ('OShipped', 'w', 1), ('OColPaused', 'w', 1), ('ODockRefusals', 'w', 1),
     ('OUDockHold', 'w', 1), ('OQ502Outside', 'w', 1),
+    # S1 W4 (appended): identity fault and offending code/slot/zone, boundary bindings and frees since start, the slot of
+    # each lane's last binding, overflow flags (bit 0 outbound pending table, 1 inbound external table, 2 cell completed
+    # ring wrapped) and the status of slots 19..64 (SLoc + 64 * OLoc + 2048 * ORState)
+    ('IdFault', 'w', 1), ('IdFaultCode', 'w', 1), ('IdBinds', 'w', 1), ('IdFrees', 'w', 1), ('IdBindSlot', 'w', 2),
+    ('IdOverflow', 'w', 1), ('IdSlotHi', 'w', 46),
     # LINTs
     ('TickEcho', 'l', 1), ('CellL', 'l', 23), ('OCmd', 'l', 16), ('OPdStable', 'l', 4), ('OPdRecv', 'l', 4),
     ('KSince', 'l', 2), ('KStateSince', 'l', 2), ('KClaimTick', 'l', 2),
@@ -87,12 +97,14 @@ OUT, N_QW, N_QL = layout(OUTPUTS)
 LEGACY_N_IW, LEGACY_N_QW = IN['ORecSeq'][2], OUT['ORecReq'][2]
 # S1 W1: the collection/parity words were appended after the S0-6P words, also on 3 December 2026.
 S06P_N_IW, S06P_N_QW = IN['OColPause'][2], OUT['OColReq'][2]
-WRITTEN_WORD_LAYOUTS = (LEGACY_N_IW, S06P_N_IW, N_IW)
+# S1 W4: the identity-slot words were appended after the W1 words on 4 December 2026.
+W1_N_IW, W1_N_QW = IN['IdExit'][2], OUT['IdFault'][2]
+WRITTEN_WORD_LAYOUTS = (LEGACY_N_IW, S06P_N_IW, W1_N_IW, N_IW)
 
 
 def from_legacy_written(regs):
-    """Written registers of a legacy-layout (pre-S0-6P) or S0-6P-layout trace in the current layout (the appended
-    input words are zero)."""
+    """Written registers of a legacy-layout (pre-S0-6P), S0-6P-layout or W1-layout trace in the current layout (the
+    appended input words are zero)."""
     regs = list(regs)
     for n_iw in WRITTEN_WORD_LAYOUTS:
         if len(regs) == n_iw + 4 * N_IL:

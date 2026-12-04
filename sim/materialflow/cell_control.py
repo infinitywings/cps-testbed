@@ -52,7 +52,8 @@ class CyclePathSweepControl(HandlingControl):
 
 class CellControl:
     def __init__(self,loading_control,unload_plan,*,order_count=2):
-        if type(order_count) is not int or order_count<1:raise ValueError('Positive finite commissioning order count required')
+        # S1 W4: order_count 0 = unbounded (a running order sequence; the cell never enters COMPLETE)
+        if type(order_count) is not int or order_count<0:raise ValueError('Non-negative commissioning order count required (0 = unbounded)')
         self.loading=loading_control;self.unload_plan=unload_plan;self.order_count=order_count
         self.mode='LOAD';self.unloading=None;self.completed=[];self.history=[];self.events=[]
         self.next_lane='A';self.first_ready={};self.next_sequence=0;self.inspection_reset_needed=False
@@ -115,7 +116,7 @@ class CellControl:
                 self.next_lane='B' if self.loading.lane=='A' else 'A'
                 self.history.append({'loading':copy.deepcopy(self.loading.summary()),'unloading':None,'unload_events':[],'inspection':None,'dropped':True})
                 self.events.append({'tick':tick,'event':'order_closed_dropped','item_id':uid,'destination':self.loading.reported_owner.get(uid)})
-                if len(self.completed)+len(self.dropped)>=self.order_count:self.mode='COMPLETE';return self._hold_command()
+                if self.order_count and len(self.completed)+len(self.dropped)>=self.order_count:self.mode='COMPLETE';return self._hold_command()
                 self.loading._move('IDLE',tick);self.loading.item=None;self.loading.lane=None;self.loading.mass=None
                 return command
             if self.loading.state=='WAIT_PROOF' and inspection.get('state')=='READY_UNLOAD' and fixture_clear:
@@ -135,7 +136,7 @@ class CellControl:
             self.history.append({'loading':copy.deepcopy(self.loading.summary()),'unloading':copy.deepcopy(unloader.summary()),
                                  'unload_events':copy.deepcopy(unloader.events),'inspection':copy.deepcopy(inspection)})
             self.events.append({'tick':tick,'event':'reported_order_receiving_complete','item_id':uid,'physical_export_not_inferred':True})
-            if len(self.completed)+len(self.dropped)>=self.order_count:self.mode='COMPLETE'
+            if self.order_count and len(self.completed)+len(self.dropped)>=self.order_count:self.mode='COMPLETE'
             else:
                 # Reset only controller job state after reported supported
                 # receipt. Do not reset plant, inventory, actors or history.

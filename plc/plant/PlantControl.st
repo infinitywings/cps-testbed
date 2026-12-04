@@ -728,8 +728,9 @@ END_FUNCTION_BLOCK
      Capper  <- sim/materialflow/capping.py CapControl
      Filler  <- sim/materialflow/filling.py FillerControl (+ protect_feed, the driver's feed interlock)
      Weigher <- sim/materialflow/weighing.py WeighControl
-   Item and lid codes as in sim/materialflow/cell_plc.py; item index = (code / 1000 - 1) * 1000 + code MOD 1000 - 1 is
-   not used here: per-item records use the dense body index 0..17 given by the adapter (lane * 9 + n). *)
+   Item and lid codes as in sim/materialflow/cell_plc.py. S1 W4: the capper and filler records are rings of 16 with a
+   running count (only the count and the last entry are read); the weigher's claims are per identity slot (1..64, given
+   by the program's IdTable), so a stale claim of a slot's earlier body never matches its new code. *)
 
 FUNCTION_BLOCK Capper
   VAR_OUTPUT
@@ -742,6 +743,7 @@ FUNCTION_BLOCK Capper
     ClaimBody : ARRAY[1..16] OF INT;
     ClaimLid : ARRAY[1..16] OF INT;
     ClaimTick : ARRAY[1..16] OF LINT;
+    LastClaim : INT := 0;  (* ring position of the last claim *)
     (* command *)
     CHold, CGuidesClose, CBodyStopDown, CSourceStopDown, CPusherDown, CFingersOut, CHeadDown, CCreep, CSourceBelt, CDeparture : BOOL;
     CPusher : INT := 1;  (* 1 home, 2 feed, 3 relieve *)
@@ -797,7 +799,8 @@ FUNCTION_BLOCK Capper
     ELSIF State = 12 AND HeadUp THEN State := 13;
     ELSIF State = 13 AND GuidesOpen THEN State := 14;
     ELSIF State = 14 AND BodyStopDown THEN
-      IF NClaims < 16 THEN NClaims := NClaims + 1; ClaimBody[NClaims] := Body; ClaimLid[NClaims] := Lid; ClaimTick[NClaims] := Tick; END_IF;
+      NClaims := NClaims + 1; LastClaim := (NClaims - 1) MOD 16 + 1;
+      ClaimBody[LastClaim] := Body; ClaimLid[LastClaim] := Lid; ClaimTick[LastClaim] := Tick;
       State := 15;
     ELSIF State = 15 AND BodyId <> Body THEN
       State := 1; Body := 0; Lid := 0; Since := -1;
@@ -841,6 +844,7 @@ FUNCTION_BLOCK Filler
     DoneItem : ARRAY[1..16] OF INT;
     DoneTick : ARRAY[1..16] OF LINT;
     DoneLoad : ARRAY[1..16] OF LREAL;
+    LastDone : INT := 0;  (* ring position of the last completion *)
     CClamp, CNozzle, CValve, CDeparture, CFeed : BOOL;
   END_VAR
 
@@ -880,7 +884,8 @@ FUNCTION_BLOCK Filler
     END_IF;
     IF State = 6 AND NozzleUp THEN State := 7; END_IF;
     IF State = 7 AND ClampOpen THEN
-      IF NDone < 16 THEN NDone := NDone + 1; DoneItem[NDone] := Item; DoneTick[NDone] := Tick; DoneLoad[NDone] := Filtered; END_IF;
+      NDone := NDone + 1; LastDone := (NDone - 1) MOD 16 + 1;
+      DoneItem[LastDone] := Item; DoneTick[LastDone] := Tick; DoneLoad[LastDone] := Filtered;
       State := 8;
     END_IF;
     IF State = 8 AND ItemId <> Item THEN
@@ -907,46 +912,38 @@ FUNCTION_BLOCK Weigher
     NSamples : INT := 0;
     Gross : ARRAY[1..64] OF LREAL;
     LidSeen : ARRAY[1..64] OF BOOL;
-    NClaims : INT := 0;
-    ClaimItem : ARRAY[1..16] OF INT;
-    ClaimTick : ARRAY[1..16] OF LINT;
-    ClaimGross : ARRAY[1..16] OF LREAL;
-    ClaimLid : ARRAY[1..16] OF BOOL;
-    ClaimOk : ARRAY[1..16] OF BOOL;
+    NClaims : INT := 0;  (* running count *)
+    ClaimItem : ARRAY[1..64] OF INT;  (* per slot: the code of the slot's claimed body, 0 none *)
+    ClaimTick : ARRAY[1..64] OF LINT;
+    ClaimGross : ARRAY[1..64] OF LREAL;
+    ClaimLid : ARRAY[1..64] OF BOOL;
+    ClaimOk : ARRAY[1..64] OF BOOL;
+    LastGross : LREAL := 0.0;  (* gross of the last claim *)
     Permit : BOOL := FALSE;
-    Overflow : BOOL := FALSE;
+    Overflow : BOOL := FALSE;  (* the sample buffer was full *)
   END_VAR
 
   METHOD PUBLIC Claimed : BOOL
     VAR_INPUT
-      Code : INT;
+      Code, Slot : INT;
     END_VAR
-    VAR
-      K : INT;
-    END_VAR
-    Claimed := FALSE;
-    FOR K := 1 TO NClaims DO
-      IF ClaimItem[K] = Code THEN Claimed := TRUE; END_IF;
-    END_FOR;
+    Claimed := Code <> 0 AND Slot >= 1 AND Slot <= 64;
+    IF Claimed THEN Claimed := ClaimItem[Slot] = Code; END_IF;
   END_METHOD
 
   METHOD PUBLIC ClaimedGross : LREAL
     VAR_INPUT
-      Code : INT;
-    END_VAR
-    VAR
-      K : INT;
+      Code, Slot : INT;
     END_VAR
     ClaimedGross := 0.0;
-    FOR K := 1 TO NClaims DO
-      IF ClaimItem[K] = Code THEN ClaimedGross := ClaimGross[K]; END_IF;
-    END_FOR;
+    IF Claimed(Code := Code, Slot := Slot) THEN ClaimedGross := ClaimGross[Slot]; END_IF;
   END_METHOD
 
   METHOD PUBLIC Step : BOOL
     VAR_INPUT
       Tick : LINT;
       BodyId : INT;
+      BodySlot : INT;  (* S1 W4: the identity slot of BodyId *)
       Indexed, Stopped : BOOL;
       GrossKg : LREAL;
       LidPresent : BOOL;
@@ -962,7 +959,7 @@ FUNCTION_BLOCK Weigher
       Step := TRUE;
       RETURN;
     END_IF;
-    IF Claimed(Code := BodyId) THEN Permit := TRUE; Step := TRUE; RETURN; END_IF;
+    IF Claimed(Code := BodyId, Slot := BodySlot) THEN Permit := TRUE; Step := TRUE; RETURN; END_IF;
     IF Item <> BodyId THEN Item := BodyId; Since := Tick; NSamples := 0; END_IF;
     IF NSamples < 64 THEN
       NSamples := NSamples + 1; Gross[NSamples] := GrossKg; LidSeen[NSamples] := LidPresent;
@@ -976,11 +973,10 @@ FUNCTION_BLOCK Weigher
       AllLid := AllLid AND LidSeen[K];
     END_FOR;
     Mean := Sum / INT_TO_LREAL(NSamples);
-    IF NClaims < 16 THEN
-      NClaims := NClaims + 1; ClaimItem[NClaims] := Item; ClaimTick[NClaims] := Tick; ClaimGross[NClaims] := Mean;
-      ClaimLid[NClaims] := AllLid; ClaimOk[NClaims] := ABS(Mean - 1.12601926) <= 0.02 AND AllLid;
-    ELSE
-      Overflow := TRUE;
+    NClaims := NClaims + 1; LastGross := Mean;
+    IF BodySlot >= 1 AND BodySlot <= 64 THEN
+      ClaimItem[BodySlot] := Item; ClaimTick[BodySlot] := Tick; ClaimGross[BodySlot] := Mean;
+      ClaimLid[BodySlot] := AllLid; ClaimOk[BodySlot] := ABS(Mean - 1.12601926) <= 0.02 AND AllLid;
     END_IF;
     Permit := TRUE;
     Step := TRUE;
@@ -989,45 +985,45 @@ END_FUNCTION_BLOCK
 
 (* Zone transport of the dry line (sub-phase R4b), ported line by line from sim/materialflow/dry_chain.py
    DryChainController + Positioner and sim/materialflow/handling.py HandlingDryChain (the robot pick endpoint).
-   Items are dense indices 1..18 (lane A 1..9, lane B 10..18); zone identity sets arrive as DWORD bitmasks over them
-   (bit k-1 = item k). Zones are indices 1..NZ in the declared order; reservations reduce to what decides anything:
+   Items are identity slots 1..64 (S1 W4; DryLineProgram.st.in IdTable: pre-placed bodies keep the dense indices 1..18,
+   lane A then lane B); zone identity sets are LWORD bitmasks over them (bit k-1 = slot k). Zones are indices 1..NZ in the declared order; reservations reduce to what decides anything:
    an item with an active transfer (book.by_item). Receipts with zero delay complete in the same scan, as in Python. *)
 
 FUNCTION BitCount : INT
   VAR_INPUT
-    M : DWORD;
+    M : LWORD;
   END_VAR
   VAR
     K : INT;
   END_VAR
   BitCount := 0;
-  FOR K := 0 TO 31 DO
-    IF (SHR(M, K) AND DWORD#1) <> DWORD#0 THEN BitCount := BitCount + 1; END_IF;
+  FOR K := 0 TO 63 DO
+    IF (SHR(M, K) AND LWORD#1) <> LWORD#0 THEN BitCount := BitCount + 1; END_IF;
   END_FOR;
 END_FUNCTION
 
 FUNCTION FirstItem : INT
   VAR_INPUT
-    M : DWORD;
+    M : LWORD;
   END_VAR
   VAR
     K : INT;
   END_VAR
   FirstItem := 0;
-  FOR K := 31 TO 0 BY -1 DO
-    IF (SHR(M, K) AND DWORD#1) <> DWORD#0 THEN FirstItem := K + 1; END_IF;
+  FOR K := 63 TO 0 BY -1 DO
+    IF (SHR(M, K) AND LWORD#1) <> LWORD#0 THEN FirstItem := K + 1; END_IF;
   END_FOR;
 END_FUNCTION
 
 FUNCTION HasItem : BOOL
   VAR_INPUT
-    M : DWORD;
+    M : LWORD;
     Item : INT;
   END_VAR
-  IF Item < 1 OR Item > 32 THEN
+  IF Item < 1 OR Item > 64 THEN
     HasItem := FALSE;
   ELSE
-    HasItem := (SHR(M, Item - 1) AND DWORD#1) <> DWORD#0;
+    HasItem := (SHR(M, Item - 1) AND LWORD#1) <> LWORD#0;
   END_IF;
 END_FUNCTION
 
@@ -1048,7 +1044,7 @@ FUNCTION_BLOCK Transport
     PParkTick : ARRAY[1..40] OF LINT;
     PReleased : ARRAY[1..40] OF BOOL;
     (* control beliefs *)
-    LocZone : ARRAY[1..32] OF INT;
+    LocZone : ARRAY[1..64] OF INT;
     NActive : INT := 0;
     ATid : ARRAY[1..32] OF INT;
     AItem : ARRAY[1..32] OF INT;
@@ -1059,10 +1055,11 @@ FUNCTION_BLOCK Transport
     Cmd : ARRAY[1..40] OF LREAL;
     (* HandlingDryChain external robot transfers: 0 none, 1 STARTED, 2 REPORTED_RECEIVED *)
     NExt : INT := 0;
-    XJob : ARRAY[1..32] OF INT;
-    XItem : ARRAY[1..32] OF INT;
-    XSource : ARRAY[1..32] OF INT;
-    XState : ARRAY[1..32] OF INT;
+    XJob : ARRAY[1..64] OF INT;
+    XItem : ARRAY[1..64] OF INT;
+    XSource : ARRAY[1..64] OF INT;
+    XState : ARRAY[1..64] OF INT;
+    XOverflow : BOOL := FALSE;  (* S1 W4: the external-transfer table was full (the request was refused, reason 12) *)
     XLastSeq : INT := 0;
     Now : LINT := 0;
     Overflow : BOOL := FALSE;
@@ -1155,12 +1152,14 @@ FUNCTION_BLOCK Transport
       IF XJob[K] = Job AND XItem[K] = Item THEN Found := K; END_IF;
     END_FOR;
     IF Op = 1 THEN
-      IF Found <> 0 OR LocZone[Item] <> Source OR PItem[Source] <> Item OR NOT PParked[Source] OR NExt >= 32 THEN
+      IF Item < 1 OR Item > 64 THEN ExternalMessage := 12; RETURN; END_IF;
+      IF Found <> 0 OR LocZone[Item] <> Source OR PItem[Source] <> Item OR NOT PParked[Source] THEN
         ExternalMessage := 12; RETURN;
       END_IF;
+      IF NExt >= 64 THEN XOverflow := TRUE; ExternalMessage := 12; RETURN; END_IF;
       NExt := NExt + 1; XJob[NExt] := Job; XItem[NExt] := Item; XSource[NExt] := Source; XState[NExt] := 1;
     ELSIF Op = 2 THEN
-      IF Found = 0 THEN ExternalMessage := 12; RETURN; END_IF;
+      IF Found = 0 OR Item < 1 OR Item > 64 THEN ExternalMessage := 12; RETURN; END_IF;
       IF XSource[Found] <> Source OR XState[Found] <> 1 OR LocZone[Item] <> Source THEN ExternalMessage := 12; RETURN; END_IF;
       LocZone[Item] := 0; XState[Found] := 2;
     ELSE
@@ -1169,16 +1168,57 @@ FUNCTION_BLOCK Transport
     ExternalMessage := 0;
   END_METHOD
 
+  METHOD PUBLIC Holds : BOOL
+    (* S1 W4: the slot is still tracked here (located, in transfer, held by a positioner or a started external pick) *)
+    VAR_INPUT
+      Item : INT;
+    END_VAR
+    VAR
+      K : INT;
+    END_VAR
+    Holds := LocZone[Item] <> 0 OR Active(Item := Item);
+    FOR K := 1 TO NZ DO
+      IF PItem[K] = Item THEN Holds := TRUE; END_IF;
+    END_FOR;
+    FOR K := 1 TO NExt DO
+      IF XItem[K] = Item AND XState[K] = 1 THEN Holds := TRUE; END_IF;
+    END_FOR;
+  END_METHOD
+
+  METHOD PUBLIC Retire : BOOL
+    (* S1 W4: the slot is bound to a new body; its location and its external-transfer entries are retired *)
+    VAR_INPUT
+      Item : INT;
+    END_VAR
+    VAR
+      K, J : INT;
+    END_VAR
+    LocZone[Item] := 0;
+    K := 1;
+    WHILE K <= NExt DO
+      IF XItem[K] = Item THEN
+        FOR J := K TO NExt - 1 DO
+          XJob[J] := XJob[J + 1]; XItem[J] := XItem[J + 1]; XSource[J] := XSource[J + 1]; XState[J] := XState[J + 1];
+        END_FOR;
+        XJob[NExt] := 0; XItem[NExt] := 0; XSource[NExt] := 0; XState[NExt] := 0;
+        NExt := NExt - 1;
+      ELSE
+        K := K + 1;
+      END_IF;
+    END_WHILE;
+    Retire := TRUE;
+  END_METHOD
+
   METHOD PUBLIC Step : BOOL
     VAR_INPUT
       Tick : LINT;
-      Present, Fully, Approach, Seated, Stopped : ARRAY[1..40] OF DWORD;
+      Present, Fully, Approach, Seated, Stopped : ARRAY[1..40] OF LWORD;
       Encoder, Belt : ARRAY[1..40] OF LREAL;
       Available, Permit : ARRAY[1..40] OF BOOL;
     END_VAR
     VAR
       Z, K, J, I, Item, Target, Src : INT;
-      Ready : DWORD;
+      Ready : LWORD;
       D, V : LREAL;
       Sending, Receiving : ARRAY[1..40] OF BOOL;
       Blocked : BOOL;
@@ -1209,7 +1249,7 @@ FUNCTION_BLOCK Transport
         PLast[Z] := Encoder[Z]; PHasLast[Z] := TRUE;
       END_IF;
       IF External[Z] THEN
-        FOR I := 1 TO 32 DO
+        FOR I := 1 TO 64 DO
           IF HasItem(M := Fully[Z], Item := I) AND LocZone[I] = 0 THEN LocZone[I] := Z; END_IF;
         END_FOR;
       END_IF;
@@ -1243,7 +1283,7 @@ FUNCTION_BLOCK Transport
         Target := NextZ[Src];
         IF Target = 0 THEN Blocked := TRUE;
         ELSIF NOT Available[Target] THEN Blocked := TRUE;
-        ELSIF Present[Target] <> DWORD#0 THEN Blocked := TRUE;
+        ELSIF Present[Target] <> LWORD#0 THEN Blocked := TRUE;
         ELSIF Sending[Target] OR Receiving[Target] THEN Blocked := TRUE; END_IF;
       END_IF;
       IF NOT Blocked THEN
@@ -1264,7 +1304,7 @@ FUNCTION_BLOCK Transport
       IF HasItem(M := Present[ASender[K]], Item := AItem[K]) AND ASpeed[K] > Cmd[ASender[K]] THEN Cmd[ASender[K]] := ASpeed[K]; END_IF;
       IF ASpeed[K] > Cmd[AReceiver[K]] THEN Cmd[AReceiver[K]] := ASpeed[K]; END_IF;
     END_FOR;
-    FOR I := 1 TO 32 DO
+    FOR I := 1 TO 64 DO
       Z := LocZone[I];
       IF Z <> 0 AND NOT Active(Item := I) THEN
         IF HasItem(M := Present[Z], Item := I) AND NOT PParked[Z] AND Speed[Z] > Cmd[Z] THEN Cmd[Z] := Speed[Z]; END_IF;
@@ -1304,15 +1344,15 @@ FUNCTION_BLOCK Outbound
     LastEntryAvailable, LastEntryPresent, LastRobotClear : ARRAY[1..2] OF BOOL;
     Reported : ARRAY[1..2] OF INT;  (* robot book reported occupancy of each entry *)
     (* robot receiving reservations, one per original body: 0 none 1 RESERVED 2 IN_TRANSIT 3 EXPIRED_UNUSED 4 FAULT_HELD 5 CLAIMED *)
-    RState : ARRAY[1..32] OF INT;
-    RRoute : ARRAY[1..32] OF INT;
-    RReadyUntil, RExpected : ARRAY[1..32] OF LINT;
-    RDeparted : ARRAY[1..32] OF BOOL;
-    (* pending deliveries, in insertion order *)
+    RState : ARRAY[1..64] OF INT;
+    RRoute : ARRAY[1..64] OF INT;
+    RReadyUntil, RExpected : ARRAY[1..64] OF LINT;
+    RDeparted : ARRAY[1..64] OF BOOL;
+    (* pending deliveries, in insertion order; S1 W4: a slot's entries are retired when the slot is bound again *)
     NPending : INT := 0;
-    PdItem, PdRoute : ARRAY[1..32] OF INT;
-    PdGross : ARRAY[1..32] OF LREAL;
-    PdReceivedTick, PdStable : ARRAY[1..32] OF LINT;
+    PdItem, PdRoute : ARRAY[1..64] OF INT;
+    PdGross : ARRAY[1..64] OF LREAL;
+    PdReceivedTick, PdStable : ARRAY[1..64] OF LINT;
     LastSeq : INT := 0;
     Overflow : BOOL := FALSE;
     (* S0-6P: per-route request for reconciliation of a held delivery (item index, 0 none); the decision is Python's
@@ -1331,6 +1371,9 @@ FUNCTION_BLOCK Outbound
     NShipped : INT := 0;
     Paused : BOOL := FALSE;
     DockRefusals : INT := 0;
+    (* S1 W4: slots shipped at the boundary in this step (freed by the program after the step) *)
+    ShipN : INT := 0;
+    ShipSlot : ARRAY[1..2] OF INT;
   END_VAR
 
   METHOD PUBLIC Configure : BOOL
@@ -1375,7 +1418,7 @@ FUNCTION_BLOCK Outbound
     DockFull := TRUE;
     FOR Z := Entry[Route] + 4 TO Entry[Route] + 8 - 1 DO
       Held := HasImages AND LastPresent[Z];
-      FOR K := 1 TO 32 DO
+      FOR K := 1 TO 64 DO
         IF T.LocZone[K] = Z THEN Held := TRUE; END_IF;
       END_FOR;
       IF NOT Held THEN DockFull := FALSE; END_IF;
@@ -1396,6 +1439,7 @@ FUNCTION_BLOCK Outbound
     LastSeq := Seq;
     IF Route < 1 OR Route > 2 OR PayloadTick > Now OR Now - PayloadTick >= 600 THEN Message := 2; RETURN; END_IF;
     E := Entry[Route];
+    IF Item < 1 OR Item > 64 THEN Message := 12; RETURN; END_IF;
     IF Op = 1 THEN
       IF NOT (Gross > 0.0) THEN Message := 3; RETURN; END_IF;
       IF NOT HasImages OR NOT LastEntryAvailable[Route] OR LastEntryPresent[Route] OR NOT LastRobotClear[Route] THEN Message := 4; RETURN; END_IF;
@@ -1410,10 +1454,10 @@ FUNCTION_BLOCK Outbound
       IF Busy THEN Message := 6; RETURN; END_IF;
       (* ReceiverReservations.reserve raises -> SequencedCommands: execution_uncertain *)
       IF Reported[Route] <> 0 OR RState[Item] <> 0 THEN Message := 12; RETURN; END_IF;
-      FOR K := 1 TO 32 DO
+      FOR K := 1 TO 64 DO
         IF (RState[K] = 1 OR RState[K] = 2 OR RState[K] = 4) AND RRoute[K] = Route THEN Message := 12; RETURN; END_IF;
       END_FOR;
-      IF NPending >= 32 THEN Overflow := TRUE; Message := 12; RETURN; END_IF;
+      IF NPending >= 64 THEN Overflow := TRUE; Message := 12; RETURN; END_IF;
       RState[Item] := 1; RRoute[Item] := Route; RDeparted[Item] := FALSE;
       RReadyUntil[Item] := Now + 600; RExpected[Item] := Now + 36000;
       NPending := NPending + 1; PdItem[NPending] := Item; PdRoute[NPending] := Route; PdGross[NPending] := Gross;
@@ -1445,7 +1489,7 @@ FUNCTION_BLOCK Outbound
     END_VAR
     IF Seq <> RecAck + 1 THEN RecReason := 11; Reconcile := 11; RETURN; END_IF;
     RecAck := Seq; RecReason := 12; Reconcile := 12;
-    IF Item < 1 OR Item > 32 OR (Outcome <> 1 AND Outcome <> 2) THEN RETURN; END_IF;
+    IF Item < 1 OR Item > 64 OR (Outcome <> 1 AND Outcome <> 2) THEN RETURN; END_IF;
     IF RState[Item] <> 4 THEN RETURN; END_IF;
     P := 0;
     FOR K := 1 TO NPending DO
@@ -1462,11 +1506,46 @@ FUNCTION_BLOCK Outbound
     RecReason := 0; Reconcile := 0;
   END_METHOD
 
+  METHOD PUBLIC Holds : BOOL
+    (* S1 W4: the slot is still tracked here (transport, an open reservation, a collection request or rest timer) *)
+    VAR_INPUT
+      Item : INT;
+    END_VAR
+    Holds := T.Holds(Item := Item) OR RState[Item] = 1 OR RState[Item] = 2 OR RState[Item] = 4
+             OR ColReq[1] = Item OR ColReq[2] = Item OR RestItem[1] = Item OR RestItem[2] = Item;
+  END_METHOD
+
+  METHOD PUBLIC Retire : BOOL
+    (* S1 W4: the slot is bound to a new body; its reservation, location and pending entries are retired *)
+    VAR_INPUT
+      Item : INT;
+    END_VAR
+    VAR
+      K, J : INT;
+    END_VAR
+    RState[Item] := 0; RRoute[Item] := 0; RReadyUntil[Item] := 0; RExpected[Item] := 0; RDeparted[Item] := FALSE;
+    T.Retire(Item := Item);
+    K := 1;
+    WHILE K <= NPending DO
+      IF PdItem[K] = Item THEN
+        FOR J := K TO NPending - 1 DO
+          PdItem[J] := PdItem[J + 1]; PdRoute[J] := PdRoute[J + 1]; PdGross[J] := PdGross[J + 1];
+          PdReceivedTick[J] := PdReceivedTick[J + 1]; PdStable[J] := PdStable[J + 1];
+        END_FOR;
+        PdItem[NPending] := 0; PdRoute[NPending] := 0; PdGross[NPending] := 0.0; PdReceivedTick[NPending] := 0; PdStable[NPending] := 0;
+        NPending := NPending - 1;
+      ELSE
+        K := K + 1;
+      END_IF;
+    END_WHILE;
+    Retire := TRUE;
+  END_METHOD
+
   METHOD PUBLIC Collect : BOOL
     (* receiving.py _collect, after the transport step so the terminal positioner reflects this scan's image *)
     VAR_INPUT
       Tick : LINT;
-      Present, Fully, Stopped : ARRAY[1..40] OF DWORD;
+      Present, Fully, Stopped : ARRAY[1..40] OF LWORD;
     END_VAR
     VAR
       R, Z, K, Item : INT;
@@ -1481,6 +1560,7 @@ FUNCTION_BLOCK Outbound
         END_FOR;
         IF NOT Seen THEN
           T.SetLocation(Item := ColReq[R], Z := 0); NShipped := NShipped + 1;
+          ShipN := ShipN + 1; ShipSlot[ShipN] := ColReq[R];
           ColReq[R] := 0; RestItem[R] := 0; RestStart[R] := 0;
         END_IF;
       ELSE
@@ -1504,7 +1584,7 @@ FUNCTION_BLOCK Outbound
   METHOD PUBLIC Step : BOOL
     VAR_INPUT
       Tick : LINT;
-      Present, Fully, Approach, Seated, Stopped : ARRAY[1..40] OF DWORD;
+      Present, Fully, Approach, Seated, Stopped : ARRAY[1..40] OF LWORD;
       Encoder, Belt : ARRAY[1..40] OF LREAL;
       Available : ARRAY[1..40] OF BOOL;
       ETag : ARRAY[1..2] OF INT;
@@ -1516,14 +1596,14 @@ FUNCTION_BLOCK Outbound
       Received, Hold : BOOL;
       Permit : ARRAY[1..40] OF BOOL;
     END_VAR
-    Now := Tick; HasImages := TRUE;
-    FOR K := 1 TO T.NZ DO LastPresent[K] := Present[K] <> DWORD#0; END_FOR;
+    Now := Tick; HasImages := TRUE; ShipN := 0;
+    FOR K := 1 TO T.NZ DO LastPresent[K] := Present[K] <> LWORD#0; END_FOR;
     FOR R := 1 TO 2 DO
-      LastEntryAvailable[R] := Available[Entry[R]]; LastEntryPresent[R] := Present[Entry[R]] <> DWORD#0;
+      LastEntryAvailable[R] := Available[Entry[R]]; LastEntryPresent[R] := Present[Entry[R]] <> LWORD#0;
       LastRobotClear[R] := ERobotClear[R]; Reported[R] := ETag[R];
     END_FOR;
     (* robot_book.advance_timeouts *)
-    FOR K := 1 TO 32 DO
+    FOR K := 1 TO 64 DO
       IF RState[K] = 1 AND Tick >= RReadyUntil[K] THEN RState[K] := 3;
       ELSIF RState[K] = 2 AND Tick > RExpected[K] THEN RState[K] := 4; END_IF;
     END_FOR;
@@ -1576,21 +1656,115 @@ END_FUNCTION_BLOCK
      Block 3 (S, 0.1 s):  capper and PICK availability, weighers, fillers (with the feed interlock), the inbound
                           zone transport.
    Each block has its own tick check; a missing or repeated block tick latches the safe state for the whole program.
+   S1 W4: body identities are recycled slots of an IdTable, checked by an identity gate at the start of each block.
    Generated sections are marked {{...}}; the generator refuses any unresolved placeholder. *)
 
-FUNCTION CodeOf : INT
-  VAR_INPUT
-    Idx : INT;
+FUNCTION_BLOCK IdTable
+  (* S1 W4: recycled identity slots. Code[S] is the current or last occupant of slot S (0 never bound); Bound has bit S-1
+     set while S is bound. Pre-placed bodies are bound at configuration (lane A then lane B: slot = the old dense index);
+     a boundary entry binds the lowest free slot; shipment or an exit frees it. An unknown code is a fault, never an
+     alias. Mirrored by sim/materialflow/dry_plc.py SlotTable. *)
+  VAR_OUTPUT
+    Code : ARRAY[1..64] OF INT;
+    Bound : LWORD := LWORD#0;
+    NBinds : INT := 0;
+    NFrees : INT := 0;
+    BindSlot : ARRAY[1..2] OF INT;
+    Fault : INT := 0;
+    FaultCode : INT := 0;
   END_VAR
-  IF Idx < 1 THEN CodeOf := 0; ELSE CodeOf := ((Idx - 1) / 9 + 1) * 1000 + (Idx - 1) MOD 9 + 1; END_IF;
-END_FUNCTION
 
-FUNCTION IdxOf : INT
-  VAR_INPUT
-    Code : INT;
-  END_VAR
-  IF Code < 1001 THEN IdxOf := 0; ELSE IdxOf := (Code / 1000 - 1) * 9 + Code MOD 1000; END_IF;
-END_FUNCTION
+  METHOD PUBLIC Configure : BOOL
+    VAR_INPUT
+      PerLane : INT;
+    END_VAR
+    VAR
+      K : INT;
+    END_VAR
+    FOR K := 1 TO 2 * PerLane DO
+      Code[K] := ((K - 1) / PerLane + 1) * 1000 + (K - 1) MOD PerLane + 1;
+      Bound := Bound OR SHL(LWORD#1, K - 1);
+    END_FOR;
+    Configure := TRUE;
+  END_METHOD
+
+  METHOD PUBLIC IsBound : BOOL
+    VAR_INPUT
+      Slot : INT;
+    END_VAR
+    IF Slot < 1 OR Slot > 64 THEN IsBound := FALSE; ELSE IsBound := (SHR(Bound, Slot - 1) AND LWORD#1) <> LWORD#0; END_IF;
+  END_METHOD
+
+  METHOD PUBLIC SlotOf : INT
+    (* the slot that currently binds C, else 0 *)
+    VAR_INPUT
+      C : INT;
+    END_VAR
+    VAR
+      K : INT;
+    END_VAR
+    SlotOf := 0;
+    IF C > 0 THEN
+      FOR K := 64 TO 1 BY -1 DO
+        IF Code[K] = C AND IsBound(Slot := K) THEN SlotOf := K; END_IF;
+      END_FOR;
+    END_IF;
+  END_METHOD
+
+  METHOD PUBLIC Known : BOOL
+    (* a body-code word is admissible: 0 (none) or a bound code *)
+    VAR_INPUT
+      C : INT;
+    END_VAR
+    Known := C = 0;
+    IF NOT Known THEN Known := SlotOf(C := C) <> 0; END_IF;
+  END_METHOD
+
+  METHOD PUBLIC CodeOf : INT
+    (* the current or last occupant of a slot *)
+    VAR_INPUT
+      Slot : INT;
+    END_VAR
+    IF Slot < 1 OR Slot > 64 THEN CodeOf := 0; ELSE CodeOf := Code[Slot]; END_IF;
+  END_METHOD
+
+  METHOD PUBLIC Bind : INT
+    (* the bound slot, or -3 bind_refused (not a body code of the lane, or already bound), -2 slots_exhausted *)
+    VAR_INPUT
+      Lane, C : INT;
+    END_VAR
+    VAR
+      K, S : INT;
+    END_VAR
+    IF C < Lane * 1000 + 1 OR C > Lane * 1000 + 999 THEN Bind := -3; RETURN; END_IF;
+    IF SlotOf(C := C) <> 0 THEN Bind := -3; RETURN; END_IF;
+    S := 0;
+    FOR K := 64 TO 1 BY -1 DO
+      IF NOT IsBound(Slot := K) THEN S := K; END_IF;
+    END_FOR;
+    IF S = 0 THEN Bind := -2; RETURN; END_IF;
+    Code[S] := C; Bound := Bound OR SHL(LWORD#1, S - 1);
+    NBinds := NBinds + 1; BindSlot[Lane] := S;
+    Bind := S;
+  END_METHOD
+
+  METHOD PUBLIC Free : BOOL
+    VAR_INPUT
+      Slot : INT;
+    END_VAR
+    Free := IsBound(Slot := Slot);
+    IF Free THEN Bound := Bound AND NOT SHL(LWORD#1, Slot - 1); NFrees := NFrees + 1; END_IF;
+  END_METHOD
+
+  METHOD PUBLIC Fail : BOOL
+    (* the first fault is kept *)
+    VAR_INPUT
+      F, V : INT;
+    END_VAR
+    IF Fault = 0 THEN Fault := F; FaultCode := V; END_IF;
+    Fail := TRUE;
+  END_METHOD
+END_FUNCTION_BLOCK
 
 (* IEC 61131-3 port of the wet-line recipe controller (sim/materialflow/recipe_plc.py), the per-line dosing
    sequencer (sim/materialflow/fill_sequencer.py) and the runner's per-batch filling hold
@@ -2293,6 +2467,57 @@ VAR
   ORecItem_1 AT %IW520 : UINT;
   ORecOutcome_1 AT %IW521 : UINT;
   OColPause_1 AT %IW522 : UINT;
+  IdExit_1 AT %IW523 : UINT;
+  OHi_1 AT %IW524 : UINT;
+  OHi_2 AT %IW525 : UINT;
+  OHi_3 AT %IW526 : UINT;
+  OHi_4 AT %IW527 : UINT;
+  OHi_5 AT %IW528 : UINT;
+  OHi_6 AT %IW529 : UINT;
+  OHi_7 AT %IW530 : UINT;
+  OHi_8 AT %IW531 : UINT;
+  OHi_9 AT %IW532 : UINT;
+  OHi_10 AT %IW533 : UINT;
+  OHi_11 AT %IW534 : UINT;
+  OHi_12 AT %IW535 : UINT;
+  OHi_13 AT %IW536 : UINT;
+  OHi_14 AT %IW537 : UINT;
+  OHi_15 AT %IW538 : UINT;
+  OHi_16 AT %IW539 : UINT;
+  IdBind_1 AT %IW540 : UINT;
+  IdBind_2 AT %IW541 : UINT;
+  SHi_1 AT %IW542 : UINT;
+  SHi_2 AT %IW543 : UINT;
+  SHi_3 AT %IW544 : UINT;
+  SHi_4 AT %IW545 : UINT;
+  SHi_5 AT %IW546 : UINT;
+  SHi_6 AT %IW547 : UINT;
+  SHi_7 AT %IW548 : UINT;
+  SHi_8 AT %IW549 : UINT;
+  SHi_9 AT %IW550 : UINT;
+  SHi_10 AT %IW551 : UINT;
+  SHi_11 AT %IW552 : UINT;
+  SHi_12 AT %IW553 : UINT;
+  SHi_13 AT %IW554 : UINT;
+  SHi_14 AT %IW555 : UINT;
+  SHi_15 AT %IW556 : UINT;
+  SHi_16 AT %IW557 : UINT;
+  SHi_17 AT %IW558 : UINT;
+  SHi_18 AT %IW559 : UINT;
+  SHi_19 AT %IW560 : UINT;
+  SHi_20 AT %IW561 : UINT;
+  SHi_21 AT %IW562 : UINT;
+  SHi_22 AT %IW563 : UINT;
+  SHi_23 AT %IW564 : UINT;
+  SHi_24 AT %IW565 : UINT;
+  SHi_25 AT %IW566 : UINT;
+  SHi_26 AT %IW567 : UINT;
+  SHi_27 AT %IW568 : UINT;
+  SHi_28 AT %IW569 : UINT;
+  SHi_29 AT %IW570 : UINT;
+  SHi_30 AT %IW571 : UINT;
+  SHi_31 AT %IW572 : UINT;
+  SHi_32 AT %IW573 : UINT;
   Tick_1 AT %IL0 : LINT;
   CGripLoad_1 AT %IL1 : LINT;
   CQLoad_1 AT %IL2 : LINT;
@@ -2738,6 +2963,59 @@ VAR
   ODockRefusals_1 AT %QW310 : UINT;
   OUDockHold_1 AT %QW311 : UINT;
   OQ502Outside_1 AT %QW312 : UINT;
+  IdFault_1 AT %QW313 : UINT;
+  IdFaultCode_1 AT %QW314 : UINT;
+  IdBinds_1 AT %QW315 : UINT;
+  IdFrees_1 AT %QW316 : UINT;
+  IdBindSlot_1 AT %QW317 : UINT;
+  IdBindSlot_2 AT %QW318 : UINT;
+  IdOverflow_1 AT %QW319 : UINT;
+  IdSlotHi_1 AT %QW320 : UINT;
+  IdSlotHi_2 AT %QW321 : UINT;
+  IdSlotHi_3 AT %QW322 : UINT;
+  IdSlotHi_4 AT %QW323 : UINT;
+  IdSlotHi_5 AT %QW324 : UINT;
+  IdSlotHi_6 AT %QW325 : UINT;
+  IdSlotHi_7 AT %QW326 : UINT;
+  IdSlotHi_8 AT %QW327 : UINT;
+  IdSlotHi_9 AT %QW328 : UINT;
+  IdSlotHi_10 AT %QW329 : UINT;
+  IdSlotHi_11 AT %QW330 : UINT;
+  IdSlotHi_12 AT %QW331 : UINT;
+  IdSlotHi_13 AT %QW332 : UINT;
+  IdSlotHi_14 AT %QW333 : UINT;
+  IdSlotHi_15 AT %QW334 : UINT;
+  IdSlotHi_16 AT %QW335 : UINT;
+  IdSlotHi_17 AT %QW336 : UINT;
+  IdSlotHi_18 AT %QW337 : UINT;
+  IdSlotHi_19 AT %QW338 : UINT;
+  IdSlotHi_20 AT %QW339 : UINT;
+  IdSlotHi_21 AT %QW340 : UINT;
+  IdSlotHi_22 AT %QW341 : UINT;
+  IdSlotHi_23 AT %QW342 : UINT;
+  IdSlotHi_24 AT %QW343 : UINT;
+  IdSlotHi_25 AT %QW344 : UINT;
+  IdSlotHi_26 AT %QW345 : UINT;
+  IdSlotHi_27 AT %QW346 : UINT;
+  IdSlotHi_28 AT %QW347 : UINT;
+  IdSlotHi_29 AT %QW348 : UINT;
+  IdSlotHi_30 AT %QW349 : UINT;
+  IdSlotHi_31 AT %QW350 : UINT;
+  IdSlotHi_32 AT %QW351 : UINT;
+  IdSlotHi_33 AT %QW352 : UINT;
+  IdSlotHi_34 AT %QW353 : UINT;
+  IdSlotHi_35 AT %QW354 : UINT;
+  IdSlotHi_36 AT %QW355 : UINT;
+  IdSlotHi_37 AT %QW356 : UINT;
+  IdSlotHi_38 AT %QW357 : UINT;
+  IdSlotHi_39 AT %QW358 : UINT;
+  IdSlotHi_40 AT %QW359 : UINT;
+  IdSlotHi_41 AT %QW360 : UINT;
+  IdSlotHi_42 AT %QW361 : UINT;
+  IdSlotHi_43 AT %QW362 : UINT;
+  IdSlotHi_44 AT %QW363 : UINT;
+  IdSlotHi_45 AT %QW364 : UINT;
+  IdSlotHi_46 AT %QW365 : UINT;
   TickEcho_1 AT %QL0 : LINT;
   CellL_1 AT %QL1 : LINT;
   CellL_2 AT %QL2 : LINT;
@@ -3015,6 +3293,10 @@ VAR
   VORecItem : ARRAY[1..1] OF INT;
   VORecOutcome : ARRAY[1..1] OF INT;
   VOColPause : ARRAY[1..1] OF INT;
+  VIdExit : ARRAY[1..1] OF INT;
+  VOHi : ARRAY[1..16] OF INT;
+  VIdBind : ARRAY[1..2] OF INT;
+  VSHi : ARRAY[1..32] OF INT;
   VTick : ARRAY[1..1] OF LINT;
   VCGripLoad : ARRAY[1..1] OF LINT;
   VCQLoad : ARRAY[1..1] OF LINT;
@@ -3051,12 +3333,18 @@ VAR
   PresentIn : BOOL;
   SAvailArr, SPermit : ARRAY[1..40] OF BOOL;
   OAvailArr : ARRAY[1..40] OF BOOL;
-  OPresArr, OFullyArr, OApprArr, OSeatArr, OStopArr, SPresArr, SFullyArr, SApprArr, SSeatArr, SStopArr : ARRAY[1..40] OF DWORD;
+  OPresArr, OFullyArr, OApprArr, OSeatArr, OStopArr, SPresArr, SFullyArr, SApprArr, SSeatArr, SStopArr : ARRAY[1..40] OF LWORD;
   OEncArr, OBeltArr, SEncArr, SBeltArr : ARRAY[1..40] OF LREAL;
   ETagArr : ARRAY[1..2] OF INT;
   ELoadArr : ARRAY[1..2] OF LREAL;
   EClearArr, ERelArr, EStopArr : ARRAY[1..2] OF BOOL;
   WReady : BOOL;
+  (* S1 W4 *)
+  Ids : IdTable;
+  IdF, IdV, HS : INT;
+  HW : WORD;
+  HB, HM : LWORD;
+  IdMsgOk : BOOL;
 END_VAR
 
 IF Req_1 <> AckVal THEN
@@ -3340,6 +3628,57 @@ IF Req_1 <> AckVal THEN
   VORecItem[1] := UINT_TO_INT(ORecItem_1);
   VORecOutcome[1] := UINT_TO_INT(ORecOutcome_1);
   VOColPause[1] := UINT_TO_INT(OColPause_1);
+  VIdExit[1] := UINT_TO_INT(IdExit_1);
+  VOHi[1] := UINT_TO_INT(OHi_1);
+  VOHi[2] := UINT_TO_INT(OHi_2);
+  VOHi[3] := UINT_TO_INT(OHi_3);
+  VOHi[4] := UINT_TO_INT(OHi_4);
+  VOHi[5] := UINT_TO_INT(OHi_5);
+  VOHi[6] := UINT_TO_INT(OHi_6);
+  VOHi[7] := UINT_TO_INT(OHi_7);
+  VOHi[8] := UINT_TO_INT(OHi_8);
+  VOHi[9] := UINT_TO_INT(OHi_9);
+  VOHi[10] := UINT_TO_INT(OHi_10);
+  VOHi[11] := UINT_TO_INT(OHi_11);
+  VOHi[12] := UINT_TO_INT(OHi_12);
+  VOHi[13] := UINT_TO_INT(OHi_13);
+  VOHi[14] := UINT_TO_INT(OHi_14);
+  VOHi[15] := UINT_TO_INT(OHi_15);
+  VOHi[16] := UINT_TO_INT(OHi_16);
+  VIdBind[1] := UINT_TO_INT(IdBind_1);
+  VIdBind[2] := UINT_TO_INT(IdBind_2);
+  VSHi[1] := UINT_TO_INT(SHi_1);
+  VSHi[2] := UINT_TO_INT(SHi_2);
+  VSHi[3] := UINT_TO_INT(SHi_3);
+  VSHi[4] := UINT_TO_INT(SHi_4);
+  VSHi[5] := UINT_TO_INT(SHi_5);
+  VSHi[6] := UINT_TO_INT(SHi_6);
+  VSHi[7] := UINT_TO_INT(SHi_7);
+  VSHi[8] := UINT_TO_INT(SHi_8);
+  VSHi[9] := UINT_TO_INT(SHi_9);
+  VSHi[10] := UINT_TO_INT(SHi_10);
+  VSHi[11] := UINT_TO_INT(SHi_11);
+  VSHi[12] := UINT_TO_INT(SHi_12);
+  VSHi[13] := UINT_TO_INT(SHi_13);
+  VSHi[14] := UINT_TO_INT(SHi_14);
+  VSHi[15] := UINT_TO_INT(SHi_15);
+  VSHi[16] := UINT_TO_INT(SHi_16);
+  VSHi[17] := UINT_TO_INT(SHi_17);
+  VSHi[18] := UINT_TO_INT(SHi_18);
+  VSHi[19] := UINT_TO_INT(SHi_19);
+  VSHi[20] := UINT_TO_INT(SHi_20);
+  VSHi[21] := UINT_TO_INT(SHi_21);
+  VSHi[22] := UINT_TO_INT(SHi_22);
+  VSHi[23] := UINT_TO_INT(SHi_23);
+  VSHi[24] := UINT_TO_INT(SHi_24);
+  VSHi[25] := UINT_TO_INT(SHi_25);
+  VSHi[26] := UINT_TO_INT(SHi_26);
+  VSHi[27] := UINT_TO_INT(SHi_27);
+  VSHi[28] := UINT_TO_INT(SHi_28);
+  VSHi[29] := UINT_TO_INT(SHi_29);
+  VSHi[30] := UINT_TO_INT(SHi_30);
+  VSHi[31] := UINT_TO_INT(SHi_31);
+  VSHi[32] := UINT_TO_INT(SHi_32);
   VTick[1] := Tick_1;
   VCGripLoad[1] := CGripLoad_1;
   VCQLoad[1] := CQLoad_1;
@@ -3476,6 +3815,7 @@ IF Req_1 <> AckVal THEN
   Tick := VTick[1];
   IF NOT Configured THEN
     PeriodB[1] := 30; PeriodB[2] := 30; PeriodB[3] := 60;
+    Ids.Configure(PerLane := 9);
     TI.Configure(Count := 32, AnchorM := 0.052, AccelM := 0.1, Scan := 0.1);
     TI.Zone(Z := 1, OrderPos := 1, NextZone := 2, SpeedLimit := 0.04, HoldTicks := 0, ExternalSource := TRUE);
     TI.Zone(Z := 2, OrderPos := 2, NextZone := 3, SpeedLimit := 0.04, HoldTicks := 0, ExternalSource := TRUE);
@@ -3538,15 +3878,88 @@ IF Req_1 <> AckVal THEN
     StartedB[Blk] := TRUE; LastTickB[Blk] := Tick;
   END_IF;
 
+  (* ---------------- S1 W4: identity gate, before any controller step ----------------
+     Block C: an exit (IdExit), the body codes, the outbound high-slot words, every outbound mask bit.
+     Block K: the capper body codes. Block S: the boundary bindings (IdBind), the body codes, the inbound high-slot words,
+     every inbound mask bit. The zone masks are assembled here (slots 1..32 from the DWORD words, 33..64 from the
+     high-slot words). The first failure latches the safe state; lid codes are a separate space and are not gated. *)
+  IF NOT Latched AND Blk >= 1 AND Blk <= 3 THEN
+    IdF := 0; IdV := 0;
+    IF Blk = 1 THEN
+      IF VIdExit[1] <> 0 THEN
+        M := Ids.SlotOf(C := VIdExit[1]);
+        IF M = 0 THEN IdF := 6; IdV := VIdExit[1];
+        ELSIF TI.Holds(Item := M) OR O.Holds(Item := M) THEN IdF := 6; IdV := VIdExit[1];
+        ELSE Ids.Free(Slot := M); END_IF;
+      END_IF;
+      IF IdF = 0 AND NOT Ids.Known(C := VCTokItem[1]) THEN IdF := 1; IdV := VCTokItem[1]; END_IF;
+      IF IdF = 0 AND NOT Ids.Known(C := VCQTag[1]) THEN IdF := 1; IdV := VCQTag[1]; END_IF;
+      IF IdF = 0 AND NOT Ids.Known(C := VCBodyTag[1]) THEN IdF := 1; IdV := VCBodyTag[1]; END_IF;
+      IF IdF = 0 AND NOT Ids.Known(C := VCEntryTag[1]) THEN IdF := 1; IdV := VCEntryTag[1]; END_IF;
+      IF IdF = 0 AND NOT Ids.Known(C := VCEntryTag[2]) THEN IdF := 1; IdV := VCEntryTag[2]; END_IF;
+      IF IdF = 0 AND NOT Ids.Known(C := VCPickCand[1]) THEN IdF := 1; IdV := VCPickCand[1]; END_IF;
+      IF IdF = 0 AND NOT Ids.Known(C := VCPickCand[2]) THEN IdF := 1; IdV := VCPickCand[2]; END_IF;
+      IF IdF = 0 AND NOT Ids.Known(C := VORecItem[1]) THEN IdF := 1; IdV := VORecItem[1]; END_IF;
+      FOR Z := 1 TO 16 DO
+        HW := INT_TO_WORD(VOHi[Z]); HS := WORD_TO_INT(HW AND WORD#16#7F);
+        IF IdF = 0 AND HW <> WORD#0 AND ((HW AND WORD#16#E080) <> WORD#0 OR HS <= 32 OR HS > 64) THEN IdF := 4; IdV := Z; END_IF;
+      END_FOR;
+      FOR Z := 1 TO 16 DO
+        HW := INT_TO_WORD(VOHi[Z]); HS := WORD_TO_INT(HW AND WORD#16#7F); HB := LWORD#0;
+        IF HW <> WORD#0 AND HS >= 1 AND HS <= 64 THEN HB := SHL(LWORD#1, HS - 1); END_IF;
+        OPresArr[Z] := DWORD_TO_LWORD(VOPres[Z]); IF (HW AND WORD#16#100) <> WORD#0 THEN OPresArr[Z] := OPresArr[Z] OR HB; END_IF;
+        OFullyArr[Z] := DWORD_TO_LWORD(VOFully[Z]); IF (HW AND WORD#16#200) <> WORD#0 THEN OFullyArr[Z] := OFullyArr[Z] OR HB; END_IF;
+        OApprArr[Z] := DWORD_TO_LWORD(VOAppr[Z]); IF (HW AND WORD#16#400) <> WORD#0 THEN OApprArr[Z] := OApprArr[Z] OR HB; END_IF;
+        OSeatArr[Z] := DWORD_TO_LWORD(VOSeat[Z]); IF (HW AND WORD#16#800) <> WORD#0 THEN OSeatArr[Z] := OSeatArr[Z] OR HB; END_IF;
+        OStopArr[Z] := DWORD_TO_LWORD(VOStop[Z]); IF (HW AND WORD#16#1000) <> WORD#0 THEN OStopArr[Z] := OStopArr[Z] OR HB; END_IF;
+        HM := (OPresArr[Z] OR OFullyArr[Z] OR OApprArr[Z] OR OSeatArr[Z] OR OStopArr[Z] OR HB) AND NOT Ids.Bound;
+        IF IdF = 0 AND HM <> LWORD#0 THEN IdF := 5; IdV := FirstItem(M := HM); END_IF;
+      END_FOR;
+    ELSIF Blk = 2 THEN
+      IF IdF = 0 AND NOT Ids.Known(C := VKBody[1]) THEN IdF := 1; IdV := VKBody[1]; END_IF;
+      IF IdF = 0 AND NOT Ids.Known(C := VKBody[2]) THEN IdF := 1; IdV := VKBody[2]; END_IF;
+    ELSE
+      FOR Lane := 1 TO 2 DO
+        IF IdF = 0 AND VIdBind[Lane] <> 0 THEN
+          M := Ids.Bind(Lane := Lane, C := VIdBind[Lane]);
+          IF M < 0 THEN
+            IdF := -M; IdV := VIdBind[Lane];
+          ELSE
+            TI.Retire(Item := M); O.Retire(Item := M);  (* the slot's earlier body's records are retired now *)
+          END_IF;
+        END_IF;
+      END_FOR;
+      IF IdF = 0 AND NOT Ids.Known(C := VFItem[1]) THEN IdF := 1; IdV := VFItem[1]; END_IF;
+      IF IdF = 0 AND NOT Ids.Known(C := VFItem[2]) THEN IdF := 1; IdV := VFItem[2]; END_IF;
+      IF IdF = 0 AND NOT Ids.Known(C := VWBody[1]) THEN IdF := 1; IdV := VWBody[1]; END_IF;
+      IF IdF = 0 AND NOT Ids.Known(C := VWBody[2]) THEN IdF := 1; IdV := VWBody[2]; END_IF;
+      FOR Z := 1 TO 32 DO
+        HW := INT_TO_WORD(VSHi[Z]); HS := WORD_TO_INT(HW AND WORD#16#7F);
+        IF IdF = 0 AND HW <> WORD#0 AND ((HW AND WORD#16#E080) <> WORD#0 OR HS <= 32 OR HS > 64) THEN IdF := 4; IdV := Z; END_IF;
+      END_FOR;
+      FOR Z := 1 TO 32 DO
+        HW := INT_TO_WORD(VSHi[Z]); HS := WORD_TO_INT(HW AND WORD#16#7F); HB := LWORD#0;
+        IF HW <> WORD#0 AND HS >= 1 AND HS <= 64 THEN HB := SHL(LWORD#1, HS - 1); END_IF;
+        SPresArr[Z] := DWORD_TO_LWORD(VSPres[Z]); IF (HW AND WORD#16#100) <> WORD#0 THEN SPresArr[Z] := SPresArr[Z] OR HB; END_IF;
+        SFullyArr[Z] := DWORD_TO_LWORD(VSFully[Z]); IF (HW AND WORD#16#200) <> WORD#0 THEN SFullyArr[Z] := SFullyArr[Z] OR HB; END_IF;
+        SApprArr[Z] := DWORD_TO_LWORD(VSAppr[Z]); IF (HW AND WORD#16#400) <> WORD#0 THEN SApprArr[Z] := SApprArr[Z] OR HB; END_IF;
+        SSeatArr[Z] := DWORD_TO_LWORD(VSSeat[Z]); IF (HW AND WORD#16#800) <> WORD#0 THEN SSeatArr[Z] := SSeatArr[Z] OR HB; END_IF;
+        SStopArr[Z] := DWORD_TO_LWORD(VSStop[Z]); IF (HW AND WORD#16#1000) <> WORD#0 THEN SStopArr[Z] := SStopArr[Z] OR HB; END_IF;
+        HM := (SPresArr[Z] OR SFullyArr[Z] OR SApprArr[Z] OR SSeatArr[Z] OR SStopArr[Z] OR HB) AND NOT Ids.Bound;
+        IF IdF = 0 AND HM <> LWORD#0 THEN IdF := 5; IdV := FirstItem(M := HM); END_IF;
+      END_FOR;
+    END_IF;
+    IF IdF <> 0 THEN Ids.Fail(F := IdF, V := IdV); Latched := TRUE; END_IF;
+  END_IF;
+
   IF Blk = 1 THEN
     (* ---------------- block C: outbound receiving, then the cell ---------------- *)
     FOR Z := 1 TO 16 DO
-      OPresArr[Z] := VOPres[Z]; OFullyArr[Z] := VOFully[Z]; OApprArr[Z] := VOAppr[Z]; OSeatArr[Z] := VOSeat[Z]; OStopArr[Z] := VOStop[Z];
       OEncArr[Z] := LINT_TO_LREAL(VOEnc[Z]) * 9.094947017729282E-13; OBeltArr[Z] := LINT_TO_LREAL(VOBelt[Z]) * 9.094947017729282E-13;
       OAvailArr[Z] := (SHR(INT_TO_WORD(VOAvail[1]), Z - 1) AND WORD#1) <> WORD#0;
     END_FOR;
     FOR Lane := 1 TO 2 DO
-      ETagArr[Lane] := IdxOf(Code := VCEntryTag[Lane]);
+      ETagArr[Lane] := Ids.SlotOf(C := VCEntryTag[Lane]);
       ELoadArr[Lane] := LINT_TO_LREAL(VCEntryLoad[Lane]) * 9.094947017729282E-13;
     END_FOR;
     F := INT_TO_WORD(VCFlags[1]);
@@ -3554,7 +3967,7 @@ IF Req_1 <> AckVal THEN
     EClearArr[2] := (F AND WORD#16#800) <> 0; ERelArr[2] := (F AND WORD#16#1000) <> 0; EStopArr[2] := (F AND WORD#16#2000) <> 0;
     (* S0-6P: apply a reconciliation decided in Python on a native witness (the PLC requests, never decides) *)
     IF NOT Latched AND VORecSeq[1] <> 0 AND VORecSeq[1] <> O.RecAck THEN
-      Reason := O.Reconcile(Seq := VORecSeq[1], Item := IdxOf(Code := VORecItem[1]), Outcome := VORecOutcome[1], Tick := Tick);
+      Reason := O.Reconcile(Seq := VORecSeq[1], Item := Ids.SlotOf(C := VORecItem[1]), Outcome := VORecOutcome[1], Tick := Tick);
     END_IF;
     (* S1 W1: external boundary collection pause (S2 full-stocks case); an issued request stays issued *)
     IF NOT Latched AND FALSE THEN O.SetPause(On := VOColPause[1] <> 0); END_IF;
@@ -3562,22 +3975,26 @@ IF Req_1 <> AckVal THEN
       O.Step(Tick := Tick, Present := OPresArr, Fully := OFullyArr, Approach := OApprArr, Seated := OSeatArr, Stopped := OStopArr,
              Encoder := OEncArr, Belt := OBeltArr, Available := OAvailArr, ETag := ETagArr, ELoad := ELoadArr,
              ERobotClear := EClearArr, EReleased := ERelArr, EStopped := EStopArr);
+      (* S1 W4: a body shipped at the boundary frees its slot *)
+      FOR M := 1 TO O.ShipN DO Ids.Free(Slot := O.ShipSlot[M]); END_FOR;
     END_IF;
     (* the R2 image, now from this program's own controllers *)
     NReady := 0;
     FOR Lane := 1 TO 2 DO
       M := VCPickCand[Lane];
-      IF Lane = 1 THEN WReady := M <> 0 AND WA.Claimed(Code := M); ELSE WReady := M <> 0 AND WB.Claimed(Code := M); END_IF;
+      Z := Ids.SlotOf(C := M);
+      IF Lane = 1 THEN WReady := M <> 0 AND WA.Claimed(Code := M, Slot := Z); ELSE WReady := M <> 0 AND WB.Claimed(Code := M, Slot := Z); END_IF;
       IF WReady THEN
         NReady := NReady + 1; Ready[NReady] := M;
-        IF Lane = 1 THEN Gross[NReady] := WA.ClaimedGross(Code := M); ELSE Gross[NReady] := WB.ClaimedGross(Code := M); END_IF;
+        IF Lane = 1 THEN Gross[NReady] := WA.ClaimedGross(Code := M, Slot := Z); ELSE Gross[NReady] := WB.ClaimedGross(Code := M, Slot := Z); END_IF;
       END_IF;
     END_FOR;
     FOR M := NReady + 1 TO 4 DO Ready[M] := 0; Gross[M] := 0.0; END_FOR;
     NClaimedOut := 0;
     FOR M := 1 TO 4 DO Claimed[M] := 0; END_FOR;
-    FOR M := 1 TO O.NPending DO
-      IF O.PdReceivedTick[M] >= 0 AND NClaimedOut < 4 THEN NClaimedOut := NClaimedOut + 1; Claimed[NClaimedOut] := CodeOf(Idx := O.PdItem[M]); END_IF;
+    (* S1 W4: the four newest received deliveries (the same set whenever at most four were received) *)
+    FOR M := O.NPending TO 1 BY -1 DO
+      IF O.PdReceivedTick[M] >= 0 AND NClaimedOut < 4 THEN NClaimedOut := NClaimedOut + 1; Claimed[NClaimedOut] := Ids.CodeOf(Slot := O.PdItem[M]); END_IF;
     END_FOR;
     GripLoad := LINT_TO_LREAL(VCGripLoad[1]) * 9.094947017729282E-13; QLoad := LINT_TO_LREAL(VCQLoad[1]) * 9.094947017729282E-13;
     BodyX := LINT_TO_LREAL(VCProof[1]) * 9.094947017729282E-13; BodyY := LINT_TO_LREAL(VCProof[2]) * 9.094947017729282E-13;
@@ -3651,7 +4068,7 @@ IF Req_1 <> AckVal THEN
             Preferred := 0; Candidates := 0;
             FOR K := 1 TO NReady DO
               InCompleted := FALSE;
-              FOR J := 1 TO NCompleted DO
+              FOR J := 1 TO MIN(NCompleted, 4) DO  (* S1 W4: the ring *)
                 IF Completed[J] = Ready[K] THEN InCompleted := TRUE; END_IF;
               END_FOR;
               IF NOT InCompleted THEN
@@ -3662,7 +4079,7 @@ IF Req_1 <> AckVal THEN
             Best := 0;
             FOR K := 1 TO NReady DO
               InCompleted := FALSE;
-              FOR J := 1 TO NCompleted DO
+              FOR J := 1 TO MIN(NCompleted, 4) DO  (* S1 W4: the ring *)
                 IF Completed[J] = Ready[K] THEN InCompleted := TRUE; END_IF;
               END_FOR;
               Use := NOT InCompleted AND (Preferred = 0 OR Ready[K] / 1000 = NextLane);
@@ -3734,10 +4151,10 @@ IF Req_1 <> AckVal THEN
         CTokKind := 2; CTokState := U.State; CTokItem := U.Item; CGrip := U.CGrip;
         CFCode := U.FaultCode; CFState := U.FaultState; CFReason := U.FaultReason;
         IF U.State = 33 THEN
-          IF NCompleted < 4 THEN NCompleted := NCompleted + 1; Completed[NCompleted] := U.Item; END_IF;
+          NCompleted := NCompleted + 1; Completed[(NCompleted - 1) MOD 4 + 1] := U.Item;  (* S1 W4: ring of 4 *)
           NextSequence := U.Seq;
           IF U.Lane = 1 THEN NextLane := 2; ELSE NextLane := 1; END_IF;
-          IF NCompleted >= 2 THEN
+          IF 2 > 0 AND NCompleted >= 2 THEN  (* S1 W4: order count 0 = unbounded *)
             Mode := 3;
           ELSE
             L.NextJob(Tick := Tick);
@@ -3758,13 +4175,22 @@ IF Req_1 <> AckVal THEN
       ELSE CFCode := L.FaultCode; CFState := L.FaultState; CFReason := 0; END_IF;
     END_IF;
     (* the cell's messages reach this program's own endpoints at once, as in the driver; replies go to the next scan *)
+    (* S1 W4: the endpoints take slots; a message about an unbound body is an identity fault *)
+    IdMsgOk := TRUE;
     IF InSeq <> 0 THEN
-      Reason := TI.ExternalMessage(Seq := InSeq, Op := InOp, Job := InJob, Item := IdxOf(Code := InItem),
+      IF Ids.SlotOf(C := InItem) = 0 THEN Ids.Fail(F := 1, V := InItem); IdMsgOk := FALSE; END_IF;
+    END_IF;
+    IF IdMsgOk AND OutSeq <> 0 THEN
+      IF Ids.SlotOf(C := OutItem) = 0 THEN Ids.Fail(F := 1, V := OutItem); IdMsgOk := FALSE; END_IF;
+    END_IF;
+    IF NOT IdMsgOk THEN Latched := TRUE; END_IF;
+    IF IdMsgOk AND InSeq <> 0 THEN
+      Reason := TI.ExternalMessage(Seq := InSeq, Op := InOp, Job := InJob, Item := Ids.SlotOf(C := InItem),
                                    Source := 16 + (InLane - 1) * (32 - 16), Tick := Tick);
       InRpN := 1; InRpSeq := InSeq; InRpAcc := BOOL_TO_INT(Reason = 0); InRpReason := Reason;
     END_IF;
-    IF OutSeq <> 0 THEN
-      Reason := O.Message(Seq := OutSeq, Op := OutOp, Item := IdxOf(Code := OutItem), Route := OutRoute, PayloadTick := Tick, Gross := OutGross);
+    IF IdMsgOk AND OutSeq <> 0 THEN
+      Reason := O.Message(Seq := OutSeq, Op := OutOp, Item := Ids.SlotOf(C := OutItem), Route := OutRoute, PayloadTick := Tick, Gross := OutGross);
       OutRpN := 1; OutRpSeq := OutSeq; OutRpAcc := BOOL_TO_INT(Reason = 0); OutRpReason := Reason;
     END_IF;
     END_IF;
@@ -3947,14 +4373,13 @@ IF Req_1 <> AckVal THEN
   ELSIF Blk = 3 AND NOT Latched THEN
     (* ---------------- block S: availability glue, weighers, fillers, inbound transport ---------------- *)
     FOR Z := 1 TO 32 DO
-      SPresArr[Z] := VSPres[Z]; SFullyArr[Z] := VSFully[Z]; SApprArr[Z] := VSAppr[Z]; SSeatArr[Z] := VSSeat[Z]; SStopArr[Z] := VSStop[Z];
       SEncArr[Z] := LINT_TO_LREAL(VSEnc[Z]) * 9.094947017729282E-13; SBeltArr[Z] := LINT_TO_LREAL(VSBelt[Z]) * 9.094947017729282E-13;
       SAvailArr[Z] := (SHR(VSAvail[1], Z - 1) AND DWORD#1) <> DWORD#0; SPermit[Z] := TRUE;
     END_FOR;
     (* lane A *)
     SPermit[12] := CapA.CDeparture;
     SAvailArr[12] := CapA.State = 1 AND CapImgReady[1];
-    WA.Step(Tick := Tick, BodyId := VWBody[1], Indexed := (INT_TO_WORD(VWBits[1]) AND WORD#1) <> 0,
+    WA.Step(Tick := Tick, BodyId := VWBody[1], BodySlot := Ids.SlotOf(C := VWBody[1]), Indexed := (INT_TO_WORD(VWBits[1]) AND WORD#1) <> 0,
             Stopped := (INT_TO_WORD(VWBits[1]) AND WORD#2) <> 0, GrossKg := LINT_TO_LREAL(VWGross[1]) * 9.094947017729282E-13,
             LidPresent := (INT_TO_WORD(VWBits[1]) AND WORD#4) <> 0);
     SPermit[13] := WA.Permit;
@@ -3962,7 +4387,7 @@ IF Req_1 <> AckVal THEN
     (* lane B *)
     SPermit[28] := CapB.CDeparture;
     SAvailArr[28] := CapB.State = 1 AND CapImgReady[2];
-    WB.Step(Tick := Tick, BodyId := VWBody[2], Indexed := (INT_TO_WORD(VWBits[2]) AND WORD#1) <> 0,
+    WB.Step(Tick := Tick, BodyId := VWBody[2], BodySlot := Ids.SlotOf(C := VWBody[2]), Indexed := (INT_TO_WORD(VWBits[2]) AND WORD#1) <> 0,
             Stopped := (INT_TO_WORD(VWBits[2]) AND WORD#2) <> 0, GrossKg := LINT_TO_LREAL(VWGross[2]) * 9.094947017729282E-13,
             LidPresent := (INT_TO_WORD(VWBits[2]) AND WORD#4) <> 0);
     SPermit[29] := WB.Permit;
@@ -4004,8 +4429,8 @@ IF Req_1 <> AckVal THEN
   ORState_18 := INT_TO_UINT(O.RState[18]); OLoc_18 := INT_TO_UINT(O.T.LocZone[18]); SLoc_18 := INT_TO_UINT(TI.LocZone[18]);
   ONPending_1 := INT_TO_UINT(O.NPending); ONActive_1 := INT_TO_UINT(O.T.NActive); OTransfers_1 := INT_TO_UINT(O.T.TransferCount);
   OLastSeq_1 := INT_TO_UINT(O.LastSeq);
-  ORecReq_1 := INT_TO_UINT(CodeOf(Idx := O.RecReq[1])); ORecReq_2 := INT_TO_UINT(CodeOf(Idx := O.RecReq[2])); ORecAck_1 := INT_TO_UINT(O.RecAck); ORecReason_1 := INT_TO_UINT(O.RecReason);
-  OColReq_1 := INT_TO_UINT(CodeOf(Idx := O.ColReq[1])); OColReq_2 := INT_TO_UINT(CodeOf(Idx := O.ColReq[2])); OColRest_1 := INT_TO_UINT(CodeOf(Idx := O.RestItem[1])); OColRest_2 := INT_TO_UINT(CodeOf(Idx := O.RestItem[2]));
+  ORecReq_1 := INT_TO_UINT(Ids.CodeOf(Slot := O.RecReq[1])); ORecReq_2 := INT_TO_UINT(Ids.CodeOf(Slot := O.RecReq[2])); ORecAck_1 := INT_TO_UINT(O.RecAck); ORecReason_1 := INT_TO_UINT(O.RecReason);
+  OColReq_1 := INT_TO_UINT(Ids.CodeOf(Slot := O.ColReq[1])); OColReq_2 := INT_TO_UINT(Ids.CodeOf(Slot := O.ColReq[2])); OColRest_1 := INT_TO_UINT(Ids.CodeOf(Slot := O.RestItem[1])); OColRest_2 := INT_TO_UINT(Ids.CodeOf(Slot := O.RestItem[2]));
   OShipped_1 := INT_TO_UINT(O.NShipped); OColPaused_1 := BOOL_TO_UINT(O.Paused); ODockRefusals_1 := INT_TO_UINT(O.DockRefusals); OUDockHold_1 := BOOL_TO_UINT(U.DockFullSince >= 0); OQ502Outside_1 := BOOL_TO_UINT(P.OutsideSeated);
   OPdItem_1 := INT_TO_UINT(O.PdItem[1]); OPdRoute_1 := INT_TO_UINT(O.PdRoute[1]); OPdStable_1 := O.PdStable[1]; OPdRecv_1 := O.PdReceivedTick[1];
   IF 1 <= O.T.NActive THEN OAItem_1 := INT_TO_UINT(O.T.AItem[1]); OASender_1 := INT_TO_UINT(O.T.ASender[1]); OAReceiver_1 := INT_TO_UINT(O.T.AReceiver[1]); ELSE OAItem_1 := 0; OASender_1 := 0; OAReceiver_1 := 0; END_IF;
@@ -4033,18 +4458,18 @@ IF Req_1 <> AckVal THEN
   OPItem_16 := INT_TO_UINT(O.T.PItem[16]); OPBits_16 := BOOL_TO_UINT(O.T.PParked[16]) + 2 * BOOL_TO_UINT(O.T.PReleased[16]) + 4 * BOOL_TO_UINT(O.T.PHasRem[16]); OCmd_16 := LREAL_TO_LINT(O.T.Cmd[16] * 1099511627776.0);
   KState_1 := INT_TO_UINT(CapA.State); KCBody_1 := INT_TO_UINT(CapA.Body); KCLid_1 := INT_TO_UINT(CapA.Lid); KPusher_1 := INT_TO_UINT(CapA.CPusher); KNClaims_1 := INT_TO_UINT(CapA.NClaims);
   KCmd_1 := BOOL_TO_UINT(CapA.CHold) + 2 * BOOL_TO_UINT(CapA.CGuidesClose) + 4 * BOOL_TO_UINT(CapA.CBodyStopDown) + 8 * BOOL_TO_UINT(CapA.CSourceStopDown) + 16 * BOOL_TO_UINT(CapA.CPusherDown) + 32 * BOOL_TO_UINT(CapA.CFingersOut) + 64 * BOOL_TO_UINT(CapA.CHeadDown) + 128 * BOOL_TO_UINT(CapA.CCreep) + 256 * BOOL_TO_UINT(CapA.CSourceBelt) + 512 * BOOL_TO_UINT(CapA.CDeparture);
-  KSince_1 := CapA.Since; KStateSince_1 := CapA.StateSince; IF CapA.NClaims > 0 THEN KClaimTick_1 := CapA.ClaimTick[CapA.NClaims]; ELSE KClaimTick_1 := -1; END_IF;
+  KSince_1 := CapA.Since; KStateSince_1 := CapA.StateSince; IF CapA.NClaims > 0 THEN KClaimTick_1 := CapA.ClaimTick[CapA.LastClaim]; ELSE KClaimTick_1 := -1; END_IF;
   FState_1 := INT_TO_UINT(FA.State); FCItem_1 := INT_TO_UINT(FA.Item); FNDone_1 := INT_TO_UINT(FA.NDone);
   FCmd_1 := BOOL_TO_UINT(FA.CClamp) + 2 * BOOL_TO_UINT(FA.CNozzle) + 4 * BOOL_TO_UINT(FA.CValve) + 8 * BOOL_TO_UINT(FA.CDeparture) + 16 * BOOL_TO_UINT(FA.CFeed);
-  FFiltered_1 := LREAL_TO_LINT(FA.Filtered * 1099511627776.0); FSince_1 := FA.ClampSince; FSettle_1 := FA.SettleSince; IF FA.NDone > 0 THEN FDoneLoad_1 := LREAL_TO_LINT(FA.DoneLoad[FA.NDone] * 1099511627776.0); ELSE FDoneLoad_1 := 0; END_IF;
-  WItem_1 := INT_TO_UINT(WA.Item); WNSamples_1 := INT_TO_UINT(WA.NSamples); WPermit_1 := BOOL_TO_UINT(WA.Permit); WNClaims_1 := INT_TO_UINT(WA.NClaims); WSince_1 := WA.Since; IF WA.NClaims > 0 THEN WClaimGross_1 := LREAL_TO_LINT(WA.ClaimGross[WA.NClaims] * 1099511627776.0); ELSE WClaimGross_1 := 0; END_IF;
+  FFiltered_1 := LREAL_TO_LINT(FA.Filtered * 1099511627776.0); FSince_1 := FA.ClampSince; FSettle_1 := FA.SettleSince; IF FA.NDone > 0 THEN FDoneLoad_1 := LREAL_TO_LINT(FA.DoneLoad[FA.LastDone] * 1099511627776.0); ELSE FDoneLoad_1 := 0; END_IF;
+  WItem_1 := INT_TO_UINT(WA.Item); WNSamples_1 := INT_TO_UINT(WA.NSamples); WPermit_1 := BOOL_TO_UINT(WA.Permit); WNClaims_1 := INT_TO_UINT(WA.NClaims); WSince_1 := WA.Since; IF WA.NClaims > 0 THEN WClaimGross_1 := LREAL_TO_LINT(WA.LastGross * 1099511627776.0); ELSE WClaimGross_1 := 0; END_IF;
   KState_2 := INT_TO_UINT(CapB.State); KCBody_2 := INT_TO_UINT(CapB.Body); KCLid_2 := INT_TO_UINT(CapB.Lid); KPusher_2 := INT_TO_UINT(CapB.CPusher); KNClaims_2 := INT_TO_UINT(CapB.NClaims);
   KCmd_2 := BOOL_TO_UINT(CapB.CHold) + 2 * BOOL_TO_UINT(CapB.CGuidesClose) + 4 * BOOL_TO_UINT(CapB.CBodyStopDown) + 8 * BOOL_TO_UINT(CapB.CSourceStopDown) + 16 * BOOL_TO_UINT(CapB.CPusherDown) + 32 * BOOL_TO_UINT(CapB.CFingersOut) + 64 * BOOL_TO_UINT(CapB.CHeadDown) + 128 * BOOL_TO_UINT(CapB.CCreep) + 256 * BOOL_TO_UINT(CapB.CSourceBelt) + 512 * BOOL_TO_UINT(CapB.CDeparture);
-  KSince_2 := CapB.Since; KStateSince_2 := CapB.StateSince; IF CapB.NClaims > 0 THEN KClaimTick_2 := CapB.ClaimTick[CapB.NClaims]; ELSE KClaimTick_2 := -1; END_IF;
+  KSince_2 := CapB.Since; KStateSince_2 := CapB.StateSince; IF CapB.NClaims > 0 THEN KClaimTick_2 := CapB.ClaimTick[CapB.LastClaim]; ELSE KClaimTick_2 := -1; END_IF;
   FState_2 := INT_TO_UINT(FB.State); FCItem_2 := INT_TO_UINT(FB.Item); FNDone_2 := INT_TO_UINT(FB.NDone);
   FCmd_2 := BOOL_TO_UINT(FB.CClamp) + 2 * BOOL_TO_UINT(FB.CNozzle) + 4 * BOOL_TO_UINT(FB.CValve) + 8 * BOOL_TO_UINT(FB.CDeparture) + 16 * BOOL_TO_UINT(FB.CFeed);
-  FFiltered_2 := LREAL_TO_LINT(FB.Filtered * 1099511627776.0); FSince_2 := FB.ClampSince; FSettle_2 := FB.SettleSince; IF FB.NDone > 0 THEN FDoneLoad_2 := LREAL_TO_LINT(FB.DoneLoad[FB.NDone] * 1099511627776.0); ELSE FDoneLoad_2 := 0; END_IF;
-  WItem_2 := INT_TO_UINT(WB.Item); WNSamples_2 := INT_TO_UINT(WB.NSamples); WPermit_2 := BOOL_TO_UINT(WB.Permit); WNClaims_2 := INT_TO_UINT(WB.NClaims); WSince_2 := WB.Since; IF WB.NClaims > 0 THEN WClaimGross_2 := LREAL_TO_LINT(WB.ClaimGross[WB.NClaims] * 1099511627776.0); ELSE WClaimGross_2 := 0; END_IF;
+  FFiltered_2 := LREAL_TO_LINT(FB.Filtered * 1099511627776.0); FSince_2 := FB.ClampSince; FSettle_2 := FB.SettleSince; IF FB.NDone > 0 THEN FDoneLoad_2 := LREAL_TO_LINT(FB.DoneLoad[FB.LastDone] * 1099511627776.0); ELSE FDoneLoad_2 := 0; END_IF;
+  WItem_2 := INT_TO_UINT(WB.Item); WNSamples_2 := INT_TO_UINT(WB.NSamples); WPermit_2 := BOOL_TO_UINT(WB.Permit); WNClaims_2 := INT_TO_UINT(WB.NClaims); WSince_2 := WB.Since; IF WB.NClaims > 0 THEN WClaimGross_2 := LREAL_TO_LINT(WB.LastGross * 1099511627776.0); ELSE WClaimGross_2 := 0; END_IF;
   SPItem_1 := INT_TO_UINT(TI.PItem[1]); SPBits_1 := BOOL_TO_UINT(TI.PParked[1]) + 2 * BOOL_TO_UINT(TI.PReleased[1]) + 4 * BOOL_TO_UINT(TI.PHasRem[1]); SCmd_1 := LREAL_TO_LINT(TI.Cmd[1] * 1099511627776.0); SPParkTick_1 := TI.PParkTick[1]; IF TI.PHasRem[1] THEN SPRem_1 := LREAL_TO_LINT(TI.PRem[1] * 1099511627776.0); ELSE SPRem_1 := 0; END_IF;
   SPItem_2 := INT_TO_UINT(TI.PItem[2]); SPBits_2 := BOOL_TO_UINT(TI.PParked[2]) + 2 * BOOL_TO_UINT(TI.PReleased[2]) + 4 * BOOL_TO_UINT(TI.PHasRem[2]); SCmd_2 := LREAL_TO_LINT(TI.Cmd[2] * 1099511627776.0); SPParkTick_2 := TI.PParkTick[2]; IF TI.PHasRem[2] THEN SPRem_2 := LREAL_TO_LINT(TI.PRem[2] * 1099511627776.0); ELSE SPRem_2 := 0; END_IF;
   SPItem_3 := INT_TO_UINT(TI.PItem[3]); SPBits_3 := BOOL_TO_UINT(TI.PParked[3]) + 2 * BOOL_TO_UINT(TI.PReleased[3]) + 4 * BOOL_TO_UINT(TI.PHasRem[3]); SCmd_3 := LREAL_TO_LINT(TI.Cmd[3] * 1099511627776.0); SPParkTick_3 := TI.PParkTick[3]; IF TI.PHasRem[3] THEN SPRem_3 := LREAL_TO_LINT(TI.PRem[3] * 1099511627776.0); ELSE SPRem_3 := 0; END_IF;
@@ -4091,6 +4516,54 @@ IF Req_1 <> AckVal THEN
   SXState_3 := INT_TO_UINT(TI.XState[3]);
   SXState_4 := INT_TO_UINT(TI.XState[4]);
   Overflow_1 := BOOL_TO_UINT(TI.Overflow OR O.Overflow OR O.T.Overflow OR WA.Overflow OR WB.Overflow);
+  IdFault_1 := INT_TO_UINT(Ids.Fault); IdFaultCode_1 := INT_TO_UINT(Ids.FaultCode); IdBinds_1 := INT_TO_UINT(Ids.NBinds); IdFrees_1 := INT_TO_UINT(Ids.NFrees); IdBindSlot_1 := INT_TO_UINT(Ids.BindSlot[1]); IdBindSlot_2 := INT_TO_UINT(Ids.BindSlot[2]);
+  IdOverflow_1 := BOOL_TO_UINT(O.Overflow) + 2 * BOOL_TO_UINT(TI.XOverflow) + 4 * BOOL_TO_UINT(NCompleted > 4);
+  IdSlotHi_1 := INT_TO_UINT(TI.LocZone[19] + 64 * O.T.LocZone[19] + 2048 * O.RState[19]);
+  IdSlotHi_2 := INT_TO_UINT(TI.LocZone[20] + 64 * O.T.LocZone[20] + 2048 * O.RState[20]);
+  IdSlotHi_3 := INT_TO_UINT(TI.LocZone[21] + 64 * O.T.LocZone[21] + 2048 * O.RState[21]);
+  IdSlotHi_4 := INT_TO_UINT(TI.LocZone[22] + 64 * O.T.LocZone[22] + 2048 * O.RState[22]);
+  IdSlotHi_5 := INT_TO_UINT(TI.LocZone[23] + 64 * O.T.LocZone[23] + 2048 * O.RState[23]);
+  IdSlotHi_6 := INT_TO_UINT(TI.LocZone[24] + 64 * O.T.LocZone[24] + 2048 * O.RState[24]);
+  IdSlotHi_7 := INT_TO_UINT(TI.LocZone[25] + 64 * O.T.LocZone[25] + 2048 * O.RState[25]);
+  IdSlotHi_8 := INT_TO_UINT(TI.LocZone[26] + 64 * O.T.LocZone[26] + 2048 * O.RState[26]);
+  IdSlotHi_9 := INT_TO_UINT(TI.LocZone[27] + 64 * O.T.LocZone[27] + 2048 * O.RState[27]);
+  IdSlotHi_10 := INT_TO_UINT(TI.LocZone[28] + 64 * O.T.LocZone[28] + 2048 * O.RState[28]);
+  IdSlotHi_11 := INT_TO_UINT(TI.LocZone[29] + 64 * O.T.LocZone[29] + 2048 * O.RState[29]);
+  IdSlotHi_12 := INT_TO_UINT(TI.LocZone[30] + 64 * O.T.LocZone[30] + 2048 * O.RState[30]);
+  IdSlotHi_13 := INT_TO_UINT(TI.LocZone[31] + 64 * O.T.LocZone[31] + 2048 * O.RState[31]);
+  IdSlotHi_14 := INT_TO_UINT(TI.LocZone[32] + 64 * O.T.LocZone[32] + 2048 * O.RState[32]);
+  IdSlotHi_15 := INT_TO_UINT(TI.LocZone[33] + 64 * O.T.LocZone[33] + 2048 * O.RState[33]);
+  IdSlotHi_16 := INT_TO_UINT(TI.LocZone[34] + 64 * O.T.LocZone[34] + 2048 * O.RState[34]);
+  IdSlotHi_17 := INT_TO_UINT(TI.LocZone[35] + 64 * O.T.LocZone[35] + 2048 * O.RState[35]);
+  IdSlotHi_18 := INT_TO_UINT(TI.LocZone[36] + 64 * O.T.LocZone[36] + 2048 * O.RState[36]);
+  IdSlotHi_19 := INT_TO_UINT(TI.LocZone[37] + 64 * O.T.LocZone[37] + 2048 * O.RState[37]);
+  IdSlotHi_20 := INT_TO_UINT(TI.LocZone[38] + 64 * O.T.LocZone[38] + 2048 * O.RState[38]);
+  IdSlotHi_21 := INT_TO_UINT(TI.LocZone[39] + 64 * O.T.LocZone[39] + 2048 * O.RState[39]);
+  IdSlotHi_22 := INT_TO_UINT(TI.LocZone[40] + 64 * O.T.LocZone[40] + 2048 * O.RState[40]);
+  IdSlotHi_23 := INT_TO_UINT(TI.LocZone[41] + 64 * O.T.LocZone[41] + 2048 * O.RState[41]);
+  IdSlotHi_24 := INT_TO_UINT(TI.LocZone[42] + 64 * O.T.LocZone[42] + 2048 * O.RState[42]);
+  IdSlotHi_25 := INT_TO_UINT(TI.LocZone[43] + 64 * O.T.LocZone[43] + 2048 * O.RState[43]);
+  IdSlotHi_26 := INT_TO_UINT(TI.LocZone[44] + 64 * O.T.LocZone[44] + 2048 * O.RState[44]);
+  IdSlotHi_27 := INT_TO_UINT(TI.LocZone[45] + 64 * O.T.LocZone[45] + 2048 * O.RState[45]);
+  IdSlotHi_28 := INT_TO_UINT(TI.LocZone[46] + 64 * O.T.LocZone[46] + 2048 * O.RState[46]);
+  IdSlotHi_29 := INT_TO_UINT(TI.LocZone[47] + 64 * O.T.LocZone[47] + 2048 * O.RState[47]);
+  IdSlotHi_30 := INT_TO_UINT(TI.LocZone[48] + 64 * O.T.LocZone[48] + 2048 * O.RState[48]);
+  IdSlotHi_31 := INT_TO_UINT(TI.LocZone[49] + 64 * O.T.LocZone[49] + 2048 * O.RState[49]);
+  IdSlotHi_32 := INT_TO_UINT(TI.LocZone[50] + 64 * O.T.LocZone[50] + 2048 * O.RState[50]);
+  IdSlotHi_33 := INT_TO_UINT(TI.LocZone[51] + 64 * O.T.LocZone[51] + 2048 * O.RState[51]);
+  IdSlotHi_34 := INT_TO_UINT(TI.LocZone[52] + 64 * O.T.LocZone[52] + 2048 * O.RState[52]);
+  IdSlotHi_35 := INT_TO_UINT(TI.LocZone[53] + 64 * O.T.LocZone[53] + 2048 * O.RState[53]);
+  IdSlotHi_36 := INT_TO_UINT(TI.LocZone[54] + 64 * O.T.LocZone[54] + 2048 * O.RState[54]);
+  IdSlotHi_37 := INT_TO_UINT(TI.LocZone[55] + 64 * O.T.LocZone[55] + 2048 * O.RState[55]);
+  IdSlotHi_38 := INT_TO_UINT(TI.LocZone[56] + 64 * O.T.LocZone[56] + 2048 * O.RState[56]);
+  IdSlotHi_39 := INT_TO_UINT(TI.LocZone[57] + 64 * O.T.LocZone[57] + 2048 * O.RState[57]);
+  IdSlotHi_40 := INT_TO_UINT(TI.LocZone[58] + 64 * O.T.LocZone[58] + 2048 * O.RState[58]);
+  IdSlotHi_41 := INT_TO_UINT(TI.LocZone[59] + 64 * O.T.LocZone[59] + 2048 * O.RState[59]);
+  IdSlotHi_42 := INT_TO_UINT(TI.LocZone[60] + 64 * O.T.LocZone[60] + 2048 * O.RState[60]);
+  IdSlotHi_43 := INT_TO_UINT(TI.LocZone[61] + 64 * O.T.LocZone[61] + 2048 * O.RState[61]);
+  IdSlotHi_44 := INT_TO_UINT(TI.LocZone[62] + 64 * O.T.LocZone[62] + 2048 * O.RState[62]);
+  IdSlotHi_45 := INT_TO_UINT(TI.LocZone[63] + 64 * O.T.LocZone[63] + 2048 * O.RState[63]);
+  IdSlotHi_46 := INT_TO_UINT(TI.LocZone[64] + 64 * O.T.LocZone[64] + 2048 * O.RState[64]);
   AckVal := Req_1;
   Ack_1 := Req_1;
   BlockEcho_1 := INT_TO_UINT(Blk);

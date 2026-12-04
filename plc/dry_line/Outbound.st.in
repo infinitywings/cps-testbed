@@ -12,15 +12,15 @@ FUNCTION_BLOCK Outbound
     LastEntryAvailable, LastEntryPresent, LastRobotClear : ARRAY[1..2] OF BOOL;
     Reported : ARRAY[1..2] OF INT;  (* robot book reported occupancy of each entry *)
     (* robot receiving reservations, one per original body: 0 none 1 RESERVED 2 IN_TRANSIT 3 EXPIRED_UNUSED 4 FAULT_HELD 5 CLAIMED *)
-    RState : ARRAY[1..32] OF INT;
-    RRoute : ARRAY[1..32] OF INT;
-    RReadyUntil, RExpected : ARRAY[1..32] OF LINT;
-    RDeparted : ARRAY[1..32] OF BOOL;
-    (* pending deliveries, in insertion order *)
+    RState : ARRAY[1..64] OF INT;
+    RRoute : ARRAY[1..64] OF INT;
+    RReadyUntil, RExpected : ARRAY[1..64] OF LINT;
+    RDeparted : ARRAY[1..64] OF BOOL;
+    (* pending deliveries, in insertion order; S1 W4: a slot's entries are retired when the slot is bound again *)
     NPending : INT := 0;
-    PdItem, PdRoute : ARRAY[1..32] OF INT;
-    PdGross : ARRAY[1..32] OF LREAL;
-    PdReceivedTick, PdStable : ARRAY[1..32] OF LINT;
+    PdItem, PdRoute : ARRAY[1..64] OF INT;
+    PdGross : ARRAY[1..64] OF LREAL;
+    PdReceivedTick, PdStable : ARRAY[1..64] OF LINT;
     LastSeq : INT := 0;
     Overflow : BOOL := FALSE;
     (* S0-6P: per-route request for reconciliation of a held delivery (item index, 0 none); the decision is Python's
@@ -39,6 +39,9 @@ FUNCTION_BLOCK Outbound
     NShipped : INT := 0;
     Paused : BOOL := FALSE;
     DockRefusals : INT := 0;
+    (* S1 W4: slots shipped at the boundary in this step (freed by the program after the step) *)
+    ShipN : INT := 0;
+    ShipSlot : ARRAY[1..2] OF INT;
   END_VAR
 
   METHOD PUBLIC Configure : BOOL
@@ -83,7 +86,7 @@ FUNCTION_BLOCK Outbound
     DockFull := TRUE;
     FOR Z := Entry[Route] + $out_storage_offset$ TO Entry[Route] + $out_route_zones$ - 1 DO
       Held := HasImages AND LastPresent[Z];
-      FOR K := 1 TO 32 DO
+      FOR K := 1 TO 64 DO
         IF T.LocZone[K] = Z THEN Held := TRUE; END_IF;
       END_FOR;
       IF NOT Held THEN DockFull := FALSE; END_IF;
@@ -104,6 +107,7 @@ FUNCTION_BLOCK Outbound
     LastSeq := Seq;
     IF Route < 1 OR Route > 2 OR PayloadTick > Now OR Now - PayloadTick >= $out_ready_validity_ticks$ THEN Message := 2; RETURN; END_IF;
     E := Entry[Route];
+    IF Item < 1 OR Item > 64 THEN Message := 12; RETURN; END_IF;
     IF Op = 1 THEN
       IF NOT (Gross > 0.0) THEN Message := 3; RETURN; END_IF;
       IF NOT HasImages OR NOT LastEntryAvailable[Route] OR LastEntryPresent[Route] OR NOT LastRobotClear[Route] THEN Message := 4; RETURN; END_IF;
@@ -118,10 +122,10 @@ FUNCTION_BLOCK Outbound
       IF Busy THEN Message := 6; RETURN; END_IF;
       (* ReceiverReservations.reserve raises -> SequencedCommands: execution_uncertain *)
       IF Reported[Route] <> 0 OR RState[Item] <> 0 THEN Message := 12; RETURN; END_IF;
-      FOR K := 1 TO 32 DO
+      FOR K := 1 TO 64 DO
         IF (RState[K] = 1 OR RState[K] = 2 OR RState[K] = 4) AND RRoute[K] = Route THEN Message := 12; RETURN; END_IF;
       END_FOR;
-      IF NPending >= 32 THEN Overflow := TRUE; Message := 12; RETURN; END_IF;
+      IF NPending >= 64 THEN Overflow := TRUE; Message := 12; RETURN; END_IF;
       RState[Item] := 1; RRoute[Item] := Route; RDeparted[Item] := FALSE;
       RReadyUntil[Item] := Now + $out_ready_validity_ticks$; RExpected[Item] := Now + $out_receiving_deadline_ticks$;
       NPending := NPending + 1; PdItem[NPending] := Item; PdRoute[NPending] := Route; PdGross[NPending] := Gross;
@@ -153,7 +157,7 @@ FUNCTION_BLOCK Outbound
     END_VAR
     IF Seq <> RecAck + 1 THEN RecReason := 11; Reconcile := 11; RETURN; END_IF;
     RecAck := Seq; RecReason := 12; Reconcile := 12;
-    IF Item < 1 OR Item > 32 OR (Outcome <> 1 AND Outcome <> 2) THEN RETURN; END_IF;
+    IF Item < 1 OR Item > 64 OR (Outcome <> 1 AND Outcome <> 2) THEN RETURN; END_IF;
     IF RState[Item] <> 4 THEN RETURN; END_IF;
     P := 0;
     FOR K := 1 TO NPending DO
@@ -170,11 +174,46 @@ FUNCTION_BLOCK Outbound
     RecReason := 0; Reconcile := 0;
   END_METHOD
 
+  METHOD PUBLIC Holds : BOOL
+    (* S1 W4: the slot is still tracked here (transport, an open reservation, a collection request or rest timer) *)
+    VAR_INPUT
+      Item : INT;
+    END_VAR
+    Holds := T.Holds(Item := Item) OR RState[Item] = 1 OR RState[Item] = 2 OR RState[Item] = 4
+             OR ColReq[1] = Item OR ColReq[2] = Item OR RestItem[1] = Item OR RestItem[2] = Item;
+  END_METHOD
+
+  METHOD PUBLIC Retire : BOOL
+    (* S1 W4: the slot is bound to a new body; its reservation, location and pending entries are retired *)
+    VAR_INPUT
+      Item : INT;
+    END_VAR
+    VAR
+      K, J : INT;
+    END_VAR
+    RState[Item] := 0; RRoute[Item] := 0; RReadyUntil[Item] := 0; RExpected[Item] := 0; RDeparted[Item] := FALSE;
+    T.Retire(Item := Item);
+    K := 1;
+    WHILE K <= NPending DO
+      IF PdItem[K] = Item THEN
+        FOR J := K TO NPending - 1 DO
+          PdItem[J] := PdItem[J + 1]; PdRoute[J] := PdRoute[J + 1]; PdGross[J] := PdGross[J + 1];
+          PdReceivedTick[J] := PdReceivedTick[J + 1]; PdStable[J] := PdStable[J + 1];
+        END_FOR;
+        PdItem[NPending] := 0; PdRoute[NPending] := 0; PdGross[NPending] := 0.0; PdReceivedTick[NPending] := 0; PdStable[NPending] := 0;
+        NPending := NPending - 1;
+      ELSE
+        K := K + 1;
+      END_IF;
+    END_WHILE;
+    Retire := TRUE;
+  END_METHOD
+
   METHOD PUBLIC Collect : BOOL
     (* receiving.py _collect, after the transport step so the terminal positioner reflects this scan's image *)
     VAR_INPUT
       Tick : LINT;
-      Present, Fully, Stopped : ARRAY[1..40] OF DWORD;
+      Present, Fully, Stopped : ARRAY[1..40] OF LWORD;
     END_VAR
     VAR
       R, Z, K, Item : INT;
@@ -189,6 +228,7 @@ FUNCTION_BLOCK Outbound
         END_FOR;
         IF NOT Seen THEN
           T.SetLocation(Item := ColReq[R], Z := 0); NShipped := NShipped + 1;
+          ShipN := ShipN + 1; ShipSlot[ShipN] := ColReq[R];
           ColReq[R] := 0; RestItem[R] := 0; RestStart[R] := 0;
         END_IF;
       ELSE
@@ -212,7 +252,7 @@ FUNCTION_BLOCK Outbound
   METHOD PUBLIC Step : BOOL
     VAR_INPUT
       Tick : LINT;
-      Present, Fully, Approach, Seated, Stopped : ARRAY[1..40] OF DWORD;
+      Present, Fully, Approach, Seated, Stopped : ARRAY[1..40] OF LWORD;
       Encoder, Belt : ARRAY[1..40] OF LREAL;
       Available : ARRAY[1..40] OF BOOL;
       ETag : ARRAY[1..2] OF INT;
@@ -224,14 +264,14 @@ FUNCTION_BLOCK Outbound
       Received, Hold : BOOL;
       Permit : ARRAY[1..40] OF BOOL;
     END_VAR
-    Now := Tick; HasImages := TRUE;
-    FOR K := 1 TO T.NZ DO LastPresent[K] := Present[K] <> DWORD#0; END_FOR;
+    Now := Tick; HasImages := TRUE; ShipN := 0;
+    FOR K := 1 TO T.NZ DO LastPresent[K] := Present[K] <> LWORD#0; END_FOR;
     FOR R := 1 TO 2 DO
-      LastEntryAvailable[R] := Available[Entry[R]]; LastEntryPresent[R] := Present[Entry[R]] <> DWORD#0;
+      LastEntryAvailable[R] := Available[Entry[R]]; LastEntryPresent[R] := Present[Entry[R]] <> LWORD#0;
       LastRobotClear[R] := ERobotClear[R]; Reported[R] := ETag[R];
     END_FOR;
     (* robot_book.advance_timeouts *)
-    FOR K := 1 TO 32 DO
+    FOR K := 1 TO 64 DO
       IF RState[K] = 1 AND Tick >= RReadyUntil[K] THEN RState[K] := 3;
       ELSIF RState[K] = 2 AND Tick > RExpected[K] THEN RState[K] := 4; END_IF;
     END_FOR;

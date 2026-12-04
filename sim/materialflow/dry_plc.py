@@ -47,18 +47,124 @@ LANES = ('A', 'B')
 ZONE_FIELDS = ('present', 'fully_inside', 'approach', 'seated', 'stopped')
 
 
+SLOTS = 64  # S1 W4: identity slots; 49 bodies at most coexist (32 inbound + 16 outbound zones + the cell), margin 15
+LOW_SLOTS = 32  # the DWORD zone masks carry slots 1..32; slots 33..64 travel in one high-slot word per zone
+HI_FLAG_BITS = 8  # high-slot word: bits 0-6 slot, 7 more than one high slot, 8-12 the ZONE_FIELDS flags, 13-15 reserved
+ID_FAULTS = {1: 'unknown_code', 2: 'slots_exhausted', 3: 'bind_refused', 4: 'zone_image_unrepresentable',
+             5: 'unbound_slot_in_image', 6: 'exit_refused'}
+C_CODE_WORDS = ('CTokItem', 'CQTag', 'CBodyTag', 'CEntryTag', 'CPickCand', 'ORecItem')
+S_CODE_WORDS = ('FItem', 'WBody')
+MASK_WORDS = ('Pres', 'Fully', 'Appr', 'Seat', 'Stop')
+
+
+class IdentityFault(Exception):
+    def __init__(self, code, value):
+        super().__init__(f'{ID_FAULTS[code]} ({value})')
+        self.code, self.value = code, value
+
+
+def lane_code_valid(lane, code):
+    """A body code of lane 1 (A) or 2 (B): lane * 1000 + n + 1 with n in 0..998 (cell_plc.item_code)."""
+    return lane * 1000 + 1 <= code <= lane * 1000 + 999
+
+
+class SlotTable:
+    """S1 W4: the dry PLC's identity table (DryLineProgram.st.in IdTable), mirrored for the twin and the image builders.
+
+    `code[s]` is the current or last occupant of slot s (0 never bound); `bound` has bit s-1 set while s is bound.
+    Pre-placed bodies are bound at configuration, lane A then lane B, so with 9 bodies per lane slot = the old dense
+    index. A boundary entry binds the lowest free slot; shipment or an external exit frees it. A slot's records are
+    retired when it is bound again (lazily), so a freed body reads as before until then."""
+
+    def __init__(self, bodies_per_lane=9):
+        if type(bodies_per_lane) is not int or not 1 <= bodies_per_lane <= SLOTS // 2:
+            raise ValueError('Pre-placed bodies per lane must be 1..32')
+        self.bodies_per_lane = bodies_per_lane
+        self.code = [0] * (SLOTS + 1)
+        self.bound = 0
+        for k in range(2 * bodies_per_lane):
+            self.code[k + 1] = (k // bodies_per_lane + 1) * 1000 + k % bodies_per_lane + 1
+            self.bound |= 1 << k
+        self.binds = self.frees = 0
+        self.bind_slot = [0, 0]
+        self.fault = None  # (fault code, offending code/slot/zone) once the table has faulted
+
+    def is_bound(self, s):
+        return 1 <= s <= SLOTS and bool(self.bound >> (s - 1) & 1)
+
+    def slot_of(self, code):
+        """The slot that currently binds `code`, else 0."""
+        if code <= 0:
+            return 0
+        for s in range(1, SLOTS + 1):
+            if self.code[s] == code and self.bound >> (s - 1) & 1:
+                return s
+        return 0
+
+    def slot_any(self, code):
+        """The slot whose current or last occupant is `code`, else 0 (the slot's records are still that body's)."""
+        if code <= 0:
+            return 0
+        for s in range(1, SLOTS + 1):
+            if self.code[s] == code:
+                return s
+        return 0
+
+    def item_of(self, s):
+        return cell_plc.item_name(self.code[s]) if 1 <= s <= SLOTS and self.code[s] else None
+
+    def idx(self, item):
+        return 0 if item is None else self.slot_any(cell_plc.item_code(item))
+
+    def free_slot(self, taken=0):
+        for s in range(1, SLOTS + 1):
+            if not (self.bound | taken) >> (s - 1) & 1:
+                return s
+        return 0
+
+    def preview(self, codes):
+        """code -> slot that binding `codes` (lane A first) would assign, for the image builders of the same block."""
+        out, taken = {}, 0
+        for lane, code in enumerate(codes, 1):
+            if code and lane_code_valid(lane, code) and not self.slot_of(code) and code not in out:
+                s = self.free_slot(taken)
+                if s:
+                    out[code] = s
+                    taken |= 1 << (s - 1)
+        return out
+
+    def bind(self, lane, code):
+        if not lane_code_valid(lane, code) or self.slot_of(code):
+            raise IdentityFault(3, code)
+        s = self.free_slot()
+        if not s:
+            raise IdentityFault(2, code)
+        self.code[s] = code
+        self.bound |= 1 << (s - 1)
+        self.binds += 1
+        self.bind_slot[lane - 1] = s
+        return s
+
+    def free(self, s):
+        self.bound &= ~(1 << (s - 1))
+        self.frees += 1
+
+
+_DEFAULT_IDS = SlotTable(9)
+
+
 def idx(item):
+    """Pre-placed identity of the recorded traces (9 bodies per lane): slot = the dense index."""
     if item is None:
         return 0
-    c = cell_plc.item_code(item)
-    lane, n = divmod(c - 1, 1000)
-    if n >= BODIES:
-        raise cell_plc.ImageRefused(f'body index outside the 2 x {BODIES} image: {item}')
-    return (lane - 1) * BODIES + n + 1
+    s = _DEFAULT_IDS.slot_of(cell_plc.item_code(item))
+    if not s:
+        raise cell_plc.ImageRefused(f'body outside the pre-placed 2 x {BODIES} identities: {item}')
+    return s
 
 
 def item_of(i):
-    return None if i == 0 else f'{LANES[(i - 1) // BODIES]}{(i - 1) % BODIES:03d}'
+    return _DEFAULT_IDS.item_of(i)
 
 
 def mask(items):
@@ -89,14 +195,18 @@ class Layout:
     def __init__(self, constants):
         self.inbound = constants['zone_order']['inbound']
         self.outbound = constants['zone_order']['outbound']
+        self.bodies_per_lane = constants.get('constants', {}).get('bodies_per_lane', BODIES)
+        self.ids = SlotTable(self.bodies_per_lane)  # S1 W4: replaced by a fresh table for each DryTwin
 
 
 # ------------------------------------------------------------------------------------------------- input builders
-def block_c(tick, hi, proof_image, entries, out_images, pick_candidates, layout, decision=None, collection_paused=False):
+def block_c(tick, hi, proof_image, entries, out_images, pick_candidates, layout, decision=None, collection_paused=False,
+            exit_item=None):
     """Cell + outbound inputs. `hi.ready_bodies` is ignored: the PLC builds ready bodies from its own weigh claims.
 
     `decision` (S0-6P): the ORecSeq/ORecItem/ORecOutcome words of a reconciliation decided by DryTwin.reconcile; omitted
-    means none (zeros). `collection_paused` (S1 W1): the OColPause word (external boundary collection paused)."""
+    means none (zeros). `collection_paused` (S1 W1): the OColPause word (external boundary collection paused).
+    `exit_item` (S1 W4): the IdExit word, a body exchanged out of the testbed (its slot is freed)."""
     v = cell_plc.build_inputs(tick, replace(hi, ready_bodies=()), proof_image, entries, set(), [], [])
     out = {'Block': [1], 'Tick': [tick], 'CFlags': [v['flags']], 'CTokKind': [v['tok_kind']], 'CTokState': [v['tok_state']],
            'CTokItem': [v['tok_item']], 'CQTag': [v['q_tag']], 'CBodyTag': [v['body_tag']], 'CLidTag': [v['lid_tag']],
@@ -104,19 +214,44 @@ def block_c(tick, hi, proof_image, entries, out_images, pick_candidates, layout,
            'CPickCand': [cell_plc.item_code(pick_candidates.get(L)) for L in LANES],
            'CGripLoad': [v['grip_load']], 'CQLoad': [v['q_load']],
            'CProof': [v[k] for k in cell_plc.IL_FIELDS[7:28]], 'CEntryLoad': [v['entry_load_good'], v['entry_load_reject']]}
-    out.update(zone_fields('O', out_images, layout.outbound))
+    out.update(zone_fields('O', out_images, layout.outbound, layout.ids))
     out['OAvail'] = [sum(1 << k for k, z in enumerate(layout.outbound) if out_images[z].available)]
     if decision:
         out.update(decision)
     if collection_paused:
         out['OColPause'] = [1]
+    if exit_item is not None:
+        out['IdExit'] = [cell_plc.item_code(exit_item)]
     return out
 
 
-def zone_fields(prefix, images, order):
-    out = {}
-    for field, key in zip(('Pres', 'Fully', 'Appr', 'Seat', 'Stop'), ZONE_FIELDS):
-        out[prefix + field] = [mask(getattr(images[z], key)) for z in order]
+def zone_fields(prefix, images, order, ids=None, extra=None):
+    """Zone masks over slots 1..32 and, per zone, the high-slot word of a body in slots 33..64 (S1 W4).
+
+    `ids` defaults to the pre-placed table; `extra` maps codes bound in this same block (SlotTable.preview) to slots."""
+    ids = ids or _DEFAULT_IDS
+    extra = extra or {}
+
+    def slot(item):
+        code = cell_plc.item_code(item)
+        s = ids.slot_of(code) or extra.get(code, 0)
+        if not s:
+            raise cell_plc.ImageRefused(f'body without an identity slot in a zone image: {item}')
+        return s
+
+    out = {prefix + f: [] for f in MASK_WORDS}
+    out[prefix + 'Hi'] = []
+    for z in order:
+        img = images[z]
+        sets = [{slot(item) for item in getattr(img, key)} for key in ZONE_FIELDS]
+        for f, s in zip(MASK_WORDS, sets):
+            out[prefix + f].append(sum(1 << (k - 1) for k in s if k <= LOW_SLOTS))
+        high = sorted(set().union(*sets) - set(range(1, LOW_SLOTS + 1)))
+        word = 0
+        if high:
+            h = high[0]
+            word = h | (128 if len(high) > 1 else 0) | sum(1 << (HI_FLAG_BITS + j) for j, s in enumerate(sets) if h in s)
+        out[prefix + 'Hi'].append(word)
     out[prefix + 'Enc'] = [Q(images[z].encoder_m) for z in order]
     out[prefix + 'Belt'] = [Q(images[z].belt_speed_m_s) for z in order]
     return out
@@ -129,15 +264,19 @@ def block_k(tick, raw, exit_blocked):
             'KPress': [Q(raw[L].press_force_N) for L in LANES]}
 
 
-def block_s(tick, images, fill, weigh, pick_clear, layout):
+def block_s(tick, images, fill, weigh, pick_clear, layout, binds=None):
+    """`binds` (S1 W4): lane -> body entering at that lane's boundary in this block (the IdBind words)."""
     out = {'Block': [3], 'Tick': [tick]}
-    out.update(zone_fields('S', images, layout.inbound))
+    codes = [cell_plc.item_code((binds or {}).get(L)) for L in LANES]
+    out.update(zone_fields('S', images, layout.inbound, layout.ids, layout.ids.preview(codes)))
     out['SAvail'] = [sum(1 << k for k, z in enumerate(layout.inbound) if images[z].available)]
     out.update(FItem=[cell_plc.item_code(fill[L].item_id) for L in LANES], FBits=[bits(fill[L], FILL_BITS) for L in LANES],
                FLoad=[Q(fill[L].load_kg) for L in LANES], FFlow=[Q(fill[L].nozzle_flow_kg_s) for L in LANES],
                FValve=[Q(fill[L].valve_position) for L in LANES],
                WBody=[cell_plc.item_code(weigh[L].body_id) for L in LANES], WBits=[bits(weigh[L], WEIGH_BITS) for L in LANES],
                WGross=[Q(weigh[L].gross_kg) for L in LANES], PickClear=[int(pick_clear['A']) | int(pick_clear['B']) << 1])
+    if any(codes):
+        out['IdBind'] = codes
     return out
 
 
@@ -153,17 +292,29 @@ def view_c(v, layout):
         named.update({f'ready{k}': 0, f'gross{k}': 0, f'claimed{k}': 0})
     named.update(dict(zip(cell_plc.IL_FIELDS[7:28], v['CProof'])))
     hi, proof, entries, _, _, _ = cell_plc.twin_view(named)
-    images = zone_view('O', v, layout.outbound, v['OAvail'][0], ZoneReading)
+    images = zone_view('O', v, layout.outbound, v['OAvail'][0], ZoneReading, layout.ids)
     cands = {L: cell_plc.item_name(c) for L, c in zip(LANES, v['CPickCand'])}
     paused = bool(v.get('OColPause', [0])[0])
     return hi, proof, entries, images, cands, paused
 
 
-def zone_view(prefix, v, order, avail, ZoneReading):
-    return {z: ZoneReading(present=unmask(v[prefix + 'Pres'][k]), fully_inside=unmask(v[prefix + 'Fully'][k]),
-                           approach=unmask(v[prefix + 'Appr'][k]), seated=unmask(v[prefix + 'Seat'][k]),
-                           stopped=unmask(v[prefix + 'Stop'][k]), encoder_m=DQ(v[prefix + 'Enc'][k]),
-                           belt_speed_m_s=DQ(v[prefix + 'Belt'][k]), available=bool(avail >> k & 1)) for k, z in enumerate(order)}
+def zone_view(prefix, v, order, avail, ZoneReading, ids=None):
+    """Decode the zone masks (slots 1..32) and high-slot words (33..64) against the slot table (after its binds)."""
+    ids = ids or _DEFAULT_IDS
+    his = v.get(prefix + 'Hi') or [0] * len(order)
+    out = {}
+    for k, z in enumerate(order):
+        h = his[k]
+        sets = {}
+        for j, (f, key) in enumerate(zip(MASK_WORDS, ZONE_FIELDS)):
+            m = v[prefix + f][k]
+            slots = [s + 1 for s in range(LOW_SLOTS) if m >> s & 1]
+            if h & 127 and h >> (HI_FLAG_BITS + j) & 1:
+                slots.append(h & 127)
+            sets[key] = tuple(ids.item_of(s) for s in slots)
+        out[z] = ZoneReading(**sets, encoder_m=DQ(v[prefix + 'Enc'][k]), belt_speed_m_s=DQ(v[prefix + 'Belt'][k]),
+                             available=bool(avail >> k & 1))
+    return out
 
 
 def view_k(v):
@@ -181,7 +332,7 @@ def view_s(v, layout):
     from sim.materialflow.dry_chain import ZoneReading
     from sim.materialflow.filling import FillerReading
     from sim.materialflow.weighing import WeighReading
-    images = zone_view('S', v, layout.inbound, v['SAvail'][0], ZoneReading)
+    images = zone_view('S', v, layout.inbound, v['SAvail'][0], ZoneReading, layout.ids)
     fill = {L: FillerReading(item_id=cell_plc.item_name(v['FItem'][i]), load_kg=DQ(v['FLoad'][i]),
                              nozzle_flow_kg_s=DQ(v['FFlow'][i]), valve_position=DQ(v['FValve'][i]),
                              **{n: bool(v['FBits'][i] >> j & 1) for j, n in enumerate(FILL_BITS)}) for i, L in enumerate(LANES)}
@@ -223,6 +374,82 @@ class DryTwin:
         self.last = {}
         self.rec_seq = 0  # S0-6P: last reconciliation decision written to the PLC
         self.dock_scan = (0, 0)  # S1 W1: (outbound events counted, dock_full refusals among them)
+        # S1 W4: a fresh identity table for this twin, shared with the image builders through the layout
+        layout.ids = SlotTable(layout.bodies_per_lane)
+        self.ids = layout.ids
+        self.n_shipped = 0
+
+    # ---------------------------------------------------------------------------------------- S1 W4 identity gate
+    @property
+    def halted(self):
+        return self.ids.fault is not None
+
+    def _exit_blocked(self, item):
+        """IdExit refusal (fault 6) besides an unbound code: the body is still somewhere the controllers track it."""
+        o, tr, tin = self.outbound, self.outbound.transport, self.inbound
+        if item in tin.locations or item in tr.locations:
+            return True
+        if any(r['item_id'] == item for t in (tin, tr) for r in t.active.values()):
+            return True
+        if any(p.item == item for t in (tin, tr) for p in t.positioners.values()):
+            return True
+        rows = {r.item_id: r for r in o.robot_book.records.values()}
+        if item in rows and rows[item].state in ('RESERVED', 'IN_TRANSIT', 'FAULT_HELD'):
+            return True
+        if any(r['item_id'] == item and r['state'] == 'STARTED' for r in tin.external.values()):
+            return True
+        return (any(r['item_id'] == item for r in o.collect_requests.values())
+                or any(v[0] == item for v in o.rest_start.values()))
+
+    def _gate(self, v, prefix, n_zones, code_words):
+        ids = self.ids
+        for name in code_words:
+            for code in v.get(name, ()):
+                if code and not ids.slot_of(code):
+                    raise IdentityFault(1, code)
+        his = v.get(prefix + 'Hi') or [0] * n_zones
+        for z, h in enumerate(his, 1):
+            s, more, flags, reserved = h & 127, h >> 7 & 1, h >> HI_FLAG_BITS & 31, h >> 13
+            if h and (more or reserved or not LOW_SLOTS < s <= SLOTS or (flags and not s)):
+                raise IdentityFault(4, z)
+        for z in range(n_zones):
+            m = 0
+            for f in MASK_WORDS:
+                m |= v[prefix + f][z]
+            if his[z]:
+                m |= 1 << ((his[z] & 127) - 1)
+            bad = m & ~ids.bound
+            if bad:
+                raise IdentityFault(5, (bad & -bad).bit_length())
+
+    def admit(self, values):
+        """The PLC's identity gate for one block image, before any controller step (DryLineProgram.st.in): bindings
+        (block S) and an exit (block C), then the body codes, the high-slot words and every mask bit. The first failure
+        latches the PLC; the twin halts there. Returns the fault (code, value) or None."""
+        if self.halted:
+            return self.ids.fault
+        ids, block = self.ids, values['Block'][0]
+        try:
+            if block == 1:
+                code = values.get('IdExit', [0])[0]
+                if code:
+                    s = ids.slot_of(code)
+                    if not s or self._exit_blocked(cell_plc.item_name(code)):
+                        raise IdentityFault(6, code)
+                    ids.free(s)
+                self._gate(values, 'O', len(self.layout.outbound), C_CODE_WORDS)
+            elif block == 2:
+                for code in values.get('KBody', ()):
+                    if code and not ids.slot_of(code):
+                        raise IdentityFault(1, code)
+            elif block == 3:
+                for lane, code in enumerate(values.get('IdBind', [0, 0]), 1):
+                    if code:
+                        ids.bind(lane, code)
+                self._gate(values, 'S', len(self.layout.inbound), S_CODE_WORDS)
+        except IdentityFault as f:
+            ids.fault = (f.code, f.value)
+        return ids.fault
 
     def reconcile(self, tick, item_id, witness):
         """S0-6P: decide the held delivery of item_id on a native witness (OutboundControl.reconcile_held) and return the
@@ -236,12 +463,24 @@ class DryTwin:
         if self.outbound.collection is not None:  # S1 W1: as the PLC reads OColPause before its outbound step
             self.outbound.set_collection(not paused)
         self.out_cmd = self.outbound.step(tick, out_images, entries)
+        for row in self.outbound.shipped[self.n_shipped:]:  # S1 W4: a body shipped at the boundary frees its slot
+            s = self.ids.slot_of(cell_plc.item_code(row['item_id']))
+            if s:
+                self.ids.free(s)
+        self.n_shipped = len(self.outbound.shipped)
         claimed = {row['item_id'] for row in self.outbound.pending.values() if row['reported_received_tick'] is not None}
         ready = tuple(ReadyBody(c, L, float(self.weighs[L].claims[c]['reported_gross_kg']))
                       for L, c in cands.items() if c and c in self.weighs[L].claims)
         command, proof_command, inbound, outbound = self.cell.scan(tick, replace(hi, ready_bodies=ready), proof_image, entries,
                                                                    claimed, self.out_replies, self.in_replies)
-        self.cell_encoded = cell_plc.encode_twin(self.cell, command, proof_command, inbound, outbound, tick)
+        self.cell_encoded = cell_plc.encode_twin(self.cell, command, proof_command, inbound, outbound, tick, completed_ring=True)
+        for msg in (*inbound, *outbound):  # S1 W4: the endpoints take slots; a message of an unbound body faults
+            code = cell_plc.item_code(msg['payload']['item_id'])
+            if not self.ids.slot_of(code):
+                self.ids.fault = (1, code)
+                self.in_replies = self.out_replies = []
+                self.last['c'] = (command, proof_command, inbound, outbound)
+                return command, proof_command, inbound, outbound
         self.in_replies = [self.inbound.external_endpoint.handle(msg) for msg in inbound]
         self.out_replies = [self.outbound.endpoint.handle(msg) for msg in outbound]
         self.last['c'] = (command, proof_command, inbound, outbound)
@@ -310,24 +549,29 @@ def encode(twin):
     e['CellL'] = [cq.get(f, 0) for f in cell_plc.QL_FIELDS[1:]]
     if twin.cell_encoded is None:
         e['CellQ'] = e['CellL'] = None
+    ids = twin.ids
+    idx_, item_of_ = ids.idx, ids.item_of
+    # S1 W4: the PLC retires a slot's pending and external-transfer entries when the slot is bound again; until then a
+    # freed body's entries read as before. An entry is live while its body is the current or last occupant of a slot.
+    live = lambda item: bool(idx_(item))
     rows = {r.item_id: r for r in o.robot_book.records.values()}
-    e['ORState'] = [RES_STATES[rows[item_of(i)].state] if item_of(i) in rows else 0 for i in range(1, 19)]
-    pend = list(o.pending.items())
+    e['ORState'] = [RES_STATES[rows[item_of_(i)].state] if item_of_(i) in rows else 0 for i in range(1, 19)]
+    pend = [(t, r) for t, r in o.pending.items() if live(r['item_id'])]
     e['ONPending'] = [len(pend)]
-    e['OPdItem'] = [idx(r['item_id']) if k < len(pend) else 0 for k, (_, r) in enumerate(pend + [(None, {})] * 4) if k < 4]
+    e['OPdItem'] = [idx_(r['item_id']) if k < len(pend) else 0 for k, (_, r) in enumerate(pend + [(None, {})] * 4) if k < 4]
     e['OPdRoute'] = [(1 if r['route'] == 'GOOD' else 2) if k < len(pend) else 0 for k, (_, r) in enumerate(pend + [(None, {})] * 4) if k < 4]
     e['OPdStable'] = [_t(o.stable.get(t)) if k < len(pend) else 0 for k, (t, _) in enumerate(pend + [(None, {})] * 4) if k < 4]
     e['OPdRecv'] = [_t(r.get('reported_received_tick')) if k < len(pend) else 0 for k, (_, r) in enumerate(pend + [(None, {})] * 4) if k < 4]
-    e['OLoc'] = [zo.get(tr.locations.get(item_of(i)), 0) for i in range(1, 19)]
-    e['SLoc'] = [zi.get(tin.locations.get(item_of(i)), 0) for i in range(1, 19)]
+    e['OLoc'] = [zo.get(tr.locations.get(item_of_(i)), 0) for i in range(1, 19)]
+    e['SLoc'] = [zi.get(tin.locations.get(item_of_(i)), 0) for i in range(1, 19)]
     for prefix, t, zmap, order, n_act in (('O', tr, zo, lay.outbound, 4), ('S', tin, zi, lay.inbound, 8)):
         act = list(t.active.values())
         e[prefix + 'NActive'] = [len(act)]
-        e[prefix + 'AItem'] = [idx(act[k]['item_id']) if k < len(act) else 0 for k in range(n_act)]
+        e[prefix + 'AItem'] = [idx_(act[k]['item_id']) if k < len(act) else 0 for k in range(n_act)]
         e[prefix + 'ASender'] = [zmap[act[k]['sender']] if k < len(act) else 0 for k in range(n_act)]
         e[prefix + 'AReceiver'] = [zmap[act[k]['receiver']] if k < len(act) else 0 for k in range(n_act)]
         e[prefix + 'Transfers'] = [t.transfer_count]
-        e[prefix + 'PItem'] = [idx(t.positioners[z].item) for z in order]
+        e[prefix + 'PItem'] = [idx_(t.positioners[z].item) for z in order]
         e[prefix + 'PBits'] = [int(t.positioners[z].parked) + 2 * int(t.positioners[z].released) + 4 * int(t.positioners[z].remaining is not None)
                                for z in order]
     e['OTransfers'] = [tr.transfer_count]
@@ -341,7 +585,7 @@ def encode(twin):
     e['SCmd'] = [FIX(tin.commands.get(z, 0.)) for z in lay.inbound]
     e['SPParkTick'] = [_t(tin.positioners[z].park_tick) for z in lay.inbound]
     e['SPRem'] = [FIX(tin.positioners[z].remaining) if tin.positioners[z].remaining is not None else 0 for z in lay.inbound]
-    ext = list(tin.external.values())
+    ext = [r for r in tin.external.values() if live(r['item_id'])]
     e['SNExt'] = [len(ext)]
     e['SXState'] = [({'STARTED': 1, 'REPORTED_RECEIVED': 2}[ext[k]['state']] if k < len(ext) else 0) for k in range(4)]
     e['SXLastSeq'] = [tin.external_endpoint.last_sequence]
@@ -374,7 +618,21 @@ def encode(twin):
         e.setdefault('WNClaims', []).append(len(w.claims))
         e.setdefault('WSince', []).append(_t(w.since))
         e.setdefault('WClaimGross', []).append(FIX(list(w.claims.values())[-1]['reported_gross_kg']) if w.claims else 0)
+    e.update(encode_s1_w4(twin, zi, zo, rows))
     return e
+
+
+def encode_s1_w4(twin, zi, zo, rows):
+    """S1 W4 appended outputs: the identity table, its fault, overflow flags and the status of slots 19..64."""
+    ids, tr, tin = twin.ids, twin.outbound.transport, twin.inbound
+    fault = ids.fault or (0, 0)
+    hi = []
+    for s in range(19, SLOTS + 1):
+        item = ids.item_of(s)
+        hi.append(zi.get(tin.locations.get(item), 0) + 64 * zo.get(tr.locations.get(item), 0)
+                  + 2048 * (RES_STATES[rows[item].state] if item in rows else 0))
+    return {'IdFault': [fault[0]], 'IdFaultCode': [fault[1]], 'IdBinds': [ids.binds], 'IdFrees': [ids.frees],
+            'IdBindSlot': list(ids.bind_slot), 'IdOverflow': [4 * int(len(twin.cell.cell.completed) > 4)], 'IdSlotHi': hi}
 
 
 SKIP = {'Ack', 'BlockEcho', 'SafeLatched', 'ClockFault', 'TickEcho'}

@@ -360,8 +360,11 @@ def _tick(t):
     return -1 if t is None else t
 
 
-def encode_twin(twin, command, proof_command, inbound, outbound, tick):
-    """The twin's controllers after one scan -> the output image the PLC must produce."""
+def encode_twin(twin, command, proof_command, inbound, outbound, tick, completed_ring=False):
+    """The twin's controllers after one scan -> the output image the PLC must produce.
+
+    `completed_ring` (S1 W4, the dry-line program only): the completed orders are a ring of 4 with a running count, as
+    gen_dry_plc patches the lifted R2 statements; the standalone R2 program refuses a fifth order."""
     cell, load, proof = twin.cell, twin.cell.loading, twin.proof
     unl = cell.unloading
     if len(inbound) > 1 or len(outbound) > 1:
@@ -389,12 +392,18 @@ def encode_twin(twin, command, proof_command, inbound, outbound, tick):
              out_item=item_code(r['payload']['item_id']) if r else 0, out_route=code(ROUTES, r['payload']['route']) if r else 0,
              out_gross=out_fixed(r['payload']['gross_kg']) if r else 0)
     completed = [item_code(c) for c in cell.completed]
-    if len(completed) > 4:
+    n_completed = len(completed)
+    if completed_ring:
+        ring = [0] * 4
+        for j, c in enumerate(completed):
+            ring[j % 4] = c
+        completed = ring
+    elif len(completed) > 4:
         raise ImageRefused('more than four completed orders')
     v.update(load_state=code(STATES, load.state), load_item=item_code(load.item), load_lane=code(LANES, load.lane),
              jobs=load.jobs, load_sequence=load.sequence, q502_active=int(bool(load.receiver.by_item)),
              target=item_code(load.plan['target_body_id']), next_lane=code(LANES, cell.next_lane),
-             reset_needed=int(cell.inspection_reset_needed), n_completed=len(completed),
+             reset_needed=int(cell.inspection_reset_needed), n_completed=n_completed,
              next_sequence=cell.next_sequence, load_mass=out_fixed(load.mass) if load.mass is not None else 0,
              load_state_since=load.state_since, load_since=_tick(load.since),
              cell_fault_code=cfc, cell_fault_state=cfs, cell_fault_reason=cfr, load_fault_code=lfc,

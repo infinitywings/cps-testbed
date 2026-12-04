@@ -23,7 +23,6 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'setup'))
 import gen_cell_plc  # noqa: E402
 import gen_dry_plc as dry  # noqa: E402
-from sim.materialflow import dry_io  # noqa: E402
 
 WET = ROOT / 'plc/wet_line/WetLineControl.st'
 OUTPUT = ROOT / 'plc/plant/PlantControl.st'
@@ -32,18 +31,8 @@ OFFSETS = {'IW': 600, 'IL': 200, 'QW': 400, 'QL': 200}
 
 
 def dry_text(m):
-    """setup/gen_dry_plc.py main(), without writing its files."""
-    r2c = gen_cell_plc.constants(m['robot_transfer_plan'], m['unload_plan'], m['q502_proof_plan'], m['order_count'])
-    head, plain_vars, body, qout, located = dry.split_r2(gen_cell_plc.render(r2c))
-    c, tables = dry.constants(m)
-    parts = [dry.substitute(part.read_text(encoding='utf-8'), c) for part in dry.PARTS]
-    program = dry.substitute(dry.PROGRAM_TEMPLATE.read_text(encoding='utf-8'), c)
-    names = {n for n, _, _ in dry_io.INPUTS}
-    program = (program.replace('{{IO_DECLS}}', dry_io.st_declarations()).replace('{{CELL_VARS}}', plain_vars)
-               .replace('{{WORKING}}', dry_io.st_working(names)).replace('{{UNPACK}}', dry_io.st_unpack(names))
-               .replace('{{CONFIG}}', dry.config_lines(m, tables)).replace('{{CELL_BODY}}', body)
-               .replace('{{CELL_QOUT}}', qout + '\n' + dry.cell_copy(located)).replace('{{STATUS_OUT}}', dry.status_lines()))
-    return head + '\n'.join(parts) + '\n' + program, c, tables, r2c
+    """setup/gen_dry_plc.py main(), without writing its files (S1 W4: the same assembly function)."""
+    return dry.assemble(m)
 
 
 def wet_parts():

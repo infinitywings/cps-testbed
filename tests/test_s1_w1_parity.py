@@ -32,7 +32,7 @@ class RegisterAdditionTests(unittest.TestCase):
     def test_input_word_appended_after_iw521(self):
         self.assertEqual(dry_io.IN['ORecOutcome'], ('w', 1, 521))
         self.assertEqual(dry_io.IN['OColPause'], ('w', 1, 522))
-        self.assertEqual((dry_io.N_IW, dry_io.N_IL), (523, 132))
+        self.assertEqual((dry_io.W1_N_IW, dry_io.N_IL), (523, 132))  # S1 W4 appends after it
 
     def test_output_words_appended_after_qw303(self):
         self.assertEqual(dry_io.OUT['ORecReason'], ('w', 1, 303))
@@ -41,11 +41,11 @@ class RegisterAdditionTests(unittest.TestCase):
                     'OQ502Outside': ('w', 1, 312)}
         for name, spec in expected.items():
             self.assertEqual(dry_io.OUT[name], spec, name)
-        self.assertEqual((dry_io.N_QW, dry_io.N_QL), (313, 162))
+        self.assertEqual((dry_io.W1_N_QW, dry_io.N_QL), (313, 162))  # S1 W4 appends after it
 
     def test_written_layouts(self):
         self.assertEqual((dry_io.S06P_N_IW, dry_io.S06P_N_QW), (522, 304))
-        self.assertEqual(dry_io.WRITTEN_WORD_LAYOUTS, (519, 522, 523))
+        self.assertEqual(dry_io.WRITTEN_WORD_LAYOUTS[:3], (519, 522, 523))  # S1 W4 adds the current 574
 
     def test_legacy_and_s06p_written_images_convert(self):
         for n_iw in (519, 522):

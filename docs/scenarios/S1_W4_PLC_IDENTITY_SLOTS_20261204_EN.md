@@ -292,3 +292,101 @@ logs every step's exit and continues on failure. Raw outputs go to
    an expected hash.
 
 A failure is preserved. A fix is a declared revision, recorded here before it is applied.
+
+## Revision 1 (4 December, before the acceptance run)
+
+Written while building the checker, before any acceptance step ran. Development runs
+preceded it, outside the launcher and not acceptance results:
+- one compile, build and R4-P1 replay of the default program, to confirm that STruC++
+  accepts the `LWORD` operations (passed, legacy projection `7795f3dd…`);
+- a twin-only run of each of the seven variants (all as declared below);
+- one PLC run of `stream` on the parity build (0 mismatches, every check passed). Nothing in the implementation changes. The revision concerns the
+`stream` show plan, how fault variants are compared, and four refinements of the design
+text that the implementation already has.
+
+### R1.1 The `stream` show plan
+
+The declared plan was: "Each is shown from its binding on, in a zone of its own." The R4-0
+trace cannot hold that.
+- **Free zones are too few.** After tick 216000 the recorded images leave 16 inbound and 6
+  outbound zones empty, 22 in all. The plan shows 29 bodies (30 bound, less B021).
+- **Some empty zones are off limits.** `GOOD_04`–`GOOD_07` are storage zones. W1's
+  `dock_full` variant showed that occupying them holds B000's unload, so using them would
+  change the recorded flow.
+
+The checker therefore shows bodies as follows. All of it is synthetic and declared, and the
+code is `setup/check_s1_w4_slots.py`.
+
+**Binding** is unchanged: a pair per 600 ticks from tick 216000, lane A first in its block.
+
+**Residents.** A016–A020 and B016–B020 hold slots 33–42.
+- From its binding on, each is shown in the free external-source zones `STAGE04`–`STAGE08`
+  of its lane, nearest the line first. It stays there.
+- The inbound transport discovers and locates each one. Every receiver ahead of it is
+  occupied: `STAGE03` holds a recorded body, and each farther stage holds the previous
+  resident. So no transfer starts.
+- This exercises `SHi` and the inbound-location bits of `IdSlotHi`.
+
+**Rotating bodies.** The others are shown for 1500 ticks from their binding:
+- A009–A015, A021 and A023 rotate through `CAP_A`, `WEIGH_A` and `ACC1_A`.
+- B009–B015 rotate through `CAP_B`, `WEIGH_B` and `ACC1_B`.
+- A022 (slot 45) and B022 (slot 46) go in `REJECT_00` and `REJECT_01`. A000 left those
+  zones before tick 216000. This exercises `OHi`.
+- B023 (slot 1) goes in `CAP_B` from its binding, 600 ticks after A000's shipment.
+
+None of these zones is located by a transport, so a body disappearing from its image is
+harmless.
+
+**Unchanged:** B021 is never shown and exits at tick 270000. A023 is bound at tick 271200.
+
+**Added checks:**
+- every resident's `IdSlotHi` inbound location equals its stage;
+- both `OHi` and `SHi` carry a nonzero word in some transaction;
+- the recorded flow is kept: the twin completes A000 and B000; A000 is shipped, 30 ticks
+  after it is hidden, as in W1.
+
+### R1.2 Fault variants
+
+**Exact inputs:**
+
+| Variant | Input |
+|---|---|
+| `unknown` | `WBody[1]` = A030 from the first block S at or after tick 216000 |
+| `exhaust` | One pair per block S from tick 216000; A032 in the block after B031 |
+| `double_bind` | A009 in two consecutive blocks S |
+| `zone_overflow` | A009–A016 and B009–B016 bound; A016 and B016 both shown in `CAP_A` from the next block. Expected fault 4 with `CAP_A`'s inbound index, 12. |
+| `unbound_bit` | `SPres[CAP_A]` bit 19 (slot 20) |
+| `exit_located` | `IdExit` = A008 at the first block C at or after tick 216000; A008 is located on `STAGE03_A` |
+
+**Comparison:**
+- Up to the fault, every word is compared.
+- From the fault on, the PLC skips its controllers and the twin halts, so only `IdFault`
+  and `IdFaultCode` are compared. `SafeLatched` must be 1.
+- The variant stops 300 transactions after the fault.
+
+### R1.3 Design text, made exact
+
+These describe the implementation as it already was.
+- **`IdExit` refusal (§2, §4).** Besides an unbound code, the exit is refused whenever the
+  body is still tracked:
+  - `Transport.Holds`: located, in an active transfer, held by a positioner, or a
+    `STARTED` external pick;
+  - `Outbound.Holds`: an open reservation (`RESERVED`, `IN_TRANSIT`, `FAULT_HELD`), or a
+    collection request or rest timer.
+
+  The twin's `DryTwin._exit_blocked` checks the same.
+- **Message identity (§4).** In block C, a cell message about an unbound body faults with
+  code 1 (the code) and latches. Two such messages are possible: the inbound
+  external-pick message and the outbound delivery message. The program checks this before
+  its endpoints handle the message. `DryTwin.scan_c` mirrors it.
+- **The gate in the twin (§4).** It is `DryTwin.admit(values)`, not `SlotTable.gate`.
+  `DryPLCLoop` calls it after every exchange and raises `DryPLCDivergence` on a fault,
+  recording the twin's and the PLC's fault.
+- **`IdOverflow` bit 1** is the transport's external-table flag `TI.XOverflow`.
+
+### R1.4 Regeneration
+
+`setup/gen_plant_gc_plc.py --manifest` resolved the manifest path with `Path.resolve()`.
+In a worktree whose `outputs/` directories are junctions, that path leaves the repository
+root, and `relative_to` fails. It now uses `Path.absolute()`. The recorded string
+(`source_manifest`) is unchanged.
