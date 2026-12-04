@@ -390,3 +390,41 @@ These describe the implementation as it already was.
 In a worktree whose `outputs/` directories are junctions, that path leaves the repository
 root, and `relative_to` fails. It now uses `Path.absolute()`. The recorded string
 (`source_manifest`) is unchanged.
+
+## Revision 2 (4 December, during the acceptance run): W1's `collect`/`pause` checker
+
+**Failure, preserved.** In `launch_w4_v1.ps1`, item 2 runs W1's six parity variants as a
+regression on the W4 variant build. `w1_parity_collect` and `w1_parity_pause` exited 1 and
+wrote no summary. Their logs are `acc/w1_parity_collect.log` and `acc/w1_parity_pause.log`,
+both ending in:
+
+```
+ImageRefused: body without an identity slot in a zone image: A000
+```
+
+No PLC/twin mismatch was reached.
+
+**Cause: the checker, not the program.**
+- W1's `setup/check_s1_w1_parity.py` hides the requested body (A000) by first building the
+  block-C image from the *recorded* outbound images, which still contain A000 after it is
+  shipped. Only then does it clear A000's bit (slot 1) in the five masks of every zone.
+- Under W4, A000's shipment frees slot 1. The image builder (`dry_plc.zone_fields`)
+  correctly refuses to encode a body that has no slot. This is §4: the builders never
+  alias. So the checker stops at the first block C after the shipment, before writing to
+  the PLC.
+- The PLC program is not involved. A shipped body still present in a zone image is meant
+  to be an identity fault (code 5).
+
+**Fix.**
+- The checker removes the hidden body from the outbound zone images *before* building
+  the block-C image, as `check_s1_w4_slots.py` does. Its removal intervention and its
+  checks are otherwise unchanged.
+- While A000 holds slot 1, removing it from the images gives the same mask words as
+  clearing its bit. The PLC therefore receives the same inputs W1 declared.
+- No reader, expected hash, PLC program or twin rule changes.
+
+**Rerun.** `collect` and `pause` are rerun on the same variant build, after `launch_w4_v1.ps1`
+finishes, so that only one PLC runtime runs at a time. The launcher is
+`docs/evidence/s1-w4-20261204/launch_w4_v1_r2.ps1`; the outputs are
+`acc/w1_parity_{collect,pause}_r2`. The other four W1 variants never ship a body, so they
+are unaffected.
