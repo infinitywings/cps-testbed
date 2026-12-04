@@ -1,0 +1,294 @@
+# S1 W4: PLC identity slots (Amendment 1)
+
+4 December 2026. Workstream W4 of the
+[S1 prerequisites declaration](S1_PREREQUISITES_DECLARATION_20261203_EN.md), Amendment 1.
+It follows the W1 precedent ([W1](S1_W1_PLC_PARITY_20261203_EN.md)). The dry-line PLC
+(`plc/dry_line/*.st.in` → `DryLineControl.st`, and the plant programs that embed it) and its
+twin `sim/materialflow/dry_plc.py` stop binding body identity to a fixed dense set. Every new
+register word is appended, and every recorded identity must replay unchanged.
+
+This section was written and committed before any implementation. Results follow at the end.
+
+## Problem
+
+The [W2 report](S1_W2_BOUNDARY_SUPPLY_20261203_EN.md) lists the fixed tables:
+- `dry_plc.BODIES = 9`.
+- The modulus in `CodeOf`/`IdxOf`: `IdxOf(1010)` reads A009 as index 10, which is B000.
+- `Transport` masks are 32-bit, and per-item arrays hold 32 entries.
+- `SLoc`/`OLoc`/`ORState` are 18 words each.
+- Capper and filler records hold 16 entries and stop silently at the 17th. Weigher claims hold 16 and set `Overflow`.
+- The transport's external entries and the outbound pending entries hold 32 each and are never retired.
+- The cell's `Completed` array holds 4, and the order count comes from the manifest.
+- `gen_dry_plc` refuses any `bodies_per_lane` other than 9.
+
+`native_robot_cycle.py` therefore refuses container ingress under `plc_dry` and `plc_plant`.
+
+## Design
+
+### 1. Slot count: 64
+
+The most bodies that can coexist in the topology is 49:
+- **Zones hold one body each.** The transport starts a transfer only into a zone whose
+  `Present` mask is empty (`Transport.Step`). The boundary supplier places a body only on a
+  free infeed footprint (W2). The robot delivers only to an outbound entry that is free and
+  unreserved (`Outbound.Message`, reasons 4 to 6).
+- **The cell holds one body.** It is in the robot or on Q502, never both, because loading
+  and unloading are sequential (`CellControl`).
+- **Total:** 32 inbound zones + 16 outbound zones + 1 cell = 49.
+
+The slot count is **64**, a margin of 15. It is also the width of `LWORD`, the widest IEC
+bit string, so every zone mask stays one machine word in the PLC.
+
+A body in transit between two zones still occupies only one slot. A slot is freed only
+when its body has left the testbed, so a free slot never stands for a body still inside.
+
+### 2. Binding and freeing
+
+There is one slot table for the whole dry line, shared by the inbound and outbound
+transports, the outbound receiving control and the cell glue.
+
+`IdCode[1..64]` holds the current or last occupant's item code; 0 means the slot was never
+bound. `IdBound` is an `LWORD` with one bit per slot.
+
+- **Pre-placed bodies are bound at configuration.** Lane A takes A000 to A(n-1) in slots 1
+  to n, then lane B takes B000 to B(n-1) in slots n+1 to 2n, where n is the plan's
+  `bodies_per_lane`. With n = 9 this is exactly the old dense index. Every recorded word
+  that carries an index (`OPdItem`, `OPItem`, `SPItem`, `OAItem`, `SAItem`) or is indexed
+  by one (`ORState`, `OLoc`, `SLoc`, 1 to 18) therefore keeps its value.
+- **Boundary entry (block S).** The new input word `IdBind[lane]` carries the item code of a
+  body that the external supplier has just placed at the lane's infeed. The PLC processes it
+  first in block S, before it decodes any mask. It binds the code to the lowest free slot.
+  The driver writes it once, on the first block-S image after the hand-over. W2 showed the
+  body first appears in that image.
+- **Boundary shipment (block C, `Outbound.Collect`).** When a body is recorded shipped,
+  its slot is freed.
+- **External exit (block C).** The new input word `IdExit` carries the code of a body that
+  has left the testbed by some act other than boundary collection ("exchanged out"). The
+  PLC processes it before the outbound step. It frees the slot only when neither transport
+  locates the body and neither holds an active transfer of it. Otherwise it faults.
+- **Lazy retirement at rebinding.** Per-slot state is cleared when a slot is bound again,
+  not when it is freed:
+  - the location in both transports;
+  - the reservation state, route and departure flag;
+  - the outbound pending entries and the inbound external-transfer entries of that slot,
+    removed in place with the order of the rest kept.
+
+  Until the slot is rebound, the freed body's records read as before. Freeing therefore
+  changes no output word except the new counters. No recorded trace binds a slot at run
+  time, so on those traces nothing is ever retired.
+- **The twin mirrors the table.** `dry_plc.SlotTable` applies the same rules in the same
+  order: binding, then gating, then decoding (§4). The twin frees a slot when
+  `OutboundControl.shipped` grows in the same block-C step. In its encoded outputs, an
+  outbound pending entry, an external transfer entry or a reservation counts only while
+  its item is the current or last occupant of its slot. That is the twin's image of the
+  PLC's lazy retirement.
+
+### 3. Widths and structures
+
+Masks and per-slot arrays are sized to the slot count:
+
+| Structure | Before | After |
+|---|---|---|
+| Zone masks in `Transport` and `Outbound` (`Present`, `Fully`, `Approach`, `Seated`, `Stopped`, `Ready`) | `DWORD`, items 1–32 | `LWORD`, slots 1–64; `BitCount`, `FirstItem` and `HasItem` cover 64 bits |
+| `Transport.LocZone` | 32 entries | 64 |
+| Transport external entries `XJob`/`XItem`/`XSource`/`XState` | 32, never retired | 64; retired at rebinding; full sets `Overflow` and refuses with reason 12, as before |
+| Outbound `RState`/`RRoute`/`RReadyUntil`/`RExpected`/`RDeparted` | 32 | 64 |
+| Outbound pending entries | 32, insertion order, never retired | 64; retired at rebinding; full sets `Overflow` and refuses with reason 12, as before |
+| Capper claims, filler done records | 16, stop silently | Rings of 16 at `(N-1) MOD 16 + 1`, with a running count `N`. Nothing reads an older entry: the outputs are the count and the last entry. |
+| Weigher claims | 16, `Overflow` at the 17th | Per slot: `ClaimCode`/`ClaimGross`/`ClaimTick`/`ClaimLid`/`ClaimOk[slot]`, plus a running count and the last gross. `Claimed(Code, Slot)` compares `ClaimCode[Slot]` with `Code`, so a stale record of a rebound slot never matches. The 64-sample buffer is unchanged. |
+| Cell `Completed` | 4; the 5th order is dropped silently | Ring of 4 at `(N-1) MOD 4 + 1`, with a running count. The "already completed" check reads the ring. A body completed more than 4 orders ago is in the outbound line and is never a pick candidate again. |
+| Cell outbound claims (`Claimed[1..4]`, built in the program from received pending entries) | The first four received | The four newest received. Membership is unchanged whenever at most four have been received, as in every recorded trace. |
+
+**Overflow flags.** Each bounded structure has a flag, published in the new word
+`IdOverflow`:
+
+| Bit | Meaning |
+|---|---|
+| 0 | outbound pending table full |
+| 1 | inbound external-transfer table full |
+| 2 | cell `Completed` ring has wrapped (more than 4 orders) |
+
+Bits 0 and 1 also still set the existing `Overflow` word through `O.Overflow` and
+`TI.Overflow`, as before. Per-slot records cannot overflow.
+
+**Order count.** It is no longer baked in as a limit.
+- A manifest `order_count` of **0 means unbounded**: the cell never enters `COMPLETE`, and
+  `NCompleted` is a running order sequence.
+- In the dry program the R2 condition `NCompleted >= oc` becomes `NCompleted >= oc AND oc > 0`.
+- `CellControl` accepts `order_count=0` with the same meaning.
+- `cell_plc.encode_twin(..., completed_ring=True)`, used by the dry twin only, encodes the
+  ring instead of refusing a fifth order.
+- The R2 template `RobotCellControl.st.in` is **not** edited. The three dry-only changes
+  (completed ring, ring-bounded "already completed" loops, unbounded order count) are exact,
+  anchor-checked replacements that `gen_dry_plc` applies to the lifted R2 statements. The
+  standalone R2 program and `plc_iec` are byte-for-byte unchanged.
+
+**Generator.** `gen_dry_plc` admits `bodies_per_lane` 1 to 32 instead of exactly 9. The
+other generators (`gen_plant_plc`, `gen_plant_c2_plc`, `gen_plant_gc_plc`) call
+`gen_dry_plc` for the dry part, so they change through it. `gen_plant_gc_plc --plan`
+accepts `--order-count 0`; the recorded gate-C manifest path still requires 4.
+
+### 4. Identity gate: an unknown code is a fault, never an alias
+
+`SlotOf(Code)` returns the slot that currently binds `Code`, or 0. `CodeOf(Slot)` returns
+the current or last occupant. Both replace `IdxOf`/`CodeOf`.
+
+At the start of each block, after the tick check and before any controller step, the PLC
+gates the identity words in a fixed order. The first failure latches the safe state
+(`SafeLatched` 1) and records `IdFault` (the code) and `IdFaultCode` (the item code, slot or
+zone):
+
+| Block | Order |
+|---|---|
+| S | 1. `IdBind[1]`, `IdBind[2]` (bind); 2. body codes `FItem[1..2]`, `WBody[1..2]`; 3. high-slot entries `SHi[1..32]`; 4. every decoded inbound mask bit |
+| K | body codes `KBody[1..2]` |
+| C | 1. `IdExit`; 2. body codes `CTokItem`, `CQTag`, `CBodyTag`, `CEntryTag[1..2]`, `CPickCand[1..2]`, `ORecItem`; 3. `OHi[1..16]`; 4. every decoded outbound mask bit |
+
+Lid codes (`KSrcLid`, `KLid`, `CLidTag`) are a separate identity space and are not gated.
+
+**Fault codes** (`IdFault`, new):
+
+| Code | Name | `IdFaultCode` |
+|---|---|---|
+| 1 | `unknown_code`: a nonzero body code in a gated word is not bound | the code |
+| 2 | `slots_exhausted`: `IdBind` with no free slot | the code |
+| 3 | `bind_refused`: `IdBind` of a code already bound, or not a body code of that lane (lane digit ≠ lane, or number outside 0–998) | the code |
+| 4 | `zone_image_unrepresentable`: a high-slot entry with its "more" bit, flags without a slot, a slot outside 33–64, or reserved bits set | the zone index |
+| 5 | `unbound_slot_in_image`: a mask bit, or a high-slot entry, for a slot that is not bound | the slot |
+| 6 | `exit_refused`: `IdExit` of an unbound code, or of a body still located or in transfer | the code |
+
+The twin's `SlotTable.gate` applies the same checks in the same order and halts the twin at
+the first fault. The driver raises the existing `DryPLCDivergence` on any safe latch.
+
+The image builders never alias. A body in a zone image without a bound slot, or two
+high-slot bodies in one zone, is encoded as such (the "more" bit, or refused with
+`ImageRefused` when it has no slot at all). The PLC then faults.
+
+### 5. Register additions
+
+**Why a compact encoding.** Every earlier word and LINT keeps its offset. Widening the 10
+mask arrays (48 zones × 5 flags) to 64 bits would append 480 input words, giving 1,003. In
+the plant builds the wet line's located inputs start at IW600 and its outputs at QW400,
+and the image tables end at 1,024. Moving them would change the wet program. W4 therefore
+keeps the existing 32-bit masks for slots 1 to 32 and appends one word per zone for slots
+33 to 64:
+- Bits 0–6 hold the slot number (33–64; 0 = none).
+- Bit 7 is "more": a second high slot is present in the zone.
+- Bits 8–12 are the flags present, fully_inside, approach, seated, stopped.
+- Bits 13–15 are reserved and must be 0.
+
+One body per zone holds in every reachable state (§1). A second high-slot body in a zone is
+not dropped silently: it sets "more", and the PLC faults with code 4.
+
+**Inputs, appended after IW522 (W1):**
+
+| Word | Name | Block | Meaning |
+|---|---|---|---|
+| IW523 | `IdExit` | C | Code of a body exchanged out (0 none) |
+| IW524–539 | `OHi[1..16]` | C | High-slot entry of each outbound zone |
+| IW540–541 | `IdBind[1..2]` | S | Code of the body entering at each lane's infeed (0 none) |
+| IW542–573 | `SHi[1..32]` | S | High-slot entry of each inbound zone |
+
+`N_IW` goes from 523 to 574, below the plant's wet IW600. `N_IL` stays 132.
+
+**Outputs, appended after QW312 (W1):**
+
+| Word | Name | Meaning |
+|---|---|---|
+| QW313 | `IdFault` | Identity fault code (§4); 0 none |
+| QW314 | `IdFaultCode` | Offending code, slot or zone |
+| QW315 | `IdBinds` | Boundary bindings since start; pre-placed bodies are not counted |
+| QW316 | `IdFrees` | Slots freed since start (shipments and exits) |
+| QW317–318 | `IdBindSlot[1..2]` | Slot of each lane's last boundary binding (0 none) |
+| QW319 | `IdOverflow` | Overflow flags (§3) |
+| QW320–365 | `IdSlotHi[1..46]` | Status of slots 19–64, packed: inbound location (bits 0–5), outbound location (bits 6–10) and reservation state (bits 11–13); the words `SLoc`/`OLoc`/`ORState` keep slots 1–18 |
+
+`N_QW` goes from 313 to 366, below the plant's wet QW400. `N_QL` stays 162. No LINT is
+added.
+
+On every recorded trace each appended word is 0:
+- no code is ever bound, freed or faulted;
+- slots 19 to 64 are never bound;
+- no structure overflows.
+
+`dry_io.from_legacy_written` gains the W1 layout (523 words). `legacy_qw` still projects
+the first 300 output words. Every replay checker therefore runs unchanged: appended
+outputs must stay zero, and its expected hash is not touched.
+
+**Opt-in keys.** None. The run-time binding is driven by the `IdBind`/`IdExit` words, which
+are 0 unless a driver writes them. The only new manifest value is `order_count` 0.
+
+### 6. Driver hook
+
+In `native_robot_cycle.py` the refusal of container ingress is lifted for `plc_dry` and
+`plc_plant`. Nothing changes for `plc_iec`, which W2 already admits: its cell stops at the
+order count, at most 4, and the dry line stays in Python. The edit stays inside the supply
+section:
+- The refusal is removed.
+- After the supplier places a body, `supply_step` calls `dry_loop.bind_entry(lane, item)`.
+- `DryPLCLoop.scan_s` writes the queued code in that block's `IdBind` and clears it.
+
+A second queued entry for the same lane before a block S raises an error. No admission,
+horizon or provenance line is touched; W3a owns those.
+
+### 7. Acceptance, declared before the run
+
+The launcher is `docs/evidence/s1-w4-20261204/launch_w4_v1.ps1`. It is modelled on W1's,
+logs every step's exit and continues on failure. Raw outputs go to
+`outputs/s1_w4_20261204/`; summaries are copied into the evidence directory.
+
+1. **Unit tests.**
+   - New `tests/test_s1_w4_slots.py`: register offsets, slot table rules and fault order,
+     the high-slot encoding, twin retirement, the cell ring and the unbounded order count,
+     generator checks, and the anchors of the R2 replacements.
+   - Kept passing: `test_materialflow_*`, `test_s1_w1_parity` and `test_s06p_registers`,
+     with their total-count assertions moved to the W1 layout constants as W1 did for
+     S0-6P; and `test_s01n_v4`.
+2. **Regeneration.** Every program is regenerated from its recorded manifest: cell (R1c),
+   dry (R4), plant (C1), plant C2, and plant gate C.
+   - The R2 cell program must equal the committed one.
+   - The dry and plant programs change, because the templates change. Their new hashes are
+     recorded here.
+   - The default dry program and the parity variant program are compiled and built, and so
+     are plant C2 and plant gate C.
+3. **PLC/twin parity with more than 9 bodies per lane** (`setup/check_s1_w4_slots.py`).
+   - **Setup.** Open loop on the admitted R4-0 trace. The build comes from W1's declared
+     variant manifest, which adds boundary collection; the R4 manifest is otherwise
+     unchanged. W1's `collect` intervention ships A000.
+   - **Synthetic overlays.** They are declared. They edit only the new words and the zone
+     masks and entries, so the PLC and the twin see identical inputs. Each body is shown
+     present, fully inside, seated and stopped in a zone of its own. No PICK zone is used.
+     Overlays start after tick 216000, once both recorded picks are done, so the recorded
+     cell flow is undisturbed.
+   - **Pass rule.** Every transaction is compared, and 0 mismatches are required.
+
+   | Variant | What it drives | Expected |
+   |---|---|---|
+   | `stream` | A009–A023 and B009–B023 bound by `IdBind`, alternating lanes from tick 216000. Each is shown from its binding on, in a zone of its own. B021 is bound but never shown and exits by `IdExit` at tick 270000. A023 is bound after the exit; B023 is bound after A000's shipment. | No fault. `IdBinds` 30, `IdFrees` 2. Binding slots: 19–46 in order; A023 reuses B021's slot (44); B023 reuses A000's slot (1). Slots 33–46 are in use. A000's pending and external entries are retired when slot 1 is rebound. |
+   | `unknown` | An unbound code (A030) in `WBody[1]` | Fault 1 with 1031 |
+   | `exhaust` | 46 bindings (A009–A031, B009–B031), then A032 | Slots 19–64 filled, then fault 2 with 1033 |
+   | `double_bind` | A009 bound twice | Fault 3 with 1010 |
+   | `zone_overflow` | Two high-slot bodies in one inbound zone | Fault 4 with that zone |
+   | `unbound_bit` | The `Present` bit of free slot 20 in an inbound zone | Fault 5 with 20 |
+   | `exit_located` | `IdExit` of a body the inbound transport locates | Fault 6 with its code |
+
+   In every fault variant the twin's predicted `IdFault`/`IdFaultCode` must equal the PLC's,
+   and the PLC must latch. A fault variant ends 300 transactions after its fault.
+4. **Identity replays on the default programs.** Each must reproduce the earlier identity
+   exactly, with the appended words at zero and no reader or expected hash changed:
+
+   | Replay | Expected |
+   |---|---|
+   | R4-P1 replay | legacy projection `7795f3dd…` |
+   | R4-P1 gap | `dcbbc4c7…` |
+   | R4-P1 repeat | `8ce16b66…` |
+   | S0-6P e2e received, diverted, refused | as recorded |
+   | C2-P1 chain | `91acad…` |
+   | C2-P1d | `2b779e…` |
+   | C2-P1d2 | `b123a5…` |
+   | C3-P1 six-restart replay | `61221753…`, on the C2 build |
+
+   If an identity cannot be preserved, W4 stops and reports. It does not change a reader or
+   an expected hash.
+
+A failure is preserved. A fix is a declared revision, recorded here before it is applied.
