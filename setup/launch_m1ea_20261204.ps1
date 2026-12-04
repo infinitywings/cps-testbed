@@ -9,13 +9,17 @@
 #   audit    every declared reader on the final attempt
 #   restore  restore the committed plc/plant_gc files (after the readers)
 # -Series selects the attempt series (smoke_v1, smoke_v2, ...); a revision declared in the doc gets a new series.
-param([Parameter(Mandatory)][ValidateSet('probe','build','run','audit','restore')][string]$Step,[string]$Series='smoke_v1')
+# -Build selects the PLC build: v1 (smoke_v1..v3) or v2 (smoke_v4.., from the W3b-merged templates).
+# Revision 8: the run step holds the machine-wide runtime lock (setup/runtime_lock.ps1) for its whole duration, after
+# waiting (Windows side only) for any launch_merge_v1 launcher that predates the lock to finish.
+param([Parameter(Mandatory)][ValidateSet('probe','build','run','audit','restore')][string]$Step,[string]$Series='smoke_v1',
+  [ValidateSet('v1','v2')][string]$Build='v2')
 $Root=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Set-Location $Root
 $env:PYTHONPATH=$Root
 $O='outputs/s1_m1ea_20261204'
-$B="$O/plc_build_v1"
-$Probe="$O/manifest_probe_v1"
+$B="$O/plc_build_$Build"
+$Probe="$O/manifest_probe_$Build"
 $Stack=@('--ros2-stack','isaac')
 $Pixi='C:\cps-envs\robot-platform\.pixi\envs\default\python.exe'
 $Py=$Pixi  # the worktree has no .venv; the generator and the series wrapper need only the standard library
@@ -36,22 +40,28 @@ switch ($Step) {
     # The stub package (outside the repository) stands in for isaacsim; the driver writes manifest.json before that import.
     $Stub=$env:M1EA_ISAACSIM_STUB; if(-not $Stub){throw 'set M1EA_ISAACSIM_STUB to a folder holding isaacsim/__init__.py that exits'}
     $env:PYTHONPATH="$Stub;$Root"
-    & $Pixi sim/materialflow/native_robot_cycle.py --output $Probe --robot-control ros2_control @Common *> "$O/manifest_probe_v1.log"
+    & $Pixi sim/materialflow/native_robot_cycle.py --output $Probe --robot-control ros2_control @Common *> "$O/manifest_probe_$Build.log"
     "probe exit $LASTEXITCODE (97 = stub reached, manifest written)"
   }
   'build' {
-    & $Py setup/gen_plant_gc_plc.py --manifest "$Probe/manifest.json" *> "$O/plc_build_v1_gen.log"
+    & $Py setup/gen_plant_gc_plc.py --manifest "$Probe/manifest.json" *> "$O/plc_build_${Build}_gen.log"
     "gen exit $LASTEXITCODE"
     New-Item -ItemType Directory -Force "$B/plant_gc_source" | Out-Null
     Copy-Item plc/plant_gc/PlantControl.st,plc/plant_gc/plan_constants.json "$B/plant_gc_source/"
-    & node setup/compile_plant_plc.mjs "$B/generated" plc/plant_gc *> "$O/plc_build_v1_compile.log"
+    & node setup/compile_plant_plc.mjs "$B/generated" plc/plant_gc *> "$O/plc_build_${Build}_compile.log"
     "compile exit $LASTEXITCODE"
-    & wsl.exe -d CPS-OpenModelica-1.27.1 --cd $Wsl -- /opt/cps-modelica/python/cpython-3.13.13-linux-x86_64-gnu/bin/python3 setup/build_plant_plc.py --output $B --source-dir plc/plant_gc *> "$O/plc_build_v1_build.log"
+    & wsl.exe -d CPS-OpenModelica-1.27.1 --cd $Wsl -- /opt/cps-modelica/python/cpython-3.13.13-linux-x86_64-gnu/bin/python3 setup/build_plant_plc.py --output $B --source-dir plc/plant_gc *> "$O/plc_build_${Build}_build.log"
     "build exit $LASTEXITCODE"
   }
   'run' {
-    & $Py setup/run_ros2_robot_cycle.py --series "$O/$Series" @Stack --max-attempts 1 --wall-timeout-s 39000 -- @Common *> "$O/$Series.log"
-    "run exit $LASTEXITCODE"
+    . (Join-Path $PSScriptRoot 'runtime_lock.ps1')
+    while (Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'launch_merge_v1' }) {
+      Write-Host "waiting for launch_merge_v1 (predates the runtime lock)"; Start-Sleep -Seconds 60 }
+    $lock = Enter-RuntimeLock 'm1ea'
+    try {
+      & $Py setup/run_ros2_robot_cycle.py --series "$O/$Series" @Stack --max-attempts 1 --wall-timeout-s 39000 -- @Common *> "$O/$Series.log"
+      "run exit $LASTEXITCODE"
+    } finally { Exit-RuntimeLock $lock }
   }
   'audit' {
     $S="$O/$Series"; $A=Final $S; $C="$S/attempt_$A"; $T="$S/attempt_${A}_motion_client_trace.jsonl"; $R="$O/${Series}_readers"

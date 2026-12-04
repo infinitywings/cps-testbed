@@ -390,6 +390,19 @@ def main():
     p.add_argument('--output', type=Path, required=True)
     a = p.parse_args()
     a.output.mkdir(parents=True, exist_ok=False)
+    # M1e-a revision 7: a failed or incomplete run gets an evidence file that says so (complete false, with the reason)
+    reason = None
+    if not (a.case / 'result.json').exists():
+        failure = a.case / 'failure.json'
+        reason = 'no result.json' + ('; failure.json error ' + repr(json.loads(failure.read_text()).get('error')) if failure.exists() else '')
+    elif not jl(a.case / 'trace.jsonl.gz'):
+        reason = 'no macro samples in trace.jsonl.gz'
+    if reason:
+        out = {'case': str(a.case), 'complete': False, 'reason': 'incomplete run: ' + reason,
+               'tool_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
+        (a.output / 'evidence.json').write_text(json.dumps(out, indent=1, default=str))
+        print(json.dumps(out, indent=1, default=str))
+        raise SystemExit(1)
     out = {'case': str(a.case), 'causal_trace': causal_trace(a.case, a.client_trace, a.output), 'signal_maps': signal_maps(a.case, a.output),
            'witnesses': witnesses(a.case, a.client_trace, a.output), 'tool_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
     (a.output / 'evidence.json').write_text(json.dumps(out, indent=1, default=str))

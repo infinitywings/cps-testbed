@@ -52,6 +52,11 @@ def main():
     lines = nl.get('lines') or [{'program': nl['program'], 'start_s': nl['start_s']}]
     lane_heads = {L: (int(v[0]), v[1]) for L, v in nl['lane_heads'].items()} if nl.get('lane_heads') else {'A': (1, 'A'), 'B': (1, 'B')}
     meta = json.loads((ev / 'evidence.json').read_text())
+    if meta.get('complete') is False:  # M1e-a revision 7: an incomplete run's evidence is reported, not read further
+        out = {'case': str(c), 'passed': False, 'complete': False, 'reason': meta.get('reason')}
+        a.output.write_text(json.dumps(out, indent=2, default=str) + chr(10))
+        print(json.dumps(out, indent=1))
+        raise SystemExit(1)
     # ---------------------------------------------------------------- G1
     raw = {'dry:K': 0, 'dry:C': 0, 'dry:S': 0}
     for r in jl(c / 'dry_plc_trace.jsonl.gz'):

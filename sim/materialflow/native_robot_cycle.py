@@ -773,6 +773,8 @@ def main():
             for z in zones:
                 present=[];full=[];approach=[];seated=[];stopped=[]
                 for item,row in items.items():
+                    # M1e-a revision 6: the supplier's parked stock is beyond the boundary; no zone sensor sees it
+                    if supply and observer.items[item]['owner']==bsup.SUPPLIER and observer.items[item]['in_transit'] is None:continue
                     lo,hi=row['aabb_min_cell_m'],row['aabb_max_cell_m'];p=row['position_cell_m']
                     force=row['support_forces_N'].get(z.id,[0,0,0])[2]
                     in_lane=lo[1]>=z.y-z.width/2 and hi[1]<=z.y+z.width/2

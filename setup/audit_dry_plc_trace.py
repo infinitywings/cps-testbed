@@ -33,6 +33,11 @@ def records(path):
 def audit(folder):
     m = json.loads((folder / 'manifest.json').read_text())
     r = json.loads((folder / ('result.json' if (folder / 'result.json').exists() else 'failure.json')).read_text())
+    # M1e-a revision 7: a failed or incomplete run is reported (passed false, with the reason), not raised on
+    if 'final_sim_s' not in r:
+        return {'passed': False, 'complete': False,
+                'reason': 'incomplete run: ' + ('result.json without final_sim_s' if (folder / 'result.json').exists()
+                                                else 'no result.json; failure.json error ' + repr(r.get('error')))}
     summary = json.loads((folder / 'dry_plc_summary.json').read_text())
     constants = json.loads((ROOT / 'plc/dry_line/plan_constants.json').read_text())
     layout = dry_plc.Layout(constants)

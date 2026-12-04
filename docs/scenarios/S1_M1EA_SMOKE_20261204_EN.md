@@ -295,3 +295,58 @@ instruments-only grip. The two crashing readers should report a failed run rathe
    is reserved for S1 plans. Development smokes run on v1, so v2 is first exercised by S1 itself.
 
 Evidence summaries (local paths replaced by `<root>`, no raw bulk): `docs/evidence/s1-m1ea-20261204/`.
+
+## Continuation: smoke_v4 and smoke_v5 (declared 4 December 2026, before running)
+
+The coordinator granted a new budget of 2 series (smoke_v4, and smoke_v5 only if v4 fails for a reason fixed by a
+declared revision). The branch merges `codex/native-factory-loop` at 73e8ef3, which brings:
+
+- W3b, merged: release hold, `first_batch` join, the S1 v2 plan, and plant programs regenerated from the combined W4
+  and W3b templates;
+- `setup/runtime_lock.ps1`.
+
+The dev1 plan is unchanged. It is single-batch with no `join_rule` or `release_hold`, so the generator writes the
+release hold as the constant FALSE. The plant PLC is rebuilt from the merged templates as
+`outputs/s1_m1ea_20261204/plc_build_v2` (new probe `manifest_probe_v2`). After the merge the worktree's tracked files
+are again byte-mirrored to the main checkout (finding 3). No EOL-only change is committed.
+
+**Revision 6 (driver).** `instrument_image` skips a body that is still the supplier's parked stock: its observer owner
+is the boundary supplier (`bsup.SUPPLIER`) and it is not in transit.
+
+- A body being handed over (departure observed, in transit) stays visible to the zone sensors, and `bind_entry` binds
+  its slot in the same block, so this run's ingress path is unchanged.
+- Without `--boundary-supply` no item has the supplier as owner, so every earlier run's images are unchanged.
+- Out of scope: the zone x-range test for `stopped`/`approach`. Today a body at rest anywhere in a lane at deck
+  height enters every zone's `stopped` mask, which gate C accepted because all such bodies hold slots. Whether S1
+  wants the range test is recorded as an **open S1 question**.
+
+**Revision 7 (readers).** `setup/audit_dry_plc_trace.py` and `setup/gate_c_evidence.py` report a failed or incomplete
+run instead of raising:
+
+- `audit_dry_plc_trace.py` writes `passed: false` with a reason when the run has no `result.json` or no
+  `final_sim_s`.
+- `gate_c_evidence.py` writes an evidence file with `complete: false` and a reason when the run has no `result.json`
+  or no macro samples.
+- `setup/audit_gate_c.py` reports such an evidence file as `passed: false, complete: false` with the reason, instead
+  of reading on.
+
+Passed or complete runs read exactly as before. smoke_v3 is re-read with both, and the new summaries are committed
+next to the old ones (`readers/*_rev7.*`).
+
+**Revision 7 results.**
+
+- *smoke_v3 re-read.* All three readers now report `passed: false, complete: false`, with the reason "incomplete run:
+  no result.json; failure.json error ImageRefused(...A009)".
+- *Gate C gc_v3 regression.* The revised readers were re-run on gc_v3 and compared with the stored readbacks.
+  - `audit_dry_plc_trace` is identical apart from the auditor hash, and passes.
+  - `audit_gate_c` passes. It differs only in its own hash and the signal-map counts (607 against 582 stored).
+  - The unrevised `gate_c_evidence` at the merge commit also gives 607. So the count comes from the register maps
+    that W4/W3b appended since 18 November, not from revision 7.
+
+**Revision 8 (launcher; replaces revision 5).** The `run` step takes the machine-wide runtime lock:
+`Enter-RuntimeLock 'm1ea'` around the whole step, with `try`/`finally` `Exit-RuntimeLock`. Before taking the lock it
+waits until no Windows process command line matches `launch_merge_v1`, a merge-check launcher that predates the lock.
+That check uses `Get-CimInstance` only and runs no `wsl` calls. The 10-minute quiet window is dropped.
+
+**Run.** smoke_v4 has the same arguments as smoke_v1 to smoke_v3, with revisions 1 to 8 and the v2 PLC build. Every
+declared reader runs on it. A smoke_v5 needs a further declared revision here first.
