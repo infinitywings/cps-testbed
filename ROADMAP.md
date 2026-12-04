@@ -38,8 +38,14 @@ run in this order; within a milestone, independent items run in parallel.
         it until **W3b** (per-batch join, hold at release; Amendment 2) lands. W3b merged
         4 December ([W3b report](docs/scenarios/S1_W3B_PER_BATCH_JOIN_20261204_EN.md)): the
         `first_batch` join and the release hold, with 0 PLC/twin differences. The plant-level
-        merge check passed (C2-P1 and C3-P1 chains unchanged). Still open: the plant-PLC regeneration for the S1 plan and the
-        planned stop (**W5**, in progress).
+        merge check passed (C2-P1 and C3-P1 chains unchanged). The planned stop (**W5**) merged
+        4 December ([W5 report](docs/scenarios/S1_W5_PLANNED_STOP_20261204_EN.md)). Its PLC/twin
+        parity covers stop → STOPPED → resume, with a restart at STOPPED, and shows 0
+        differences. All identity chains are unchanged. The S1 v3 plan adds the stop at 5,400 s.
+        Still open:
+        - the plant-PLC regeneration for the S1 plan;
+        - wiring the stop schedule into the native and robot-cycle drivers;
+        - the F1-RH run that admits release-hold plans.
         Original text: One episode on one clock with
         the H-fix wet plant (`SLT-HFIX`), the wet and dry PLCs, and the Isaac dry cell
         using the frozen dry profiles. Gate C ran on the pre-H-fix plant (review R17).

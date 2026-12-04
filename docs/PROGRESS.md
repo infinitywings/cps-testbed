@@ -156,6 +156,30 @@ launcher `setup/launch_f1rh_20261204.ps1` (runtime lock held) is ready and has n
 - **Shared resources.** `setup/runtime_lock.ps1` is one machine-wide exclusive lock for
   the OpenPLC runtime, the wet endpoint and Isaac; every launcher holds it for its run.
 
+**W5 merged: planned stop (4 December).**
+- **Design.** An opt-in plan key, `planned_stop`. The S1 v3 plan stops at 5,400 s for 300 s,
+  with a 3,600 s timeout.
+  - Block C runs RUN → STOPPING → STOPPED → RESUMING. No orders are taken while stopping, and
+    departures close.
+  - STOPPED needs an empty in-flight mask and both wet lines held at wait, cool → release or
+    done, with no discharge open.
+  - Registers appended: dry IW574–575 and QW366–371; wet plant %QW518–521.
+- **Acceptance v3: passed.**
+  - PLC/twin parity: 0 differences across 10,196 dry and 59,431 wet transactions.
+  - Restart: the runtime was killed at STOPPED and all 74,043 transactions were re-driven
+    with 0 mismatches.
+  - Every identity chain is unchanged: R4-P1, gap, repeat, S0-6P, C2-P1 ×3 and C3-P1.
+- **Revisions.**
+  - R1: STruC++ cannot compile `NOT` over an expression.
+  - R2: STruC++ passes named method arguments by position. Without R2, the gate-C variant
+    would have been held for good.
+  - v1 and v2 are preserved.
+- **Merge.**
+  - `plan_constants` record the main checkout's line endings.
+  - Revision 9a declares W5's opt-in `recipe_plc.py` as an F1 source successor, for plans
+    with neither key.
+  - Not wired yet: the native and robot-cycle drivers. No Isaac S1 run yet.
+
 **M1e-a merged: smoke_v4 and smoke_v5 (4 December).**
 - **smoke_v4.** Failed on the first boundary-supply step: a latent W2 `UnboundLocalError`
   (`+=` in a nested function). W2's driver supply path had never run live. Revision 10 uses
