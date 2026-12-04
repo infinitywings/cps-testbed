@@ -104,7 +104,8 @@ def in_flight(inbound_active, outbound_active, cap_states, fill_states, weighers
 
 
 def robot_busy(cell):
-    """The PLC's `CellFault <> 0 OR NOT ((Mode = 1 AND L.State = IDLE AND NOT ResetNeeded) OR Mode = 3)` on the R2 twin."""
+    """The PLC's `CellFault <> 0 OR ((Mode <> 1 OR L.State <> IDLE OR ResetNeeded) AND Mode <> 3)` on the R2 twin
+    (W5 revision R1: written without NOT over an expression, which STruC++ cannot compile)."""
     if cell._fault is not None:
         return True
     quiet = (cell.mode == 'LOAD' and cell.loading.state == 'IDLE' and not cell.inspection_reset_needed) or cell.mode == 'COMPLETE'

@@ -4421,7 +4421,7 @@ IF Req_1 <> AckVal THEN
       IF FB.State <> 1 AND FB.State <> 4 AND FB.State <> 8 THEN PsMask := PsMask + 32; END_IF;
       IF WA.Item <> 0 AND NOT WA.Permit THEN PsMask := PsMask + 64; END_IF;
       IF WB.Item <> 0 AND NOT WB.Permit THEN PsMask := PsMask + 128; END_IF;
-      IF CellFault <> 0 OR NOT ((Mode = 1 AND L.State = 2 AND NOT ResetNeeded) OR Mode = 3) THEN PsMask := PsMask + 256; END_IF;
+      IF CellFault <> 0 OR ((Mode <> 1 OR L.State <> 2 OR ResetNeeded) AND Mode <> 3) THEN PsMask := PsMask + 256; END_IF;
       IF PsState = 1 AND PsMask = 0 AND PStopWetHeld THEN PsState := 2;
       ELSIF PsState = 3 AND PStopWetFree THEN PsState := 0; END_IF;
     END_IF;

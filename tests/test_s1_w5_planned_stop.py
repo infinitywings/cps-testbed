@@ -309,6 +309,10 @@ class Programs(unittest.TestCase):
         dry = source('plc/dry_line/DryLineControl.st')
         self.assertIn('IF NOT Latched AND FALSE AND VPStopSeq[1] <> 0', dry)
         self.assertIn('PStopWetHeld : BOOL := TRUE;', dry)
+        # revision R1: no NOT over an expression (STruC++ emits NOT(int), which g++ rejects)
+        self.assertIn('IF CellFault <> 0 OR ((Mode <> 1 OR L.State <> 2 OR ResetNeeded) AND Mode <> 3) THEN', dry)
+        for d in ('dry_line/DryLineControl.st', 'plant/PlantControl.st', 'plant_c2/PlantControl.st', 'plant_gc/PlantControl.st'):
+            self.assertNotIn('OR NOT ((Mode', source(f'plc/{d}'), d)
         self.assertNotIn('AND TRUE AND VPStopSeq', dry)
         self.assertIsNone(json.loads(source('plc/dry_line/plan_constants.json'))['constants'].get('pstop_mode') == 'TRUE' or None)
         for d in ('plant', 'plant_c2', 'plant_gc'):
