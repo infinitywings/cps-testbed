@@ -1,0 +1,36 @@
+python.exe : Traceback (most recent call last):
+At <root>\setup\launch_m1ea_20261204.p
+s1:84 char:5
++     & $Pixi setup/audit_filled_grip.py $C --output "$R/filled_grip_re ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File 
+"<root>\setup\audit_filled_grip.py", 
+line 273, in <module>
+    if __name__=='__main__':main()
+                            ^^^^^^
+  File 
+"<root>\setup\audit_filled_grip.py", 
+line 267, in main
+    args=a.parse_args();result=(audit_preflight if args.preflight else 
+audit)(args.folder);text=json.dumps(result,indent=2,allow_nan=False,default=str)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File 
+"<root>\setup\audit_filled_grip.py", 
+line 72, in audit
+    folder=Path(folder);m=load(folder/'manifest.json');r=load(folder/'result.json')
+                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File 
+"<root>\setup\audit_capping.py", line 
+11, in load
+    def load(path):return json.loads(path.read_text(encoding='utf-8'))
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\cps-envs\robot-platform\.pixi\envs\default\Lib\pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\cps-envs\robot-platform\.pixi\envs\default\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'outputs\\s1_m1ea_20261204\\smoke_v5\\attempt_1\\result.json'

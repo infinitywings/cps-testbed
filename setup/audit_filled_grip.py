@@ -69,7 +69,9 @@ def lid_inside(lid,size,tray):
 
 
 def audit(folder):
-    folder=Path(folder);m=load(folder/'manifest.json');r=load(folder/'result.json')
+    folder=Path(folder);m=load(folder/'manifest.json')
+    # M1e-a revision 11: an incomplete run (no result.json) is judged, never passed; the load path is still computed.
+    complete=(folder/'result.json').exists();r=load(folder/'result.json') if complete else {}
     # Goal 2 M1e-a reader revision (docs/scenarios/S1_M1EA_SMOKE_20261204_EN.md): a run made with --grip-load-instruments
     # and no drop recovery is judged on verdict items 1 (load path) and 2 (lids) only; a drop-recovery run is unchanged.
     instruments_only='drop_recovery' not in m
@@ -81,7 +83,7 @@ def audit(folder):
     dt=None
     block=lp['block_frames'];tol=lp['ledge_contact_point_tolerance_m'];size=package['body_size_m']
     checks={'source_snapshots':all(sha(folder/'source'/n)==h for n,h in m['source_sha256'].items()),
-        'no_native_failure':not(folder/'failure.json').exists(),
+        'run_complete':complete,'no_native_failure':not(folder/'failure.json').exists(),
         **({'instrument_profile_snapshot':m['grip_load_instruments']['path'] in m['source_sha256']} if instruments_only
            else {'drop_profile_snapshot':m['drop_recovery']['path'] in m['source_sha256']}),'contiguous_frames':True,
         # Amendment 2: the acceptance run declares the self-locking hold.
@@ -173,7 +175,9 @@ def audit(folder):
     if instruments_only:
         # M1e-a: lid contacts must have been recorded as declared (the producer's maximum is present to cross-check).
         checks['lid_contact_instrument_recorded']='maximum_tool_lid_contact_N' in r and bool(r.get('grip_load_instruments'))
-        return {'folder':str(folder),'passed':all(checks.values()),'checks':checks,'scope':'grip_load_instruments: S0-2N verdict items 1 and 2 only',
+        return {'folder':str(folder),'passed':all(checks.values()),'complete':complete,
+            **({} if complete else {'reason':'incomplete run: no result.json'+('; failure.json error '+repr(load(folder/'failure.json').get('error')) if (folder/'failure.json').exists() else '')}),
+            'checks':checks,'scope':'grip_load_instruments: S0-2N verdict items 1 and 2 only',
             'judged_blocks':len(judged),'failing_blocks':bad[:20],'failing_block_count':len(bad),'judged_blocks_per_body':coverage,
             'maximum_ledge_point_offset_from_start_of_step_poses_m':ledge_pairing_offset,
             'per_frame_ledge_share_min_max':[min((x for x in frame_share if x==x),default=None),max((x for x in frame_share if x==x),default=None)],

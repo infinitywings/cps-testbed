@@ -434,3 +434,113 @@ build, arguments and revisions 1 to 9 stay as they are.
 **smoke_v5.** It runs only after revision 10 is applied, with the same launcher (`-Step run -Series smoke_v5
 -Build v2`), taking the runtime lock. The lock may be queued behind W5 and the merge-check v2. smoke_v5 is the last
 series in this budget.
+
+### smoke_v5 (4 December, lock taken 10:12 after 79 min behind the merge check v2; run until 12:56 local; revisions 1 to 10)
+
+**Outcome.** The run went much further. It failed at simulated 475.6 s (tick 285,360):
+
+    ImageRefused: body without an identity slot in a zone image: A000   (dry_plc.zone_fields, block C, outbound images)
+
+This is finding 9: the boundary-collected body is still in the zone image. At tick 285,330 the PLC requested
+collection of A000 from GOOD_07 (`boundary_collection_requested`, rested 36,000 ticks), and at tick 285,360 it was
+shipped:
+
+1. The driver's `boundary_step` moved A000 to the dock end plus 1 m. It stays in the lane, at deck height and at
+   rest, with simulation disabled.
+2. The shipment freed A000's identity slot (S1 W4).
+3. The next block-C image still listed A000, because `instrument_image`'s `stopped` set has no x-range test.
+
+This is the same mechanism as the parked supplier stock (revision 6, smoke_v3), now on the exit side. It is a second
+instance of the open S1 question recorded with revision 6: no zone x-range test on `stopped`. This revision budget
+does not fix it (see proposed revision 12).
+
+**Readers.** Every declared reader ran (`smoke_v5_readers/`). There is no `result.json`, so:
+
+- dry PLC and gate C report `complete:false`;
+- the boundary, filling, packaging and dose readers fail;
+- the job, ROS 2 and wet readers pass.
+
+The dry-PLC transport carried K 9,513, C 9,512 and S 4,756 transactions, with 0 mismatches, 0 echo errors and
+0 safe latches. The mean exchange was 15.6 ms and the maximum 70.6 ms.
+
+**What the run shows, read from its raw records** (development, unadmitted):
+
+- **W2 ingress.** There were 14 boundary bodies: A009 to A015 and B009 to B015.
+  - Each was supplied at STAGE08 with the infeed free and the belt stopped.
+  - Each was confirmed 60 ticks (0.1 s) later with a support force of 1.10 N.
+  - Supplier stock fell from 21 to 14 per lane.
+- **W2 lid refill.**
+  - Lane A refilled once at tick 232,680 and lane B once at tick 234,960.
+  - Each refill took the magazine from 1 to 6 lids, with the capper idle, 5 lids supplied and 19 left in the pool.
+- **W4 `bind_entry`.** The S block wrote 14 `IdBind` words, one per supplied body. Each was written once, in the block
+  of its entry confirmation (codes 1010 to 1016 and 2010 to 2016). There was no identity fault until the exit-side
+  image of finding 9.
+- **W1 collection and dock_full.**
+  - A000 went to GOOD_00 by robot (receiver claim at tick 181,020), was collected from GOOD_07 and shipped at tick
+    285,360.
+  - B000 was claimed at GOOD_00 at tick 270,300.
+  - No `dock_full` refusal occurred. With one shipment, a back-pressure test was out of reach.
+- **Robot cycle** (600 ticks per simulated second). The first pick was at 150.1 s (A) and 150.9 s (B).
+  - Each body took about 149 s from the loading controller's `PICK_HOVER` until it was idle again after the same-body
+    unload:
+    - A000: tick 97,920 to tick 187,200;
+    - B000: tick 187,230 to tick 276,480.
+  - The unload part, from `same_body_unload_started` to `reported_order_receiving_complete`, took 63.5 s per body:
+    - A000: tick 149,130 to tick 187,200;
+    - B000: tick 238,410 to tick 276,480.
+  - So one robot serves about one body per 149 s, against a filler cycle of about 70 s per lane.
+- **Capacity.**
+  - 6 fills and 6 closures per lane by 475 s.
+  - 2 orders received, 1 package shipped.
+  - Startup until the lock: 79 min. The run itself took about 164 min of wall time for 475.6 s simulated, about 0.05 ×
+    real time.
+  - This is not a throughput measurement: the single robot (about 149 s per body) was the bottleneck, and the run
+    ended at the first exit.
+- **Filler times against receiver (buffer) mass** (`filler_head.log`). Fill times rise as the receiver drains:
+  - lane A: 34.9 s, then 35.2, 35.6, 36.0, 36.4 and 36.8 s, as the buffer fell from 19.73 kg to 13.76 kg;
+  - lane B: 35.6 s, then 35.9, 36.4, 36.8, 37.2 and 37.6 s, from 17.76 kg to 11.79 kg;
+  - the mean nozzle flow fell from 0.0288 to 0.0273 kg/s (A) and from 0.0282 to 0.0267 kg/s (B);
+  - there was no inlet mass at the fill end, so no refill reached the receiver within 475 s.
+- **D3 load path, from `handling_physical_events.json`:**
+
+  | Receipt | Body weight | Ledge normal | Grip vertical | Lift | Body offset in the tool |
+  |---|---|---|---|---|---|
+  | A000 robot receipt | 10.97 N | 11.58 N | 11.69 N | 0.122 m | about 5 mm |
+  | B000 robot receipt | 10.97 N | 11.70 N | 11.21 N | | |
+
+  At both Q502 receipts the Q502 support was 11.11 N and 11.10 N, with zero grip load.
+
+**Revision 11 (reader, declared here before it is applied).** `audit_filled_grip` used to stop on a missing
+`result.json`. Like the readers under revision 7, it now judges an incomplete run:
+
+- `r` is `{}`;
+- a check `run_complete:false` is added;
+- `complete:false` and the reason are reported;
+- the load-path statistics are still computed from `handling_physics_witnesses`.
+
+Its verdict on such a run is always `passed:false`. smoke_v4 and smoke_v5 are re-read with it.
+
+**Proposed revision 12 (driver, not applied; the series budget is spent).** `instrument_image` would skip bodies in
+`boundary_removals`, the mirror of revision 6. The general alternative is the open S1 x-range test on `stopped`,
+which would cover both revision 6 and revision 12. This is for the coordinator to choose. A smoke_v6 with revision 12
+would be expected to reach further exits and the first `dock_full`.
+
+**Revision 11 applied; D3 re-read** (`*_readers/filled_grip_readback_rev11.json`). On smoke_v5 there are 2 bodies and
+4 carries: the load to Q502, then the unload to outbound.
+
+- **Contact instruments.** 57,077 contact-point frames, no missing point pairs. The point sums match the jaw forces to
+  within 3.2e-6 N, and the ledge points lie within 1.0 mm of the start-of-step poses.
+- **Ledge share.** Of 1,302 six-frame blocks (651 per body), 12 fall below the declared minimum of 0.8, on the
+  vertical impulse share or on the mean ledge weight fraction:
+  - 3 blocks on A000 and 9 on B000;
+  - the lowest share is 0.69 and the lowest mean weight fraction 0.56;
+  - per-frame ledge share runs from -0.001 to 5.15, and side friction from -0.55 to 1.05 of the weight.
+- **Body in tool.** It moves 0.48 mm and 0.73 mm on the load carries, within the 1 mm bound. On the unload carries it
+  moves 12.1 mm and 11.5 mm, more than 11 times the bound.
+- **Lid contact.** Tool-lid contact stays at 0.0 N on every frame, and no lid touches the floor.
+
+On D3, then, the ledge carries the body on the load carry. On the unload carry the body shifts about 12 mm in the
+tool, and in about 1 % of blocks the ledge share dips below 0.8. These are development numbers, not a verdict.
+
+Two of the reader's checks fail only because `result.json` is missing: `hold_lock_profile_snapshot` and
+`lid_contact_instrument_recorded`. smoke_v4 has no lifted body, so it has 0 judged blocks.
