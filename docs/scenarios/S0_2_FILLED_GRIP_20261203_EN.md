@@ -397,6 +397,46 @@ as recorded. The v1 cycle readback is kept as
 `acceptance_v1_cycle_readback.json`; the re-read writes
 `acceptance_v1_cycle_readback_v2.json`.
 
+## Result (3 December): S0-2N PASS on reader revision v2
+
+**Regression.** Re-reading S0-1N `acceptance_v5` with the revised cycle reader reproduces
+its stored readback exactly, apart from the auditor hashes. The readback still reads PASS.
+
+**S0-2N `acceptance_v1`.** The stored run now passes the revised cycle reader: every check
+is true, including all packaging and filling sub-checks. Over the 139,680 physics frames
+the largest motion residual is 0.41 mm. A000, A002, B000, B001 and B002 were physically
+exported, and no required handoff is missing. The filled-grip and boundary readbacks
+stand as recorded. All readbacks are in
+[`docs/evidence/s02n-20261203/acceptance/`](../evidence/s02n-20261203/acceptance/).
+
+| Item | Result |
+|---|---|
+| 1. Load path | **PASS.** 3,221 six-frame blocks judged (626 per completed body, 91 for A001 before its drop), 0 failing. The ledge points stay within 26 µm of the ledge box (start-of-step poses). The contact points sum to the jaw forces within 2.5 µN, with 0 missing point pairs. |
+| 2. Lids | **PASS.** Tool–lid contact in controlled handling: 0.0 N. The 1.10 N maximum over all frames is the dropped lid LA001 after the release, outside the bound's declared scope (Amendment 2). |
+| 3. Placement | **PASS.** Every Q502 and outbound handoff is qualified by the cycle reader. |
+| 4. Drop and recovery | **PASS.** See below. |
+| 5. Cycle reader | **PASS** on revision v2. Revision v1 failed; that readback is preserved. |
+
+**Drop and recovery (item 4).**
+- **The release.** Exactly one forced release: A001 in `Q_HOVER`, at frame 59,988.
+- **The fall.** Peak fall speed was 2.30 m/s and peak tray support 262.7 N. A001 rests in
+  the tray from frame 60,179 and stays there.
+- **The lid.** LA001 ends in the tray and never touches the floor.
+- **Controller response.**
+  - The drop is detected within 1 s.
+  - The Q502 transfer is reconciled `RECONCILED_DIVERTED` into the drop tray, and
+    custody records `ROBOT → DROP_TRAY`.
+  - The robot never touches the tray.
+  - The next pick follows 71.45 s after the release.
+  - The remaining orders are exported, and every original body is accounted for.
+- **Hold lock.** It engaged 11 times.
+
+S0-2N closes issue #7. No whole-testbed gate is claimed.
+
+**Process note.** The v1 → v2 cycle took one re-read rather than a new 3-hour physics
+run. Under the tiered-acceptance rule, from now on every reader is rehearsed on a smoke
+run before a long native run.
+
 ## Scope and limits
 
 - **Declared modelling limits.** The liquid is rigid mass in the body: no slosh and no
