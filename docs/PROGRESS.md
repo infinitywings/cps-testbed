@@ -132,6 +132,21 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**M1e-a coupled smoke: first native finding (4 December).**
+- **Attempts.** Three series on the S1 control path (plant PLC, ROS 2, H-fix plant, single
+  batch per line). Two failed at startup because a W3b replay and the W3b wet run were
+  using the same OpenPLC socket and wet endpoint; both failures are preserved.
+- **smoke_v3.** The H-fix wet line joined cleanly under the plant PLC at 2,931.8 s (gate C:
+  2,927 s). The first dry PLC block was then refused: the parked supplier pool sat in
+  line with each lane at deck height, so `instrument_image` placed every pool body in
+  every zone of its lane, and W4's slot encoder refuses a body without a slot. Neither
+  W2 nor W4 had met this combination; both were accepted without a native PLC run.
+- **Next.** Declared revision 6 (`instrument_image` skips supplier-owned items) and two
+  readers that crashed (`audit_dry_plc_trace`, `gate_c_evidence`) now report a failed run.
+  smoke_v4 is next, with a budget of two series.
+- **Shared resources.** `setup/runtime_lock.ps1` is one machine-wide exclusive lock for
+  the OpenPLC runtime, the wet endpoint and Isaac; every launcher holds it for its run.
+
 **W3b merged: per-batch join with the hold at release (4 December).**
 - **Hold.** A line that has released a batch holds the next one at cool → release until its
   receiver has drained to the declared heel (below 0.74775 + 1.0 + 0.25 kg, discharge closed,
