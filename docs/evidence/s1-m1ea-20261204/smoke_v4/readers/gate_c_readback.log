@@ -1,0 +1,6 @@
+{
+ "case": "outputs\\s1_m1ea_20261204\\smoke_v4\\attempt_1",
+ "passed": false,
+ "complete": false,
+ "reason": "incomplete run: no result.json; failure.json error 'UnboundLocalError(\"cannot access local variable \\'supply_events\\' where it is not associated with a value\")'"
+}
