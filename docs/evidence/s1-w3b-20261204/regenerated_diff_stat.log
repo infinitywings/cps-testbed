@@ -1,0 +1,11 @@
+git : warning: in the working copy of 'plc/dry_line/DryLineControl.st', LF will be replaced by CRLF the next time Git 
+touches it
+At <repo>\docs\evidence\s1-w3b-2026120
+4\launch_w3b_v1.ps1:89 char:1
++ git diff --stat -- plc *> "$O/regenerated_diff_stat.log"
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (warning: in the... Git touches it:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+warning: in the working copy of 'plc/robot_cell/RobotCellControl.st', LF will be replaced by CRLF the next time Git 
+touches it

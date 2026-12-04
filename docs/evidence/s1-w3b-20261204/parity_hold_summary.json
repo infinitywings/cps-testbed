@@ -1,0 +1,265 @@
+{
+  "variant": "hold",
+  "rows": "outputs/rq_hfix_20261130/dc1_v1/line_res.csv",
+  "end_s": 6300.0,
+  "plan": "configs/design/robot_packaging_native_line_hfix_s1_v2.json",
+  "release_hold": {
+    "declaration": "docs/scenarios/S1_W3B_PER_BATCH_JOIN_20261204_EN.md#design",
+    "hold_point": "cool_to_release",
+    "drained_receiver_kg": 1.99775,
+    "planning_heel_kg": 1.75,
+    "changeover": "heel_compensated_blend"
+  },
+  "program_sha256": "ad95c4f970297a7a1590e808ec268b74cd0ff61cd2ae124b2f966b0724b987b1",
+  "plan_constants_source_manifest": "outputs\\s1_w3b_20261204\\s1_w3b_variant_manifest.json",
+  "hold_trace": {
+    "1": [
+      5600.0,
+      5900.0,
+      6000.0
+    ],
+    "2": [
+      5700.0,
+      6000.0,
+      6100.0
+    ]
+  },
+  "build_receipt": {
+    "runtime_revision": "8d69d935a7915bef9b67bbea46cf87c68d112246",
+    "compiler_version": "0.7.0",
+    "compiler_revision": "fcccfbdf53704fad1f5e71dd2a05d440b9028b47",
+    "retain_shim": false,
+    "files": [
+      {
+        "path": "setup/gen_plant_c2_plc.py",
+        "sha256": "c8a826f000c6b44ad106902bb21ecadd8f06b4290575025de0514ebb6140c18f",
+        "bytes": 6879
+      },
+      {
+        "path": "setup/gen_plant_gc_plc.py",
+        "sha256": "117fe997a3d18407062fd1d6046fefd54136d74421b99d43367afcb8eae24675",
+        "bytes": 8900
+      },
+      {
+        "path": "configs/design/robot_packaging_native_line_dual_v1.json",
+        "sha256": "f44eeb39ae8cddd7562f8927c45fafacc63f89e198fb347a5c14cc58d849805c",
+        "bytes": 6306
+      },
+      {
+        "path": "sim/materialflow/release_hold.py",
+        "sha256": "fff6c341ad0c9a4c7d02a89a3b4a13a8299d98dc13691c0490101b8107fcee77",
+        "bytes": 6042
+      },
+      {
+        "path": "plc/plant_gc/PlantControl.st",
+        "sha256": "ad95c4f970297a7a1590e808ec268b74cd0ff61cd2ae124b2f966b0724b987b1",
+        "bytes": 213748
+      },
+      {
+        "path": "plc/plant/modbus_io.c",
+        "sha256": "dba3889de16f99fc732ad78fee04899c3c1b2edfb1b62d96cd5e5abaf3b47a85",
+        "bytes": 10067
+      },
+      {
+        "path": "external/openplc-runtime/build/plc_main",
+        "sha256": "2ad3997c890a8012d3c032defbfb12c0fa2537a41270a933f538f32fb7578079",
+        "bytes": 157920
+      },
+      {
+        "path": "outputs/s1_w3b_20261204/plant_gc_build_variant/build/libplc_plant.so",
+        "sha256": "db879f41a7487c9e02ce1d85c0c6943c0f6aeabd4be1654d4650fdf42a361639",
+        "bytes": 931624
+      },
+      {
+        "path": "outputs/s1_w3b_20261204/plant_gc_build_variant/build/cps_modbus.so",
+        "sha256": "c3e535556b7d5816975968ba772d7d432ab82372cb04e494fa12329da894795a",
+        "bytes": 16984
+      },
+      {
+        "path": "outputs/s1_w3b_20261204/plant_gc_build_variant/build/cps_wet.so",
+        "sha256": "db991bf77818d3334c3c107fa6ab57c29f9fd4d56a9f55a8b289f149dac786f4",
+        "bytes": 16984
+      },
+      {
+        "path": "outputs/s1_w3b_20261204/plant_gc_build_variant/generated/compile_receipt.json",
+        "sha256": "0a6e23f452992f327bfe923ee5420cf2c162a0d367237128e0ea8227ac061009",
+        "bytes": 275
+      },
+      {
+        "path": "plc/plant_gc/plan_constants.json",
+        "sha256": "685fd7a1758f11dab155cc93fdcdce81b516839989636cb6bf437b4f489e9e42",
+        "bytes": 6860
+      },
+      {
+        "path": "plc/wet_line/WetLineControl.st",
+        "sha256": "d3f59a7dd9a9bd31454b32c5bf7443459f86cf5aab2a24aefc2ff1e989dd3883",
+        "bytes": 28105
+      },
+      {
+        "path": "setup/gen_plant_plc.py",
+        "sha256": "37cc6dec0d104edd72dce28565bf614d79fba5e2b4e6854d25af498f53f78264",
+        "bytes": 12442
+      },
+      {
+        "path": "plc/robot_cell/RobotCellControl.st.in",
+        "sha256": "83206a2679058acb8cf834155c630c6bff1ae160e87992fffa79eef833cf51aa",
+        "bytes": 51263
+      },
+      {
+        "path": "plc/dry_line/Stations.st.in",
+        "sha256": "36080d21be8e9c0c680b8c409bfc077facfebe76338a3b1ba087b293df035c5d",
+        "bytes": 10581
+      },
+      {
+        "path": "plc/dry_line/Transport.st.in",
+        "sha256": "46a33adc8f24269da4bffd04265bdf55ddc47ba02f88fe40e1d9b65f60607df2",
+        "bytes": 10883
+      },
+      {
+        "path": "plc/dry_line/Outbound.st.in",
+        "sha256": "94cc604638deaad00dad37856adb840fd303528beca0bc5ef6bf364e0a150634",
+        "bytes": 11785
+      },
+      {
+        "path": "plc/dry_line/DryLineProgram.st.in",
+        "sha256": "6c251d46f45368290e91e85d78687f4273595d21df4a199c34cc051579b057fd",
+        "bytes": 15946
+      },
+      {
+        "path": "setup/gen_dry_plc.py",
+        "sha256": "3f988ea9334778428c9cfe8c1cd9da6f987db46953f6a73f5ae452e699c55d3b",
+        "bytes": 16758
+      },
+      {
+        "path": "setup/gen_cell_plc.py",
+        "sha256": "45fac07dc6a5c8406089275fe11b399c2af8fe319f2e7365197801cf1a956a5e",
+        "bytes": 9462
+      },
+      {
+        "path": "sim/materialflow/cell_plc.py",
+        "sha256": "9f70eda3b6794575193fe4191e07aead0c7f23ba10c2a6c5e62e2226de001f7a",
+        "bytes": 35600
+      },
+      {
+        "path": "sim/materialflow/dry_io.py",
+        "sha256": "650890271ab85a0a6c2c04a35d81f1b6c03e8a14840c316c02d29357f6fc399e",
+        "bytes": 9518
+      }
+    ]
+  },
+  "stats": {
+    "ticks": 63000,
+    "protocol_errors": 0,
+    "command_diff_ticks": 0,
+    "status_diff_ticks": 0,
+    "number_diff_ticks": 0,
+    "release_hold_diff_ticks": 0,
+    "dose_diff_ticks": 0
+  },
+  "lines": {
+    "1": {
+      "held_ticks": 3137,
+      "held_to_buffer_open": 0,
+      "first_held_s": 5678.7,
+      "last_held_s": 5992.3,
+      "releases": [
+        {
+          "time_s": 2254.0,
+          "step": 0,
+          "hold_word": 0,
+          "heel_kg": 2.0,
+          "buffer_plus_receiver_kg": 2.0,
+          "receiver_kg": 1.0
+        },
+        {
+          "time_s": 5992.4,
+          "step": 2,
+          "hold_word": 0,
+          "heel_kg": 5.928436052401594,
+          "buffer_plus_receiver_kg": 5.928436052401594,
+          "receiver_kg": 1.9939999999996871
+        }
+      ],
+      "charges": [
+        {
+          "time_s": 2.0,
+          "step": 0,
+          "heel_d": 2.0,
+          "measured_kg": 2.0,
+          "planned_share": 0.33296703296673513
+        },
+        {
+          "time_s": 3420.3,
+          "step": 2,
+          "heel_d": 1.75,
+          "measured_kg": 1.7311962518060682,
+          "planned_share": 0.6332355339354763
+        }
+      ],
+      "episodes": 1,
+      "hold_word_ticks": 9844
+    },
+    "2": {
+      "held_ticks": 3341,
+      "held_to_buffer_open": 0,
+      "first_held_s": 5758.3,
+      "last_held_s": 6092.3,
+      "releases": [
+        {
+          "time_s": 2469.0,
+          "step": 0,
+          "hold_word": 0,
+          "heel_kg": 2.0,
+          "buffer_plus_receiver_kg": 2.0,
+          "receiver_kg": 1.0
+        },
+        {
+          "time_s": 6092.4,
+          "step": 2,
+          "hold_word": 0,
+          "heel_kg": 6.8573998480724185,
+          "buffer_plus_receiver_kg": 6.8573998480724185,
+          "receiver_kg": 1.9939999999996871
+        }
+      ],
+      "charges": [
+        {
+          "time_s": 60.0,
+          "step": 0,
+          "heel_d": 2.0,
+          "measured_kg": 2.0,
+          "planned_share": 0.6740740740742694
+        },
+        {
+          "time_s": 3599.8,
+          "step": 2,
+          "heel_d": 1.75,
+          "measured_kg": 1.7597128334255103,
+          "planned_share": 0.2704969555452408
+        }
+      ],
+      "episodes": 1,
+      "hold_word_ticks": 8937
+    }
+  },
+  "checks": {
+    "zero_differences": true,
+    "all_ticks": true,
+    "line1_held": true,
+    "line1_released_unheld": true,
+    "line1_second_release_after_drain": false,
+    "line1_one_episode": true,
+    "line1_heel_recorded": true,
+    "line2_held": true,
+    "line2_released_unheld": true,
+    "line2_second_release_after_drain": false,
+    "line2_one_episode": true,
+    "line2_heel_recorded": true,
+    "line1_charge_heels": true,
+    "line2_charge_heels": true
+  },
+  "first_differences": [],
+  "chain_sha256": "5ac424e8fea5bb144796d180ae6ace809f09e68d58b2d144bc86be8fec5354bc",
+  "passed": false,
+  "runtime_exit": 0
+}

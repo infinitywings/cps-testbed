@@ -1,5 +1,5 @@
 {
-  "program_sha256": "c9d8bc58bce02e9a108847ed8bd4195183e00acac8ebd2c49ddfaa0d6a1af5be",
+  "program_sha256": "1bf061fbc9c070eacc29b4293a6e07f3aa462d4fabb06b3c7f7c8200ae747204",
   "plan_sha256": {
     "robot_transfer_plan": "c9bd10aba76c9e5badb1e10d44cd9f9c39a2826b42cc1f867d6c0a4ab40b4318",
     "unload_plan": "ceab822b43b53f9ce3886194005d8f346695b011e88b62e60e42021fbf793d20",
@@ -309,18 +309,37 @@
     "WaterPump",
     "X"
   ],
-  "wet_source_sha256": "d3f59a7dd9a9bd31454b32c5bf7443459f86cf5aab2a24aefc2ff1e989dd3883",
+  "wet_source_sha256": "feaeeb0c03265583b837cc23b0fbee2799c90d455884bf721e82f93093c47db8",
   "external_dosing_patches": [
     "W_Hold1/W_Hold2 := FALSE",
     "dosing-head section inside IF FALSE"
   ],
+  "w3b_release_hold": {
+    "mode": false,
+    "patches": [
+      "LineRecipe ReleaseHold/ReleaseHoldMode, cool -> release gate, planning heel 1.75",
+      "W_RHold1/W_RHold2 := FALSE",
+      "appended words inside IF FALSE"
+    ],
+    "appended_words": {
+      "RQOn": "%QW511",
+      "RQHold1": "%QW512",
+      "RQHold2": "%QW513",
+      "RQHeld1": "%QW514",
+      "RQHeld2": "%QW515",
+      "RQEp1": "%QW516",
+      "RQEp2": "%QW517",
+      "RQHeel1": "%QL219",
+      "RQHeel2": "%QL220"
+    }
+  },
   "templates_sha256": {
     "plc\\robot_cell\\RobotCellControl.st.in": "83206a2679058acb8cf834155c630c6bff1ae160e87992fffa79eef833cf51aa",
     "plc\\dry_line\\Stations.st.in": "c82631a105e8f26813bb93b050571dd8a70afe14f19cadb3c6654622cca088af",
     "plc\\dry_line\\Transport.st.in": "cad39ba3da8b1eaffb6bae809782c035fb1c53a24419cebf6072d829fb385c6e",
     "plc\\dry_line\\Outbound.st.in": "6529690d5eeba49898de37b5910f42dd6209f9f62e0a0eb43e830e2c8455d668",
     "plc\\dry_line\\DryLineProgram.st.in": "780a60c260c49116452bf9c8c56994ff4c742b0d28139f3c27ab1756a56c38bb",
-    "plc\\wet_line\\WetLineControl.st": "d3f59a7dd9a9bd31454b32c5bf7443459f86cf5aab2a24aefc2ff1e989dd3883"
+    "plc\\wet_line\\WetLineControl.st": "feaeeb0c03265583b837cc23b0fbee2799c90d455884bf721e82f93093c47db8"
   },
   "zone_order": {
     "inbound": [
@@ -376,7 +395,7 @@
       "REJECT_07"
     ]
   },
-  "c1_program_sha256": "21f83a700483ce5f2014932488172965d4b211249f995fbf471e0482dec0f93f",
+  "c1_program_sha256": "537211a655aac7cc0bf05ecfccefe4f0f5fe0c472dab3d2178dffa7af64abeb4",
   "c2_dose_coupling": {
     "receiver_low_kg": 0.74775,
     "package_kg": 1.0,

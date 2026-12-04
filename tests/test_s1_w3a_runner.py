@@ -259,7 +259,7 @@ class S1Plan(unittest.TestCase):
 
 class BatchCoupling(unittest.TestCase):
     def test_multi_batch_programmes_are_refused_until_a_per_batch_join_exists(self):
-        self.assertEqual(s1.SUPPORTED_JOIN_RULES, ())
+        self.assertEqual(s1.SUPPORTED_JOIN_RULES, ('first_batch',))  # W3b; v1 declares no release hold and stays refused
         with self.assertRaisesRegex(ValueError, 'per-batch join'):
             s1.check_batch_coupling(load(S1_PLAN))
         for name in EARLIER_PLANS:

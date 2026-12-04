@@ -126,12 +126,16 @@ class ModbusError(RuntimeError):
 
 
 class WetPLCClient:
-    """Wire-level Modbus/TCP client; one exchange is one simulated tick."""
+    """Wire-level Modbus/TCP client; one exchange is one simulated tick.
 
-    def __init__(self,port=PORT,timeout=5.):
+    release_hold=True (W3b, plant wet channel only): the same two reads also return the appended release-hold words
+    (QW111..117, QL19..20 in standalone numbering; sim.materialflow.release_hold.decode). Default: the plan P image."""
+
+    def __init__(self,port=PORT,timeout=5.,release_hold=False):
         self.socket=socket.create_connection(('127.0.0.1',port),timeout=timeout);self.socket.settimeout(timeout)
         self.socket.setsockopt(socket.IPPROTO_TCP,socket.TCP_NODELAY,1)
         self.transaction=0;self.sequence=0;self.polls=0
+        self.n_qw,self.n_ql=(118,21) if release_hold else (N_QW,N_QL)
 
     def _read(self,size):
         out=b''
@@ -165,11 +169,11 @@ class WetPLCClient:
         self.sequence=self.sequence%65535+1
         regs=input_image(self.sequence,tick,cfg,row);self.write_image(regs);deadline=time.monotonic()+timeout
         while True:
-            qw=self.read(QW_BASE,N_QW);self.polls+=1
+            qw=self.read(QW_BASE,self.n_qw);self.polls+=1
             if qw[0]==self.sequence:break
             if time.monotonic()>=deadline:raise TimeoutError('PLC did not acknowledge the committed image')
             time.sleep(.0005)
-        ql=_words(self.read(QL_BASE,4*N_QL))
+        ql=_words(self.read(QL_BASE,4*self.n_ql))
         if ql[0]!=tick:raise RuntimeError(f'PLC acknowledged tick {ql[0]} for tick {tick}')
         return qw,ql,regs
 

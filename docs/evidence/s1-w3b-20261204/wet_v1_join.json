@@ -1,0 +1,1 @@
+{"join_native_time_s": 2931.8, "join_tick": 29318, "receiver_kg": 19.7772636211934, "phase": "cip_drain", "rule": 6.0, "lines": [{"line": 1, "receiver_kg": 19.7772636211934, "phase": "cip_drain"}, {"line": 2, "receiver_kg": 17.802492042674242, "phase": "cip_heat"}], "lane_heads": {"A": [1, "A"], "B": [2, "B"]}, "join_rule": "first_batch", "released": [1, 1]}

@@ -7,6 +7,12 @@ Declared in docs/PLAN_NEXT_STEPS_20261109_EN.md, gate C design:
   W_GA1: lane A's request FA.CFeed, line 1 (receiver W_X[6], head-1A totaliser W_X[7]) -> head 1A (Q10, S1A, T1A/W1A);
   W_GB2: lane B's request FB.CFeed, line 2 (receiver W_X[14], head-2B totaliser W_X[16]) -> head 2B (R11, S2B, T2B/W2B);
   one head per line, so OtherDosing is FALSE; heads 1B and 2A keep the disabled sequencers' value 0.
+- W3b release hold (docs/scenarios/S1_W3B_PER_BATCH_JOIN_20261204_EN.md), opt-in: only when the manifest's plan declares
+  native_line.release_hold (with join_rule first_batch and these lane heads; sim/materialflow/release_hold.check_native_line)
+  is the C1 base generated with the mode literal TRUE and W_RHold1/2 := FALSE replaced by the hold condition: a line's
+  later batch waits at cool -> release until no discharge is open, its mapped grant block is neither dosing (2) nor
+  settling (4) and its receiver is below 0.74775 + 1.0 + 0.25 kg (grant states of the previous scan). Without the key the
+  program is generated with the constant FALSE.
 The generator refuses to write if any anchor is missing or repeated.
 
 Usage: python setup/gen_plant_gc_plc.py --manifest <a dual run's manifest.json>
@@ -28,6 +34,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'setup'))
 import gen_plant_plc as c1  # noqa: E402
 from gen_plant_c2_plc import DOSE_FB, RECEIVER_LOW_KG  # noqa: E402
+from sim.materialflow import release_hold as rh  # noqa: E402
 
 OUTPUT = ROOT / 'plc/plant_gc/PlantControl.st'
 CONSTANTS = ROOT / 'plc/plant_gc/plan_constants.json'
@@ -38,15 +45,25 @@ CALLS = '''
     W_GA1(Request := FA.CFeed, LineOpen := W_LineOpen1, OtherDosing := FALSE, Now := W_Now, Total := W_X[7], ReceiverKg := W_X[6], Tick := W_SimTick);
     W_GB2(Request := FB.CFeed, LineOpen := W_LineOpen2, OtherDosing := FALSE, Now := W_Now, Total := W_X[16], ReceiverKg := W_X[14], Tick := W_SimTick);
 '''
+RELEASE_HOLD = '''    (* W3b release hold: a line's later batch waits at cool -> release until its receiver has drained to the declared
+       heel; the grant states are those of the previous scan (the grant blocks are called after the recipe scans). *)
+    W_RDrained1 := NOT W_L1.DOpen AND W_GA1.State <> 2 AND W_GA1.State <> 4 AND W_X[6] < 0.74775 + 1.0 + 0.25;
+    W_RDrained2 := NOT W_L2.DOpen AND W_GB2.State <> 2 AND W_GB2.State <> 4 AND W_X[14] < 0.74775 + 1.0 + 0.25;
+    W_RHold1 := W_L1.Released > 0 AND NOT W_RDrained1;
+    W_RHold2 := W_L2.Released > 0 AND NOT W_RDrained2;
+'''
 
 
-def patch(text):
+def patch(text, release_hold=False):
     def one(old, new):
         nonlocal text
         if text.count(old) != 1:
             raise ValueError('Gate C anchor missing or repeated: ' + old.strip()[:90])
         text = text.replace(old, new)
-    one('PROGRAM PlantControl\nVAR\n', DOSE_FB + 'PROGRAM PlantControl\nVAR\n  W_GA1, W_GB2 : DoseGrant;\n  W_LineOpen1, W_LineOpen2 : BOOL;\n')
+    one('PROGRAM PlantControl\nVAR\n', DOSE_FB + 'PROGRAM PlantControl\nVAR\n  W_GA1, W_GB2 : DoseGrant;\n  W_LineOpen1, W_LineOpen2 : BOOL;\n'
+        + ('  W_RDrained1, W_RDrained2 : BOOL;\n' if release_hold else ''))
+    if release_hold:
+        one(c1.RELEASE_HOLD_OFF, RELEASE_HOLD)
     one('\n    END_IF;\n\n    W_Drained1 :=', '\n    END_IF;\n' + CALLS + '\n    W_Drained1 :=')
     one('W_A1.Fill := 0.0; W_B1.Fill := 0.0;', 'W_A1.Fill := 0.0; W_B1.Fill := 0.0; W_GA1.Fill := 0.0; W_GB2.Fill := 0.0;')
     one('W_Q10 := LREAL_TO_UINT(W_A1.Fill * 1000.0);', 'W_Q10 := LREAL_TO_UINT(W_GA1.Fill * 1000.0);')
@@ -82,14 +99,15 @@ def main():
             raise ValueError('A gate-C manifest (order count 4, dual native line) is required')
     else:
         m, src = manifest(a.plan, a.order_count)
+    hold = rh.check_native_line(m['plan'].get('native_line') or {})
     text, c, tables, r2c = c1.dry_text(m)
-    fbs, wet_vars, wet_body, names = c1.wet_parts()
+    fbs, wet_vars, wet_body, names = c1.wet_parts(release_hold=hold is not None)
     text = text.replace('PROGRAM DryLineControl\nVAR\n', fbs + 'PROGRAM PlantControl\nVAR\n' + wet_vars, 1)
     head, tail = text.rsplit('END_PROGRAM', 1)
     text = head + '(* ---------------- wet line: plan P statements, external dosing (phase C1) ---------------- *)\n' + wet_body + 'END_PROGRAM' + tail
     text = text.replace('PROGRAM Main WITH MainTask : DryLineControl;', 'PROGRAM Main WITH MainTask : PlantControl;')
     base = text
-    text = patch(base)
+    text = patch(base, release_hold=hold is not None)
     left = re.findall(r'\{\{\w+\}\}|\$[a-zA-Z0-9_]+\$', text)
     if left:
         raise ValueError(f'unresolved placeholders: {left[:5]}')
@@ -104,7 +122,10 @@ def main():
               'zone_order': json.loads((ROOT / 'plc/plant/plan_constants.json').read_text())['zone_order'],
               'gate_c_dose_coupling': {'receiver_low_kg': RECEIVER_LOW_KG, 'package_kg': 1.0, 'margin_kg': 0.25, 'tail_quiet_s': 0.5,
                                        'quiet_kg': 1e-6, 'lane_heads': {'A': [1, 'A'], 'B': [2, 'B']},
-                                       'request': 'FA.CFeed -> W_GA1 (head 1A), FB.CFeed -> W_GB2 (head 2B)'}}
+                                       'request': 'FA.CFeed -> W_GA1 (head 1A), FB.CFeed -> W_GB2 (head 2B)'},
+              'w3b_release_hold': hold and {**hold, 'join_rule': rh.JOIN_RULE,
+                                            'drained': 'NOT DOpen AND grant state not 2 or 4 AND receiver < 0.74775 + 1.0 + 0.25',
+                                            'appended_words': {n: f'%{k}{a + c1.OFFSETS[k]}' for n, k, a in c1.RELEASE_HOLD_WORDS}}}
     CONSTANTS.write_text(json.dumps(record, indent=2), encoding='utf-8')
     print(json.dumps({k: record[k] for k in ('program_sha256', 'base_program_sha256', 'order_count')}, indent=2))
 

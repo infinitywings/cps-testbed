@@ -55,6 +55,11 @@ class LineRecipe:
     accepted: dict=field(default_factory=dict)
     log: list=field(default_factory=list)
     mark: tuple=(0.,0.)
+    # W3b release hold (only with RecipePLC(release_hold=...)): the plant program's RHeldNow, RHeldSeen, RHeldEpisodes, RHeelKg.
+    held_now: bool=False
+    held_seen: bool=False
+    held_episodes: int=0
+    release_heel_kg: float=0.
 
     @property
     def recipe(self):return self.program[self.step] if self.step<len(self.program) else None
@@ -65,13 +70,23 @@ class LineRecipe:
 
 
 class RecipePLC:
-    """Scan-based sequencer for one or two lines sharing supplies and utilities; each line runs a program of steps."""
+    """Scan-based sequencer for one or two lines sharing supplies and utilities; each line runs a program of steps.
 
-    def __init__(self,lines):
+    release_hold (W3b, sim/materialflow/release_hold.py): the declared plan key. With it, a line's later batches wait at
+    cool -> release while release_hold[line] is set (set before each scan by release_hold.update), and their charge plan
+    uses the declared planning heel. Without it every statement and log entry is as before."""
+    release_mode=False  # class defaults: twins pickled before W3b (C3 checkpoints) restore without these attributes
+    release_hold=None
+
+    def __init__(self,lines,release_hold=None):
         self.lines=[LineRecipe(i,(p.split(',') if isinstance(p,str) else list(p)),s) for i,(p,s) in enumerate(lines,1)]
         self.discharge={L.line:{'open':False,'mark':(0.,0.),'stalled_at':None} for L in self.lines}
         # Filling plants: the runner holds a line's next recipe batch while its previous batch is still being filled.
         self.downstream_hold={L.line:False for L in self.lines}
+        if release_hold is not None:
+            from sim.materialflow import release_hold as rh
+            self.release_key=rh.check_config(release_hold);self.release_mode=True;self.planning_heel_kg=rh.PLANNING_HEEL_KG
+            self.release_hold={L.line:False for L in self.lines}
 
     @property
     def finished(self):return all(L.recipe is None for L in self.lines)
@@ -85,6 +100,7 @@ class RecipePLC:
         if tc>COLD_RESERVOIR_K[1]:cmd['cold_source']=1.
         elif tc<COLD_RESERVOIR_K[0]:cmd['cold_source']=0.
         for L in self.lines:
+            if self.release_mode:L.held_now=False
             self.step_line(L,t,row,cmd);self.step_discharge(L,t,row,cmd)
         return cmd if cmd!=current else None
 
@@ -138,9 +154,15 @@ class RecipePLC:
                 # filling plant the package is the quality point, so the batch is planned to bring the downstream heel to
                 # the recipe share: s_b = s + (s - s_heel) * D / B, D = public buffer + receiver mass, B = delivered batch.
                 D=buffer+row[f'line[{i}].measuredReceiverMass'];B=r['batch_kg']+reactor-TRANSFER_HEEL_KG-RELEASE_HEEL_KG
+                measured=D
+                # W3b: under the release hold the previous batch is still being filled at this charge; later batches are
+                # planned against the declared planning heel (heel-compensated blend), the first against the measured one.
+                if self.release_mode and L.released>0:D=self.planning_heel_kg
                 share=r['stock_share']+(r['stock_share']-L.downstream_share)*D/B
                 L.log.append({'time_s':round(t,1),'line':i,'step':L.step,'event':'charge_plan','planned_batch_share':share,
-                    'downstream_heel_kg':D,'assumed_downstream_share':L.downstream_share,'delivered_batch_kg':B})
+                    'downstream_heel_kg':D,'assumed_downstream_share':L.downstream_share,'delivered_batch_kg':B,
+                    **({'measured_downstream_heel_kg':measured,'heel_basis':'planning' if L.released>0 else 'measured'}
+                       if self.release_mode else {})})
             L.stock_target=min(max(share*(r['batch_kg']+reactor)-L.heel_share*(mix+reactor),0.),r['batch_kg']-mix)
             L.enter('water',t,f'start; mix heel {mix:.3f} kg, reactor heel {reactor:.3f} kg, assumed heel share {L.heel_share:.3f}, stock target {L.stock_target:.3f} kg')
         water_target=r['batch_kg']-L.stock_target
@@ -153,7 +175,19 @@ class RecipePLC:
         if L.phase=='hold':
             if abs(T-r['setpoint_K'])<=1.:L.hold_s+=.1
             if L.hold_s>=r['hold_s']:L.enter('cool',t,f'held {L.hold_s:.1f} s within +-1 K');L.accepted[L.step]=True
-        if L.phase=='cool' and T<=r['release_K']:L.enter('release',t,f'reactor {T-273.15:.2f} C <= release')
+        if L.phase=='cool' and T<=r['release_K']:
+            if self.release_mode and self.release_hold[i]:
+                # W3b: the cooled batch waits in the reactor (cool control continues) until the receiver has drained.
+                if not L.held_seen:L.log.append({'time_s':round(t,1),'line':i,'step':L.step,'event':'release_held',
+                    'receiver_kg':row[f'line[{i}].measuredReceiverMass'],'buffer_kg':buffer})
+                L.held_now=True;L.held_seen=True
+            else:
+                if self.release_mode:
+                    if L.held_seen:
+                        L.held_episodes+=1;L.log.append({'time_s':round(t,1),'line':i,'step':L.step,'event':'release_hold_released',
+                            'receiver_kg':row[f'line[{i}].measuredReceiverMass'],'buffer_kg':buffer})
+                    L.held_seen=False;L.release_heel_kg=buffer+row[f'line[{i}].measuredReceiverMass']
+                L.enter('release',t,f'reactor {T-273.15:.2f} C <= release')
         if L.phase=='release' and reactor<=RELEASE_HEEL_KG:
             L.heel_share=L.downstream_share=r['stock_share'];L.released+=1;self.next_step(L,t,f'measured reactor {reactor:.3f} kg <= heel; {L.recipe} released')
             return self.step_line(L,t,row,cmd)

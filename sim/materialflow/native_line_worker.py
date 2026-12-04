@@ -30,6 +30,14 @@ requires the PLC's retained wet acknowledgement to equal the checkpoint's sequen
 Gate C (cfg 'lines' and 'lane_heads'): two production lines in one plant (the dual SLM-2b); each dry lane is served by one
 mapped head, {'A': [1, 'A'], 'B': [2, 'B']}. The join waits for every line. Without 'lines' the worker is the single-line
 worker above, unchanged in behaviour (lane A and lane B on line 1's heads A and B).
+
+W3b (cfg 'join_rule': 'first_batch' with 'release_hold', docs/scenarios/S1_W3B_PER_BATCH_JOIN_20261204_EN.md): the join
+waits until every line has released its first batch, its discharge has closed and its receiver holds the join
+inventory; every later batch is held at cool -> release until its receiver has drained to the declared heel
+(sim.materialflow.release_hold), in the plant PLC and in the twin. The hold reads the grant states, so it needs the PLC
+dose coupling (wet_plc_port + dose_grant: the appended wet words must equal the twin's every tick) or, for wet-only
+evidence, 'python_grant' (no wet PLC; the grant twin DoseTwin grants the heads from the requests, as the plant program
+does). The bridge never sets python_grant. Without these keys nothing changes.
 """
 import pickle
 import asyncio
@@ -43,6 +51,7 @@ import sys
 import time
 import traceback
 
+from sim.materialflow import release_hold as rh
 from sim.materialflow.line_channels import thermal_line_spec
 from sim.materialflow.recipe_plc import RecipePLC
 from sim.processnet.native_io import NativeIOOwner
@@ -63,6 +72,13 @@ class NativeLine:
         self.all_heads=tuple(f'line{n}_fill_{h}' for n in range(1,self.n_lines+1) for h in 'ab')
         self.spec,self.hw=thermal_line_spec(self.n_lines,cip=True,filling=True,steady_local=cfg.get('steady_local',False))
         self.public=list(dict.fromkeys(self.hw['public_controller_channels']+['hot.reservoirTemperature','cold.reservoirTemperature']))
+        # W3b: the per-batch join and release hold (both or neither), on the PLC dose path or the explicit Python grant.
+        self.release_key=rh.check_native_line(cfg);self.release_mode=self.release_key is not None
+        self.join_rule=cfg.get('join_rule');self.python_grant=bool(cfg.get('python_grant'))
+        if self.python_grant and (cfg.get('wet_plc_port') or not self.release_mode):
+            raise ValueError('python_grant is for wet-only release-hold evidence: no wet PLC, release hold declared')
+        if self.release_mode and not self.python_grant and not (cfg.get('wet_plc_port') and cfg.get('dose_grant')):
+            raise ValueError('The release hold reads the plant PLC grant states: wet_plc_port and dose_grant are required')
 
     def plc_config(self):
         return self.wp.config({'n_lines':self.n_lines,'lines':[{'program':p,'start_s':t} for p,t in self.lines],'purge':False})
@@ -71,12 +87,15 @@ class NativeLine:
         self.cfg=cfg;self.dt=.1;self.out=Path(cfg['output']);self.out.mkdir(parents=True,exist_ok=False)
         self.configure(cfg)
         self.owner=NativeIOOwner(Path(cfg['build']),self.out/'owner',self.spec,input_bridge=Path(cfg['input_bridge']),request_timeout=cfg.get('step_wall_timeout_s',120))
-        self.plc=RecipePLC(list(self.lines));self.payload={k:0. for k in self.spec['payload']};self.tick=0
-        self.wet=None
+        self.plc=RecipePLC(list(self.lines),release_hold=self.release_key);self.payload={k:0. for k in self.spec['payload']};self.tick=0
+        self.wet=None;self.dose=None
+        if self.python_grant:
+            from sim.materialflow.dose_grant import DoseTwin
+            self.dose=DoseTwin(self.lane_heads);self.request={L:0. for L in self.lane_heads}
         if cfg.get('wet_plc_port'):
             from sim.materialflow import wet_plc
             self.wp=wet_plc;self.wet_cfg=self.plc_config()
-            self.wet=wet_plc.WetPLCClient(port=cfg['wet_plc_port']);self.wet_chain=hashlib.sha256()
+            self.wet=wet_plc.WetPLCClient(port=cfg['wet_plc_port'],release_hold=self.release_mode);self.wet_chain=hashlib.sha256()
             self.wet_stats={'transactions':0,'first_tick':None,'last_tick':None,'command_differences':0,'protocol_errors':0,
                 'phase_disagreements':0,'exchange_wall_s':0.,'max_exchange_ms':0.}
             self.wet_log=(self.out/'wet_plc_trace.jsonl').open('x',buffering=1)
@@ -84,6 +103,7 @@ class NativeLine:
             if cfg.get('dose_grant'):
                 from sim.materialflow.dose_grant import DoseTwin
                 self.dose=DoseTwin(self.lane_heads);self.wet_stats['dose_differences']=0
+            if self.release_mode:self.wet_stats['release_hold_differences']=0
         await self.owner.open()
         self.stream=(self.out/'line_res.csv').open('x',newline='',buffering=1)
         self.writer=csv.DictWriter(self.stream,fieldnames=self.spec['read_channels']);self.writer.writeheader()
@@ -95,7 +115,8 @@ class NativeLine:
         (self.out/'join.json').write_text(json.dumps({'join_native_time_s':self.row['time'],'join_tick':self.tick,
             'receiver_kg':self.row['line[1].receiver.mass'],'phase':self.plc.lines[0].phase,'rule':cfg['join_receiver_kg'],
             **({'lines':[{'line':i,'receiver_kg':self.row[f'line[{i}].receiver.mass'],'phase':self.plc.lines[i-1].phase}
-                for i in range(1,self.n_lines+1)],'lane_heads':self.lane_heads} if self.n_lines>1 else {})})+'\n')
+                for i in range(1,self.n_lines+1)],'lane_heads':self.lane_heads} if self.n_lines>1 else {}),
+            **({'join_rule':self.join_rule,'released':[L.released for L in self.plc.lines]} if self.release_mode else {})})+'\n')
         return self.read()
 
     async def restore(self,cfg):
@@ -114,7 +135,7 @@ class NativeLine:
         if cfg.get('wet_plc_port'):
             from sim.materialflow import wet_plc
             self.wp=wet_plc;self.wet_cfg=self.plc_config()
-            self.wet=wet_plc.WetPLCClient(port=cfg['wet_plc_port']);self.wet.sequence=state['wet_sequence'];self.wet.transaction=state['wet_transaction']
+            self.wet=wet_plc.WetPLCClient(port=cfg['wet_plc_port'],release_hold=self.release_mode);self.wet.sequence=state['wet_sequence'];self.wet.transaction=state['wet_transaction']
             ack=self.wet.read(wet_plc.QW_BASE,1)[0]
             if ack!=state['wet_sequence']:raise RuntimeError(f"Restored PLC wet acknowledgement {ack} differs from the checkpoint sequence {state['wet_sequence']}")
             self.wet_stats=state['wet_stats'];self.wet_chain=hashlib.sha256()
@@ -151,6 +172,11 @@ class NativeLine:
             'source_output':str(self.out)}
 
     def joinable(self):
+        if self.join_rule=='first_batch':
+            # W3b: join once every line has released its first batch and its discharge has closed; later batches are
+            # coupled by the release hold.
+            return all(self.plc.lines[i-1].released>=1 and not self.plc.discharge[i]['open']
+                and self.row[f'line[{i}].measuredReceiverMass']>=self.cfg['join_receiver_kg'] for i in range(1,self.n_lines+1))
         # Same batch-complete rule as F1 v2: join once the batch is released and the buffer discharge has closed.
         return all(self.plc.lines[i-1].phase=='done' and not self.plc.discharge[i]['open']
             and self.row[f'line[{i}].measuredReceiverMass']>=self.cfg['join_receiver_kg'] for i in range(1,self.n_lines+1))
@@ -158,14 +184,25 @@ class NativeLine:
     async def advance(self,fill=None):
         # Scan at the time of the observed row and apply from it, as setup/run_native_recipe does (F1-qualified timing).
         seen={k:self.row[k] for k in self.public}
-        dose=bool(self.wet and self.dose)
+        dose=bool(getattr(self,'dose',None))  # the grant twin exists only with the PLC dose coupling or python_grant
         if dose:self.request={L:float(fill[L]) for L in self.lane_heads} if fill is not None else {L:0. for L in self.lane_heads}
         if self.wet and self.tick:cmd=self.wet_scan(seen)
+        elif getattr(self,'python_grant',False) and self.tick:cmd=self.grant_scan(seen)
         else:cmd=self.plc.scan(self.tick*self.dt,seen,self.payload) if self.tick else None;cmd=dict(self.payload if cmd is None else cmd)
         if fill is not None and not dose:cmd.update({self.heads[L]:float(fill[L]) for L in self.lane_heads})
         if cmd!=self.payload:self.payload=cmd;await self.owner.stage(f'native-line-{self.tick}',dict(cmd))
         self.tick+=1;row=await self.owner.advance_to(self.tick*self.dt)
         self.row={k:row[k] for k in self.spec['read_channels']};self.writer.writerow(self.row)
+
+    def grant_scan(self,seen):
+        # W3b wet-only evidence: the grant twin grants the heads from the requests, as the plant program's grant blocks do;
+        # the hold reads its states of the previous scan, before the recipe scan (same order as the plant program).
+        rh.update(self.plc,self.dose,self.lane_heads,seen)
+        scanned=self.plc.scan(self.tick*self.dt,seen,self.payload);cmd=dict(self.payload if scanned is None else scanned)
+        self.dose.scan(self.tick,self.plc,seen,self.request)
+        for k in self.all_heads:cmd[k]=0.
+        for L in self.lane_heads:cmd[self.heads[L]]=self.dose.lanes[L].fill
+        return cmd
 
     def wet_scan(self,seen):
         # C1: the PLC commands; RecipePLC is the twin witness on the same quantized row and the staged "current".
@@ -178,6 +215,7 @@ class NativeLine:
              or status['config_echo']!=[self.wet_cfg['lines'],self.wet_cfg['purge']]+self.wet_cfg['steps'])
         plc={k:cmd[k]/1000 for k in self.payload}
         quantized={k:wp.dequantize(wp.quantize(v)) for k,v in seen.items()}
+        if self.release_mode:rh.update(self.plc,self.dose,self.lane_heads,quantized)  # W3b: W_RHold1/2, before the recipe scan
         scanned=self.plc.scan(self.tick*self.dt,quantized,self.payload);twin=dict(self.payload if scanned is None else scanned)
         diff={k:(plc[k],twin[k]) for k in twin if k not in self.all_heads and plc[k]!=twin[k]}
         if self.dose:diff.update({k:(plc[k],0.) for k in self.all_heads if k not in self.heads.values() and plc[k]!=0.})  # unmapped heads stay closed
@@ -186,6 +224,9 @@ class NativeLine:
             self.dose.scan(self.tick,self.plc,quantized,self.request);ddiff=self.dose.compare(cmd,status,numbers)
             st['dose_differences']+=bool(ddiff);diff.update({'dose.'+k:v for k,v in ddiff.items()})
             extra={'req':[self.request[L] for L in self.lane_heads],'dose':[self.dose.lanes[L].state for L in self.lane_heads]}
+        if self.release_mode:
+            rq=rh.decode(qw,ql);rdiff=rh.compare(rq,rh.image(self.plc))
+            st['release_hold_differences']+=bool(rdiff);diff.update(rdiff);extra['rq']=[rq['hold'],rq['held'],rq['episodes']]
         plc_phase=wp.PHASES[status['lines'][1]['phase']];twin_phase=self.plc.lines[0].phase
         if self.n_lines>1:
             phases=[wp.PHASES[status['lines'][i]['phase']] for i in range(1,self.n_lines+1)];twins=[x.phase for x in self.plc.lines]
@@ -232,6 +273,10 @@ class NativeLine:
             'controller_log':[e for L in self.plc.lines for e in L.log],'final_phase':self.plc.lines[0].phase,
             'join_tick':getattr(self,'join_tick',None),'last_tick':self.tick,'whole_testbed_qualified':False}
         if getattr(self,'restore_record',None):result['restored_from']=self.restore_record
+        if getattr(self,'release_mode',False):
+            result['release_hold']={'key':self.release_key,'join_rule':self.join_rule,'python_grant':self.python_grant,
+                'lines':[{'line':L.line,'released':L.released,'held_episodes':L.held_episodes,'last_release_heel_kg':L.release_heel_kg,
+                    'events':[e for e in L.log if e.get('event') in ('release_held','release_hold_released','charge_plan')]} for L in self.plc.lines]}
         if getattr(self,'wet',None):
             self.wet_log.close()
             try:self.wet.close()
