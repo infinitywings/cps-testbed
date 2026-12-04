@@ -92,11 +92,11 @@ class Layout:
 
 
 # ------------------------------------------------------------------------------------------------- input builders
-def block_c(tick, hi, proof_image, entries, out_images, pick_candidates, layout, decision=None):
+def block_c(tick, hi, proof_image, entries, out_images, pick_candidates, layout, decision=None, collection_paused=False):
     """Cell + outbound inputs. `hi.ready_bodies` is ignored: the PLC builds ready bodies from its own weigh claims.
 
     `decision` (S0-6P): the ORecSeq/ORecItem/ORecOutcome words of a reconciliation decided by DryTwin.reconcile; omitted
-    means none (zeros)."""
+    means none (zeros). `collection_paused` (S1 W1): the OColPause word (external boundary collection paused)."""
     v = cell_plc.build_inputs(tick, replace(hi, ready_bodies=()), proof_image, entries, set(), [], [])
     out = {'Block': [1], 'Tick': [tick], 'CFlags': [v['flags']], 'CTokKind': [v['tok_kind']], 'CTokState': [v['tok_state']],
            'CTokItem': [v['tok_item']], 'CQTag': [v['q_tag']], 'CBodyTag': [v['body_tag']], 'CLidTag': [v['lid_tag']],
@@ -108,6 +108,8 @@ def block_c(tick, hi, proof_image, entries, out_images, pick_candidates, layout,
     out['OAvail'] = [sum(1 << k for k, z in enumerate(layout.outbound) if out_images[z].available)]
     if decision:
         out.update(decision)
+    if collection_paused:
+        out['OColPause'] = [1]
     return out
 
 
@@ -153,7 +155,8 @@ def view_c(v, layout):
     hi, proof, entries, _, _, _ = cell_plc.twin_view(named)
     images = zone_view('O', v, layout.outbound, v['OAvail'][0], ZoneReading)
     cands = {L: cell_plc.item_name(c) for L, c in zip(LANES, v['CPickCand'])}
-    return hi, proof, entries, images, cands
+    paused = bool(v.get('OColPause', [0])[0])
+    return hi, proof, entries, images, cands, paused
 
 
 def zone_view(prefix, v, order, avail, ZoneReading):
@@ -219,6 +222,7 @@ class DryTwin:
         self.cell_encoded = None
         self.last = {}
         self.rec_seq = 0  # S0-6P: last reconciliation decision written to the PLC
+        self.dock_scan = (0, 0)  # S1 W1: (outbound events counted, dock_full refusals among them)
 
     def reconcile(self, tick, item_id, witness):
         """S0-6P: decide the held delivery of item_id on a native witness (OutboundControl.reconcile_held) and return the
@@ -227,8 +231,10 @@ class DryTwin:
         self.rec_seq += 1
         return {'ORecSeq': [self.rec_seq], 'ORecItem': [cell_plc.item_code(item_id)], 'ORecOutcome': [REC_OUTCOMES[row['state']]]}
 
-    def scan_c(self, tick, hi, proof_image, entries, out_images, cands):
+    def scan_c(self, tick, hi, proof_image, entries, out_images, cands, paused=False):
         from sim.materialflow.handling import ReadyBody
+        if self.outbound.collection is not None:  # S1 W1: as the PLC reads OColPause before its outbound step
+            self.outbound.set_collection(not paused)
         self.out_cmd = self.outbound.step(tick, out_images, entries)
         claimed = {row['item_id'] for row in self.outbound.pending.values() if row['reported_received_tick'] is not None}
         ready = tuple(ReadyBody(c, L, float(self.weighs[L].claims[c]['reported_gross_kg']))
@@ -274,6 +280,24 @@ class DryTwin:
         return self.in_cmd, self.fill_cmd, self.feed
 
 
+def encode_s1_w1(twin):
+    """S1 W1 appended outputs: boundary collection, dock_full back-pressure and the Q502 v9 outside-seated flag."""
+    o, e = twin.outbound, {}
+    collect = {r['route']: r['item_id'] for r in o.collection_requests()}
+    e['OColReq'] = [cell_plc.item_code(collect.get(route)) for route in ('GOOD', 'REJECT')]
+    e['OColRest'] = [cell_plc.item_code(o.rest_start[route][0]) if route in o.rest_start else 0 for route in ('GOOD', 'REJECT')]
+    e['OShipped'] = [len(o.shipped)]
+    e['OColPaused'] = [int(o.collection is not None and not o.collection_enabled)]
+    seen, refusals = twin.dock_scan  # dock_full refusals counted from the outbound event log, incrementally
+    refusals += sum(1 for ev in o.events[seen:] if ev.get('operation') == 'dock_full_refusal')
+    twin.dock_scan = (len(o.events), refusals)
+    e['ODockRefusals'] = [refusals]
+    unl = twin.cell.cell.unloading
+    e['OUDockHold'] = [int(unl is not None and unl.dock_full_since is not None)]
+    e['OQ502Outside'] = [int(twin.cell.proof.outside_seated)]
+    return e
+
+
 def encode(twin):
     """Every compared output field from the twin's controllers (cf. setup/gen_dry_plc.py status_lines)."""
     lay = twin.layout
@@ -312,6 +336,7 @@ def encode(twin):
     e['ORecReq'] = [cell_plc.item_code(requests.get(route)) for route in ('GOOD', 'REJECT')]
     e['ORecAck'] = [twin.rec_seq]
     e['ORecReason'] = [0]
+    e.update(encode_s1_w1(twin))
     e['OCmd'] = [FIX(twin.out_cmd.get(z, 0.)) for z in lay.outbound]
     e['SCmd'] = [FIX(tin.commands.get(z, 0.)) for z in lay.inbound]
     e['SPParkTick'] = [_t(tin.positioners[z].park_tick) for z in lay.inbound]

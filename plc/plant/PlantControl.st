@@ -278,6 +278,10 @@ FUNCTION_BLOCK Unload
     CGrip : INT := 1;
     MsgSeq : INT := 0;
     MsgOp : INT := 0;  (* 1 reserve_original_body, 2 commit_robot_delivery *)
+    (* S1 W1 (opt-in by dock_full_retry_s, as unloading.py S0-1N): a dock_full refusal holds the body in U_BIND and
+       retries the reservation; -1 = not holding / no retry due *)
+    DockFullSince : LINT := -1;
+    RetryTick : LINT := -1;
   END_VAR
 
   METHOD PUBLIC GoTo : BOOL
@@ -333,7 +337,7 @@ FUNCTION_BLOCK Unload
     END_VAR
     (* a fresh UnloadControl(sequence_start=...) followed by start() *)
     State := 2; StateSince := 0; StableSince := -1; AwaitSeq := 0; AwaitOp := 0;
-    FaultCode := 0; FaultState := 0; FaultReason := 0; Seq := SequenceStart;
+    FaultCode := 0; FaultState := 0; FaultReason := 0; Seq := SequenceStart; DockFullSince := -1; RetryTick := -1;
     Item := NewItem; Lane := NewLane; Route := NewRoute; Mass := NewMass; Owner := 1;
     GoTo(ToState := 17, Tick := Tick);
     Start := TRUE;
@@ -365,11 +369,23 @@ FUNCTION_BLOCK Unload
     END_IF;
     IF NReplies = 1 AND AwaitSeq <> 0 AND ReplyEpoch = 1 AND ReplySeq = AwaitSeq THEN
       IF NOT ReplyAccepted THEN
-        Fault(Code := 6, Reason := ReplyReason, Tick := Tick);
-        AwaitSeq := 0; AwaitOp := 0;
+        IF FALSE AND ReplyReason = 13 AND AwaitOp = 1 AND State = 20 THEN
+          (* back-pressure: hold the body on Q502 under the closed jaws and ask again later *)
+          AwaitSeq := 0; AwaitOp := 0;
+          IF DockFullSince < 0 THEN DockFullSince := Tick; END_IF;
+          IF Tick - DockFullSince > 0 THEN
+            Fault(Code := 8, Reason := 0, Tick := Tick);
+          ELSE
+            RetryTick := Tick + 0;
+          END_IF;
+        ELSE
+          Fault(Code := 6, Reason := ReplyReason, Tick := Tick);
+          AwaitSeq := 0; AwaitOp := 0;
+        END_IF;
       ELSE
         Op := AwaitOp; AwaitSeq := 0; AwaitOp := 0;
         IF State = 20 AND Op = 1 THEN
+          DockFullSince := -1; RetryTick := -1;
           Request(Op := 2);
           GoTo(ToState := 21, Tick := Tick);
         ELSIF State = 21 AND Op = 2 THEN
@@ -378,6 +394,9 @@ FUNCTION_BLOCK Unload
       END_IF;
     END_IF;
     Done := MotionDone AND TokKind = 2 AND TokState = State AND TokItem = Item;
+    IF State = 20 AND AwaitSeq = 0 AND RetryTick >= 0 AND Tick >= RetryTick THEN
+      RetryTick := -1; Request(Op := 1); StateSince := Tick;
+    END_IF;
     IF State = 17 THEN
       IF Done THEN GoTo(ToState := 18, Tick := Tick); END_IF;
     ELSIF State = 18 THEN
@@ -473,6 +492,9 @@ FUNCTION_BLOCK Proof
     ScrapBefore : INT := -1;
     ScrapSince : LINT := -1;
     ImageScrap : INT := 0;
+    (* S1 W1 (Q502 v9, opt-in by maximum_recoverable_lid_offset_y_m): the lid tag lies beyond the seated domain but
+       within the recoverable one; this job may still REJECT on separation but never PASS *)
+    OutsideSeated : BOOL := FALSE;
     (* command *)
     CClamp, CDock, CLower, CHooks, CHoldAll, CCoarseTarget : BOOL;
     CFine : INT := 1;  (* 1 HOME 2 SEEK 3 FORCE 4 HOLD *)
@@ -485,6 +507,7 @@ FUNCTION_BLOCK Proof
     ProofSince := -1; BaseX := 0.0; BaseY := 0.0; BaseZ := 0.0; BaseLid := 0.0; HasBase := FALSE; Verdict := 0;
     Reason := 0; QualifiedSince := -1; HoldSamples := 0; ForceMin := 0.0; ForceMax := 0.0; MaxRel := 0.0;
     ScrapReserved := FALSE; DockTarget := -0.35; ScrapBefore := -1; ScrapSince := -1; ImageScrap := 0;
+    OutsideSeated := FALSE;
     Reset := TRUE;
   END_METHOD
 
@@ -566,10 +589,12 @@ FUNCTION_BLOCK Proof
         IF TRUE THEN
           TargetY := BodyY;
           IF TRUE THEN
-            IF NOT LidPresent OR ABS(LY - BodyY) > 0.00135 THEN
-              Finish(V := 3, R := 3, Tick := Tick);
-            ELSE
+            IF LidPresent AND NOT (ABS(LY - BodyY) > 0.00135) THEN
               TargetY := LY;
+            ELSIF FALSE AND LidPresent AND NOT (ABS(LY - BodyY) > 0.0) THEN
+              OutsideSeated := TRUE; TargetY := LY;
+            ELSE
+              Finish(V := 3, R := 3, Tick := Tick);
             END_IF;
           END_IF;
           DockTarget := TargetY - 0.6;
@@ -621,7 +646,8 @@ FUNCTION_BLOCK Proof
           END_IF;
           HoldSamples := HoldSamples + 1;
           IF Tick - QualifiedSince >= 600 THEN
-            Finish(V := 1, R := 8, Tick := Tick);
+            IF OutsideSeated THEN Finish(V := 3, R := 9, Tick := Tick);
+            ELSE Finish(V := 1, R := 8, Tick := Tick); END_IF;
           END_IF;
         ELSE
           QualifiedSince := -1;
@@ -1295,6 +1321,16 @@ FUNCTION_BLOCK Outbound
     RecReq : ARRAY[1..2] OF INT;
     RecAck : INT := 0;
     RecReason : INT := 0;
+    (* S1 W1 (opt-in by boundary_collection, receiving.py _collect / set_collection / dock_full): the last zone of each
+       route is the testbed boundary. A body resting there for rest_s is requested for external collection (ColReq, one
+       per route); it is recorded shipped only once no zone image shows it. RestItem/RestStart time the resting body
+       (RestItem 0 none). Paused stops new requests; an issued request stays issued. LastPresent is the last zone image. *)
+    LastPresent : ARRAY[1..40] OF BOOL;
+    ColReq, RestItem : ARRAY[1..2] OF INT;
+    RestStart : ARRAY[1..2] OF LINT;
+    NShipped : INT := 0;
+    Paused : BOOL := FALSE;
+    DockRefusals : INT := 0;
   END_VAR
 
   METHOD PUBLIC Configure : BOOL
@@ -1318,6 +1354,34 @@ FUNCTION_BLOCK Outbound
     Zone := TRUE;
   END_METHOD
 
+  METHOD PUBLIC SetPause : BOOL
+    (* receiving.py set_collection(NOT On) *)
+    VAR_INPUT
+      On : BOOL;
+    END_VAR
+    Paused := On;
+    SetPause := TRUE;
+  END_METHOD
+
+  METHOD PUBLIC DockFull : BOOL
+    (* all storage zones of the route hold a body (controller location or present in the last zone image) *)
+    VAR_INPUT
+      Route : INT;
+    END_VAR
+    VAR
+      Z, K : INT;
+      Held : BOOL;
+    END_VAR
+    DockFull := TRUE;
+    FOR Z := Entry[Route] + 4 TO Entry[Route] + 8 - 1 DO
+      Held := HasImages AND LastPresent[Z];
+      FOR K := 1 TO 32 DO
+        IF T.LocZone[K] = Z THEN Held := TRUE; END_IF;
+      END_FOR;
+      IF NOT Held THEN DockFull := FALSE; END_IF;
+    END_FOR;
+  END_METHOD
+
   METHOD PUBLIC Message : INT
     VAR_INPUT
       Seq, Op, Item, Route : INT;
@@ -1336,6 +1400,9 @@ FUNCTION_BLOCK Outbound
       IF NOT (Gross > 0.0) THEN Message := 3; RETURN; END_IF;
       IF NOT HasImages OR NOT LastEntryAvailable[Route] OR LastEntryPresent[Route] OR NOT LastRobotClear[Route] THEN Message := 4; RETURN; END_IF;
       IF T.LocZone[Item] <> 0 OR T.Active(Item := Item) THEN Message := 5; RETURN; END_IF;
+      IF FALSE THEN
+        IF DockFull(Route := Route) THEN DockRefusals := DockRefusals + 1; Message := 13; RETURN; END_IF;
+      END_IF;
       Busy := FALSE;
       FOR K := 1 TO T.NActive DO
         IF T.ASender[K] = E OR T.AReceiver[K] = E THEN Busy := TRUE; END_IF;
@@ -1395,6 +1462,45 @@ FUNCTION_BLOCK Outbound
     RecReason := 0; Reconcile := 0;
   END_METHOD
 
+  METHOD PUBLIC Collect : BOOL
+    (* receiving.py _collect, after the transport step so the terminal positioner reflects this scan's image *)
+    VAR_INPUT
+      Tick : LINT;
+      Present, Fully, Stopped : ARRAY[1..40] OF DWORD;
+    END_VAR
+    VAR
+      R, Z, K, Item : INT;
+      Seen, Resting : BOOL;
+    END_VAR
+    FOR R := 1 TO 2 DO
+      Z := Entry[R] + 8 - 1;
+      IF ColReq[R] <> 0 THEN
+        Seen := FALSE;
+        FOR K := 1 TO T.NZ DO
+          IF HasItem(M := Present[K], Item := ColReq[R]) THEN Seen := TRUE; END_IF;
+        END_FOR;
+        IF NOT Seen THEN
+          T.SetLocation(Item := ColReq[R], Z := 0); NShipped := NShipped + 1;
+          ColReq[R] := 0; RestItem[R] := 0; RestStart[R] := 0;
+        END_IF;
+      ELSE
+        Item := T.PItem[Z];
+        Resting := Item <> 0;
+        IF Resting THEN
+          Resting := T.PParked[Z] AND T.LocZone[Item] = Z AND HasItem(M := Fully[Z], Item := Item)
+                     AND HasItem(M := Stopped[Z], Item := Item) AND BitCount(M := Present[Z]) = 1 AND NOT T.ZoneBusy(Z := Z);
+        END_IF;
+        IF NOT Resting THEN
+          RestItem[R] := 0; RestStart[R] := 0;
+        ELSE
+          IF RestItem[R] <> Item THEN RestItem[R] := Item; RestStart[R] := Tick; END_IF;
+          IF NOT Paused AND Tick - RestStart[R] >= 0 THEN ColReq[R] := Item; END_IF;
+        END_IF;
+      END_IF;
+    END_FOR;
+    Collect := TRUE;
+  END_METHOD
+
   METHOD PUBLIC Step : BOOL
     VAR_INPUT
       Tick : LINT;
@@ -1411,6 +1517,7 @@ FUNCTION_BLOCK Outbound
       Permit : ARRAY[1..40] OF BOOL;
     END_VAR
     Now := Tick; HasImages := TRUE;
+    FOR K := 1 TO T.NZ DO LastPresent[K] := Present[K] <> DWORD#0; END_FOR;
     FOR R := 1 TO 2 DO
       LastEntryAvailable[R] := Available[Entry[R]]; LastEntryPresent[R] := Present[Entry[R]] <> DWORD#0;
       LastRobotClear[R] := ERobotClear[R]; Reported[R] := ETag[R];
@@ -1442,6 +1549,7 @@ FUNCTION_BLOCK Outbound
     FOR R := 1 TO 2 DO Permit[Entry[R]] := ERobotClear[R]; END_FOR;
     T.Step(Tick := Tick, Present := Present, Fully := Fully, Approach := Approach, Seated := Seated, Stopped := Stopped,
            Encoder := Encoder, Belt := Belt, Available := Available, Permit := Permit);
+    IF FALSE THEN Collect(Tick := Tick, Present := Present, Fully := Fully, Stopped := Stopped); END_IF;
     (* no transport while a robot may still support or occupy the entry *)
     FOR R := 1 TO 2 DO
       Hold := NOT ERobotClear[R];
@@ -2184,6 +2292,7 @@ VAR
   ORecSeq_1 AT %IW519 : UINT;
   ORecItem_1 AT %IW520 : UINT;
   ORecOutcome_1 AT %IW521 : UINT;
+  OColPause_1 AT %IW522 : UINT;
   Tick_1 AT %IL0 : LINT;
   CGripLoad_1 AT %IL1 : LINT;
   CQLoad_1 AT %IL2 : LINT;
@@ -2620,6 +2729,15 @@ VAR
   ORecReq_2 AT %QW301 : UINT;
   ORecAck_1 AT %QW302 : UINT;
   ORecReason_1 AT %QW303 : UINT;
+  OColReq_1 AT %QW304 : UINT;
+  OColReq_2 AT %QW305 : UINT;
+  OColRest_1 AT %QW306 : UINT;
+  OColRest_2 AT %QW307 : UINT;
+  OShipped_1 AT %QW308 : UINT;
+  OColPaused_1 AT %QW309 : UINT;
+  ODockRefusals_1 AT %QW310 : UINT;
+  OUDockHold_1 AT %QW311 : UINT;
+  OQ502Outside_1 AT %QW312 : UINT;
   TickEcho_1 AT %QL0 : LINT;
   CellL_1 AT %QL1 : LINT;
   CellL_2 AT %QL2 : LINT;
@@ -2896,6 +3014,7 @@ VAR
   VORecSeq : ARRAY[1..1] OF INT;
   VORecItem : ARRAY[1..1] OF INT;
   VORecOutcome : ARRAY[1..1] OF INT;
+  VOColPause : ARRAY[1..1] OF INT;
   VTick : ARRAY[1..1] OF LINT;
   VCGripLoad : ARRAY[1..1] OF LINT;
   VCQLoad : ARRAY[1..1] OF LINT;
@@ -3220,6 +3339,7 @@ IF Req_1 <> AckVal THEN
   VORecSeq[1] := UINT_TO_INT(ORecSeq_1);
   VORecItem[1] := UINT_TO_INT(ORecItem_1);
   VORecOutcome[1] := UINT_TO_INT(ORecOutcome_1);
+  VOColPause[1] := UINT_TO_INT(OColPause_1);
   VTick[1] := Tick_1;
   VCGripLoad[1] := CGripLoad_1;
   VCQLoad[1] := CQLoad_1;
@@ -3436,6 +3556,8 @@ IF Req_1 <> AckVal THEN
     IF NOT Latched AND VORecSeq[1] <> 0 AND VORecSeq[1] <> O.RecAck THEN
       Reason := O.Reconcile(Seq := VORecSeq[1], Item := IdxOf(Code := VORecItem[1]), Outcome := VORecOutcome[1], Tick := Tick);
     END_IF;
+    (* S1 W1: external boundary collection pause (S2 full-stocks case); an issued request stays issued *)
+    IF NOT Latched AND FALSE THEN O.SetPause(On := VOColPause[1] <> 0); END_IF;
     IF NOT Latched THEN
       O.Step(Tick := Tick, Present := OPresArr, Fully := OFullyArr, Approach := OApprArr, Seated := OSeatArr, Stopped := OStopArr,
              Encoder := OEncArr, Belt := OBeltArr, Available := OAvailArr, ETag := ETagArr, ELoad := ELoadArr,
@@ -3883,6 +4005,8 @@ IF Req_1 <> AckVal THEN
   ONPending_1 := INT_TO_UINT(O.NPending); ONActive_1 := INT_TO_UINT(O.T.NActive); OTransfers_1 := INT_TO_UINT(O.T.TransferCount);
   OLastSeq_1 := INT_TO_UINT(O.LastSeq);
   ORecReq_1 := INT_TO_UINT(CodeOf(Idx := O.RecReq[1])); ORecReq_2 := INT_TO_UINT(CodeOf(Idx := O.RecReq[2])); ORecAck_1 := INT_TO_UINT(O.RecAck); ORecReason_1 := INT_TO_UINT(O.RecReason);
+  OColReq_1 := INT_TO_UINT(CodeOf(Idx := O.ColReq[1])); OColReq_2 := INT_TO_UINT(CodeOf(Idx := O.ColReq[2])); OColRest_1 := INT_TO_UINT(CodeOf(Idx := O.RestItem[1])); OColRest_2 := INT_TO_UINT(CodeOf(Idx := O.RestItem[2]));
+  OShipped_1 := INT_TO_UINT(O.NShipped); OColPaused_1 := BOOL_TO_UINT(O.Paused); ODockRefusals_1 := INT_TO_UINT(O.DockRefusals); OUDockHold_1 := BOOL_TO_UINT(U.DockFullSince >= 0); OQ502Outside_1 := BOOL_TO_UINT(P.OutsideSeated);
   OPdItem_1 := INT_TO_UINT(O.PdItem[1]); OPdRoute_1 := INT_TO_UINT(O.PdRoute[1]); OPdStable_1 := O.PdStable[1]; OPdRecv_1 := O.PdReceivedTick[1];
   IF 1 <= O.T.NActive THEN OAItem_1 := INT_TO_UINT(O.T.AItem[1]); OASender_1 := INT_TO_UINT(O.T.ASender[1]); OAReceiver_1 := INT_TO_UINT(O.T.AReceiver[1]); ELSE OAItem_1 := 0; OASender_1 := 0; OAReceiver_1 := 0; END_IF;
   OPdItem_2 := INT_TO_UINT(O.PdItem[2]); OPdRoute_2 := INT_TO_UINT(O.PdRoute[2]); OPdStable_2 := O.PdStable[2]; OPdRecv_2 := O.PdReceivedTick[2];

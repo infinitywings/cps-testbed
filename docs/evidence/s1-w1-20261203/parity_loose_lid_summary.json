@@ -1,0 +1,157 @@
+{
+  "case": "outputs/dry_plc_r4_20261116/trace_v1/attempt_1",
+  "variant": "loose_lid",
+  "manifest": "outputs/s1_w1_20261203/s1_w1_variant_manifest.json",
+  "twin_only": false,
+  "interventions": "synthetic_declared",
+  "program_sha256": "9f9dea4424bf9f58c0368de63e16fd6d5c16b3ee8d7e921317db73c3bdee8a05",
+  "plan_constants_source_manifest": "outputs\\s1_w1_20261203\\s1_w1_variant_manifest.json",
+  "build_receipt": {
+    "runtime_revision": "8d69d935a7915bef9b67bbea46cf87c68d112246",
+    "compiler_version": "0.7.0",
+    "compiler_revision": "fcccfbdf53704fad1f5e71dd2a05d440b9028b47",
+    "files": [
+      {
+        "path": "plc/dry_line/DryLineControl.st",
+        "sha256": "9f9dea4424bf9f58c0368de63e16fd6d5c16b3ee8d7e921317db73c3bdee8a05",
+        "bytes": 180327
+      },
+      {
+        "path": "plc/dry_line/modbus_io.c",
+        "sha256": "e939edb2448aa32a379ea7c4468b2d6d9e6b54ab2a0fc30bad2435cdc2903f68",
+        "bytes": 9303
+      },
+      {
+        "path": "external/openplc-runtime/build/plc_main",
+        "sha256": "2ad3997c890a8012d3c032defbfb12c0fa2537a41270a933f538f32fb7578079",
+        "bytes": 157920
+      },
+      {
+        "path": "outputs/s1_w1_20261203/plc_build_variant/build/libplc_dry.so",
+        "sha256": "893447d2946d50de031df13e7814bf01eb8405f9eb5de208c1ef404769f0aaa6",
+        "bytes": 861272
+      },
+      {
+        "path": "outputs/s1_w1_20261203/plc_build_variant/build/cps_modbus.so",
+        "sha256": "8ffae952b4f810ae6940cfd8fcaf17d69a534b6cdcc1dbebeb80ecc153919bef",
+        "bytes": 16984
+      },
+      {
+        "path": "outputs/s1_w1_20261203/plc_build_variant/generated/compile_receipt.json",
+        "sha256": "3e1ea5b50529740f502a1897bd3602fba117c6568ce0804e495c2ab5ea4677d0",
+        "bytes": 275
+      },
+      {
+        "path": "plc/dry_line/plan_constants.json",
+        "sha256": "2fd3cf689c35bc9d09f68302ad86b2275be7185d5f3c825f09ec450b5459acf6",
+        "bytes": 6266
+      },
+      {
+        "path": "plc/robot_cell/RobotCellControl.st.in",
+        "sha256": "83206a2679058acb8cf834155c630c6bff1ae160e87992fffa79eef833cf51aa",
+        "bytes": 51263
+      },
+      {
+        "path": "plc/dry_line/Stations.st.in",
+        "sha256": "36080d21be8e9c0c680b8c409bfc077facfebe76338a3b1ba087b293df035c5d",
+        "bytes": 10581
+      },
+      {
+        "path": "plc/dry_line/Transport.st.in",
+        "sha256": "46a33adc8f24269da4bffd04265bdf55ddc47ba02f88fe40e1d9b65f60607df2",
+        "bytes": 10883
+      },
+      {
+        "path": "plc/dry_line/Outbound.st.in",
+        "sha256": "94cc604638deaad00dad37856adb840fd303528beca0bc5ef6bf364e0a150634",
+        "bytes": 11785
+      },
+      {
+        "path": "plc/dry_line/DryLineProgram.st.in",
+        "sha256": "6c251d46f45368290e91e85d78687f4273595d21df4a199c34cc051579b057fd",
+        "bytes": 15946
+      },
+      {
+        "path": "setup/gen_dry_plc.py",
+        "sha256": "3f988ea9334778428c9cfe8c1cd9da6f987db46953f6a73f5ae452e699c55d3b",
+        "bytes": 16758
+      },
+      {
+        "path": "setup/gen_cell_plc.py",
+        "sha256": "45fac07dc6a5c8406089275fe11b399c2af8fe319f2e7365197801cf1a956a5e",
+        "bytes": 9462
+      },
+      {
+        "path": "sim/materialflow/cell_plc.py",
+        "sha256": "9f70eda3b6794575193fe4191e07aead0c7f23ba10c2a6c5e62e2226de001f7a",
+        "bytes": 35600
+      },
+      {
+        "path": "sim/materialflow/dry_io.py",
+        "sha256": "650890271ab85a0a6c2c04a35d81f1b6c03e8a14840c316c02d29357f6fc399e",
+        "bytes": 9518
+      }
+    ]
+  },
+  "transactions": {
+    "K": 10196,
+    "C": 10196,
+    "S": 5098
+  },
+  "mismatched_transactions": 0,
+  "first_mismatches": [],
+  "timeline": {
+    "q502_outside_first_tick": 129030,
+    "rest_first_tick_REJECT": 256200,
+    "rest_item_REJECT": "A000",
+    "request_first_tick_REJECT": 292200,
+    "request_item_REJECT": "A000",
+    "twin_events": [
+      {
+        "tick": 292200,
+        "operation": "boundary_collection_requested",
+        "item_id": "A000",
+        "route": "REJECT",
+        "zone": "REJECT_07",
+        "rested_ticks": 36000
+      }
+    ],
+    "twin_unload_events": [],
+    "twin_proof_events": [
+      {
+        "tick": 224610,
+        "event": "lid_outside_seated_domain",
+        "item_id": "B000",
+        "lid_id": "LB000",
+        "offset_y_m": 0.0014545932772307424
+      }
+    ]
+  },
+  "proof_verdicts": [
+    {
+      "tick": 138330,
+      "item": "A000",
+      "verdict": "REJECT",
+      "reason": "lid_relative_separation",
+      "outside_seated": 1
+    },
+    {
+      "tick": 235410,
+      "item": "B000",
+      "verdict": "INDETERMINATE",
+      "reason": "retained_lid_outside_seated_domain",
+      "outside_seated": 1
+    }
+  ],
+  "cell_faults": [],
+  "rows_sha256": "e4a080de349923c97af2f860977c747bc01ddb83dbdd9a3f34ef4ce645020616",
+  "checks": {
+    "zero_mismatches": true,
+    "separation_rejects": true,
+    "retained_is_indeterminate": true,
+    "never_pass": true,
+    "flagged": true
+  },
+  "passed": true,
+  "runtime_exit": 0
+}

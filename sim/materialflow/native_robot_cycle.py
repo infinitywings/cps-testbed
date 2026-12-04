@@ -95,7 +95,8 @@ outbound_path=ROOT/unload_plan['outbound_profile'];outbound_plan=json.loads(outb
 transfer_plan['motion_durations_s'].update(unload_plan['motion_durations_s'])
 # S0-1N boundary sink (docs/scenarios/S0_1_BOUNDARY_SINK_20261201_EN.md): the native side removes collected bodies.
 boundary_sink=outbound_plan.get('boundary_collection') is not None
-if boundary_sink and args.cell_control!='python':raise ValueError('The boundary sink is wired for Python cell control only (PLC collection is S0-6)')
+# S1 W1: with the dry-line PLC (plc_dry/plc_plant) the PLC times the rest and issues the collection requests.
+if boundary_sink and args.cell_control=='plc_iec':raise ValueError('The boundary sink is wired for Python and dry-line PLC cell control only')
 if args.boundary_backpressure_hold_s is not None and (not boundary_sink or not math.isfinite(args.boundary_backpressure_hold_s) or args.boundary_backpressure_hold_s<0):
     raise ValueError('A back-pressure hold needs a boundary-collection profile and a finite non-negative hold')
 ros2_control=args.robot_control=='ros2_control'
@@ -538,6 +539,7 @@ def main():
             tw=dry_loop.twin
             cap_controls=tw.caps;weighers=tw.weighs;fillers=tw.fills;controller=tw.inbound;outbound_control=tw.outbound
             handling=tw.cell.cell;proof_control=tw.cell.proof;inspection_histories=tw.cell.inspection_histories
+            if args.boundary_backpressure_hold_s is not None:dry_loop.collection_paused=True  # S1 W1: as set_collection(False)
         if args.dry_trace:
             # R4-0: call-ordered trace of every dry controller; recording only, never fed back.
             from sim.materialflow.call_trace import CallTrace
@@ -595,14 +597,17 @@ def main():
         outbound_stream=gzip.open(args.output/'outbound_physics_witnesses.jsonl.gz','wt',encoding='utf-8',compresslevel=1)
         out_zones=outbound_observer.zones;terminal_zones={path[-1] for path in outbound_control.paths.values()}
         def boundary_step(tick,items):
-            """S0-1N: pause/resume schedule, then remove each collected body (and a GOOD body's seated lid) from the model."""
+            """S0-1N: pause/resume schedule, then remove each collected body (and a GOOD body's seated lid) from the model.
+            S1 W1: in dry-line PLC mode the switch is the PLC's OColPause word and the requests are the PLC's OColReq."""
             nonlocal first_dock_full_tick
-            if args.boundary_backpressure_hold_s is not None and not outbound_control.collection_enabled:
+            enabled=not dry_loop.collection_paused if dry_loop else outbound_control.collection_enabled
+            if args.boundary_backpressure_hold_s is not None and not enabled:
                 refusals=[e['tick'] for e in outbound_control.events if e['operation']=='dock_full_refusal']
                 if refusals and first_dock_full_tick is None:first_dock_full_tick=refusals[0]
                 if first_dock_full_tick is not None and tick-first_dock_full_tick>=round(args.boundary_backpressure_hold_s*600):
-                    outbound_control.set_collection(True)
-            for req in outbound_control.collection_requests():
+                    if dry_loop:dry_loop.collection_paused=False
+                    else:outbound_control.set_collection(True)
+            for req in (dry_loop.collection_requests() if dry_loop else outbound_control.collection_requests()):
                 uid=req['item_id']
                 if uid in boundary_removals:continue
                 zone=out_zones[req['zone']];row=items[uid];i=item_ids.index(uid);owner=observer.items[uid]
@@ -874,6 +879,9 @@ def main():
                 d=dry_loop.scan_c(frames,tick,hi,proof_image,entry_images,outbound_images,robot.pick_candidates(items))
                 outbound_commands=d['belts'];handling_command=d['command']
                 handling=dry_loop.twin.cell.cell;proof_control=dry_loop.twin.cell.proof
+                if boundary_sink and not args.robot_path_preflight:
+                    boundary_failure=boundary_step(tick,items)
+                    if boundary_failure:result['failure_reason']=boundary_failure;break
                 if robot_jobs:robot.job_scan(frames,dry_loop.last_qw)
                 proof_scene.command(d['proof'])
                 for message,reply in zip(d['outbound'],dry_loop.twin.out_replies):

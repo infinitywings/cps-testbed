@@ -278,6 +278,10 @@ FUNCTION_BLOCK Unload
     CGrip : INT := 1;
     MsgSeq : INT := 0;
     MsgOp : INT := 0;  (* 1 reserve_original_body, 2 commit_robot_delivery *)
+    (* S1 W1 (opt-in by dock_full_retry_s, as unloading.py S0-1N): a dock_full refusal holds the body in U_BIND and
+       retries the reservation; -1 = not holding / no retry due *)
+    DockFullSince : LINT := -1;
+    RetryTick : LINT := -1;
   END_VAR
 
   METHOD PUBLIC GoTo : BOOL
@@ -333,7 +337,7 @@ FUNCTION_BLOCK Unload
     END_VAR
     (* a fresh UnloadControl(sequence_start=...) followed by start() *)
     State := 2; StateSince := 0; StableSince := -1; AwaitSeq := 0; AwaitOp := 0;
-    FaultCode := 0; FaultState := 0; FaultReason := 0; Seq := SequenceStart;
+    FaultCode := 0; FaultState := 0; FaultReason := 0; Seq := SequenceStart; DockFullSince := -1; RetryTick := -1;
     Item := NewItem; Lane := NewLane; Route := NewRoute; Mass := NewMass; Owner := 1;
     GoTo(ToState := 17, Tick := Tick);
     Start := TRUE;
@@ -365,11 +369,23 @@ FUNCTION_BLOCK Unload
     END_IF;
     IF NReplies = 1 AND AwaitSeq <> 0 AND ReplyEpoch = 1 AND ReplySeq = AwaitSeq THEN
       IF NOT ReplyAccepted THEN
-        Fault(Code := 6, Reason := ReplyReason, Tick := Tick);
-        AwaitSeq := 0; AwaitOp := 0;
+        IF FALSE AND ReplyReason = 13 AND AwaitOp = 1 AND State = 20 THEN
+          (* back-pressure: hold the body on Q502 under the closed jaws and ask again later *)
+          AwaitSeq := 0; AwaitOp := 0;
+          IF DockFullSince < 0 THEN DockFullSince := Tick; END_IF;
+          IF Tick - DockFullSince > 0 THEN
+            Fault(Code := 8, Reason := 0, Tick := Tick);
+          ELSE
+            RetryTick := Tick + 0;
+          END_IF;
+        ELSE
+          Fault(Code := 6, Reason := ReplyReason, Tick := Tick);
+          AwaitSeq := 0; AwaitOp := 0;
+        END_IF;
       ELSE
         Op := AwaitOp; AwaitSeq := 0; AwaitOp := 0;
         IF State = 20 AND Op = 1 THEN
+          DockFullSince := -1; RetryTick := -1;
           Request(Op := 2);
           GoTo(ToState := 21, Tick := Tick);
         ELSIF State = 21 AND Op = 2 THEN
@@ -378,6 +394,9 @@ FUNCTION_BLOCK Unload
       END_IF;
     END_IF;
     Done := MotionDone AND TokKind = 2 AND TokState = State AND TokItem = Item;
+    IF State = 20 AND AwaitSeq = 0 AND RetryTick >= 0 AND Tick >= RetryTick THEN
+      RetryTick := -1; Request(Op := 1); StateSince := Tick;
+    END_IF;
     IF State = 17 THEN
       IF Done THEN GoTo(ToState := 18, Tick := Tick); END_IF;
     ELSIF State = 18 THEN
@@ -473,6 +492,9 @@ FUNCTION_BLOCK Proof
     ScrapBefore : INT := -1;
     ScrapSince : LINT := -1;
     ImageScrap : INT := 0;
+    (* S1 W1 (Q502 v9, opt-in by maximum_recoverable_lid_offset_y_m): the lid tag lies beyond the seated domain but
+       within the recoverable one; this job may still REJECT on separation but never PASS *)
+    OutsideSeated : BOOL := FALSE;
     (* command *)
     CClamp, CDock, CLower, CHooks, CHoldAll, CCoarseTarget : BOOL;
     CFine : INT := 1;  (* 1 HOME 2 SEEK 3 FORCE 4 HOLD *)
@@ -485,6 +507,7 @@ FUNCTION_BLOCK Proof
     ProofSince := -1; BaseX := 0.0; BaseY := 0.0; BaseZ := 0.0; BaseLid := 0.0; HasBase := FALSE; Verdict := 0;
     Reason := 0; QualifiedSince := -1; HoldSamples := 0; ForceMin := 0.0; ForceMax := 0.0; MaxRel := 0.0;
     ScrapReserved := FALSE; DockTarget := -0.35; ScrapBefore := -1; ScrapSince := -1; ImageScrap := 0;
+    OutsideSeated := FALSE;
     Reset := TRUE;
   END_METHOD
 
@@ -566,10 +589,12 @@ FUNCTION_BLOCK Proof
         IF TRUE THEN
           TargetY := BodyY;
           IF TRUE THEN
-            IF NOT LidPresent OR ABS(LY - BodyY) > 0.00135 THEN
-              Finish(V := 3, R := 3, Tick := Tick);
-            ELSE
+            IF LidPresent AND NOT (ABS(LY - BodyY) > 0.00135) THEN
               TargetY := LY;
+            ELSIF FALSE AND LidPresent AND NOT (ABS(LY - BodyY) > 0.0) THEN
+              OutsideSeated := TRUE; TargetY := LY;
+            ELSE
+              Finish(V := 3, R := 3, Tick := Tick);
             END_IF;
           END_IF;
           DockTarget := TargetY - 0.6;
@@ -621,7 +646,8 @@ FUNCTION_BLOCK Proof
           END_IF;
           HoldSamples := HoldSamples + 1;
           IF Tick - QualifiedSince >= 600 THEN
-            Finish(V := 1, R := 8, Tick := Tick);
+            IF OutsideSeated THEN Finish(V := 3, R := 9, Tick := Tick);
+            ELSE Finish(V := 1, R := 8, Tick := Tick); END_IF;
           END_IF;
         ELSE
           QualifiedSince := -1;

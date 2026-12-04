@@ -94,6 +94,8 @@ IF Req_1 <> AckVal THEN
     IF NOT Latched AND VORecSeq[1] <> 0 AND VORecSeq[1] <> O.RecAck THEN
       Reason := O.Reconcile(Seq := VORecSeq[1], Item := IdxOf(Code := VORecItem[1]), Outcome := VORecOutcome[1], Tick := Tick);
     END_IF;
+    (* S1 W1: external boundary collection pause (S2 full-stocks case); an issued request stays issued *)
+    IF NOT Latched AND $out_collection$ THEN O.SetPause(On := VOColPause[1] <> 0); END_IF;
     IF NOT Latched THEN
       O.Step(Tick := Tick, Present := OPresArr, Fully := OFullyArr, Approach := OApprArr, Seated := OSeatArr, Stopped := OStopArr,
              Encoder := OEncArr, Belt := OBeltArr, Available := OAvailArr, ETag := ETagArr, ELoad := ELoadArr,

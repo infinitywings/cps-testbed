@@ -70,6 +70,10 @@ def constants(transfer, unload, proof, order_count):
         u_released_grip_fraction=st_real(unload['released_grip_fraction']),
         u_receiver_support_stability_ticks=t(unload['receiver_support_stability_s']),
         u_has_out_clear='TRUE' if 'U_OUT_CLEAR' in ud else 'FALSE',
+        # S1 W1: unloading.py S0-1N dock_full hold (opt-in by dock_full_retry_s; 0 ticks when absent)
+        u_dock_full_retry='TRUE' if unload.get('dock_full_retry_s') is not None else 'FALSE',
+        u_dock_full_retry_ticks=t(unload.get('dock_full_retry_s') or 0.),
+        u_dock_full_max_hold_ticks=t(unload.get('dock_full_max_hold_s') or 0.),
         initial_dock_target=st_real(-proof['gantry_home_y_offset_m']),
         reject_recovery='TRUE' if proof.get('reject_recovery') else 'FALSE',
         minimum_gross_kg=st_real(proof['minimum_gross_kg']),
@@ -81,6 +85,9 @@ def constants(transfer, unload, proof, order_count):
         use_public_tag_alignment='TRUE' if proof.get('use_public_tag_alignment', False) else 'FALSE',
         alignment_reference_lid='TRUE' if proof.get('alignment_reference', 'body') == 'lid' else 'FALSE',
         maximum_lid_body_tag_offset_y_m=st_real(proof.get('maximum_lid_body_tag_offset_y_m', 0.)),
+        # S1 W1: Q502 v9 recoverable (loose-lid) domain, opt-in by maximum_recoverable_lid_offset_y_m
+        lid_recoverable='TRUE' if proof.get('maximum_recoverable_lid_offset_y_m') is not None else 'FALSE',
+        maximum_recoverable_lid_offset_y_m=st_real(proof.get('maximum_recoverable_lid_offset_y_m') or 0.),
         gantry_home_world_y_m=st_real(proof.get('gantry_home_world_y_m', 0.)),
         gantry_home_y_offset_m=st_real(proof['gantry_home_y_offset_m']),
         gantry_alignment_limit_plus_m=st_real(proof.get('gantry_alignment_limit_m', 0.) + 1e-10),
@@ -106,6 +113,12 @@ def constants(transfer, unload, proof, order_count):
         order_count=int(order_count))
     if abs(proof['control_period_s'] - transfer['control_period_s']) > 1e-12:
         raise ValueError('Cell and fixture scans must coincide')
+    if (unload.get('dock_full_retry_s') is None) != (unload.get('dock_full_max_hold_s') is None):
+        raise ValueError('dock_full_retry_s and dock_full_max_hold_s are declared together')
+    if proof.get('maximum_recoverable_lid_offset_y_m') is not None and (
+            proof.get('alignment_reference', 'body') != 'lid'
+            or not proof['maximum_recoverable_lid_offset_y_m'] > proof.get('maximum_lid_body_tag_offset_y_m', 0.)):
+        raise ValueError('The recoverable lid domain extends a lid-referenced seated domain')
     return c
 
 

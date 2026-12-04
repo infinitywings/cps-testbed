@@ -75,6 +75,26 @@ class DryPLCLoop:
         self.stats = {'transactions': {'K': 0, 'C': 0, 'S': 0}, 'mismatched': 0, 'echo_errors': 0, 'safe_latches': 0,
                       'exchange_wall_s': 0., 'max_exchange_ms': 0.}
         self.divergence = None
+        # S1 W1: boundary collection (outbound plan with boundary_collection). The driver sets collection_paused (the
+        # OColPause word of the next block C); the PLC issues the collection requests (OColReq), read back below.
+        self.collection_paused = False
+        self.collect_codes = [0, 0]
+
+    def collection_requests(self):
+        """The PLC's boundary collection requests (one per route at most), as OutboundControl.collection_requests rows.
+
+        The items come from the PLC's last OColReq words; the timing fields from the twin, which equals the PLC on every
+        compared word or the loop has already diverged."""
+        rows = {r['route']: r for r in self.twin.outbound.collection_requests()}
+        out = []
+        for route, code in zip(('GOOD', 'REJECT'), self.collect_codes):
+            if code:
+                item = cell_plc.item_name(code)
+                row = rows.get(route)
+                if row is None or row['item_id'] != item:
+                    raise DryPLCDivergence(json.dumps({'collection_request_mismatch': True, 'route': route, 'plc_item': item}))
+                out.append(dict(row))
+        return out
 
     def start(self):
         native = os.name != 'nt'
@@ -185,7 +205,8 @@ class DryPLCLoop:
 
     # ---- block C
     def scan_c(self, frame, tick, hi, proof_image, entries, out_images, cands):
-        values = dry_plc.block_c(tick, hi, proof_image, entries, out_images, cands, self.layout)
+        values = dry_plc.block_c(tick, hi, proof_image, entries, out_images, cands, self.layout,
+                                 collection_paused=self.collection_paused)
 
         def check(o, result):
             command, proof_command, inbound, outbound = result
@@ -201,6 +222,7 @@ class DryPLCLoop:
                           for msg in outbound]
             ok = cmd == command and proof == quantized and in_rebuilt == inbound and out_rebuilt == outbound_q
             belts = {z: cell_plc.dequantize(o['OCmd'][k]) for k, z in enumerate(self.layout.outbound)}
+            self.collect_codes = list(o['OColReq'])
             self.last_qw = qw
             self.lane_view.lane = cell_plc.name(cell_plc.LANES, qw[cell_plc.QW_FIELDS.index('load_lane')])
             return {'command': cmd, 'proof': proof, 'inbound': in_rebuilt, 'outbound': out_rebuilt, 'belts': belts}, ok

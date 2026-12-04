@@ -80,6 +80,20 @@ def constants(m):
         bodies_per_lane=BODIES_PER_LANE, scan_c_ticks=t(m['robot_transfer_plan']['control_period_s']),
         scan_k_ticks=t(cap['control_period_s']), scan_s_ticks=t(plan['control_period_s']),
         cs_done=CAP_STATES.index('DONE') + 1, cs_idle=CAP_STATES.index('IDLE') + 1)
+    # S1 W1: boundary collection and dock_full (receiving.py, opt-in by boundary_collection). Both routes are 8
+    # contiguous zones in the declared order (GOOD then REJECT); storage is the last n of each, the terminal the last.
+    route_zones = len(paths['GOOD'])
+    n = op['external_storage_slots_per_route']
+    if (len(paths['REJECT']) != route_zones or out_order != list(paths['GOOD']) + list(paths['REJECT'])
+            or not 0 < n <= route_zones):
+        raise ValueError('Outbound routes differ from the declared equal contiguous layout')
+    collection = op.get('boundary_collection')
+    if collection is not None and not (isinstance(collection.get('rest_s'), (int, float)) and math.isfinite(collection['rest_s'])
+                                       and collection['rest_s'] > 0):
+        raise ValueError('Positive finite boundary rest time required')
+    c.update(out_collection='TRUE' if collection is not None else 'FALSE',
+             out_rest_ticks=t(collection['rest_s']) if collection is not None else 0,
+             out_route_zones=route_zones, out_storage_offset=route_zones - n)
     for L, lane in (('a', 'A'), ('b', 'B')):
         for station in ('cap', 'weigh', 'pick', 'fill'):
             c[f'zone_{station}_{L}'] = order.index(f'{station.upper()}_{lane}') + 1
@@ -120,6 +134,10 @@ def status_lines():
     a('  OLastSeq_1 := INT_TO_UINT(O.LastSeq);')
     a('  ORecReq_1 := INT_TO_UINT(CodeOf(Idx := O.RecReq[1])); ORecReq_2 := INT_TO_UINT(CodeOf(Idx := O.RecReq[2]));'
       ' ORecAck_1 := INT_TO_UINT(O.RecAck); ORecReason_1 := INT_TO_UINT(O.RecReason);')
+    a('  OColReq_1 := INT_TO_UINT(CodeOf(Idx := O.ColReq[1])); OColReq_2 := INT_TO_UINT(CodeOf(Idx := O.ColReq[2]));'
+      ' OColRest_1 := INT_TO_UINT(CodeOf(Idx := O.RestItem[1])); OColRest_2 := INT_TO_UINT(CodeOf(Idx := O.RestItem[2]));')
+    a('  OShipped_1 := INT_TO_UINT(O.NShipped); OColPaused_1 := BOOL_TO_UINT(O.Paused); ODockRefusals_1 := INT_TO_UINT(O.DockRefusals);'
+      ' OUDockHold_1 := BOOL_TO_UINT(U.DockFullSince >= 0); OQ502Outside_1 := BOOL_TO_UINT(P.OutsideSeated);')
     for k in range(1, 5):
         a(f'  OPdItem_{k} := INT_TO_UINT(O.PdItem[{k}]); OPdRoute_{k} := INT_TO_UINT(O.PdRoute[{k}]);'
           f' OPdStable_{k} := O.PdStable[{k}]; OPdRecv_{k} := O.PdReceivedTick[{k}];')
