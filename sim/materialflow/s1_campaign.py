@@ -191,6 +191,24 @@ def source_matches(path, built_sha256):
     return built_sha256 in (hashlib.sha256(data).hexdigest(), hashlib.sha256(data.replace(b'\r\n', b'\n')).hexdigest())
 
 
+# M1e-a revision 9 (docs/scenarios/S1_M1EA_SMOKE_20261204_EN.md): declared successors of F1-recorded native-line
+# sources. W3b (73e8ef3) changed the wet twin recipe_plc.py opt-in only: without RecipePLC(release_hold=...) every
+# statement and log entry is as before. Admitted only for a plan without native_line.release_hold; a release-hold plan
+# (S1 v2) still needs its own F1 decision.
+F1_SOURCE_SUCCESSORS = {
+    'sim/materialflow/recipe_plc.py': ('13282c43bbc1e8b0bf6b9d5f4c6fc0988a8fa2e25fda4abd11610b2aa07bc15a',),
+}
+
+
+def f1_source_matches(plan, path, name, recorded_sha256):
+    """The F1 source check: the recorded bytes, or a declared opt-in successor for a plan without a release hold."""
+    if source_matches(path, recorded_sha256):
+        return True
+    if plan.get('native_line', {}).get('release_hold') is not None:
+        return False
+    return any(source_matches(path, h) for h in F1_SOURCE_SUCCESSORS.get(name, ()))
+
+
 def check_build_sources(plan, root, receipt):
     """Every wet model source hashed by the driver must equal the build receipt's hash of it."""
     root = Path(root)

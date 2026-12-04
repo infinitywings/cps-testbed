@@ -178,7 +178,7 @@ if native_line:
     # W3a: an S1 campaign build is a horizon-only rebuild; the F1 audit names its qualified build (s1_campaign.admitted_build).
     if not f1_plan['build'].replace('\\','/').endswith(s1_campaign.admitted_build(plan,ROOT,f1_plan['build'])):raise ValueError('Native plant build differs from the F1-qualified build')
     for name in ('sim/materialflow/line_channels.py','sim/materialflow/recipe_plc.py','sim/processnet/native_io.py'):
-        if not s1_campaign.source_matches(ROOT/name,f1_plan['source_sha256'][name]):raise ValueError('Native line source changed since F1: '+name)
+        if not s1_campaign.f1_source_matches(plan,ROOT/name,name,f1_plan['source_sha256'][name]):raise ValueError('Native line source changed since F1: '+name)  # M1e-a revision 9
     built=json.loads((ROOT/(plan['native_line']['build']+'_bounded_receipt.json')).read_text())
     s1_campaign.check_build_sources(plan,ROOT,built)
     if s1_plan and built['horizon_s']<s1_campaign.required_join_s(plan,args.maximum_sim_s):raise ValueError('The native build horizon does not cover the latest join plus the Isaac horizon')

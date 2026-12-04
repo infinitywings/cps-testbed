@@ -348,5 +348,20 @@ next to the old ones (`readers/*_rev7.*`).
 waits until no Windows process command line matches `launch_merge_v1`, a merge-check launcher that predates the lock.
 That check uses `Get-CimInstance` only and runs no `wsl` calls. The 10-minute quiet window is dropped.
 
+**Revision 9 (driver admission; declared after the v2 probe was refused, before any run).** The v2 admission probe
+was refused with "Native line source changed since F1: sim/materialflow/recipe_plc.py".
+
+- *Cause.* W3b (merged at 73e8ef3) changed the wet twin `recipe_plc.py`. The driver's F1 check compares that file
+  byte-for-byte (up to line endings) with the DC1 v1 F1 plan. So after the merge every native-line coupled run is
+  refused, and the S1 v2 plan with it.
+- *Why it is safe here.* W3b's change is opt-in. Without `RecipePLC(release_hold=...)`, every statement and log entry
+  is as before. The new statements are guarded by `release_mode`, which is False by default, and W3b's acceptance
+  showed the recorded-parity variant with 0 differences.
+- *Change.* `s1_campaign.f1_source_matches` admits a declared successor of an F1-recorded source, and the driver uses
+  it for the three native-line sources. The only successor is the 73e8ef3 `recipe_plc.py` (LF sha256
+  `13282c43...bc15a`), and only for a plan that declares **no** `native_line.release_hold`. The dev1 plan qualifies.
+- *Left to S1.* A plan with a release hold (S1 v2) is still refused. Admitting W3b's release hold under the F1 gate
+  needs its own decision there.
+
 **Run.** smoke_v4 has the same arguments as smoke_v1 to smoke_v3, with revisions 1 to 8 and the v2 PLC build. Every
 declared reader runs on it. A smoke_v5 needs a further declared revision here first.
