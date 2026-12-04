@@ -22,7 +22,9 @@ Done when G1, G2, G4 and G5 pass, each by its own preregistered gate. The milest
 run in this order; within a milestone, independent items run in parallel.
 
 - [ ] **M1. S1 prerequisites (Tier B).** Each item is declared first, then exercised
-      by the shortest run that shows it.
+      by the shortest run that shows it. Declared 3 December:
+      [M1 declaration](docs/scenarios/S1_PREREQUISITES_DECLARATION_20261203_EN.md) (control path PLC + ROS 2;
+      PLC parity; boundary supply actors; long episodes and the planned stop).
   - [x] **M1a. Filler slowdown (review R13).** Diagnosed 3 December
         ([note](docs/scenarios/S1_M1A_FILLER_SLOWDOWN_20261203_EN.md)): the engineering runs' finite,
         unreplenished 10 kg dosing buffer; S1 reports fill time against receiver mass. In S0-1N and S0-2N each fill took longer
