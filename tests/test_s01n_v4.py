@@ -89,7 +89,8 @@ class EndpointAndShipments(unittest.TestCase):
 class RejectLidRule(unittest.TestCase):
     def test_every_reject_route_body_under_v9_uses_the_on_body_rule(self):
         s=source('setup/audit_robot_cycle.py')
-        self.assertIn("on_body_rule={uid for uid in uids if recoverable is not None and route_of[uid]=='REJECT'}",s)
+        # S0-2N (d57c50d) narrowed the set to handled bodies and added loose REJECT bodies; the v9 rule is unchanged.
+        self.assertIn("on_body_rule={uid for uid in handled if recoverable is not None and route_of[uid]=='REJECT'}|{uid for uid in loose if route_of.get(uid)=='REJECT'}",s)
         self.assertIn("if uid in on_body_rule else seated(pose_now,lid,m['package'],m['capper_plan']))",s)
         # A REJECT body must still have its weak retainer broken; GOOD bodies keep the seated rule.
         self.assertIn("checks['same_original_lid_through_export'] &= record['body_id']==uid and record['broken'] is True",s)
