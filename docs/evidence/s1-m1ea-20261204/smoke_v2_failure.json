@@ -1,0 +1,7 @@
+{
+  "component_expectation_met": false,
+  "case": "nominal",
+  "whole_testbed_qualified": false,
+  "development_unadmitted": true,
+  "error": "RuntimeError('FMU transaction rejected: {\\'sequence\\': 1, \\'ok\\': False, \\'error\\': \"RuntimeError(\\'Preserve existing local endpoint\\')\"}')"
+}

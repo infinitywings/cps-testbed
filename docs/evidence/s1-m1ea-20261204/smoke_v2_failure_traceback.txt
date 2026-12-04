@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "<root>\sim\materialflow\native_robot_cycle.py", line 550, in main
+    wet=NativeLineBridge(plan,args.output,wet_plc_port=15206,dose_grant=args.dose_coupling,resume=wet_resume)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<root>\sim\materialflow\native_line_bridge.py", line 59, in __init__
+    else:self.initial=self.call('initialize',payload,timeout=cfg['join_wall_timeout_s'])
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<root>\sim\materialflow\native_line_bridge.py", line 63, in call
+    if sequence is None:return super().call(operation,payload,timeout)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<root>\sim\processnet\bridge.py", line 67, in call
+    if reply['sequence']!=self.sequence or not reply['ok']:raise RuntimeError('FMU transaction rejected: '+str(reply))
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: FMU transaction rejected: {'sequence': 1, 'ok': False, 'error': "RuntimeError('Preserve existing local endpoint')"}

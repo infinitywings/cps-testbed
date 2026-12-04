@@ -1,0 +1,7 @@
+{
+  "component_expectation_met": false,
+  "case": "nominal",
+  "whole_testbed_qualified": false,
+  "development_unadmitted": true,
+  "error": "RuntimeError(\"Dry PLC owner did not report READY: b''\")"
+}

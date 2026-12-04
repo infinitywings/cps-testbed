@@ -1,0 +1,24 @@
+﻿python.exe : Traceback (most recent call last):
+At <root>\setup\launch_m1ea_20261204.p
+s1:67 char:5
++     & $Reader setup/gate_c_evidence.py $C --client-trace $T --output  ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File 
+"<root>\setup\gate_c_evidence.py", 
+line 400, in <module>
+    main()
+  File 
+"<root>\setup\gate_c_evidence.py", 
+line 394, in main
+    'witnesses': witnesses(a.case, a.client_trace, a.output), 'tool_sha256': 
+hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File 
+"<root>\setup\gate_c_evidence.py", 
+line 279, in witnesses
+    for z in samples[0]['commands_m_s']:
+             ~~~~~~~^^^
+IndexError: list index out of range

@@ -197,6 +197,101 @@ instance cleanly. No leftover process of this run remained, in WSL or on Windows
 - Finding for S1 and W3b: the native wet owner's endpoint is a second machine-wide single-instance resource, besides
   the OpenPLC control socket. Coupled runs and W3b wet runs cannot overlap on one machine.
 
+### smoke_v3: native finding at the first coupled PLC block (preserved, final)
+
+`outputs/s1_m1ea_20261204/smoke_v3/attempt_1`; wrapper classification `final`, Isaac activated. Wall time was 8 min
+in all, of which the native join took about 7 min.
+
+**What happened.**
+
+1. The H-fix dual plant ran under the plant PLC's wet part to the join at native 2,931.8 s (tick 29,318).
+   - Both lines finished their single-batch programmes (`phase: done`).
+   - The receivers held 19.78 kg (line 1, lane A) and 17.80 kg (line 2, lane B) against the 6.0 kg join rule.
+   - Gate C gc_v3 joined at 2,927 s.
+2. The driver parked the boundary pools: 21 bodies per lane, simulation disabled, invisible (`pools_parked`).
+3. At the first coupled dry PLC block (`dry_loop.scan_s`, tick 60), the slot encoder refused the zone images with
+   `ImageRefused('body without an identity slot in a zone image: A009')`. A009 is lane A's first pool body, never
+   supplied.
+
+**Diagnosis (code, confirmed against the stored run).** `instrument_image` places a body in a zone's `stopped` set
+when the body is:
+
+- in the zone's lane (y);
+- at the zone's deck height;
+- slower than `body_stopped_tolerance_m_s`.
+
+There is no x-range test. `body_parking_cell` parks the supplier's stock in line with each lane, at
+`package_root_z_m`, at rest. So every parked pool body is in the `stopped` set of every zone in its lane.
+
+- Under Python cell control (S0-1N, S0-2N) the extra stopped entries were inert.
+- Under the dry PLC with S1 W4 identity slots, every body in a zone image must hold a slot, and a pool body gets one
+  only through `dry_loop.bind_entry` when it is supplied.
+
+So no run combining `--boundary-supply` with `--cell-control plc_plant` can pass its first dry block. W4's acceptance
+used replays, and W2's runs used Python control, so neither met this combination.
+
+**Proposed revision 6 (declared, not run).** The 3-series budget is spent, so this revision is declared but not run.
+
+- Change: `instrument_image` skips items whose observer owner is the boundary supplier (`bsup.SUPPLIER`, the parked
+  stock beyond the boundary). The run's arguments are otherwise unchanged.
+- Rationale: a parked pool body is outside the modelled plant. No real zone sensor sees it.
+- Separate S1 question: should `stopped` (and `approach`) also require the body to be inside the zone's x range?
+  Pre-placed bodies anywhere in a lane also enter every zone's `stopped` mask. Gate C accepted that, because all of
+  them hold slots.
+- A rerun of M1e-a after revision 6 needs a new attempt budget from the caller.
+
 ## Results
 
-(appended after the run)
+M1e-a stopped at the attempt limit after 3 series:
+
+- two startup failures caused by the shared distro (environment);
+- one native finding at the first coupled dry PLC block.
+
+Most of the declared observations were therefore **not reached**:
+
+- D3: no grip occurred;
+- W2: no ingress, teleport settling or lid refill;
+- W4: `bind_entry` never ran;
+- W1: no boundary collection and no dock_full;
+- no capacity numbers.
+
+What was observed:
+
+| Item | Observation |
+| --- | --- |
+| R17, H-fix plant with the plant PLC to the join | Clean. 29,318 wet PLC transactions, one per tick. `audit_plant_wet_trace` passed W1-W6 (no bad images, sequences or commands; twin clean; rows and hash). The join came at native 2,931.8 s with receivers 19.78 / 17.80 kg and both lines `done`. One coupled step only. |
+| Dose coupling | `audit_dose_coupling`: D1-D3 and D5-D7 true; D4 (doses equal fills, at least two) false, because no fill happened. |
+| ROS 2 / job bridge startup | `audit_ros2_robot_trace` passed (1 request, 12 frames to 3.28 s, targets equal reference). `audit_robot_job_trace` passed (2 PLC scans forwarded, 1 job, bitwise recomputed). |
+| W2 pools | Parked with simulation disabled at tick 0, then refused by the PLC image encoder, as diagnosed above. |
+| Filling / packaging / boundary / filled-grip / cycle / recording readers | Refused with FileNotFoundError: a failed attempt has no `result.json`. The frozen-audit wrapper confirmed the source snapshots unchanged. |
+| `audit_dry_plc_trace` | Crashed: `KeyError('final_sim_s')` on `failure.json`. |
+| `gate_c_evidence` | Crashed: `IndexError`, no samples. `audit_gate_c` then failed on the missing evidence file. |
+| `diag_filler_head` | Empty lanes, no fills. |
+
+The reader rehearsal (D6) is incomplete, because no reader saw a supplied body, a recycled slot, a lid refill or an
+instruments-only grip. The two crashing readers should report a failed run rather than raise.
+
+## Findings for S1 and W3b
+
+1. **Blocking (S1, W2 × W4).** Parked boundary-pool bodies enter the dry PLC zone images (`stopped`), and the W4 slot
+   encoder refuses them at the first block. See revision 6 above. M1e-a should be rerun after the fix.
+2. **Machine-wide single-instance resources (S1 scheduling, W3b).** Two shared resources cannot be held by two
+   agents at once:
+   - the OpenPLC runtime's control socket, one per WSL distro;
+   - the native wet owner's fixed local OPC UA endpoint.
+
+   A coupled run and any W3b PLC replay or wet run cannot overlap; whichever starts second is refused cleanly. A
+   multi-hour coupled S1 run blocks all other PLC and native work on the machine. A lock or schedule is needed.
+3. **Checkout bytes.** Frozen gates hash the main checkout's exact bytes, which mix LF and CRLF. Only
+   `s1_campaign.source_matches` tolerates line endings, so a fresh `core.autocrlf=true` checkout is refused (capper
+   reference). S1 runs must use the main checkout, or a byte-mirrored one.
+4. **Driver failure path (fixed, revision 4).** `supply_events` was undefined when a failure occurred before the
+   supply setup. That masked the real error in the Kit stderr.
+5. **Readers on failed runs.** `audit_dry_plc_trace` and `gate_c_evidence` raise instead of reporting.
+6. **D3 instruments.** The S0-2N grip-load instruments existed only under drop recovery, which the PLC path refuses.
+   S1 needs `--grip-load-instruments` (revision 1) and the reader's instruments mode (revision 2), or an equivalent,
+   to judge D3.
+7. **Build admission.** A non-S1 plan cannot use `dual_build_v2`, because the F1 gate names v1 and `qualified_build`
+   is reserved for S1 plans. Development smokes run on v1, so v2 is first exercised by S1 itself.
+
+Evidence summaries (local paths replaced by `<root>`, no raw bulk): `docs/evidence/s1-m1ea-20261204/`.
