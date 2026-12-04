@@ -1,0 +1,9 @@
+runtime lock busy; w3b_merge_v2 waits (Windows side only)
+runtime lock acquired by w3b_merge_v2 after 10 min
+== S1 W3b merge check v2 2026-12-04T08:52:28.0665308-05:00 at 8d39b643b1b1c4626443fa40c9791f00c9284bbe
+c2p1d2_deny exit 0
+c3p1_replay exit 0
+compile plant gate C exit 0
+build_plant_gc exit 0
+== done 2026-12-04T09:37:26.9904713-05:00
+runtime lock released

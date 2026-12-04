@@ -165,8 +165,9 @@ R1 → CIP → R2 in 5,274 s with no state reset.
   - Revisions: R1 added a 0.25 kg purge before the wet run; R2 fixed the parity checker.
 - **Merge.** The auto-merged plant programs equal the generators' output on the combined W4
   and W3b templates; the hash files were regenerated. The dry program is byte-identical
-  to W4's. A merge check of the plant programs (release-hold parity, C2-P1, C3-P1,
-  gate-C build) is queued behind the M1e-a smoke so the two do not share the runtime.
+  to W4's. The plant-level merge check passed: release-hold parity (after the R2 re-read),
+  regenerated programs equal the committed ones, C2-P1 with both denials and C3-P1 with
+  six restarts reproduce their recorded chains, and the gate-C program builds.
 - **Started.** W5, the planned-stop PLC code (W3a design; wet words after QW117).
 
 **W4 merged: the dry PLC handles an unbounded body stream (4 December).**

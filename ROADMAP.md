@@ -37,8 +37,8 @@ run in this order; within a milestone, independent items run in parallel.
         a multi-batch programme would mix both batches in the receiver, so the driver refuses
         it until **W3b** (per-batch join, hold at release; Amendment 2) lands. W3b merged
         4 December ([W3b report](docs/scenarios/S1_W3B_PER_BATCH_JOIN_20261204_EN.md)): the
-        `first_batch` join and the release hold, with 0 PLC/twin differences. Its plant-level
-        merge check is queued. Still open: the plant-PLC regeneration for the S1 plan and the
+        `first_batch` join and the release hold, with 0 PLC/twin differences. The plant-level
+        merge check passed (C2-P1 and C3-P1 chains unchanged). Still open: the plant-PLC regeneration for the S1 plan and the
         planned stop (**W5**, in progress).
         Original text: One episode on one clock with
         the H-fix wet plant (`SLT-HFIX`), the wet and dry PLCs, and the Isaac dry cell

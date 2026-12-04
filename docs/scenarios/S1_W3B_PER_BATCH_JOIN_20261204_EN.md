@@ -456,3 +456,27 @@ Every share check passes at the 0.03 tolerance (`passed: true`).
   those keys; the resulting program has not been built.
 - **No planned stop** (W3a's design). Its wet words now start after QW117 (updated in the W3a
   report).
+
+## Merge into the W4 line (4 December)
+
+W3b was merged on top of W4 (merge c5971a9). The auto-merged `PlantControl.st` files equal the
+generators' output on the combined templates; only the `plan_constants.json` hashes were
+regenerated. The dry and robot-cell programs are byte-identical to W4's accepted ones, so W4's
+dry identities, slot parity and S0-6P runs stand. Dry and wet register ranges stay disjoint (dry
+QW 0–365, wet QW 400–517). The plant-level merge check
+([evidence](../evidence/s1-w3b-merge-20261204/)):
+
+| Item | Result |
+|---|---|
+| Unit tests (W1, W3a, W3b, W4, S0-6P, S0-1N v4; materialflow) | pass |
+| Release-hold variant of the combined gate-C program: hold parity | first summary `passed:false`, the same checker fault as W3b's R2; the R2 re-read of the stored run passes |
+| Release-hold parity on the recorded DC1 rows | pass |
+| Every program regenerated from its manifest equals the committed one | true |
+| C2-P1 replay, C2-P1d, C2-P1d2 | pass; chains 91acad49…, 2b779e59…, b123a5a7… (equal W1/W3b) |
+| C3-P1, six restarts | pass; chain 61221753… (equal W1/W3b) |
+| Gate-C default program compile and build | pass |
+
+The check ran in two launchers. v1 stopped in a wait cycle: its per-step wait treated W5's
+launcher as busy while W5 waited for v1. v2 ran the three remaining steps under the shared
+runtime lock (`setup/runtime_lock.ps1`); its first start aborted on a regular-expression error
+before any runtime step, and that log is kept.

@@ -1,0 +1,21 @@
+pre-wait for M1e-a ended after 12 min
+== S1 W3b merge check 2026-12-04T06:54:50.4273047-05:00 at f3bc0e9fb10a8a443247ed1fa439f60d40989131
+unit tests exit 0
+materialflow unit tests exit 0
+variant manifest exit 0
+gen plant gate C variant exit 0
+compile plant gate C variant exit 0
+build_plant_gc_variant exit 0
+parity_hold exit 1
+parity_recorded exit 0
+warning: in the working copy of 'plc/dry_line/DryLineControl.st', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'plc/plant/PlantControl.st', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'plc/plant_c2/PlantControl.st', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'plc/plant_gc/PlantControl.st', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'plc/robot_cell/RobotCellControl.st', LF will be replaced by CRLF the next time Git touches it
+regenerated programs equal the committed ones: True
+compile plant C2 exit 0
+build_plant_c2 exit 0
+c2p1_replay exit 0
+c2p1d_deny exit 0
+c2p1d2/c3p1/gc not run in v1: stopped at 08:41:35 to break a wait cycle with launch_w5_v1

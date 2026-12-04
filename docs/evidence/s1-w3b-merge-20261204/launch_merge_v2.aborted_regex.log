@@ -1,0 +1,8 @@
+The regular expression pattern \ is not valid.
+At <repo>\docs\evidence\s1-w3b-merge-20261204\launch_merge_v2.ps1:10 char:1
++ $Mnt = '/mnt/' + $Root.Substring(0, 1).ToLower() + ($Root.Substring(2 ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (\:String) [], RuntimeException
+    + FullyQualifiedErrorId : InvalidRegularExpression
+ 
+runtime lock busy; w3b_merge_v2 waits (Windows side only)

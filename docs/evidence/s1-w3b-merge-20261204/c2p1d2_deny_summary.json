@@ -1,0 +1,161 @@
+{
+  "case": "outputs/plant_plc_c1_20261117/c1_v1/attempt_1",
+  "mode": "deny",
+  "deny_kg": 2.5,
+  "deny_s": 30.0,
+  "build_receipt": {
+    "runtime_revision": "8d69d935a7915bef9b67bbea46cf87c68d112246",
+    "compiler_version": "0.7.0",
+    "compiler_revision": "fcccfbdf53704fad1f5e71dd2a05d440b9028b47",
+    "retain_shim": false,
+    "files": [
+      {
+        "path": "setup/gen_plant_c2_plc.py",
+        "sha256": "8a2f93b8b8af46f893b026d90cd9b45d02681877524e9a7f9d24799638fbf393",
+        "bytes": 6754
+      },
+      {
+        "path": "plc/plant_c2/PlantControl.st",
+        "sha256": "1bf061fbc9c070eacc29b4293a6e07f3aa462d4fabb06b3c7f7c8200ae747204",
+        "bytes": 235514
+      },
+      {
+        "path": "plc/plant/modbus_io.c",
+        "sha256": "3d04e22ae25ff33ec6cf03696d91f11cdf23d6f5d8e76517d2968a950785923f",
+        "bytes": 9864
+      },
+      {
+        "path": "external/openplc-runtime/build/plc_main",
+        "sha256": "2ad3997c890a8012d3c032defbfb12c0fa2537a41270a933f538f32fb7578079",
+        "bytes": 157920
+      },
+      {
+        "path": "outputs/s1_w3b_merge_20261204/plant_c2_build_acc/build/libplc_plant.so",
+        "sha256": "f5c5a9283ade02bee866ca15650693b2bd6be9ff01b8869ddaa8fbc683f1745c",
+        "bytes": 1013112
+      },
+      {
+        "path": "outputs/s1_w3b_merge_20261204/plant_c2_build_acc/build/cps_modbus.so",
+        "sha256": "8cfbc06a506971f3a4df0702b67b075a2daa8ec2704f965d0c5f3d20da4d122a",
+        "bytes": 16984
+      },
+      {
+        "path": "outputs/s1_w3b_merge_20261204/plant_c2_build_acc/build/cps_wet.so",
+        "sha256": "db991bf77818d3334c3c107fa6ab57c29f9fd4d56a9f55a8b289f149dac786f4",
+        "bytes": 16984
+      },
+      {
+        "path": "outputs/s1_w3b_merge_20261204/plant_c2_build_acc/generated/compile_receipt.json",
+        "sha256": "5469fb7f031592f132a83fee5d0ba1b3b4d3e4881e6c8553401f2bb5d93fb16e",
+        "bytes": 275
+      },
+      {
+        "path": "plc/plant_c2/plan_constants.json",
+        "sha256": "a05ac5820e5412461bf6092575ac60bea474164a6b5e3775289ab31a3e2f3aca",
+        "bytes": 10012
+      },
+      {
+        "path": "plc/wet_line/WetLineControl.st",
+        "sha256": "feaeeb0c03265583b837cc23b0fbee2799c90d455884bf721e82f93093c47db8",
+        "bytes": 27524
+      },
+      {
+        "path": "setup/gen_plant_plc.py",
+        "sha256": "64845b39d3e376e1903aad6564b61d6cd7bc0728c2f32a996c01ec7dcf244c31",
+        "bytes": 11482
+      },
+      {
+        "path": "plc/robot_cell/RobotCellControl.st.in",
+        "sha256": "83206a2679058acb8cf834155c630c6bff1ae160e87992fffa79eef833cf51aa",
+        "bytes": 51263
+      },
+      {
+        "path": "plc/dry_line/Stations.st.in",
+        "sha256": "c82631a105e8f26813bb93b050571dd8a70afe14f19cadb3c6654622cca088af",
+        "bytes": 11059
+      },
+      {
+        "path": "plc/dry_line/Transport.st.in",
+        "sha256": "cad39ba3da8b1eaffb6bae809782c035fb1c53a24419cebf6072d829fb385c6e",
+        "bytes": 12467
+      },
+      {
+        "path": "plc/dry_line/Outbound.st.in",
+        "sha256": "6529690d5eeba49898de37b5910f42dd6209f9f62e0a0eb43e830e2c8455d668",
+        "bytes": 13516
+      },
+      {
+        "path": "plc/dry_line/DryLineProgram.st.in",
+        "sha256": "780a60c260c49116452bf9c8c56994ff4c742b0d28139f3c27ab1756a56c38bb",
+        "bytes": 25092
+      },
+      {
+        "path": "setup/gen_dry_plc.py",
+        "sha256": "b4e70427e00e00b14fe667875ac80bd1c647ad937290b947c60c633d267cde7b",
+        "bytes": 19297
+      },
+      {
+        "path": "setup/gen_cell_plc.py",
+        "sha256": "45fac07dc6a5c8406089275fe11b399c2af8fe319f2e7365197801cf1a956a5e",
+        "bytes": 9462
+      },
+      {
+        "path": "sim/materialflow/cell_plc.py",
+        "sha256": "1919bed6acefd1e06bd836d2ba6d389f19503e42494faaad5ca05911a51bde86",
+        "bytes": 36023
+      },
+      {
+        "path": "sim/materialflow/dry_io.py",
+        "sha256": "3ee4a1edfd014e1408028042c512bc5bcf698c81d5bfdf6327c6c8808c5dbc32",
+        "bytes": 10679
+      }
+    ]
+  },
+  "stats": {
+    "wet": 28794,
+    "dry": 25490,
+    "dry_image_mismatch": 0,
+    "wet_nonhead_mismatch": 0,
+    "twin_recipe_diff": 0,
+    "twin_dose_diff": 0,
+    "protocol_errors": 0,
+    "request_not_granted_at_once": 0,
+    "head_ne_request": 0,
+    "request_ne_recorded": 0,
+    "wait_ticks": {
+      "A": 0,
+      "B": 300
+    },
+    "head_open_in_wait": 0,
+    "first_request_tick": 24065,
+    "grant_ticks": {
+      "A": [
+        24065,
+        24763,
+        25468,
+        26183
+      ],
+      "B": [
+        24365,
+        24763,
+        25468,
+        26183
+      ]
+    },
+    "appended_nonzero": 0
+  },
+  "dones": {
+    "A": 4,
+    "B": 4
+  },
+  "first_differences": [],
+  "chain_sha256": "b123a5a7f273fd75e2478661178fe59b12ac3e76117e76216f50509248eaac9d",
+  "steps": 5098,
+  "reported_kg": {
+    "A": 1.0035601966037575,
+    "B": 1.003560196602848
+  },
+  "restored_tick": 24365,
+  "passed": true,
+  "runtime_exit": 0
+}

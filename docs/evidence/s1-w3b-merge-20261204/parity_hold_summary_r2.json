@@ -1,0 +1,43 @@
+{
+  "revision": "R2",
+  "source_summary": "outputs\\s1_w3b_merge_20261204\\parity_hold\\summary.json",
+  "source_chain_sha256": "5ac424e8fea5bb144796d180ae6ace809f09e68d58b2d144bc86be8fec5354bc",
+  "source_passed": false,
+  "source_checks": {
+    "zero_differences": true,
+    "all_ticks": true,
+    "line1_held": true,
+    "line1_released_unheld": true,
+    "line1_second_release_after_drain": false,
+    "line1_one_episode": true,
+    "line1_heel_recorded": true,
+    "line2_held": true,
+    "line2_released_unheld": true,
+    "line2_second_release_after_drain": false,
+    "line2_one_episode": true,
+    "line2_heel_recorded": true,
+    "line1_charge_heels": true,
+    "line2_charge_heels": true
+  },
+  "expected_second_release_s": {
+    "1": 5992.4,
+    "2": 6092.4
+  },
+  "checks": {
+    "zero_differences": true,
+    "all_ticks": true,
+    "line1_held": true,
+    "line1_released_unheld": true,
+    "line1_one_episode": true,
+    "line1_heel_recorded": true,
+    "line2_held": true,
+    "line2_released_unheld": true,
+    "line2_one_episode": true,
+    "line2_heel_recorded": true,
+    "line1_charge_heels": true,
+    "line2_charge_heels": true,
+    "line1_second_release_on_first_drained_tick": true,
+    "line2_second_release_on_first_drained_tick": true
+  },
+  "passed": true
+}
