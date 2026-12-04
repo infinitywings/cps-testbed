@@ -272,8 +272,10 @@ class BatchCoupling(unittest.TestCase):
         self.assertNotIn('maximum_sim_s<=3600', s)
         self.assertIn('s1_caps=s1_campaign.check_horizon(args.maximum_sim_s,args.maximum_wall_s,args.order_count,plan)', s)
         self.assertIn("endswith(s1_campaign.admitted_build(plan,ROOT,f1_plan['build']))", s)
-        # W4's container-ingress refusal is unchanged; the batch refusal comes after the manifest, before Isaac.
-        self.assertIn('if dry_mode and any(stock.values()):', s)
+        # W4 (merged after W3a) lifted the container-ingress refusal and binds a PLC slot on entry instead;
+        # the batch refusal comes after the manifest, before Isaac.
+        self.assertNotIn('if dry_mode and any(stock.values()):', s)
+        self.assertIn('dry_loop.bind_entry(L,uid)', s)
         i, j, k = s.index("write('manifest.json',manifest)"), s.index('s1_campaign.check_batch_coupling(plan)'), s.index('from isaacsim import SimulationApp')
         self.assertLess(i, j)
         self.assertLess(j, k)
