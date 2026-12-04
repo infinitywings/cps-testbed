@@ -366,3 +366,48 @@ The two are equal for every input (`Mode`, `L.State` integers, `ResetNeeded` boo
 manifests, and a unit test asserts the new text. The acceptance then reruns from the start as
 `launch_w5_v2.ps1`
 (identical except its output folder `outputs/s1_w5_20261204_v2`).
+
+### Run v2 (4 December, revision R1): the C1 variant parity failed
+
+Launcher `launch_w5_v2.ps1` (log `docs/evidence/s1-w5-20261204/launch_w5_v2.log`). It waited 421 s
+Windows-side and 45 min on the runtime lock. Unit tests, the materialflow suite and the twin-only
+parity passed again. The variant, gate-C variant and default dry builds passed (R1 fixed the
+build).
+
+**`parity_plc` failed** (`v2_parity_plc_summary.json`):
+
+- Every dry transaction (K 10196, C 10196, S 5098) and every wet transaction (59,431) ran.
+- 0 wet command, status and number differences, and the probe was refused once.
+- From wet tick 56787 (2.4 s after the stop, line 1 at its release point), the twin reports line 1
+  held (code 8) while the PLC reports 0. From dry tick 147240 the twin reports `PStopWet` 0 while
+  the PLC reports 2. The PLC never reached STOPPED, so the restart at STOPPED was not exercised.
+- **Cause, found in the generated C++.** STruC++ passes a method's named arguments **by
+  position**. `LineRecipe.Scan` declares `DownstreamHold, ReleaseHold, ReleaseHoldMode,
+  PStopHold`, but W5 inserted `PStopHold := W_PHold` before `ReleaseHold` in the two calls. The
+  C++ call therefore passed `W_PHold` as `ReleaseHold`, `W_RHold` as `ReleaseHoldMode` and the
+  mode literal as `PStopHold`.
+  - In the variant run the line was held as a W3b release hold (`RHeldNow`), not a planned stop.
+    This explains why it neither released nor reported held.
+  - In the committed programs every one of the three values is FALSE, so their behaviour is
+    unchanged. In the gate-C variant (release hold on), however, `PStopHold` would have been the
+    constant TRUE.
+- The dry program (`plc/dry_line`) has no `LineRecipe`, so it is not affected. Its R4-P1 and S0-6P
+  steps in v2 ran on the final dry program.
+
+**Revision R2** (declared here, before the fix):
+
+- **Declaration order.** `PStopHold` is declared before `ReleaseHold, ReleaseHoldMode` in
+  `LineRecipe.Scan`'s `VAR_INPUT`, so the declaration order equals the order of the named
+  arguments in both calls.
+- **New unit test.** For every committed plant program and every generated variant, the test
+  asserts that each `Scan(...)` call's named arguments appear in the method's declaration order,
+  which guards against the positional mapping.
+- **Regeneration.** The committed plant programs are regenerated; the dry program does not change.
+- **Stopping v2.** v2 is stopped after its S0-6P steps (it is my process). Its C2/C3 steps would
+  run on a plant C2 program that R2 changes.
+- **Rerun.** `launch_w5_v3.ps1` reruns everything from the start in
+  `outputs/s1_w5_20261204_v3`. R4-P1 and S0-6P run again there, so v3 alone carries every verdict.
+
+v2 after the declaration: R4-P1 replay, gap and repeat and S0-6P received, diverted and refused
+exited 0 on the final dry program (summaries `v2_*`, identities in the final results below). I
+stopped the launcher during `build_plant_c2` (exit -1 in the log is that stop).
