@@ -544,3 +544,31 @@ tool, and in about 1 % of blocks the ledge share dips below 0.8. These are devel
 
 Two of the reader's checks fail only because `result.json` is missing: `hold_lock_profile_snapshot` and
 `lid_contact_instrument_recorded`. smoke_v4 has no lifted body, so it has 0 judged blocks.
+
+## Second continuation (4 December, after merge 8dd1418): revision 12 and smoke_v6
+
+The branch fast-forwards to codex/native-factory-loop at 8dd1418, which already contains M1e-a through a2dea1e. The
+fast-forward touches only documents and W3b merge-check evidence, so the EOL byte mirror (finding 3) is unaffected.
+
+**Revision 12, narrow form (declared before it is applied; chosen by the coordinator).** A zone sensor sees no body
+that `boundary_step` has collected at the boundary, that is, no body in `boundary_removals`. Such bodies have been
+moved beyond the dock end and their simulation is disabled. This mirrors revision 6: there, the supplier's parked
+stock is beyond the entry boundary; here, a collected body is beyond the exit boundary.
+
+The two filters move out of the Isaac driver into a pure helper, `sim/materialflow/zone_visibility.py`, with an
+offline unit test (`tests/test_m1ea_zone_visibility.py`). The test rebuilds finding 9 without Isaac:
+
+1. Build the dry PLC's slot table.
+2. Free A000's slot, as on shipment.
+3. Put A000 in a stopped set and build the outbound zone image.
+
+With the revision-6 filter alone, the image is refused (`ImageRefused`). With revision 12, A000 is not sensed, and
+the image encodes.
+
+The general zone x-range test on `stopped` remains the open S1 question, recorded with revision 6. Revision 12 does
+not settle it. Body handling elsewhere is unchanged: the removal itself, the custody record and the PLC's slot free
+on shipment.
+
+**smoke_v6.** It runs with the same launcher (`-Step run -Series smoke_v6 -Build v2`), under the runtime lock, with
+revisions 1 to 12 and the dev1 plan unchanged. The budget is one series. A smoke_v7 is allowed only if smoke_v6 fails
+before 600 s simulated on a new driver-only or reader-only fault, fixed by a revision declared here first.

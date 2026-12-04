@@ -29,6 +29,7 @@ from sim.materialflow.filling import Contents,FillerControl,FillerReading,body_p
 from sim.materialflow.wet_bridge import WetBridge
 from sim.materialflow.native_line_bridge import NativeLineBridge
 from sim.materialflow import s1_campaign
+from sim.materialflow import zone_visibility  # M1e-a revisions 6 and 12
 from sim.materialflow.capping import CapControl
 from sim.materialflow.weighing import WeighControl,WeighReading
 from sim.materialflow.handling import HandlingControl,HandlingDryChain
@@ -220,6 +221,7 @@ sources += [transfer_path,arm_path,grip_path,ROOT/arm_plan['robot_spec'],ROOT/'s
     ROOT/'sim/materialflow/native_robot_loading.py',ROOT/'sim/materialflow/ros2_arm.py',ROOT/'sim/materialflow/robot_motion_client.py',ROOT/'sim/materialflow/native_body_gripper.py',ROOT/'sim/robotcell/kinematics.py',ROOT/'setup/audit_capping.py']
 if proof_plan:sources += [proof_plan_path,ROOT/'sim/materialflow/q502.py',ROOT/'sim/materialflow/native_q502.py',ROOT/'sim/materialflow/contact_filters.py']
 sources += [unload_path,outbound_path,ROOT/'sim/materialflow/unloading.py',ROOT/'sim/materialflow/path_planning.py',ROOT/'sim/materialflow/native_cycle_robot.py',ROOT/'sim/materialflow/native_cycle_scene.py',ROOT/'sim/materialflow/native_receiving.py',ROOT/'sim/materialflow/receiving.py',ROOT/'sim/materialflow/receiving_observer.py',ROOT/'sim/materialflow/cell_control.py',ROOT/'sim/materialflow/native_recording.py',ROOT/'sim/materialflow/joint_encoder.py']
+sources.append(ROOT/'sim/materialflow/zone_visibility.py')  # M1e-a revisions 6 and 12: snapshotted with the driver
 sources += [ROOT/'sim/materialflow/inspect_handling.py',ROOT/'sim/materialflow/cell_plc.py',ROOT/'sim/materialflow/cell_plc_loop.py',
     ROOT/'sim/materialflow/wsl_stdio_relay.py',ROOT/'setup/own_cell_plc.py',ROOT/'plc/robot_cell/RobotCellControl.st',
     ROOT/'plc/robot_cell/modbus_io.c',ROOT/'plc/robot_cell/plan_constants.json',
@@ -770,11 +772,11 @@ def main():
             return items
         def instrument_image(items,tick):
             image={}
+            # M1e-a revisions 6 and 12: no zone sensor sees the supplier's parked stock or a body collected at the boundary
+            seen=zone_visibility.sensed(items,observer.items if supply else None,supplier=bsup.SUPPLIER if supply else None,removed=boundary_removals)
             for z in zones:
                 present=[];full=[];approach=[];seated=[];stopped=[]
-                for item,row in items.items():
-                    # M1e-a revision 6: the supplier's parked stock is beyond the boundary; no zone sensor sees it
-                    if supply and observer.items[item]['owner']==bsup.SUPPLIER and observer.items[item]['in_transit'] is None:continue
+                for item,row in seen.items():
                     lo,hi=row['aabb_min_cell_m'],row['aabb_max_cell_m'];p=row['position_cell_m']
                     force=row['support_forces_N'].get(z.id,[0,0,0])[2]
                     in_lane=lo[1]>=z.y-z.width/2 and hi[1]<=z.y+z.width/2
