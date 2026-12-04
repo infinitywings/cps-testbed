@@ -132,6 +132,25 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**W3a merged; W3b declared and started (4 December).**
+- **S1 plan.** `robot_packaging_native_line_hfix_s1_v1`, with 56 orders over 10,800 s:
+  - line 1 runs R1, CIP, R2 and line 2 runs R2, CIP, R1;
+  - 30 bodies and 30 lids per lane;
+  - wet stock, water and waste margins come from DC1.
+- **Campaign caps.** 10,800 s of simulation and 129,600 s of wall are admitted only for a
+  complete `s1_campaign` plan section, enforced in `sim/materialflow/s1_campaign.py`.
+- **H-fix build v2.** It differs from v1 only in its horizon (18,000 s); the Jacobians are
+  identical.
+- **Provenance and line endings.** `wet_sources` now covers the H-fix model closure.
+  Source checks accept files that differ only in line endings.
+- **C3 finding.** A C3 restart is a coordinated rollback of every process. It is
+  exercised at the planned stop.
+- **Per-batch join.** W3a found that the coupled worker joins only after a line's whole
+  programme ends, so two batches would mix in the receiver; multi-batch programmes are
+  refused until W3b lands. Amendment 2 declares W3b: a per-batch join with the hold at
+  release, because holding at charge would starve the cell (estimated 13–16 packages per
+  hour). W3b is running in parallel with W4.
+
 **Goal 2 M1c done: W1 PLC parity merged; W4 and W3a started (4 December).**
 - **W1 PLC parity.** The dry PLC and its Python twin now have the three nominal-operation
   behaviours that existed only in Python ([W1 report](scenarios/S1_W1_PLC_PARITY_20261203_EN.md)):

@@ -31,7 +31,13 @@ run in this order; within a milestone, independent items run in parallel.
         than the last (52 → 88 s). Find the cause from the stored runs, with no new
         physics, and decide whether it is a property of the held-input wet source or
         of the frozen plant.
-  - [ ] **M1b. Coupled runner for the frozen design.** One episode on one clock with
+  - [ ] **M1b. Coupled runner for the frozen design.** 4 December: the S1 plan, the
+        declared campaign caps and the H-fix build v2 (horizon only) are merged
+        ([W3a report](docs/scenarios/S1_W3A_RUNNER_CAMPAIGN_20261204_EN.md)). W3a found that
+        a multi-batch programme would mix both batches in the receiver, so the driver refuses
+        it until **W3b** (per-batch join, hold at release; Amendment 2) lands. Still open:
+        the plant-PLC regeneration for the S1 plan, which needs W4, and the planned stop.
+        Original text: One episode on one clock with
         the H-fix wet plant (`SLT-HFIX`), the wet and dry PLCs, and the Isaac dry cell
         using the frozen dry profiles. Gate C ran on the pre-H-fix plant (review R17).
   - [x] **M1c. Control-path parity for nominal operation.** Done 4 December: `dock_full`,
