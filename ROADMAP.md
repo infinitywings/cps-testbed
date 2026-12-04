@@ -23,7 +23,9 @@ run in this order; within a milestone, independent items run in parallel.
 
 - [ ] **M1. S1 prerequisites (Tier B).** Each item is declared first, then exercised
       by the shortest run that shows it.
-  - [ ] **M1a. Filler slowdown (review R13).** In S0-1N and S0-2N each fill took longer
+  - [x] **M1a. Filler slowdown (review R13).** Diagnosed 3 December
+        ([note](docs/scenarios/S1_M1A_FILLER_SLOWDOWN_20261203_EN.md)): the engineering runs' finite,
+        unreplenished 10 kg dosing buffer; S1 reports fill time against receiver mass. In S0-1N and S0-2N each fill took longer
         than the last (52 → 88 s). Find the cause from the stored runs, with no new
         physics, and decide whether it is a property of the held-input wet source or
         of the frozen plant.
