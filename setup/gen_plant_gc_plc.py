@@ -78,8 +78,11 @@ def main():
     a = p.parse_args()
     if a.manifest:
         m, src = json.loads(a.manifest.read_text()), a.manifest.absolute()  # S1 W4: absolute(), not resolve(): a junctioned outputs dir stays inside ROOT
-        if m['order_count'] != 4 or not m['plan']['native_line'].get('lane_heads'):
-            raise ValueError('A gate-C manifest (order count 4, dual native line) is required')
+        # Goal 2 M1e-a (docs/scenarios/S1_M1EA_SMOKE_20261204_EN.md): S1 W4 removed the order count baked into the dry
+        # program (completed ring, running count), so a run manifest of any order count >= 1 is admitted; the recorded
+        # gate-C manifest keeps its 4 and regenerates unchanged.
+        if type(m['order_count']) is not int or m['order_count'] < 1 or not m['plan']['native_line'].get('lane_heads'):
+            raise ValueError('A dual native-line run manifest with an order count >= 1 is required')
     else:
         m, src = manifest(a.plan, a.order_count)
     text, c, tables, r2c = c1.dry_text(m)

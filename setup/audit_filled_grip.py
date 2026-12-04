@@ -70,19 +70,27 @@ def lid_inside(lid,size,tray):
 
 def audit(folder):
     folder=Path(folder);m=load(folder/'manifest.json');r=load(folder/'result.json')
-    drop=m['drop_recovery']['plan'];lp=drop['load_path'];tray=drop['drop_tray'];receipt=drop['tray_receipt'];fr=drop['forced_release']
+    # Goal 2 M1e-a reader revision (docs/scenarios/S1_M1EA_SMOKE_20261204_EN.md): a run made with --grip-load-instruments
+    # and no drop recovery is judged on verdict items 1 (load path) and 2 (lids) only; a drop-recovery run is unchanged.
+    instruments_only='drop_recovery' not in m
+    if instruments_only and 'grip_load_instruments' not in m:raise ValueError('The run recorded neither drop recovery nor grip-load instruments')
+    drop=None if instruments_only else m['drop_recovery']['plan']
+    lp=(m['grip_load_instruments']['plan'] if instruments_only else drop)['load_path']
+    if drop:tray=drop['drop_tray'];receipt=drop['tray_receipt'];fr=drop['forced_release']
     transfer=m['robot_transfer_plan'];grip=json.loads((folder/'source'/transfer['gripper_plan']).read_text());package=m['package'];g=transfer['gravity_m_s2']
     dt=None
     block=lp['block_frames'];tol=lp['ledge_contact_point_tolerance_m'];size=package['body_size_m']
     checks={'source_snapshots':all(sha(folder/'source'/n)==h for n,h in m['source_sha256'].items()),
         'no_native_failure':not(folder/'failure.json').exists(),
-        'drop_profile_snapshot':m['drop_recovery']['path'] in m['source_sha256'],'contiguous_frames':True,
+        **({'instrument_profile_snapshot':m['grip_load_instruments']['path'] in m['source_sha256']} if instruments_only
+           else {'drop_profile_snapshot':m['drop_recovery']['path'] in m['source_sha256']}),'contiguous_frames':True,
         # Amendment 2: the acceptance run declares the self-locking hold.
         'hold_lock_profile_snapshot':'grip_hold_lock' in m and m['grip_hold_lock']['path'] in m['source_sha256'] and bool(r.get('grip_hold_lock'))}
     events=load(folder/'forced_release_events.json') if (folder/'forced_release_events.json').exists() else []
     starts=[e for e in events if e['event']=='forced_release_start']
     release=starts[0] if len(starts)==1 else None
-    uid_drop=fr['item_id']
+    if instruments_only:checks['no_forced_release']=not events
+    uid_drop=None if instruments_only else fr['item_id']
     # --- streaming pass -------------------------------------------------------------------------------------------
     point_error=0.;missing_points=0;points_frames=0;maximum_lid=0.;maximum_lid_all=0.;dropped_lid_contact=0.;lid_floor=set();robot_tray=0.
     blocks={};carry={};carries=[];frame_share=[];side_friction=[]
@@ -162,6 +170,18 @@ def audit(folder):
     checks['judged_blocks_for_every_lifted_body']=bool(lifted) and all(coverage.values())
     checks['body_in_tool_motion_bound']=all(c['maximum_motion_m']<=lp['body_in_tool_motion_max_m'] for c in carries)
     checks['tool_lid_contact_bound']=maximum_lid<lp['tool_lid_contact_max_N'] and abs(maximum_lid_all-r.get('maximum_tool_lid_contact_N',maximum_lid_all))<1e-5
+    if instruments_only:
+        # M1e-a: lid contacts must have been recorded as declared (the producer's maximum is present to cross-check).
+        checks['lid_contact_instrument_recorded']='maximum_tool_lid_contact_N' in r and bool(r.get('grip_load_instruments'))
+        return {'folder':str(folder),'passed':all(checks.values()),'checks':checks,'scope':'grip_load_instruments: S0-2N verdict items 1 and 2 only',
+            'judged_blocks':len(judged),'failing_blocks':bad[:20],'failing_block_count':len(bad),'judged_blocks_per_body':coverage,
+            'maximum_ledge_point_offset_from_start_of_step_poses_m':ledge_pairing_offset,
+            'per_frame_ledge_share_min_max':[min((x for x in frame_share if x==x),default=None),max((x for x in frame_share if x==x),default=None)],
+            'per_frame_side_friction_weight_fraction_min_max':[min(side_friction,default=None),max(side_friction,default=None)],
+            'carries':[{k:c[k] for k in ('uid','start_frame','end_frame','frames','maximum_motion_m')} for c in carries],
+            'maximum_contact_point_sum_error_N':point_error,'missing_point_pairs':missing_points,'contact_point_frames':points_frames,
+            'maximum_tool_lid_contact_N':maximum_lid,'maximum_tool_lid_contact_all_frames_N':maximum_lid_all,'lids_touching_floor':sorted(lid_floor),
+            'hold_lock_events':sum(1 for e in r.get('grip_hold_lock_events',[]) if e['event']=='lock'),'robot_or_production_performed':True,'whole_testbed_qualified':False}
     # --- drop and recovery -----------------------------------------------------------------------------------------
     mass=last['body_masses_kg'][uid_drop];weight=mass*g
     checks['exactly_one_forced_release_as_declared']=bool(release and release['item_id']==uid_drop and release['controller_state']==fr['controller_state']

@@ -75,6 +75,7 @@ parser.add_argument('--scrap-tray-exchange',action='store_true',help='S0-1N v4: 
 parser.add_argument('--grip-hold-lock',type=Path,help='S0-2N Amendment 2: declared self-locking jaw hold (configs/design/grip_hold_lock_v1.json)')
 parser.add_argument('--arm-velocity-feedforward',action='store_true',help='S0-2N Amendment 3: arm joint drives get the reference trajectory rate as velocity target')
 parser.add_argument('--drop-recovery',type=Path,help='S0-2N: declared drop tray, forced mid-carry release, grip-load instruments and controller drop recovery (configs/design/drop_recovery_v1.json)')
+parser.add_argument('--grip-load-instruments',type=Path,help='Goal 2 M1e-a: the S0-2N grip-load instruments alone, record only (jaw contact points; lid contacts with the jaws, the tool carrier and the floor), without the drop tray or the forced release (configs/design/grip_load_instruments_v1.json)')
 parser.add_argument('--development-unadmitted',action='store_true',help='Development diagnostic only: skip the source-matched Q502 preflight gates; the episode carries no qualification credit')
 args=parser.parse_args();args.output.mkdir(parents=True,exist_ok=False)
 design_path=ROOT/'configs/design/material_chain_v2.json';plan_path=args.plan.resolve()
@@ -88,6 +89,7 @@ if proof_plan is None:raise ValueError('Continuous cycle requires the actual Q50
 if args.case!='nominal' and not proof_plan.get('reject_recovery'):raise ValueError('Rejected-package recovery must be implemented and admitted before a full weak-closure cycle')
 # S0-1N v3: wall cap 36,000 s, since 3600 s of simulation takes about 27,000 s of wall at the measured 7.5x (acceptance v2).
 if args.drop_recovery and (args.cell_control!='python' or args.robot_jobs!='adapter'):raise ValueError('S0-2N drop recovery is declared for Python cell control only')
+if args.drop_recovery and args.grip_load_instruments:raise ValueError('The drop recovery profile carries its own grip-load instruments')
 # Goal 2 M1 W3a (D5): caps 3,600 s / 36,000 s for every plan; 10,800 s / 129,600 s only for a declared S1 campaign plan.
 s1_caps=s1_campaign.check_horizon(args.maximum_sim_s,args.maximum_wall_s,args.order_count,plan)
 s1_plan=s1_campaign.check_profiles(plan,args,ROOT)
@@ -292,6 +294,12 @@ if args.grip_hold_lock:
     lock_path=args.grip_hold_lock.resolve();hold_lock=json.loads(lock_path.read_text())
     sources.append(lock_path);manifest['source_sha256'][lock_path.relative_to(ROOT).as_posix()]=sha(lock_path)
     manifest['grip_hold_lock']={'path':lock_path.relative_to(ROOT).as_posix(),'plan':hold_lock}
+load_instruments=None
+if args.grip_load_instruments:
+    # Goal 2 M1e-a (docs/scenarios/S1_M1EA_SMOKE_20261204_EN.md): the S0-2N instruments, record only, for decision D3.
+    gli_path=args.grip_load_instruments.resolve();load_instruments=json.loads(gli_path.read_text())
+    sources.append(gli_path);manifest['source_sha256'][gli_path.relative_to(ROOT).as_posix()]=sha(gli_path)
+    manifest['grip_load_instruments']={'path':gli_path.relative_to(ROOT).as_posix(),'plan':load_instruments}
 supply=None
 if args.boundary_supply:
     # Goal 2 M1 D4 boundary supply actors (docs/scenarios/S1_W2_BOUNDARY_SUPPLY_20261203_EN.md).
@@ -505,6 +513,12 @@ def main():
             lid_map={uid:path for cap in cappers.values() for uid,path in cap.lid_paths.items()};lid_sensor_ids=list(lid_map)
             lid_filter_names=['ROBOT_JAW_MINUS','ROBOT_JAW_PLUS','ROBOT_CARRIER']+['DROP_TRAY:'+v.rsplit('/',1)[-1] for v in tray_paths]+['FLOOR']
             lid_sensor=RigidPrim(list(lid_map.values()),contact_filter_paths=robot.tool.jaw_paths+[robot.tool.tool_path]+tray_paths+['/World/Floor'],max_contact_count=8192)
+            robot.record_contact_points=True
+        elif load_instruments:
+            # M1e-a: the same jaw point and lid contact instruments, record only; no tray, no forced release.
+            lid_map={uid:path for cap in cappers.values() for uid,path in cap.lid_paths.items()};lid_sensor_ids=list(lid_map)
+            lid_filter_names=['ROBOT_JAW_MINUS','ROBOT_JAW_PLUS','ROBOT_CARRIER','FLOOR']
+            lid_sensor=RigidPrim(list(lid_map.values()),contact_filter_paths=robot.tool.jaw_paths+[robot.tool.tool_path]+['/World/Floor'],max_contact_count=8192)
             robot.record_contact_points=True
         bodies=RigidPrim(body_paths,contact_filter_paths=belt_paths+[v['contact_path'] for v in mechanisms.values()]+robot.contact_paths,max_contact_count=16384)
         write('mechanisms.json',mechanisms)
@@ -802,10 +816,11 @@ def main():
             items=snapshot()
             robot_raw=robot.read(frames)
             drop_row={}
-            if drop_plan:
-                tn=tray_sensor.get_contact_force_matrix(dt=dt).numpy()
-                if not np.isfinite(tn).all():raise ValueError('Non-finite robot/tray contact reading')
-                robot_tray=float(np.max(np.linalg.norm(tn,axis=2))) if tn.size else 0.;maximum_robot_tray_contact=max(maximum_robot_tray_contact,robot_tray)
+            if drop_plan or load_instruments:
+                if drop_plan:
+                    tn=tray_sensor.get_contact_force_matrix(dt=dt).numpy()
+                    if not np.isfinite(tn).all():raise ValueError('Non-finite robot/tray contact reading')
+                    robot_tray=float(np.max(np.linalg.norm(tn,axis=2))) if tn.size else 0.;maximum_robot_tray_contact=max(maximum_robot_tray_contact,robot_tray)
                 ln=lid_sensor.get_contact_force_matrix(dt=dt).numpy();lfr=np.zeros_like(ln)
                 if not np.isfinite(ln).all():raise ValueError('Non-finite lid contact reading')
                 ff,_,counts,starts=lid_sensor.get_friction_data(dt=dt);ff=ff.numpy();counts=counts.numpy();starts=starts.numpy()
@@ -819,7 +834,7 @@ def main():
                             lid_contacts.setdefault(lidid,{})[name]={'normal_N':ln[i,j].astype(float).tolist(),'friction_N':lfr[i,j].astype(float).tolist()}
                             if name.startswith('ROBOT_'):maximum_tool_lid_contact=max(maximum_tool_lid_contact,float(np.linalg.norm(total)))
                             if name=='FLOOR' and lidid not in lid_floor_contacts:lid_floor_contacts.append(lidid)
-                drop_row={'lid_contacts_N':lid_contacts,'robot_tray_contact_max_N':robot_tray,'forced_release':forced_release['state']}
+                drop_row={'lid_contacts_N':lid_contacts,'robot_tray_contact_max_N':robot_tray,'forced_release':forced_release['state']} if drop_plan else {'lid_contacts_N':lid_contacts}
             if proof_scene:proof_raw=proof_scene.read(frames,dt,items)
             if proof_scene:
                 n=np.array(proof_raw['robot_fixture_normal_forces_N']);f=np.array(proof_raw['robot_fixture_friction_forces_N'])
@@ -1190,6 +1205,7 @@ def main():
                 maximum_tool_lid_contact_N=maximum_tool_lid_contact,maximum_robot_tray_contact_N=maximum_robot_tray_contact,lid_floor_contacts=lid_floor_contacts,
                 drop_tray_custody={uid:row['owner'] for uid,row in observer.items.items() if row['owner']==drop_plan['drop_tray']['zone']},
                 drop_tray_paths=tray_paths)
+        if load_instruments:result.update(grip_load_instruments=True,maximum_tool_lid_contact_N=maximum_tool_lid_contact,lid_floor_contacts=lid_floor_contacts)
         if args.arm_velocity_feedforward:result.update(arm_velocity_feedforward=True)
         if hold_lock:result.update(grip_hold_lock=True,grip_hold_lock_events=robot.tool.lock_events)
         # S0-1N v3: the removals file exists even when nothing was removed (v2's boundary reader found no file).
