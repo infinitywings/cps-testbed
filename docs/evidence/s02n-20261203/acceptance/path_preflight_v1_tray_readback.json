@@ -1,0 +1,16 @@
+{
+  "folder": "outputs\\s02n_20261203\\path_preflight_v1",
+  "passed": true,
+  "checks": {
+    "source_snapshots": true,
+    "no_native_failure": true,
+    "unloaded_path_preflight": true,
+    "drop_profile_snapshot": true,
+    "contiguous_frames": true,
+    "robot_never_touches_tray": true
+  },
+  "frames": 32772,
+  "maximum_robot_tray_contact_N": 0.0,
+  "lowest_jaw_centre_above_rim_over_tray_m": 0.11800035715103152,
+  "whole_testbed_qualified": false
+}

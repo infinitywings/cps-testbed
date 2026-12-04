@@ -58,6 +58,13 @@ def audit(folder,*,packaging=False,robot_loading=False,robot_cycle=False,minimum
     # that left the model through a witnessed boundary exit is not judged for motion or final support after its exit tick.
     sink=robot_cycle and (m.get('outbound_plan') or {}).get('boundary_collection') is not None
     exited={uid:r['tick'] for uid,r in (result.get('boundary_removals') or {}).items()} if sink else {}
+    # Declared reader revision S0-2N v2: a body dropped by the declared forced release is not judged for sampled height or
+    # step after its release tick, and its ROBOT -> drop-tray transfer is an allowed physical transfer (its fall, rest and
+    # custody are read by setup/audit_filled_grip.py and the cycle reader's drop checks).
+    drop_plan=(m.get('drop_recovery') or {}).get('plan') if robot_cycle else None
+    dropped_from={e['item_id']:e['tick'] for e in (load(folder/'forced_release_events.json') if drop_plan and (folder/'forced_release_events.json').exists() else [])
+                  if e['event']=='forced_release_start' and e['item_id'] in (result.get('dropped_orders') or [])}
+    drop_zone=drop_plan['drop_tray']['zone'] if drop_plan else None
     body={i:[0.,0.,0.] for i in ids};tray=[0.,0.,0.];floor=[0.,0.,0.];numeric=[0.,0.,0.]
     capacity=p['cavity_volume_m3']*min(initial[L]['nozzleDensity'] for L in p['lanes'])
     previous_wet=initial;previous=None;samples=0;max_balance=[0.,0.,0.];max_properties=[0.,0.,0.]
@@ -115,12 +122,13 @@ def audit(folder,*,packaging=False,robot_loading=False,robot_cycle=False,minimum
                 max_properties[0]=max(max_properties[0],abs(row['body_masses_kg'][k]-mass))
                 max_properties[1]=max(max_properties[1],*[abs(a-b) for a,b in zip(row['body_com_m'][k],com)])
                 max_properties[2]=max(max_properties[2],*[abs(a-b) for a,b in zip(row['body_inertias_kg_m2'][k],inertia)])
-                if previous and not (item in exited and row['tick']>exited[item]):
+                after_drop=item in dropped_from and row['tick']>=dropped_from[item]
+                if previous and not (item in exited and row['tick']>exited[item]) and not after_drop:
                     delta=math.dist(row['items'][item]['position_world_m'],previous['items'][item]['position_world_m']);max_step=max(max_step,delta)
                     owners=[v.get('physical_owners',{}).get(item,'') for v in (previous,row)]
                     robot_leg=robot_loading and any(o in ('ROBOT','Q502') or o.startswith('transit:physical_robot_') for o in owners)
                     if not robot_leg:max_nonhandling_step=max(max_nonhandling_step,delta)
-                all_motion &= row['items'][item]['aabb_min_cell_m'][2]>=.12-.005 and row['items'][item]['body_path']=='/World/Bodies/'+item
+                all_motion &= (after_drop or row['items'][item]['aabb_min_cell_m'][2]>=.12-.005) and row['items'][item]['body_path']=='/World/Bodies/'+item
                 boxes[item]=world_bounds(row['items'][item],size)
                 max_bounds_error=max(max_bounds_error,*[abs(a-b) for a,b in zip(boxes[item][0]+boxes[item][1],row['items'][item]['aabb_min_world_m']+row['items'][item]['aabb_max_world_m'])])
                 support_history[-1][item]=sum(f[2] for group in normal_groups+('friction_forces_N',) for f in row['items'][item][group].values())
@@ -154,6 +162,7 @@ def audit(folder,*,packaging=False,robot_loading=False,robot_cycle=False,minimum
             allowed=(tx['sender']=='PICK_'+tx['item_id'][0] and tx['receiver']=='ROBOT') or (tx['sender']=='ROBOT' and tx['receiver']=='Q502')
             if robot_cycle:
                 allowed |= (tx['sender']=='Q502' and tx['receiver']=='ROBOT') or (tx['sender']=='ROBOT' and tx['receiver'] in {v[0] for v in outbound_paths.values()})
+                allowed |= tx['item_id'] in dropped_from and tx['sender']=='ROBOT' and tx['receiver']==drop_zone  # S0-2N v2
                 if tx['sender'] in outbound and tx['receiver'] in outbound:
                     path=outbound_paths[outbound[tx['sender']]['route']]
                     allowed |= tx['receiver'] in path and path.index(tx['receiver'])==path.index(tx['sender'])+1

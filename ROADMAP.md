@@ -80,3 +80,25 @@ Related work: [literature survey](docs/LITERATURE.md).
 Every gate is preregistered before it runs, run fresh, read by an independent reader,
 and every failure is kept beside its declared revision; see
 [CONTRIBUTING](CONTRIBUTING.md).
+
+**Tiered acceptance (from 3 December 2026).** S0-1N took seven launches over three days.
+Most of its failures were reader or tooling defects, and each one cost a full native rerun
+of several hours. Rigor is therefore matched to what a result is used for. Every failure
+is still kept and every revision is still declared before it is applied.
+
+- **Tier A: gate evidence.** Applies when a gate (G0–G7) closes, for example the G0 design
+  freeze or the G4 campaigns. Tier A runs are preregistered, long, native and fresh, and
+  are read by independent readers. A gate's long run exercises all the sub-phase
+  behaviours together, so it re-checks every Tier B result.
+- **Tier B: sub-phase engineering.** Applies to items such as S0-x and individual S2
+  cases. The work is declared first. The native run is the shortest one that exercises
+  the behaviour, for example two or three orders rather than twelve shipped bodies.
+  - **Reader-only faults.** If physics and control ran as declared and only a reader is
+    wrong, the fix is a declared reader revision and a re-read of the stored run. The
+    physics is not rerun.
+  - **Thresholds.** Pass/fail criteria cover only what later gates and the study rely
+    on. Finer quantities are reported, not judged.
+- **Reader rehearsal.** Before any native run longer than 30 minutes, every reader is run
+  on a short smoke run of the same configuration.
+- **Parallel work.** Python, PLC and reader work proceed in a separate worktree while
+  native runs are in progress.

@@ -19,6 +19,10 @@ from setup.audit_native_packaging import audit as packaging_audit
 from setup.audit_cycle_q502 import audit as proof_audit, expected_verdict
 from setup.robot_motion_readback import RobotMotionReadback
 
+# S0-2N reader revision v2: the forced release is applied at the scan of its start event, so the actuator-open force
+# limit appears in the stream from the next frame through the frame of the controller's own OPEN command.
+RELEASE_LAG = 1
+
 
 def records(path):
     with gzip.open(path,'rt',encoding='utf-8') as stream:
@@ -211,6 +215,15 @@ def audit(folder):
     checked={};seen_export=set();previous={};stable={};expired_rows=0;frame=0;previous_mode='OPEN';max_motion=max_reaction=max_load=max_bounds=0.;max_fk=[0.,0.];max_mount=[0.,0.];cap=records(folder/'capper_physics_witnesses.jsonl.gz')
     scan_frames=round(p['control_period_s']/dt)
     motion_readback=RobotMotionReadback(folder)
+    # S0-2N reader revision v2 (declared in docs/scenarios/S0_2_FILLED_GRIP_20261203_EN.md before any re-read): the declared
+    # self-locking hold and the declared forced-release window; the dropped body is not judged for frame-to-frame motion
+    # continuity after its release (setup/audit_filled_grip.py reads the fall and the rest in the tray).
+    hold_lock=(m.get('grip_hold_lock') or {}).get('plan');release_windows=[];dropped_from={}
+    if drop_plan:
+        fr=load(folder/'forced_release_events.json');ends=[e['frame'] for e in fr if e['event']=='forced_release_end_controller_commands_open']
+        for e in fr:
+            if e['event']=='forced_release_start' and e['item_id'] in dropped:
+                release_windows.append((e['frame']+RELEASE_LAG,min([x for x in ends if x>=e['frame']],default=e['frame'])+RELEASE_LAG));dropped_from[e['item_id']]=e['frame']
     exit_ticks={uid:v['tick'] for uid,v in (r.get('boundary_removals') or {}).items()} if op.get('boundary_collection') is not None else {}
     for a,b,qrow in itertools.zip_longest(records(folder/'handling_physics_witnesses.jsonl.gz'),records(folder/'outbound_physics_witnesses.jsonl.gz'),records(folder/'q502_physics_witnesses.jsonl.gz')):
         if a is None or b is None or qrow is None:raise ValueError('Primary robot/outbound/fixture streams have different horizons')
@@ -225,6 +238,10 @@ def audit(folder):
             predicted=root@forward(urdf,arm['flange_link'],dict(zip(spec['joints'],raw['joints'])))@correction@mount
             max_fk=[max(x,y) for x,y in zip(max_fk,difference(predicted,pose(raw['tool']['carrier'])))];max_mount=[max(x,y) for x,y in zip(max_mount,difference(pose(raw['tool']['carrier']),pose(raw['flange'])@mount))]
         force=grip['jaw_open_force_limit_N'] if previous_mode=='OPEN' else p['q502_soft_closing_force_N'] if previous_mode=='SOFT' else grip['jaw_force_limit_N']
+        # S0-2N reader revision v2: a HOLD under the declared self-locking hold carries the lock force limit while the tool
+        # reports itself locked; inside the declared forced-release window the actuator is open whatever the controller says.
+        if hold_lock and previous_mode=='HOLD' and raw['tool'].get('hold_locked') is True:force=hold_lock['lock_force_limit_N']
+        if any(s<=frame<e for s,e in release_windows):force=grip['jaw_open_force_limit_N']
         checks['actual_jaw_force_commands'] &= all(abs(v-force)<1e-6 for v in raw['tool']['jaw_force_limits_N'])
         if a['command'] and not a['command']['fault']:previous_mode=a['command']['grip_mode']
         normal=np.array(raw['jaw_normal_forces_N'],dtype=np.float32);friction=np.array(raw['jaw_friction_forces_N'],dtype=np.float32)
@@ -236,7 +253,7 @@ def audit(folder):
             if uid in exit_ticks and tick>exit_ticks[uid]:continue  # S0-1N: left the model at the boundary
             checks['primary_body_census_and_geometry'] &= uid in ids and body['body_path']=='/World/Bodies/'+uid
             lo,hi=world_bounds(body,m['body_size_m']);max_bounds=max(max_bounds,*[abs(x-y) for x,y in zip(lo+hi,body['aabb_min_world_m']+body['aabb_max_world_m'])])
-            if uid in previous and previous[uid][0]==frame-1:
+            if uid in previous and previous[uid][0]==frame-1 and not (uid in dropped_from and frame>=dropped_from[uid]):
                 delta=[x-y for x,y in zip(body['position_world_m'],previous[uid][1]['position_world_m'])]
                 max_motion=max(max_motion,math.dist(delta,[v*dt for v in body['velocity'][:3]]))
             previous[uid]=(frame,body)

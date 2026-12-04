@@ -1,0 +1,7 @@
+dt 0.008333333333333333
+release {'A001': (59988, 299940)} exits {'A000': 297000, 'B000': 383130, 'B001': 518400, 'A002': 611730, 'B002': 697740}
+motion >=2mm by uid: {'A001': (13, 60054, 60125, 0.0064)}
+jaw mismatches (mode, limit, locked): n, first, last: {('HOLD', 40.0, True): (31868, 22575, 117558), ('HOLD', 10.0, False): (120, 59989, 60108)}
+lid steps >=12mm after exemptions: {'LA001': (10, (60116, 0.0126), (60140, 0.0145))}
+
+[exited with code 0]

@@ -89,6 +89,11 @@ def audit(folder,*,robot_loading=False,robot_cycle=False):
     # (the Q502 proof reader checks the exchange itself).
     if robot_cycle and m.get('scrap_tray_exchange'):
         lid_exit.update({l['lid_id']:e['tick'] for e in r.get('scrap_tray_exchanges') or [] for l in e['lids']})
+    # Declared reader revision S0-2N v2: the lid of a body dropped by the declared forced release is not judged for sampled
+    # steps after the release tick (setup/audit_filled_grip.py reads where it lands and that it never touches the floor).
+    if robot_cycle and (m.get('drop_recovery') or {}).get('plan') and (folder/'forced_release_events.json').exists():
+        lid_exit.update({e['lid_id']:e['tick'] for e in load(folder/'forced_release_events.json')
+                         if e['event']=='forced_release_start' and e.get('lid_id') and e['item_id'] in (r.get('dropped_orders') or [])})
     with gzip.open(folder/'capper_physics_witnesses.jsonl.gz','rt',encoding='utf-8') as stream:
         for line in stream:
             row=json.loads(line);L=row['lane'];f=row['frame'];frame_count[L]+=1

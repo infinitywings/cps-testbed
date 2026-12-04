@@ -323,6 +323,80 @@ this configuration only, so the acceptance run's own cycle and boundary readers 
 the S0-1N properties (six orders, both routes, removals, custody) under it. A separate
 S0-1N rerun is not part of S0-2N.
 
+## Acceptance v1 (3 December): FAIL in the cycle reader, preserved
+
+The preflight and its three readers passed. `acceptance_v1` ran from 17:47 to 20:56 (six
+orders, 1,164 s simulated). The filled-grip reader and the boundary reader pass. The cycle
+reader fails three of its checks:
+
+- `conservative_fill_closure_and_global_custody`: the packaging and filling sub-checks
+  `no_mass_mirror_pose_change_or_sampled_fall`, `dry_geometry_and_all_custody_replay` and
+  `no_sampled_lid_teleport` failed;
+- `actual_jaw_force_commands`;
+- `continuous_original_body_motion`.
+
+**Diagnosis.** A diagnostic pass over the stored primary streams attributed every failing
+sample. The diagnostic script is preserved with the readbacks.
+
+- **A001 motion.** 13 frames (60,054–60,125) exceed the 2 mm motion residual, with a
+  maximum of 6.4 mm. All of them are A001 after its forced release (start frame 59,988),
+  at the impact in the tray.
+- **LA001 steps.** 10 sampled lid steps of at least 12 mm, all LA001 after the release.
+- **A001 height.** Only A001 has sampled heights below the 0.115 m floor, all of them while
+  it lies in the tray.
+- **Drop custody.** The filling reader's list of allowed transfers has no
+  `ROBOT → DROP_TRAY`.
+- **Jaw force under HOLD, locked.** 31,868 HOLD frames carry 40 N, and the tool reports
+  itself locked in every one. This is the declared `lock_force_limit_N` of the
+  self-locking hold (Amendment 3); the reader still expects the 2 N closing limit.
+- **Jaw force during the release.** 120 frames (59,989–60,108) carry the 10 N open limit
+  while the controller commands HOLD. This is the declared actuator-level forced release.
+- **Other bodies.** No other body or lid fails any of these checks. With the reader's own
+  boundary-exit exemptions applied, B000–B002 show no residual.
+
+These are gaps in the reader. The physics and the control ran as declared:
+- **Item 5 too narrow.** The cycle-reader revision under item 5 exempted the dropped
+  body only from the export and handoff requirements.
+- **Hold lock not in the reader.** No reader revision followed the hold lock of
+  Amendment 3.
+- **Reader not rehearsed.** The cycle reader was not run on the smoke runs, so neither
+  gap showed before the 3-hour run.
+
+## Reader revision v2, declared before any re-read (3 December)
+
+This follows the tiered-acceptance rule ([ROADMAP](../../ROADMAP.md), Working rules).
+S0-2N is a Tier B sub-phase, and the fault is in the reader only. The fix is therefore a
+declared reader revision followed by a re-read of the stored `acceptance_v1`, with no new
+physics run. The revision is limited to the declared drop and the declared hold lock:
+
+1. **Dropped body and its lid (`setup/audit_native_filling.py`,
+   `setup/audit_native_packaging.py`, `setup/audit_robot_cycle.py`).** This applies to a
+   body listed in `dropped_orders` with a `forced_release_start` event.
+   - From its release tick it is not judged for sampled height, sampled step, or
+     frame-to-frame motion continuity. Its lid is not judged for sampled steps.
+   - Its `ROBOT → <drop tray zone>` transfer is an allowed physical transfer in the
+     custody replay.
+   - The filled-grip reader already judges its fall, its rest in the tray, the lid
+     landing and floor contact. The cycle reader's `dropped_orders_reconciled_into_tray`
+     judges its reconciliation and custody.
+2. **Jaw force expectation (`setup/audit_robot_cycle.py`).**
+   - While the controller commands HOLD under a declared hold-lock profile and the tool
+     reports `hold_locked`, the expected limit is the profile's `lock_force_limit_N`.
+   - Inside the declared forced-release window, the expected limit is
+     `jaw_open_force_limit_N`. The window runs from one frame after
+     `forced_release_start` to the frame of the controller's own OPEN command.
+   - Every other frame keeps the v1 expectation.
+3. **No threshold changes.**
+4. **Regression.** Without a drop-recovery profile and without a hold lock, every
+   changed line is inactive. Re-reading S0-1N `acceptance_v5` with the revised cycle
+   reader must reproduce its stored readback, apart from the auditor hashes.
+
+**Verdict.** S0-2N passes when the re-read of `acceptance_v1` passes the revised cycle
+reader and the v5 regression is identical. The filled-grip and boundary readbacks stand
+as recorded. The v1 cycle readback is kept as
+`acceptance_v1_cycle_readback.json`; the re-read writes
+`acceptance_v1_cycle_readback_v2.json`.
+
 ## Scope and limits
 
 - **Declared modelling limits.** The liquid is rigid mass in the body: no slosh and no
