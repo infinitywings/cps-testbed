@@ -2422,7 +2422,9 @@ transactions ran with equal output images.
     `configs/design/material_chain_v2.json`). What was missing is a frozen choice
     where these conflict, plus the qualification each choice needs. Each item below
     states the choice, the reason, what it supersedes, and the acceptance check that
-    closes it. None of these checks has run yet.
+    closes it. None of these checks had run when this was declared. As of 3 December,
+    S0-1 to S0-4 and S0-6 have closed and S0-5 is deferred until after S1; see the
+    results below and the "S0 status, 3 December" entry.
   1. **External support: the native powered dock, with a declared boundary sink.**
      - **Choice.** Freeze the receiving topology already used by F2, F2-R and Gate C
        (`configs/design/outbound_receiving_v3.json`, `sim/materialflow/receiving.py`):
@@ -2466,6 +2468,17 @@ transactions ran with equal output images.
          (the drop/scrap tray), never a lost body. This makes the earlier failed
          drop-recovery test (`ROBOT_BODY_HANDLING_PROGRESS_EN.md`, lines 124–131) a
          required pass.
+     - **Revised before the S0-2N acceptance run (3 December, declared in
+       `docs/scenarios/S0_2_FILLED_GRIP_20261203_EN.md`, Amendments 2 and 3).** The
+       2 N locating close stays, but once a HOLD close has settled, each jaw is locked
+       at its measured position with a 2 N preload and a 40 N force limit
+       (`configs/design/grip_hold_lock_v2.json`). Any non-HOLD command, including the
+       forced release, restores the 2 N drive at once. The drop tray is
+       `configs/design/drop_recovery_v2.json`, and the arm joint drives receive a
+       velocity feedforward (`--arm-velocity-feedforward`, native motor-target path
+       only). The frozen gripper is therefore the tuple `body_gripper_v4` +
+       `grip_hold_lock_v2` + `drop_recovery_v2` + feedforward. The "jaws only locate,
+       at 2 N" wording above describes the close, not the locked hold.
   3. **Station purpose: WEIGH checks, Q502 proves closure retention.**
      - **Choice:**
        - **WEIGH** is the pre-robot check: gross mass, identity and lid presence.
@@ -2477,6 +2490,10 @@ transactions ran with equal output images.
        closure, and Gate C passed.
      - **Declared scope.** Q502 tests whether a closure can be told apart, not whether
        it seals.
+     - **Current profile (1 December):** `configs/design/q502_retention_v9.json`, v8 plus
+       one key. A loose lid between 1.35 and 1.6 mm off-centre is tested and rejected
+       rather than held INDETERMINATE
+       (`docs/scenarios/Q502_LOOSE_LID_20261201_EN.md`). S0-1N v5 and S0-2N ran on v9.
      - **Acceptance (S0-3):** none beyond the existing evidence. S1 must run at least
        one weak-closure body per campaign so the REJECT route stays exercised.
   4. **Timing: capacity comes from measured native stage events, not from
@@ -2588,6 +2605,11 @@ transactions ran with equal output images.
     1.853–2.022 N, the F2-R weak-closure REJECT, and Gate C's REJECT routing of A000
     and A001.
   - **S1 obligation:** at least one weak-closure body per campaign.
+  - **Correction (3 December, G0 review R4).** WEIGH's precheck verdict is computed and
+    logged (`weighing.py`, PLC `ClaimOk`) but routes nothing; there is no pre-robot
+    reject path. WEIGH is therefore a non-routing record of gross mass, identity and lid
+    presence, and Q502 is the only routing outcome. See
+    `docs/scenarios/G0_DESIGN_FREEZE_20261203_EN.md`, §7.
 - **S0-6 code result (24 November): reconciliation implemented and unit-tested. Its
   native exercise is still open.**
   - **New method.** `ReceiverReservations.reconcile_held` in
@@ -2620,10 +2642,12 @@ transactions ran with equal output images.
     - a forged checkpoint.
 
     All 34 transfer tests and all 18 materialflow test modules pass.
-  - **Still open for S0-6.** The dry PLC's outbound program
+  - **Still open for S0-6** (as of 24 November). The dry PLC's outbound program
     (`plc/dry_line/Outbound.st.in`) can request reconciliation but does not decide
     it; that wiring is done with S2. S2's lost-receipt and jam/drop cases must end in
-    one of the three outcomes, with full timestamps.
+    one of the three outcomes, with full timestamps. *Superseded 3 December: the PLC
+    wiring was brought forward and passed as S0-6P; see below. The native S2 cases
+    remain with S2.*
 - **S0-1 code result (25 November): boundary sink and dock back-pressure
   implemented and unit-tested; the native acceptance run has not run yet.**
   - **Profile.** `configs/design/outbound_receiving_v4.json` is v3's topology
@@ -2647,11 +2671,63 @@ transactions ran with equal output images.
     request before the last zone, timer restart, pause and resume, full dock
     refusing only its own route, three occupied zones still admitting, unchanged
     v3 behaviour, and an invalid rest time. All 164 materialflow tests pass.
-  - **Still open for S0-1.** The native removal hook (deactivating the shipped
-    body's rigid body at the boundary, outside the PhysX views) and the acceptance
-    run: at least 6 bodies per route through the dock to the sink, support contact
-    on every zone transit, no removal before the last zone, and back-pressure with
-    collection paused.
+  - **Still open for S0-1** (as of 25 November). The native removal hook (deactivating
+    the shipped body's rigid body at the boundary, outside the PhysX views) and the
+    acceptance run: at least 6 bodies per route through the dock to the sink, support
+    contact on every zone transit, no removal before the last zone, and back-pressure
+    with collection paused. *Closed 3 December by S0-1N acceptance v5; see below.*
+- **S0-1N result (3 December): PASS on acceptance v5.** Report:
+  `docs/scenarios/S0_1_BOUNDARY_SINK_20261201_EN.md`.
+  - 12 bodies shipped, 6 per route (A000–A005 on REJECT, B000–B005 on GOOD). Each was
+    exported over a supported receiver, carried zone by zone, removed from the last
+    zone after at least 60 s of rest, and shipped only once no zone image showed it.
+  - Collection was paused from tick 0. There were 30 `dock_full` refusals, all with a
+    full dock, none faulting the cell; collection resumed after the declared 60 s hold.
+  - About 19.7 bodies per simulated hour over the whole 2196 s run, including the hold
+    and the cold start. This is reported, not judged.
+  - v1b, v2, v3 and v4b failed and are kept, each beside its declared revision. Under
+    Python cell control only.
+- **S0-2N result (3 December): PASS on cycle-reader revision v2.** Report:
+  `docs/scenarios/S0_2_FILLED_GRIP_20261203_EN.md`.
+  - Load path: 3,221 six-frame blocks judged, 0 failing. Lid contact in controlled
+    handling 0.0 N. Every Q502 and outbound handoff qualified.
+  - Drop: one forced release of A001 at `Q_HOVER`. The body and its lid come to rest in
+    the drop tray. The controller detects the drop within 1 s, reconciles the Q502
+    transfer `RECONCILED_DIVERTED` into the tray, and resumes picking 71.45 s later.
+    Every original body is accounted for.
+  - Acceptance v1 failed in the cycle reader only (the declared drop and the declared
+    hold lock were not exempted). The failed readback is kept. Revision v2 was declared
+    before the stored run was re-read; the physics was not rerun. The S0-1N v5
+    regression re-read is identical apart from hashes.
+- **S0-6P result (3 December): PASS.** Report:
+  `docs/scenarios/S0_6_PLC_RECONCILIATION_20261203_EN.md`.
+  - The dry PLC requests reconciliation of a held robot delivery
+    (`ORecReq`/`ORecSeq`), Python decides it (`reconcile_held`), and the PLC applies
+    only the decided outcome (`ORecAck`/`ORecReason`; RState 6 received, 7 diverted).
+    A refused witness leaves the hold and the request in place.
+  - The registers are appended (IW 519 → 522, QW 300 → 304). The R4-P1, C2-P1 and
+    C3-P1 identities reproduce with 0 mismatches and the appended words at zero.
+  - The witnesses in the end-to-end test are synthetic and declared as such; native
+    witnesses and the native lost-receipt and jam/drop cases stay with S2.
+- **S0 status, 3 December.** S0-1, S0-2, S0-3, S0-4 and S0-6 are closed; S0-5
+  (concentration) is deferred until after S1, as declared on 24 November. The wet
+  H-fixes passed HF0–HF2 on 30 November and the wet line requalified 8 of 8 on
+  1 December (`docs/scenarios/WET_HFIX_DECLARATION_20261130_EN.md`,
+  `docs/scenarios/WET_HFIX_REQUALIFY_20261130_EN.md`). What remains for G0 is the
+  review package and the design-freeze record (issue #9).
+  - **Control-path parity, stated for the freeze.** These mechanisms run today in
+    Python cell control only; the dry PLC has no counterpart:
+    - boundary collection and the shipped record (S0-1);
+    - the `dock_full` reservation refusal (S0-1);
+    - drop detection and the drop-tray reconciliation of the Q502 transfer (S0-2).
+
+    FAULT_HELD reconciliation of the outbound robot delivery is in both: the PLC
+    requests and applies, Python decides (S0-6P). The hold lock and the arm
+    feedforward are actuator-level behaviour of the native plant, not controller logic,
+    so they need no PLC counterpart. Porting the three Python-only mechanisms to the dry
+    PLC is listed as S1/S2 work. Until then, any campaign that runs the dry chain on the
+    PLC must either run without those mechanisms (no paused collection, no forced drop)
+    or declare that the cell is under Python control.
 - **S1. Campaigns (G4).** Both lines through at least two production cycles each,
   with CIP, recipe change and a planned stop. Report capacity, backlog and stock
   trajectories, with no state reset.

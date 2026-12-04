@@ -21,7 +21,8 @@ Done when all of these pass, each by its own preregistered reader. The two H-fix
 on 1 December ([report](docs/scenarios/WET_HFIX_REQUALIFY_20261130_EN.md)). S0-1 passed natively on 3 December
 ([report](docs/scenarios/S0_1_BOUNDARY_SINK_20261201_EN.md)). S0-2 (filled grip and drop recovery) and S0-6 (PLC
 reconciliation wiring) passed on 3 December ([S0-2](docs/scenarios/S0_2_FILLED_GRIP_20261203_EN.md),
-[S0-6P](docs/scenarios/S0_6_PLC_RECONCILIATION_20261203_EN.md)). Next: the G0 review package.
+[S0-6P](docs/scenarios/S0_6_PLC_RECONCILIATION_20261203_EN.md)). The G0 review package is assembled and the
+[design-freeze record](docs/scenarios/G0_DESIGN_FREEZE_20261203_EN.md) awaits the PI's review.
 - [x] **H-fix: mix-low switch** ([#1](https://github.com/infinitywings/plantarena/issues/1)) reads the combined mix inventory with hysteresis; a
       driven drain to the switch shows no chatter.
 - [x] **H-fix: isolating recirculation valve** ([#2](https://github.com/infinitywings/plantarena/issues/2)); a stopped recirculation passes no flow
@@ -45,7 +46,7 @@ Concentration and condensation (S0-5) stay in G1 but start after S1, as declared
 
 | Gate | Status | Milestone work |
 |---|---|---|
-| G0 Process rationale | 🚧 | S0-1 ✅ (native, 3 December), S0-2 ✅ (native, 3 December), S0-3 ✅, S0-4 ✅, S0-5 (after S1) ⬜, S0-6 ✅ (PLC wiring, 3 December), review package ⬜ |
+| G0 Process rationale | 🚧 | S0-1 ✅ (native, 3 December), S0-2 ✅ (native, 3 December), S0-3 ✅, S0-4 ✅, S0-5 (after S1) ⬜, S0-6 ✅ (PLC wiring, 3 December), review package 🚧 (freeze proposed, awaiting PI review) |
 | G1 Wet loop | 🚧 | Lines, CIP, filling and switches ✅; mix-low hysteresis ✅ (HF1); isolating recirculation valve and inlet-high hysteresis ✅ (HF2); requalification ✅ (RQ-HFIX, 8/8); STAG-OPEN ⬜; concentration and condensation ⬜ |
 | G2 Discrete loop | 🚧 | Fill to GOOD/REJECT export ✅; external container ingress ⬜; supported dock and boundary sink (S0-1) ✅; filled grip and drop recovery (S0-2) ✅ |
 | G3 Control and clock | ✅ | R1–R4, C1–C3, Gate C (19 November) |

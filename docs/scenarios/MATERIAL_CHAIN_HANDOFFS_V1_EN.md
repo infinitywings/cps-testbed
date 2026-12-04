@@ -1,5 +1,9 @@
 # Material Handoff Contract
 
+> **Superseded in part (3 December 2026, G0 review R1).** §3–4 no longer match the code. The
+> current reservation and timeout semantics are in
+> [G0_RESERVATION_TIMEOUT_SEMANTICS_20261203_EN.md](G0_RESERVATION_TIMEOUT_SEMANTICS_20261203_EN.md).
+
 26 October 2026. Companion to [Continuous Material Chain Design](MATERIAL_CHAIN_V1_EN.md). This is a proposed interface contract; no runtime implements all of it yet.
 
 ## 1. Ownership and facts

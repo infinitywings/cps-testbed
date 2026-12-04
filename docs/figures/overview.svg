@@ -85,7 +85,7 @@
 <text x="1096" y="1100.5" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Customer collection</text>
 <text x="1096" y="1118.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">boundary sink (S0-1)</text>
 <text x="64" y="76" font-size="28" font-weight="700" fill="#1f2933" text-anchor="start">PlantArena: boundary and components</text>
-<text x="64" y="107" font-size="15" font-weight="400" fill="#52606d" text-anchor="start">What the testbed contains, what plugs into it, and where material enters and leaves. Status as of 30 November 2026.</text>
+<text x="64" y="107" font-size="15" font-weight="400" fill="#52606d" text-anchor="start">What the testbed contains, what plugs into it, and where material enters and leaves. Status as of 3 December 2026.</text>
 <text x="84" y="187" font-size="13" font-weight="700" fill="#5a3f94" text-anchor="start" letter-spacing="0.06em">OUTSIDE THE TESTBED · EXPERIMENT LAYER (PLUGS IN THROUGH VERSIONED INTERFACES, G6)</text>
 <text x="84" y="459" font-size="13" font-weight="700" fill="#1f2933" text-anchor="start" letter-spacing="0.06em">TESTBED BOUNDARY · CAUSALLY CLOSED PLANT AND CONTROL ON ONE CLOCK</text>
 <text x="204" y="373" font-size="13" font-weight="400" fill="#52606d" text-anchor="start">runs</text>

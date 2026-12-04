@@ -1,0 +1,2088 @@
+{
+ "generated_by": "setup/cycle_chart_carry_forward.py",
+ "clock": "seconds = tick / 600 (dry cell clock)",
+ "sources": {
+  "gc_v3": {
+   "folder": "outputs/plant_gc_20261118/gc_v3/attempt_1",
+   "sha256": {
+    "loading_controller_events.json": "89d9b0c8a804f97bc43a90e05e4885513a3eec94efecadb1d0e2f6c8e88ccdcc",
+    "cell_order_events.json": "18a9339afa1c016be84754f7239f898cab676a01245498f873d3822fc276f390",
+    "filler_events.json": "28082913b749680ba7d70786ed12c669649685cb85b048258e4aeed6bef4417e",
+    "capper_controller_events.json": "b763cce47d4f8e53ceb33670dc7f757a4a20f2e3e9b70ea61a43ab9699d5baad",
+    "physical_transfers.json": "2960d616a74a38f6f501f3d3a570ed7cc7a9d1040bf5562a809feb22aa90e4ba",
+    "outbound_message_events.json": "2ff4af0ae4650546eabc0dfe901507d760ed743b03d07867554a774126e7297b",
+    "manifest.json": "bef0d194cf0181a79d8d5a808021498cda1d43a17adb83a0f5835f4f85af487c"
+   }
+  },
+  "s01n_v5": {
+   "folder": "outputs/s01n_20261201/acceptance_v5",
+   "sha256": {
+    "loading_controller_events.json": "1c1ad73a818510f492902ab61afda97f24937542a104db8779c75c765db5a04b",
+    "cell_order_events.json": "281e1df8a2f86b0871d6fc7e802ae9cd11400e0f7a917592f4943a14f9bad01e",
+    "filler_events.json": "d9670d2da102cdaeff13fc9aa9553a57529574d614d386f7c52e52757870b406",
+    "capper_controller_events.json": "b1c942a931d6d72eb7093a2d328ce0fe9320857cfc5259b61f6490f09dbfea29",
+    "physical_transfers.json": "c13daab3d260b490a1eb7f5c45cbdda7fa1e4dc745fd066d1c581edd3af05993",
+    "outbound_message_events.json": "4bf9ee1d8d99411f762d2f7fa9eb6c6e3578d0a0bacc69ef3eced2326be092d5",
+    "boundary_removals.json": "b1925a673189ed791f3baf72a9a1003fb9fe2dbbe80c5a77a4c5b7470717781c",
+    "manifest.json": "585f8e5fc1bf8a495b1d2e46d28301610364e8b6b42c04c256115d96c09097fb"
+   }
+  },
+  "s02n_v1": {
+   "folder": "outputs/s02n_20261203/acceptance_v1",
+   "sha256": {
+    "loading_controller_events.json": "cdaea160df37b58393bb3aac28c806bbe24bd9a9735bf559b1e16541f7bdae2e",
+    "cell_order_events.json": "d32349ab94605b48addad85570479ac2b68cd956ee95179d72f0d8d1e5c5d26f",
+    "filler_events.json": "d9670d2da102cdaeff13fc9aa9553a57529574d614d386f7c52e52757870b406",
+    "capper_controller_events.json": "02070a6ae4fe59a5a6c602ffefe4248fa6101b259f5c7e2a56217007a774eb9b",
+    "physical_transfers.json": "e989118e985accba0e76545c7be86987fc22ed0d42b819a8d1d0b00972e7a8e2",
+    "outbound_message_events.json": "b35d71be537dcef33e3f60e66b9902a5491e51050bad5e9d2c6fd243915e4e0b",
+    "boundary_removals.json": "c0743c5d6f06a72a4f18e291366ed58e54b447d43645ea71368a56c9a70af186",
+    "manifest.json": "1543a4ddd5a9955c789612f33261202e6769dad56a19ee097ad823950f5711f0"
+   }
+  }
+ },
+ "reader_reused": "setup/cycle_chart_gc_v3.py (functions zone_occupancy, cycles, robot_cycles, stats)",
+ "gc_v3_recomputed_matches_stored_S0_4_chart": {
+  "stored_chart": "docs/evidence/s0-20261124/cycle_chart_gc_v3.json",
+  "stored_sha256": "3b605b51900cca2072f92ec3834f4e41269d57f15b324ecb4ce46cb05a24bec1",
+  "checks": {
+   "robot_cell_mean": true,
+   "filler_A_mean": true,
+   "filler_B_mean": true,
+   "capper_A_mean": true,
+   "capper_B_mean": true,
+   "Q502_dwell_mean": true
+  },
+  "passed": true
+ },
+ "definitions": {
+  "service time": "mean over nominal robot cycles only (no dock_full refusal, no drop inside the cycle)",
+  "lane-balanced mean": "mean of the lane A and lane B nominal means; the cell alternates lanes, so this is the cycle at equal demand on both lines. gc_v3 sampled 2 A + 1 B, which biases its 155.7 s upward.",
+  "slower": "mean grew by more than 0.5 s against gc_v3"
+ },
+ "comparison": [
+  {
+   "stage": "Filler A",
+   "definition": "filler_events CLAMP -> DONE",
+   "basis": "service",
+   "compared_on": "mean_s",
+   "gc_v3": {
+    "n": 4,
+    "mean_s": 40.5,
+    "min_s": 39.9,
+    "max_s": 41.1,
+    "samples_s": [
+     39.9,
+     40.3,
+     40.7,
+     41.1
+    ]
+   },
+   "s01n_v5": {
+    "n": 7,
+    "mean_s": 65.786,
+    "min_s": 52.2,
+    "max_s": 87.7,
+    "samples_s": [
+     52.2,
+     55.0,
+     58.5,
+     62.8,
+     68.3,
+     76.0,
+     87.7
+    ]
+   },
+   "s02n_v1": {
+    "n": 7,
+    "mean_s": 65.786,
+    "min_s": 52.2,
+    "max_s": 87.7,
+    "samples_s": [
+     52.2,
+     55.0,
+     58.5,
+     62.8,
+     68.3,
+     76.0,
+     87.7
+    ]
+   },
+   "delta_s01n_v5_s": 25.286,
+   "slower_s01n_v5": true,
+   "delta_s02n_v1_s": 25.286,
+   "slower_s02n_v1": true
+  },
+  {
+   "stage": "Filler B",
+   "definition": "filler_events CLAMP -> DONE",
+   "basis": "service",
+   "compared_on": "mean_s",
+   "gc_v3": {
+    "n": 4,
+    "mean_s": 41.3,
+    "min_s": 40.7,
+    "max_s": 41.9,
+    "samples_s": [
+     40.7,
+     41.1,
+     41.5,
+     41.9
+    ]
+   },
+   "s01n_v5": {
+    "n": 7,
+    "mean_s": 65.786,
+    "min_s": 52.2,
+    "max_s": 87.7,
+    "samples_s": [
+     52.2,
+     55.0,
+     58.5,
+     62.8,
+     68.3,
+     76.0,
+     87.7
+    ]
+   },
+   "s02n_v1": {
+    "n": 7,
+    "mean_s": 65.786,
+    "min_s": 52.2,
+    "max_s": 87.7,
+    "samples_s": [
+     52.2,
+     55.0,
+     58.5,
+     62.8,
+     68.3,
+     76.0,
+     87.7
+    ]
+   },
+   "delta_s01n_v5_s": 24.486,
+   "slower_s01n_v5": true,
+   "delta_s02n_v1_s": 24.486,
+   "slower_s02n_v1": true
+  },
+  {
+   "stage": "Capper A",
+   "definition": "capper_controller_events CENTER -> DONE",
+   "basis": "service",
+   "compared_on": "mean_s",
+   "gc_v3": {
+    "n": 3,
+    "mean_s": 23.15,
+    "min_s": 23.15,
+    "max_s": 23.15
+   },
+   "s01n_v5": {
+    "n": 6,
+    "mean_s": 23.15,
+    "min_s": 23.15,
+    "max_s": 23.15
+   },
+   "s02n_v1": {
+    "n": 6,
+    "mean_s": 23.15,
+    "min_s": 23.15,
+    "max_s": 23.15
+   },
+   "delta_s01n_v5_s": 0.0,
+   "slower_s01n_v5": false,
+   "delta_s02n_v1_s": 0.0,
+   "slower_s02n_v1": false
+  },
+  {
+   "stage": "Capper B",
+   "definition": "capper_controller_events CENTER -> DONE",
+   "basis": "service",
+   "compared_on": "mean_s",
+   "gc_v3": {
+    "n": 3,
+    "mean_s": 23.183,
+    "min_s": 23.15,
+    "max_s": 23.2
+   },
+   "s01n_v5": {
+    "n": 6,
+    "mean_s": 23.158,
+    "min_s": 23.15,
+    "max_s": 23.2
+   },
+   "s02n_v1": {
+    "n": 6,
+    "mean_s": 23.15,
+    "min_s": 23.15,
+    "max_s": 23.15
+   },
+   "delta_s01n_v5_s": -0.025,
+   "slower_s01n_v5": false,
+   "delta_s02n_v1_s": -0.033,
+   "slower_s02n_v1": false
+  },
+  {
+   "stage": "FILL_A",
+   "definition": "zone dwell FILL_A",
+   "basis": "dwell_incl_waiting",
+   "compared_on": "min_s",
+   "gc_v3": {
+    "n": 3,
+    "mean_s": 51.583,
+    "min_s": 51.183,
+    "max_s": 51.983
+   },
+   "s01n_v5": {
+    "n": 6,
+    "mean_s": 73.41,
+    "min_s": 63.475,
+    "max_s": 87.275
+   },
+   "s02n_v1": {
+    "n": 6,
+    "mean_s": 73.41,
+    "min_s": 63.475,
+    "max_s": 87.275
+   },
+   "delta_s01n_v5_s": 12.292,
+   "slower_s01n_v5": true,
+   "delta_s02n_v1_s": 12.292,
+   "slower_s02n_v1": true
+  },
+  {
+   "stage": "FILL_B",
+   "definition": "zone dwell FILL_B",
+   "basis": "dwell_incl_waiting",
+   "compared_on": "min_s",
+   "gc_v3": {
+    "n": 3,
+    "mean_s": 52.383,
+    "min_s": 51.983,
+    "max_s": 52.783
+   },
+   "s01n_v5": {
+    "n": 6,
+    "mean_s": 73.41,
+    "min_s": 63.475,
+    "max_s": 87.275
+   },
+   "s02n_v1": {
+    "n": 6,
+    "mean_s": 73.41,
+    "min_s": 63.475,
+    "max_s": 87.275
+   },
+   "delta_s01n_v5_s": 11.492,
+   "slower_s01n_v5": true,
+   "delta_s02n_v1_s": 11.492,
+   "slower_s02n_v1": true
+  },
+  {
+   "stage": "CAP_A",
+   "definition": "zone dwell CAP_A",
+   "basis": "dwell_incl_waiting",
+   "compared_on": "min_s",
+   "gc_v3": {
+    "n": 3,
+    "mean_s": 31.994,
+    "min_s": 31.975,
+    "max_s": 32.017
+   },
+   "s01n_v5": {
+    "n": 6,
+    "mean_s": 31.965,
+    "min_s": 31.908,
+    "max_s": 32.092
+   },
+   "s02n_v1": {
+    "n": 6,
+    "mean_s": 31.949,
+    "min_s": 31.908,
+    "max_s": 31.992
+   },
+   "delta_s01n_v5_s": -0.067,
+   "slower_s01n_v5": false,
+   "delta_s02n_v1_s": -0.067,
+   "slower_s02n_v1": false
+  },
+  {
+   "stage": "CAP_B",
+   "definition": "zone dwell CAP_B",
+   "basis": "dwell_incl_waiting",
+   "compared_on": "min_s",
+   "gc_v3": {
+    "n": 3,
+    "mean_s": 32.025,
+    "min_s": 31.967,
+    "max_s": 32.092
+   },
+   "s01n_v5": {
+    "n": 6,
+    "mean_s": 44.929,
+    "min_s": 31.908,
+    "max_s": 109.775
+   },
+   "s02n_v1": {
+    "n": 6,
+    "mean_s": 32.662,
+    "min_s": 31.908,
+    "max_s": 36.275
+   },
+   "delta_s01n_v5_s": -0.059,
+   "slower_s01n_v5": false,
+   "delta_s02n_v1_s": -0.059,
+   "slower_s02n_v1": false
+  },
+  {
+   "stage": "WEIGH_A",
+   "definition": "zone dwell WEIGH_A (pre-robot check; blocked when ACC1 is occupied)",
+   "basis": "dwell_incl_waiting",
+   "compared_on": "min_s",
+   "gc_v3": {
+    "n": 3,
+    "mean_s": 6.872,
+    "min_s": 6.808,
+    "max_s": 6.908
+   },
+   "s01n_v5": {
+    "n": 6,
+    "mean_s": 42.125,
+    "min_s": 6.8,
+    "max_s": 209.308
+   },
+   "s02n_v1": {
+    "n": 6,
+    "mean_s": 29.892,
+    "min_s": 6.808,
+    "max_s": 135.808
+   },
+   "delta_s01n_v5_s": -0.008,
+   "slower_s01n_v5": false,
+   "delta_s02n_v1_s": 0.0,
+   "slower_s02n_v1": false
+  },
+  {
+   "stage": "WEIGH_B",
+   "definition": "zone dwell WEIGH_B (pre-robot check; blocked when ACC1 is occupied)",
+   "basis": "dwell_incl_waiting",
+   "compared_on": "min_s",
+   "gc_v3": {
+    "n": 3,
+    "mean_s": 6.867,
+    "min_s": 6.808,
+    "max_s": 6.9
+   },
+   "s01n_v5": {
+    "n": 6,
+    "mean_s": 80.693,
+    "min_s": 6.808,
+    "max_s": 286.108
+   },
+   "s02n_v1": {
+    "n": 6,
+    "mean_s": 68.476,
+    "min_s": 6.808,
+    "max_s": 286.208
+   },
+   "delta_s01n_v5_s": 0.0,
+   "slower_s01n_v5": false,
+   "delta_s02n_v1_s": 0.0,
+   "slower_s02n_v1": false
+  },
+  {
+   "stage": "PICK_A",
+   "definition": "zone dwell PICK_A (mostly waiting for the robot)",
+   "basis": "dwell_incl_waiting",
+   "compared_on": "min_s",
+   "gc_v3": {
+    "n": 2,
+    "mean_s": 148.362,
+    "min_s": 29.533,
+    "max_s": 267.192
+   },
+   "s01n_v5": {
+    "n": 6,
+    "mean_s": 247.175,
+    "min_s": 28.742,
+    "max_s": 348.842
+   },
+   "s02n_v1": {
+    "n": 3,
+    "mean_s": 161.967,
+    "min_s": 28.742,
+    "max_s": 243.267
+   },
+   "delta_s01n_v5_s": -0.791,
+   "slower_s01n_v5": false,
+   "delta_s02n_v1_s": -0.791,
+   "slower_s02n_v1": false
+  },
+  {
+   "stage": "PICK_B",
+   "definition": "zone dwell PICK_B (mostly waiting for the robot)",
+   "basis": "dwell_incl_waiting",
+   "compared_on": "min_s",
+   "gc_v3": {
+    "n": 2,
+    "mean_s": 242.054,
+    "min_s": 187.883,
+    "max_s": 296.225
+   },
+   "s01n_v5": {
+    "n": 6,
+    "mean_s": 280.329,
+    "min_s": 183.375,
+    "max_s": 348.925
+   },
+   "s02n_v1": {
+    "n": 3,
+    "mean_s": 228.267,
+    "min_s": 183.375,
+    "max_s": 287.425
+   },
+   "delta_s01n_v5_s": -4.508,
+   "slower_s01n_v5": false,
+   "delta_s02n_v1_s": -4.508,
+   "slower_s02n_v1": false
+  },
+  {
+   "stage": "Q502 A (REJECT)",
+   "definition": "zone dwell Q502, lane A bodies of nominal cycles (weak closure -> REJECT incl. lid scrap recovery)",
+   "basis": "service",
+   "compared_on": "mean_s",
+   "gc_v3": {
+    "n": 2,
+    "mean_s": 74.608,
+    "min_s": 74.608,
+    "max_s": 74.608
+   },
+   "s01n_v5": {
+    "n": 5,
+    "mean_s": 73.31,
+    "min_s": 73.3,
+    "max_s": 73.35
+   },
+   "s02n_v1": {
+    "n": 2,
+    "mean_s": 73.3,
+    "min_s": 73.3,
+    "max_s": 73.3
+   },
+   "delta_s01n_v5_s": -1.298,
+   "slower_s01n_v5": false,
+   "delta_s02n_v1_s": -1.308,
+   "slower_s02n_v1": false
+  },
+  {
+   "stage": "Q502 B (PASS)",
+   "definition": "zone dwell Q502, lane B bodies of nominal cycles (PASS -> GOOD)",
+   "basis": "service",
+   "compared_on": "mean_s",
+   "gc_v3": {
+    "n": 2,
+    "mean_s": 64.175,
+    "min_s": 64.15,
+    "max_s": 64.2
+   },
+   "s01n_v5": {
+    "n": 6,
+    "mean_s": 62.861,
+    "min_s": 62.842,
+    "max_s": 62.9
+   },
+   "s02n_v1": {
+    "n": 3,
+    "mean_s": 62.914,
+    "min_s": 62.892,
+    "max_s": 62.95
+   },
+   "delta_s01n_v5_s": -1.314,
+   "slower_s01n_v5": false,
+   "delta_s02n_v1_s": -1.261,
+   "slower_s02n_v1": false
+  },
+  {
+   "stage": "ROBOT load hand-over A",
+   "definition": "transfer PICK_A -> ROBOT received to ROBOT -> Q502 departed",
+   "basis": "service",
+   "compared_on": "mean_s",
+   "gc_v3": {
+    "n": 2,
+    "mean_s": 16.808,
+    "min_s": 16.808,
+    "max_s": 16.808
+   },
+   "s01n_v5": {
+    "n": 6,
+    "mean_s": 16.31,
+    "min_s": 16.275,
+    "max_s": 16.317
+   },
+   "s02n_v1": {
+    "n": 2,
+    "mean_s": 16.317,
+    "min_s": 16.317,
+    "max_s": 16.317
+   },
+   "delta_s01n_v5_s": -0.498,
+   "slower_s01n_v5": false,
+   "delta_s02n_v1_s": -0.491,
+   "slower_s02n_v1": false
+  },
+  {
+   "stage": "ROBOT load hand-over B",
+   "definition": "transfer PICK_B -> ROBOT received to ROBOT -> Q502 departed",
+   "basis": "service",
+   "compared_on": "mean_s",
+   "gc_v3": {
+    "n": 2,
+    "mean_s": 16.808,
+    "min_s": 16.808,
+    "max_s": 16.808
+   },
+   "s01n_v5": {
+    "n": 6,
+    "mean_s": 16.317,
+    "min_s": 16.317,
+    "max_s": 16.317
+   },
+   "s02n_v1": {
+    "n": 3,
+    "mean_s": 16.317,
+    "min_s": 16.317,
+    "max_s": 16.317
+   },
+   "delta_s01n_v5_s": -0.491,
+   "slower_s01n_v5": false,
+   "delta_s02n_v1_s": -0.491,
+   "slower_s02n_v1": false
+  },
+  {
+   "stage": "ROBOT unload hand-over A",
+   "definition": "zone dwell ROBOT Q502 -> outbound (S0-4 definition), lane A bodies of nominal cycles",
+   "basis": "service",
+   "compared_on": "mean_s",
+   "gc_v3": {
+    "n": 2,
+    "mean_s": 22.358,
+    "min_s": 22.358,
+    "max_s": 22.358
+   },
+   "s01n_v5": {
+    "n": 5,
+    "mean_s": 21.617,
+    "min_s": 21.617,
+    "max_s": 21.617
+   },
+   "s02n_v1": {
+    "n": 2,
+    "mean_s": 21.617,
+    "min_s": 21.617,
+    "max_s": 21.617
+   },
+   "delta_s01n_v5_s": -0.741,
+   "slower_s01n_v5": false,
+   "delta_s02n_v1_s": -0.741,
+   "slower_s02n_v1": false
+  },
+  {
+   "stage": "ROBOT unload hand-over B",
+   "definition": "zone dwell ROBOT Q502 -> outbound (S0-4 definition), lane B bodies of nominal cycles",
+   "basis": "service",
+   "compared_on": "mean_s",
+   "gc_v3": {
+    "n": 2,
+    "mean_s": 22.358,
+    "min_s": 22.358,
+    "max_s": 22.358
+   },
+   "s01n_v5": {
+    "n": 6,
+    "mean_s": 21.617,
+    "min_s": 21.617,
+    "max_s": 21.617
+   },
+   "s02n_v1": {
+    "n": 3,
+    "mean_s": 21.617,
+    "min_s": 21.617,
+    "max_s": 21.617
+   },
+   "delta_s01n_v5_s": -0.741,
+   "slower_s01n_v5": false,
+   "delta_s02n_v1_s": -0.741,
+   "slower_s02n_v1": false
+  },
+  {
+   "stage": "Unload (cell order)",
+   "definition": "cell_order_events same_body_unload_started -> reported_order_receiving_complete, bodies of nominal cycles",
+   "basis": "service",
+   "compared_on": "mean_s",
+   "gc_v3": {
+    "n": 4,
+    "mean_s": 63.45,
+    "min_s": 63.45,
+    "max_s": 63.45
+   },
+   "s01n_v5": {
+    "n": 11,
+    "mean_s": 60.95,
+    "min_s": 60.95,
+    "max_s": 60.95
+   },
+   "s02n_v1": {
+    "n": 5,
+    "mean_s": 60.95,
+    "min_s": 60.95,
+    "max_s": 60.95
+   },
+   "delta_s01n_v5_s": -2.5,
+   "slower_s01n_v5": false,
+   "delta_s02n_v1_s": -2.5,
+   "slower_s02n_v1": false
+  },
+  {
+   "stage": "Robot load leg",
+   "definition": "loading controller leaves IDLE -> WAIT_PROOF, nominal cycles",
+   "basis": "service",
+   "compared_on": "mean_s",
+   "gc_v3": {
+    "n": 3,
+    "mean_s": 50.2,
+    "min_s": 50.2,
+    "max_s": 50.2
+   },
+   "s01n_v5": {
+    "n": 10,
+    "mean_s": 48.2,
+    "min_s": 48.2,
+    "max_s": 48.2
+   },
+   "s02n_v1": {
+    "n": 4,
+    "mean_s": 48.2,
+    "min_s": 48.2,
+    "max_s": 48.2
+   },
+   "delta_s01n_v5_s": -2.0,
+   "slower_s01n_v5": false,
+   "delta_s02n_v1_s": -2.0,
+   "slower_s02n_v1": false
+  },
+  {
+   "stage": "Robot proof+unload leg A",
+   "definition": "WAIT_PROOF -> IDLE (Q502 proof, scrap recovery, same-body unload, receipt), lane A, nominal",
+   "basis": "service",
+   "compared_on": "mean_s",
+   "gc_v3": {
+    "n": 2,
+    "mean_s": 109.0,
+    "min_s": 109.0,
+    "max_s": 109.0
+   },
+   "s01n_v5": {
+    "n": 5,
+    "mean_s": 106.46,
+    "min_s": 106.45,
+    "max_s": 106.5
+   },
+   "s02n_v1": {
+    "n": 2,
+    "mean_s": 106.45,
+    "min_s": 106.45,
+    "max_s": 106.45
+   },
+   "delta_s01n_v5_s": -2.54,
+   "slower_s01n_v5": false,
+   "delta_s02n_v1_s": -2.55,
+   "slower_s02n_v1": false
+  },
+  {
+   "stage": "Robot proof+unload leg B",
+   "definition": "WAIT_PROOF -> IDLE, lane B, nominal",
+   "basis": "service",
+   "compared_on": "mean_s",
+   "gc_v3": {
+    "n": 1,
+    "mean_s": 98.55,
+    "min_s": 98.55,
+    "max_s": 98.55
+   },
+   "s01n_v5": {
+    "n": 5,
+    "mean_s": 96.02,
+    "min_s": 96.0,
+    "max_s": 96.05
+   },
+   "s02n_v1": {
+    "n": 2,
+    "mean_s": 96.075,
+    "min_s": 96.05,
+    "max_s": 96.1
+   },
+   "delta_s01n_v5_s": -2.53,
+   "slower_s01n_v5": false,
+   "delta_s02n_v1_s": -2.475,
+   "slower_s02n_v1": false
+  },
+  {
+   "stage": "Robot cell A",
+   "definition": "robot cycle IDLE -> IDLE, lane A bodies, nominal (S0-4 definition)",
+   "basis": "service",
+   "compared_on": "mean_s",
+   "gc_v3": {
+    "n": 2,
+    "mean_s": 159.2,
+    "min_s": 159.2,
+    "max_s": 159.2
+   },
+   "s01n_v5": {
+    "n": 5,
+    "mean_s": 154.66,
+    "min_s": 154.65,
+    "max_s": 154.7
+   },
+   "s02n_v1": {
+    "n": 2,
+    "mean_s": 154.65,
+    "min_s": 154.65,
+    "max_s": 154.65
+   },
+   "delta_s01n_v5_s": -4.54,
+   "slower_s01n_v5": false,
+   "delta_s02n_v1_s": -4.55,
+   "slower_s02n_v1": false
+  },
+  {
+   "stage": "Robot cell B",
+   "definition": "robot cycle IDLE -> IDLE, lane B bodies, nominal (S0-4 definition)",
+   "basis": "service",
+   "compared_on": "mean_s",
+   "gc_v3": {
+    "n": 1,
+    "mean_s": 148.75,
+    "min_s": 148.75,
+    "max_s": 148.75
+   },
+   "s01n_v5": {
+    "n": 5,
+    "mean_s": 144.22,
+    "min_s": 144.2,
+    "max_s": 144.25
+   },
+   "s02n_v1": {
+    "n": 2,
+    "mean_s": 144.275,
+    "min_s": 144.25,
+    "max_s": 144.3
+   },
+   "delta_s01n_v5_s": -4.53,
+   "slower_s01n_v5": false,
+   "delta_s02n_v1_s": -4.475,
+   "slower_s02n_v1": false
+  },
+  {
+   "stage": "Robot cell (as sampled)",
+   "definition": "robot cycle IDLE -> IDLE, all nominal cycles, lane mix as recorded (S0-4 definition)",
+   "basis": "service",
+   "compared_on": "mean_s",
+   "gc_v3": {
+    "n": 3,
+    "mean_s": 155.717,
+    "min_s": 148.75,
+    "max_s": 159.2
+   },
+   "s01n_v5": {
+    "n": 10,
+    "mean_s": 149.44,
+    "min_s": 144.2,
+    "max_s": 154.7
+   },
+   "s02n_v1": {
+    "n": 4,
+    "mean_s": 149.463,
+    "min_s": 144.25,
+    "max_s": 154.65
+   },
+   "delta_s01n_v5_s": -6.277,
+   "slower_s01n_v5": false,
+   "delta_s02n_v1_s": -6.254,
+   "slower_s02n_v1": false
+  }
+ ],
+ "verdict": {
+  "robot_cell_still_bottleneck": true,
+  "S0_4_bottleneck_155_7_s": {
+   "gc_v3_as_sampled_mean_s": 155.717,
+   "gc_v3_lane_mix": "2 A + 1 B",
+   "gc_v3_lane_balanced_mean_s": 153.975,
+   "s01n_v5_lane_balanced_mean_s": 149.44,
+   "s02n_v1_lane_balanced_mean_s": 149.463,
+   "holds_as_upper_bound": true,
+   "reading": "The robot cell is still the bottleneck. Its nominal cycle is shorter than in gc_v3 (lane-balanced 149.4 / 149.5 s against 154.0 s; per lane A 154.66 / B 144.22 s against 159.20 / 148.75 s), so 155.7 s is now a conservative figure, not a current measurement. Part of the 155.7 s (about 1.7 s) is lane mix: gc_v3 had 2 A cycles and 1 B cycle."
+  },
+  "frozen_demand_18_5_per_h": {
+   "demand_interval_s": 194.595,
+   "capacity_lane_balanced_per_h": {
+    "gc_v3": 23.38,
+    "s01n_v5": 24.09,
+    "s02n_v1": 24.086
+   },
+   "utilisation_at_demand": {
+    "gc_v3": 0.791,
+    "s01n_v5": 0.768,
+    "s02n_v1": 0.768
+   },
+   "holds": true,
+   "not_recomputed": "The frozen demand is kept as declared (0.8 x 23.1); recomputing it from the shorter cycle would give 19.27 per hour and is not proposed here."
+  },
+  "slower_stages": [
+   "Filler A",
+   "Filler B",
+   "FILL_A",
+   "FILL_B"
+  ],
+  "filler_slowdown": {
+   "gc_v3_fill_cycle_s": [
+    [
+     39.9,
+     40.3,
+     40.7,
+     41.1
+    ],
+    [
+     40.7,
+     41.1,
+     41.5,
+     41.9
+    ]
+   ],
+   "s01n_v5_fill_cycle_s": [
+    [
+     52.2,
+     55.0,
+     58.5,
+     62.8,
+     68.3,
+     76.0,
+     87.7
+    ],
+    [
+     52.2,
+     55.0,
+     58.5,
+     62.8,
+     68.3,
+     76.0,
+     87.7
+    ]
+   ],
+   "s02n_v1_fill_cycle_s": [
+    [
+     52.2,
+     55.0,
+     58.5,
+     62.8,
+     68.3,
+     76.0,
+     87.7
+    ],
+    [
+     52.2,
+     55.0,
+     58.5,
+     62.8,
+     68.3,
+     76.0,
+     87.7
+    ]
+   ],
+   "measured": "Fill cycles grow body by body from 52.2 to 87.7 s in both S0-1N v5 and S0-2N v1 (identical sequences), against a nearly flat 39.9-41.9 s in gc_v3. The growth is in the FILL state itself.",
+   "inferred_cause": "gc_v3 fed the fillers from the actual PLC-controlled wet production plant (manifest actual_PLC_wet_control true); S0-1N v5 and S0-2N v1 use the held-input FMI wet source (actual_PLC_wet_control false), whose delivery slows as it drains. Not verified against the wet transaction stream here.",
+   "capacity_effect": "Even at the slowest recorded fill the filler pair gives 82.098 packages per hour, far above the robot cell; the trend must not be extrapolated past the 7 recorded fills per lane."
+  },
+  "robot_motion_states": {
+   "measured": "Each of the 8 timed arm motions of the load leg takes 0.25 s less than in gc_v3 (e.g. PICK_HOVER 5.55 -> 5.30 s, PICK_LOW 6.55 -> 6.30 s), the same in S0-1N v5 (no feedforward) and S0-2N v1 (with --arm-velocity-feedforward). The feedforward therefore did not change measured cycle times.",
+   "not_determined": "Why gc_v3 motions ended 0.25 s later is not determined from the event files."
+  }
+ },
+ "throughput": {
+  "s01n_v5": {
+   "reported_bodies_per_h": 19.7,
+   "recomputed_bodies_per_h": 19.67,
+   "boundary_removals": 12,
+   "endpoint_sim_s": 2196.2,
+   "note": "Whole-run figure from the S0-1N note (12 bodies in 2196.2 s, including the cold start of about 175 s before the first pick, the deliberately paused collection and the 60 s back-pressure hold). It is not a service rate."
+  },
+  "robot_start_to_start_mean_s": {
+   "gc_v3": 155.767,
+   "s01n_v5": 155.555,
+   "s02n_v1": 135.85
+  }
+ },
+ "runs": {
+  "gc_v3": {
+   "filler": {
+    "A": {
+     "n": 4,
+     "mean_s": 40.5,
+     "min_s": 39.9,
+     "max_s": 41.1,
+     "samples_s": [
+      39.9,
+      40.3,
+      40.7,
+      41.1
+     ]
+    },
+    "B": {
+     "n": 4,
+     "mean_s": 41.3,
+     "min_s": 40.7,
+     "max_s": 41.9,
+     "samples_s": [
+      40.7,
+      41.1,
+      41.5,
+      41.9
+     ]
+    }
+   },
+   "capper": {
+    "A": {
+     "n": 3,
+     "mean_s": 23.15,
+     "min_s": 23.15,
+     "max_s": 23.15
+    },
+    "B": {
+     "n": 3,
+     "mean_s": 23.183,
+     "min_s": 23.15,
+     "max_s": 23.2
+    }
+   },
+   "zone_dwell": {
+    "FILL_A": {
+     "n": 3,
+     "mean_s": 51.583,
+     "min_s": 51.183,
+     "max_s": 51.983
+    },
+    "FILL_B": {
+     "n": 3,
+     "mean_s": 52.383,
+     "min_s": 51.983,
+     "max_s": 52.783
+    },
+    "CAP_A": {
+     "n": 3,
+     "mean_s": 31.994,
+     "min_s": 31.975,
+     "max_s": 32.017
+    },
+    "CAP_B": {
+     "n": 3,
+     "mean_s": 32.025,
+     "min_s": 31.967,
+     "max_s": 32.092
+    },
+    "WEIGH_A": {
+     "n": 3,
+     "mean_s": 6.872,
+     "min_s": 6.808,
+     "max_s": 6.908
+    },
+    "WEIGH_B": {
+     "n": 3,
+     "mean_s": 6.867,
+     "min_s": 6.808,
+     "max_s": 6.9
+    },
+    "PICK_A": {
+     "n": 2,
+     "mean_s": 148.362,
+     "min_s": 29.533,
+     "max_s": 267.192
+    },
+    "PICK_B": {
+     "n": 2,
+     "mean_s": 242.054,
+     "min_s": 187.883,
+     "max_s": 296.225
+    },
+    "Q502_A": {
+     "n": 2,
+     "mean_s": 74.608,
+     "min_s": 74.608,
+     "max_s": 74.608
+    },
+    "Q502_B": {
+     "n": 2,
+     "mean_s": 64.175,
+     "min_s": 64.15,
+     "max_s": 64.2
+    },
+    "ROBOT_A": {
+     "n": 2,
+     "mean_s": 22.358,
+     "min_s": 22.358,
+     "max_s": 22.358
+    },
+    "ROBOT_B": {
+     "n": 2,
+     "mean_s": 22.358,
+     "min_s": 22.358,
+     "max_s": 22.358
+    }
+   },
+   "zone_dwell_nominal_cycle_bodies": {
+    "Q502_A": {
+     "n": 2,
+     "mean_s": 74.608,
+     "min_s": 74.608,
+     "max_s": 74.608
+    },
+    "Q502_B": {
+     "n": 2,
+     "mean_s": 64.175,
+     "min_s": 64.15,
+     "max_s": 64.2
+    },
+    "ROBOT_A": {
+     "n": 2,
+     "mean_s": 22.358,
+     "min_s": 22.358,
+     "max_s": 22.358
+    },
+    "ROBOT_B": {
+     "n": 2,
+     "mean_s": 22.358,
+     "min_s": 22.358,
+     "max_s": 22.358
+    }
+   },
+   "robot_load_handover": {
+    "ROBOT_load_A": {
+     "n": 2,
+     "mean_s": 16.808,
+     "min_s": 16.808,
+     "max_s": 16.808
+    },
+    "ROBOT_load_B": {
+     "n": 2,
+     "mean_s": 16.808,
+     "min_s": 16.808,
+     "max_s": 16.808
+    }
+   },
+   "robot_cycles": [
+    {
+     "item": "A000",
+     "start_s": 163.05,
+     "end_s": 322.25,
+     "duration_s": 159.2,
+     "class": "nominal",
+     "load_leg_s": 50.2,
+     "proof_and_unload_leg_s": 109.0,
+     "lane": "A"
+    },
+    {
+     "item": "B000",
+     "start_s": 322.3,
+     "end_s": 471.05,
+     "duration_s": 148.75,
+     "class": "nominal",
+     "load_leg_s": 50.2,
+     "proof_and_unload_leg_s": 98.55,
+     "lane": "B"
+    },
+    {
+     "item": "A001",
+     "start_s": 471.1,
+     "end_s": 630.3,
+     "duration_s": 159.2,
+     "class": "nominal",
+     "load_leg_s": 50.2,
+     "proof_and_unload_leg_s": 109.0,
+     "lane": "A"
+    },
+    {
+     "item": "B001",
+     "start_s": 630.35,
+     "end_s": 779.15,
+     "duration_s": 148.8,
+     "class": "nominal",
+     "end_from_cell_order": true,
+     "loading_record_last_state": "WAIT_PROOF",
+     "loading_record_last_event_s": 680.55,
+     "load_leg_s": 50.2,
+     "proof_and_unload_leg_s": 98.6,
+     "lane": "B"
+    }
+   ],
+   "robot_cycle_end_equals_order_complete_in_every_uncensored_cycle": true,
+   "robot_cell_nominal": {
+    "n": 3,
+    "mean_s": 155.717,
+    "min_s": 148.75,
+    "max_s": 159.2
+   },
+   "robot_cell_nominal_by_lane": {
+    "A": {
+     "n": 2,
+     "mean_s": 159.2,
+     "min_s": 159.2,
+     "max_s": 159.2
+    },
+    "B": {
+     "n": 1,
+     "mean_s": 148.75,
+     "min_s": 148.75,
+     "max_s": 148.75
+    }
+   },
+   "robot_cell_completed_from_cell_order": [
+    {
+     "item": "B001",
+     "duration_s": 148.8
+    }
+   ],
+   "robot_cell_nominal_including_completed": {
+    "n": 4,
+    "mean_s": 153.987,
+    "min_s": 148.75,
+    "max_s": 159.2
+   },
+   "robot_cell_lane_balanced_mean_s": 153.975,
+   "robot_load_leg_nominal": {
+    "n": 3,
+    "mean_s": 50.2,
+    "min_s": 50.2,
+    "max_s": 50.2
+   },
+   "robot_proof_and_unload_leg_nominal_by_lane": {
+    "A": {
+     "n": 2,
+     "mean_s": 109.0,
+     "min_s": 109.0,
+     "max_s": 109.0
+    },
+    "B": {
+     "n": 1,
+     "mean_s": 98.55,
+     "min_s": 98.55,
+     "max_s": 98.55
+    }
+   },
+   "robot_motion_state_mean_s": {
+    "PICK_HOVER": 5.55,
+    "PICK_LOW": 6.55,
+    "PICK_CONTACT": 4.75,
+    "PICK_CLEAR": 5.55,
+    "Q_HOVER": 6.55,
+    "Q_LOW": 6.55,
+    "Q_RETRACT": 5.55,
+    "Q_SAFE": 6.55
+   },
+   "unload_same_body_to_receipt": {
+    "n": 4,
+    "mean_s": 63.45,
+    "min_s": 63.45,
+    "max_s": 63.45
+   },
+   "unload_same_body_to_receipt_nominal_cycle_bodies": {
+    "n": 4,
+    "mean_s": 63.45,
+    "min_s": 63.45,
+    "max_s": 63.45
+   },
+   "robot_idle_gaps_s": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "pick_wait": [
+    {
+     "item": "A000",
+     "body_waited_s": 13.175
+    },
+    {
+     "item": "B000",
+     "body_waited_s": 171.525
+    },
+    {
+     "item": "A001",
+     "body_waited_s": 250.833
+    },
+    {
+     "item": "B001",
+     "body_waited_s": 279.867
+    }
+   ],
+   "non_state_loading_events": [],
+   "dock_full_refusals": {
+    "count": 0,
+    "first_s": null,
+    "last_s": null
+   },
+   "boundary_removals": 0,
+   "drop_episode": null,
+   "robot_cell_capacity_per_h": {
+    "as_sampled_mean": 23.119,
+    "lane_balanced": 23.38
+   },
+   "filler_pair_capacity_per_h": {
+    "at_mean": 176.056,
+    "at_slowest_sample": 171.838
+   },
+   "capper_pair_capacity_per_h": 310.794,
+   "robot_start_to_start_mean_s": 155.767
+  },
+  "s01n_v5": {
+   "filler": {
+    "A": {
+     "n": 7,
+     "mean_s": 65.786,
+     "min_s": 52.2,
+     "max_s": 87.7,
+     "samples_s": [
+      52.2,
+      55.0,
+      58.5,
+      62.8,
+      68.3,
+      76.0,
+      87.7
+     ]
+    },
+    "B": {
+     "n": 7,
+     "mean_s": 65.786,
+     "min_s": 52.2,
+     "max_s": 87.7,
+     "samples_s": [
+      52.2,
+      55.0,
+      58.5,
+      62.8,
+      68.3,
+      76.0,
+      87.7
+     ]
+    }
+   },
+   "capper": {
+    "A": {
+     "n": 6,
+     "mean_s": 23.15,
+     "min_s": 23.15,
+     "max_s": 23.15
+    },
+    "B": {
+     "n": 6,
+     "mean_s": 23.158,
+     "min_s": 23.15,
+     "max_s": 23.2
+    }
+   },
+   "zone_dwell": {
+    "FILL_A": {
+     "n": 6,
+     "mean_s": 73.41,
+     "min_s": 63.475,
+     "max_s": 87.275
+    },
+    "FILL_B": {
+     "n": 6,
+     "mean_s": 73.41,
+     "min_s": 63.475,
+     "max_s": 87.275
+    },
+    "CAP_A": {
+     "n": 6,
+     "mean_s": 31.965,
+     "min_s": 31.908,
+     "max_s": 32.092
+    },
+    "CAP_B": {
+     "n": 6,
+     "mean_s": 44.929,
+     "min_s": 31.908,
+     "max_s": 109.775
+    },
+    "WEIGH_A": {
+     "n": 6,
+     "mean_s": 42.125,
+     "min_s": 6.8,
+     "max_s": 209.308
+    },
+    "WEIGH_B": {
+     "n": 6,
+     "mean_s": 80.693,
+     "min_s": 6.808,
+     "max_s": 286.108
+    },
+    "PICK_A": {
+     "n": 6,
+     "mean_s": 247.175,
+     "min_s": 28.742,
+     "max_s": 348.842
+    },
+    "PICK_B": {
+     "n": 6,
+     "mean_s": 280.329,
+     "min_s": 183.375,
+     "max_s": 348.925
+    },
+    "Q502_A": {
+     "n": 6,
+     "mean_s": 83.558,
+     "min_s": 73.3,
+     "max_s": 134.8
+    },
+    "Q502_B": {
+     "n": 6,
+     "mean_s": 62.861,
+     "min_s": 62.842,
+     "max_s": 62.9
+    },
+    "ROBOT_A": {
+     "n": 6,
+     "mean_s": 21.617,
+     "min_s": 21.617,
+     "max_s": 21.617
+    },
+    "ROBOT_B": {
+     "n": 6,
+     "mean_s": 21.617,
+     "min_s": 21.617,
+     "max_s": 21.617
+    }
+   },
+   "zone_dwell_nominal_cycle_bodies": {
+    "Q502_A": {
+     "n": 5,
+     "mean_s": 73.31,
+     "min_s": 73.3,
+     "max_s": 73.35
+    },
+    "Q502_B": {
+     "n": 6,
+     "mean_s": 62.861,
+     "min_s": 62.842,
+     "max_s": 62.9
+    },
+    "ROBOT_A": {
+     "n": 5,
+     "mean_s": 21.617,
+     "min_s": 21.617,
+     "max_s": 21.617
+    },
+    "ROBOT_B": {
+     "n": 6,
+     "mean_s": 21.617,
+     "min_s": 21.617,
+     "max_s": 21.617
+    }
+   },
+   "robot_load_handover": {
+    "ROBOT_load_A": {
+     "n": 6,
+     "mean_s": 16.31,
+     "min_s": 16.275,
+     "max_s": 16.317
+    },
+    "ROBOT_load_B": {
+     "n": 6,
+     "mean_s": 16.317,
+     "min_s": 16.317,
+     "max_s": 16.317
+    }
+   },
+   "robot_cycles": [
+    {
+     "item": "A000",
+     "start_s": 175.5,
+     "end_s": 330.15,
+     "duration_s": 154.65,
+     "class": "nominal",
+     "load_leg_s": 48.2,
+     "proof_and_unload_leg_s": 106.45,
+     "lane": "A"
+    },
+    {
+     "item": "B000",
+     "start_s": 330.2,
+     "end_s": 474.45,
+     "duration_s": 144.25,
+     "class": "nominal",
+     "load_leg_s": 48.2,
+     "proof_and_unload_leg_s": 96.05,
+     "lane": "B"
+    },
+    {
+     "item": "A001",
+     "start_s": 474.5,
+     "end_s": 629.2,
+     "duration_s": 154.7,
+     "class": "nominal",
+     "load_leg_s": 48.2,
+     "proof_and_unload_leg_s": 106.5,
+     "lane": "A"
+    },
+    {
+     "item": "B001",
+     "start_s": 629.25,
+     "end_s": 773.45,
+     "duration_s": 144.2,
+     "class": "nominal",
+     "load_leg_s": 48.2,
+     "proof_and_unload_leg_s": 96.0,
+     "lane": "B"
+    },
+    {
+     "item": "A002",
+     "start_s": 773.5,
+     "end_s": 928.15,
+     "duration_s": 154.65,
+     "class": "nominal",
+     "load_leg_s": 48.2,
+     "proof_and_unload_leg_s": 106.45,
+     "lane": "A"
+    },
+    {
+     "item": "B002",
+     "start_s": 928.2,
+     "end_s": 1072.4,
+     "duration_s": 144.2,
+     "class": "nominal",
+     "load_leg_s": 48.2,
+     "proof_and_unload_leg_s": 96.0,
+     "lane": "B"
+    },
+    {
+     "item": "A003",
+     "start_s": 1072.45,
+     "end_s": 1227.1,
+     "duration_s": 154.65,
+     "class": "nominal",
+     "load_leg_s": 48.2,
+     "proof_and_unload_leg_s": 106.45,
+     "lane": "A"
+    },
+    {
+     "item": "B003",
+     "start_s": 1227.15,
+     "end_s": 1371.4,
+     "duration_s": 144.25,
+     "class": "nominal",
+     "load_leg_s": 48.2,
+     "proof_and_unload_leg_s": 96.05,
+     "lane": "B"
+    },
+    {
+     "item": "A004",
+     "start_s": 1371.45,
+     "end_s": 1587.6,
+     "duration_s": 216.15,
+     "class": "back_pressure",
+     "dock_full_refusals_in_cycle": 30,
+     "load_leg_s": 48.2,
+     "proof_and_unload_leg_s": 167.95,
+     "lane": "A"
+    },
+    {
+     "item": "B004",
+     "start_s": 1587.65,
+     "end_s": 1731.85,
+     "duration_s": 144.2,
+     "class": "nominal",
+     "load_leg_s": 48.2,
+     "proof_and_unload_leg_s": 96.0,
+     "lane": "B"
+    },
+    {
+     "item": "A005",
+     "start_s": 1731.9,
+     "end_s": 1886.55,
+     "duration_s": 154.65,
+     "class": "nominal",
+     "load_leg_s": 48.2,
+     "proof_and_unload_leg_s": 106.45,
+     "lane": "A"
+    },
+    {
+     "item": "B005",
+     "start_s": 1886.6,
+     "end_s": 2030.8,
+     "duration_s": 144.2,
+     "class": "nominal",
+     "end_from_cell_order": true,
+     "loading_record_last_state": "WAIT_PROOF",
+     "loading_record_last_event_s": 1934.8,
+     "load_leg_s": 48.2,
+     "proof_and_unload_leg_s": 96.0,
+     "lane": "B"
+    }
+   ],
+   "robot_cycle_end_equals_order_complete_in_every_uncensored_cycle": true,
+   "robot_cell_nominal": {
+    "n": 10,
+    "mean_s": 149.44,
+    "min_s": 144.2,
+    "max_s": 154.7
+   },
+   "robot_cell_nominal_by_lane": {
+    "A": {
+     "n": 5,
+     "mean_s": 154.66,
+     "min_s": 154.65,
+     "max_s": 154.7
+    },
+    "B": {
+     "n": 5,
+     "mean_s": 144.22,
+     "min_s": 144.2,
+     "max_s": 144.25
+    }
+   },
+   "robot_cell_completed_from_cell_order": [
+    {
+     "item": "B005",
+     "duration_s": 144.2
+    }
+   ],
+   "robot_cell_nominal_including_completed": {
+    "n": 11,
+    "mean_s": 148.964,
+    "min_s": 144.2,
+    "max_s": 154.7
+   },
+   "robot_cell_lane_balanced_mean_s": 149.44,
+   "robot_load_leg_nominal": {
+    "n": 10,
+    "mean_s": 48.2,
+    "min_s": 48.2,
+    "max_s": 48.2
+   },
+   "robot_proof_and_unload_leg_nominal_by_lane": {
+    "A": {
+     "n": 5,
+     "mean_s": 106.46,
+     "min_s": 106.45,
+     "max_s": 106.5
+    },
+    "B": {
+     "n": 5,
+     "mean_s": 96.02,
+     "min_s": 96.0,
+     "max_s": 96.05
+    }
+   },
+   "robot_motion_state_mean_s": {
+    "PICK_HOVER": 5.3,
+    "PICK_LOW": 6.3,
+    "PICK_CONTACT": 4.5,
+    "PICK_CLEAR": 5.3,
+    "Q_HOVER": 6.3,
+    "Q_LOW": 6.3,
+    "Q_RETRACT": 5.3,
+    "Q_SAFE": 6.3
+   },
+   "unload_same_body_to_receipt": {
+    "n": 12,
+    "mean_s": 66.075,
+    "min_s": 60.95,
+    "max_s": 122.45
+   },
+   "unload_same_body_to_receipt_nominal_cycle_bodies": {
+    "n": 11,
+    "mean_s": 60.95,
+    "min_s": 60.95,
+    "max_s": 60.95
+   },
+   "robot_idle_gaps_s": [
+    0.05,
+    0.05,
+    0.05,
+    0.05,
+    0.05,
+    0.05,
+    0.05,
+    0.05,
+    0.05,
+    0.05,
+    0.05
+   ],
+   "pick_wait": [
+    {
+     "item": "A000",
+     "body_waited_s": 13.142
+    },
+    {
+     "item": "B000",
+     "body_waited_s": 167.775
+    },
+    {
+     "item": "A001",
+     "body_waited_s": 227.617
+    },
+    {
+     "item": "B001",
+     "body_waited_s": 271.9
+    },
+    {
+     "item": "A002",
+     "body_waited_s": 271.833
+    },
+    {
+     "item": "B002",
+     "body_waited_s": 271.775
+    },
+    {
+     "item": "A003",
+     "body_waited_s": 271.792
+    },
+    {
+     "item": "B003",
+     "body_waited_s": 271.825
+    },
+    {
+     "item": "A004",
+     "body_waited_s": 271.825
+    },
+    {
+     "item": "B004",
+     "body_waited_s": 333.325
+    },
+    {
+     "item": "A005",
+     "body_waited_s": 333.242
+    },
+    {
+     "item": "B005",
+     "body_waited_s": 271.775
+    }
+   ],
+   "non_state_loading_events": [],
+   "dock_full_refusals": {
+    "count": 30,
+    "first_s": 1478.95,
+    "last_s": 1538.4
+   },
+   "boundary_removals": 12,
+   "drop_episode": null,
+   "robot_cell_capacity_per_h": {
+    "as_sampled_mean": 24.09,
+    "lane_balanced": 24.09
+   },
+   "filler_pair_capacity_per_h": {
+    "at_mean": 109.446,
+    "at_slowest_sample": 82.098
+   },
+   "capper_pair_capacity_per_h": 310.961,
+   "robot_start_to_start_mean_s": 155.555
+  },
+  "s02n_v1": {
+   "filler": {
+    "A": {
+     "n": 7,
+     "mean_s": 65.786,
+     "min_s": 52.2,
+     "max_s": 87.7,
+     "samples_s": [
+      52.2,
+      55.0,
+      58.5,
+      62.8,
+      68.3,
+      76.0,
+      87.7
+     ]
+    },
+    "B": {
+     "n": 7,
+     "mean_s": 65.786,
+     "min_s": 52.2,
+     "max_s": 87.7,
+     "samples_s": [
+      52.2,
+      55.0,
+      58.5,
+      62.8,
+      68.3,
+      76.0,
+      87.7
+     ]
+    }
+   },
+   "capper": {
+    "A": {
+     "n": 6,
+     "mean_s": 23.15,
+     "min_s": 23.15,
+     "max_s": 23.15
+    },
+    "B": {
+     "n": 6,
+     "mean_s": 23.15,
+     "min_s": 23.15,
+     "max_s": 23.15
+    }
+   },
+   "zone_dwell": {
+    "FILL_A": {
+     "n": 6,
+     "mean_s": 73.41,
+     "min_s": 63.475,
+     "max_s": 87.275
+    },
+    "FILL_B": {
+     "n": 6,
+     "mean_s": 73.41,
+     "min_s": 63.475,
+     "max_s": 87.275
+    },
+    "CAP_A": {
+     "n": 6,
+     "mean_s": 31.949,
+     "min_s": 31.908,
+     "max_s": 31.992
+    },
+    "CAP_B": {
+     "n": 6,
+     "mean_s": 32.662,
+     "min_s": 31.908,
+     "max_s": 36.275
+    },
+    "WEIGH_A": {
+     "n": 6,
+     "mean_s": 29.892,
+     "min_s": 6.808,
+     "max_s": 135.808
+    },
+    "WEIGH_B": {
+     "n": 6,
+     "mean_s": 68.476,
+     "min_s": 6.808,
+     "max_s": 286.208
+    },
+    "PICK_A": {
+     "n": 3,
+     "mean_s": 161.967,
+     "min_s": 28.742,
+     "max_s": 243.267
+    },
+    "PICK_B": {
+     "n": 3,
+     "mean_s": 228.267,
+     "min_s": 183.375,
+     "max_s": 287.425
+    },
+    "Q502_A": {
+     "n": 2,
+     "mean_s": 73.3,
+     "min_s": 73.3,
+     "max_s": 73.3
+    },
+    "Q502_B": {
+     "n": 3,
+     "mean_s": 62.914,
+     "min_s": 62.892,
+     "max_s": 62.95
+    },
+    "ROBOT_A": {
+     "n": 3,
+     "mean_s": 16.797,
+     "min_s": 7.158,
+     "max_s": 21.617
+    },
+    "ROBOT_B": {
+     "n": 3,
+     "mean_s": 21.617,
+     "min_s": 21.617,
+     "max_s": 21.617
+    }
+   },
+   "zone_dwell_nominal_cycle_bodies": {
+    "Q502_A": {
+     "n": 2,
+     "mean_s": 73.3,
+     "min_s": 73.3,
+     "max_s": 73.3
+    },
+    "Q502_B": {
+     "n": 3,
+     "mean_s": 62.914,
+     "min_s": 62.892,
+     "max_s": 62.95
+    },
+    "ROBOT_A": {
+     "n": 2,
+     "mean_s": 21.617,
+     "min_s": 21.617,
+     "max_s": 21.617
+    },
+    "ROBOT_B": {
+     "n": 3,
+     "mean_s": 21.617,
+     "min_s": 21.617,
+     "max_s": 21.617
+    }
+   },
+   "robot_load_handover": {
+    "ROBOT_load_A": {
+     "n": 2,
+     "mean_s": 16.317,
+     "min_s": 16.317,
+     "max_s": 16.317
+    },
+    "ROBOT_load_B": {
+     "n": 3,
+     "mean_s": 16.317,
+     "min_s": 16.317,
+     "max_s": 16.317
+    }
+   },
+   "robot_cycles": [
+    {
+     "item": "A000",
+     "start_s": 175.5,
+     "end_s": 330.15,
+     "duration_s": 154.65,
+     "class": "nominal",
+     "load_leg_s": 48.2,
+     "proof_and_unload_leg_s": 106.45,
+     "lane": "A"
+    },
+    {
+     "item": "B000",
+     "start_s": 330.2,
+     "end_s": 474.5,
+     "duration_s": 144.3,
+     "class": "nominal",
+     "load_leg_s": 48.2,
+     "proof_and_unload_leg_s": 96.1,
+     "lane": "B"
+    },
+    {
+     "item": "A001",
+     "start_s": 474.55,
+     "end_s": 555.7,
+     "duration_s": 81.15,
+     "class": "drop",
+     "load_leg_s": null,
+     "proof_and_unload_leg_s": null,
+     "lane": "A"
+    },
+    {
+     "item": "B001",
+     "start_s": 555.75,
+     "end_s": 700.0,
+     "duration_s": 144.25,
+     "class": "nominal",
+     "load_leg_s": 48.2,
+     "proof_and_unload_leg_s": 96.05,
+     "lane": "B"
+    },
+    {
+     "item": "A002",
+     "start_s": 700.05,
+     "end_s": 854.7,
+     "duration_s": 154.65,
+     "class": "nominal",
+     "load_leg_s": 48.2,
+     "proof_and_unload_leg_s": 106.45,
+     "lane": "A"
+    },
+    {
+     "item": "B002",
+     "start_s": 854.75,
+     "end_s": 999.0,
+     "duration_s": 144.25,
+     "class": "nominal",
+     "end_from_cell_order": true,
+     "loading_record_last_state": "WAIT_PROOF",
+     "loading_record_last_event_s": 902.95,
+     "load_leg_s": 48.2,
+     "proof_and_unload_leg_s": 96.05,
+     "lane": "B"
+    }
+   ],
+   "robot_cycle_end_equals_order_complete_in_every_uncensored_cycle": true,
+   "robot_cell_nominal": {
+    "n": 4,
+    "mean_s": 149.463,
+    "min_s": 144.25,
+    "max_s": 154.65
+   },
+   "robot_cell_nominal_by_lane": {
+    "A": {
+     "n": 2,
+     "mean_s": 154.65,
+     "min_s": 154.65,
+     "max_s": 154.65
+    },
+    "B": {
+     "n": 2,
+     "mean_s": 144.275,
+     "min_s": 144.25,
+     "max_s": 144.3
+    }
+   },
+   "robot_cell_completed_from_cell_order": [
+    {
+     "item": "B002",
+     "duration_s": 144.25
+    }
+   ],
+   "robot_cell_nominal_including_completed": {
+    "n": 5,
+    "mean_s": 148.42,
+    "min_s": 144.25,
+    "max_s": 154.65
+   },
+   "robot_cell_lane_balanced_mean_s": 149.463,
+   "robot_load_leg_nominal": {
+    "n": 4,
+    "mean_s": 48.2,
+    "min_s": 48.2,
+    "max_s": 48.2
+   },
+   "robot_proof_and_unload_leg_nominal_by_lane": {
+    "A": {
+     "n": 2,
+     "mean_s": 106.45,
+     "min_s": 106.45,
+     "max_s": 106.45
+    },
+    "B": {
+     "n": 2,
+     "mean_s": 96.075,
+     "min_s": 96.05,
+     "max_s": 96.1
+    }
+   },
+   "robot_motion_state_mean_s": {
+    "PICK_HOVER": 5.3,
+    "PICK_LOW": 6.3,
+    "PICK_CONTACT": 4.5,
+    "PICK_CLEAR": 5.3,
+    "Q_HOVER": 6.3,
+    "Q_LOW": 6.3,
+    "Q_RETRACT": 5.3,
+    "Q_SAFE": 6.3
+   },
+   "unload_same_body_to_receipt": {
+    "n": 5,
+    "mean_s": 60.95,
+    "min_s": 60.95,
+    "max_s": 60.95
+   },
+   "unload_same_body_to_receipt_nominal_cycle_bodies": {
+    "n": 5,
+    "mean_s": 60.95,
+    "min_s": 60.95,
+    "max_s": 60.95
+   },
+   "robot_idle_gaps_s": [
+    0.05,
+    0.05,
+    0.05,
+    0.05,
+    0.05
+   ],
+   "pick_wait": [
+    {
+     "item": "A000",
+     "body_waited_s": 13.142
+    },
+    {
+     "item": "B000",
+     "body_waited_s": 167.775
+    },
+    {
+     "item": "A001",
+     "body_waited_s": 227.667
+    },
+    {
+     "item": "B001",
+     "body_waited_s": 198.4
+    },
+    {
+     "item": "A002",
+     "body_waited_s": 198.292
+    },
+    {
+     "item": "B002",
+     "body_waited_s": 271.825
+    }
+   ],
+   "non_state_loading_events": [
+    {
+     "tick": 300540,
+     "event": "grip_loss_detected",
+     "item_id": "A001",
+     "state": "Q_HOVER",
+     "grip_load_kg": -0.0
+    },
+    {
+     "tick": 328440,
+     "event": "dropped_body_reconciled",
+     "item_id": "A001",
+     "transfer_id": "q502_3_A001",
+     "destination": "DROP_TRAY"
+    }
+   ],
+   "dock_full_refusals": {
+    "count": 0,
+    "first_s": null,
+    "last_s": null
+   },
+   "boundary_removals": 5,
+   "drop_episode": {
+    "item": "A001",
+    "cycle_start_s": 474.55,
+    "forced_release_start_s": 499.9,
+    "grip_loss_detected_s": 500.9,
+    "DROPPED_s": 500.9,
+    "reconciled_into_DROP_TRAY_s": 547.4,
+    "DROP_HOME_s": 547.4,
+    "DROP_DONE_s": 555.7,
+    "order_closed_dropped_s": 555.7,
+    "cycle_duration_s": 81.15,
+    "detection_latency_s": 1.0,
+    "detection_to_cell_free_s": 54.8,
+    "note": "One deliberate actuator-level release of A001 at Q_HOVER; the cell lost the body and freed itself 81.15 s after the cycle began, so the next order started earlier than a nominal cycle would allow. Not a service time."
+   },
+   "robot_cell_capacity_per_h": {
+    "as_sampled_mean": 24.086,
+    "lane_balanced": 24.086
+   },
+   "filler_pair_capacity_per_h": {
+    "at_mean": 109.446,
+    "at_slowest_sample": 82.098
+   },
+   "capper_pair_capacity_per_h": 311.015,
+   "robot_start_to_start_mean_s": 135.85
+  }
+ },
+ "measured_vs_inferred": {
+  "measured": [
+   "every interval and dwell in comparison and runs (event ticks / 600)",
+   "cycle classification (dock_full replies, DROPPED state)",
+   "equality of IDLE return and reported_order_receiving_complete ticks in every uncensored cycle"
+  ],
+  "inferred": [
+   "capacity = 3600 / mean nominal service time (one server; ignores starvation and blocking)",
+   "lane-balanced mean as the equal-demand cycle",
+   "the cause of the filler slowdown (wet source mode)"
+  ],
+  "not_compared": [
+   "wet-line phases (gc_v3 only ran the coupled wet production plant)",
+   "any sustained-campaign rate (S1)"
+  ]
+ },
+ "scope": "Three stored runs; S0-1N v5: 11 nominal-or-classified robot cycles, S0-2N v1: 5 (one deliberate drop). Service means are over these samples only. Not a sustained-capacity qualification."
+}

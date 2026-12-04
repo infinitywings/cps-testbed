@@ -171,7 +171,7 @@ build receipts and every summary are in
 | 6. End to end | **PASS.** All three variants: 0 mismatches over 17,717 transactions. See the timeline below. |
 
 **End-to-end timeline.** The intervention hides delivery A000 (REJECT route) from its
-entry. Ticks are PLC ticks at 0.01 s.
+entry. Ticks are dry-PLC ticks at 1/600 s. *(Erratum, 3 December, G0 review R2: first published as "0.01 s"; departure to FAULT_HELD is 35,970 ticks, about 60 s, the declared deadline. No verdict changes.)*
 
 - Departure is seen at 164,010.
 - FAULT_HELD and the request (`ORecReq` = A000) both appear at 199,980.

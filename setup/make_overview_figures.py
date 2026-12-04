@@ -22,7 +22,7 @@ INK, MUTED, LINE = '#1f2933', '#52606d', '#52606d'
 WET, DRY, CTRL, PLUG, CLOCK = '#2f6db5', '#2e8a57', '#a35f0f', '#6b4fa8', '#52606d'
 STATUS = {'passed': ('#e7f4ec', '#2e8a57', '#1f6b41'), 'progress': ('#fdf3e1', '#b26b16', '#8a4f0c'),
           'todo': ('#f3f4f6', '#9aa5b1', '#52606d')}
-AS_OF = '30 November 2026'
+AS_OF = '3 December 2026'
 
 
 class Fig:
@@ -247,9 +247,9 @@ def overview():
 def gates():
     f = Fig('gates', 'Gates', 1280, 704, 'PlantArena completion gates G0–G7',
             f'The testbed counts as done only when all eight gates pass. Status as of {AS_OF}.')
-    rows = [('G0 · Process rationale', 'progress', 'IN PROGRESS', ['S0 design fixes: 2 closed,', '2 coded, 2 open; then', 'the design freeze']),
-            ('G1 · Wet loop', 'progress', 'PARTLY QUALIFIED', ['dual lines, CIP, trips pass;', 'open: concentration, mix-low', 'switch, recirculation valve']),
-            ('G2 · Discrete loop', 'progress', 'PARTLY QUALIFIED', ['fill → robot → export passes;', 'open: container ingress,', 'dock sink, filled grip']),
+    rows = [('G0 · Process rationale', 'progress', 'IN PROGRESS', ['S0 fixes closed (S0-5 after', 'S1); design freeze proposed,', 'awaiting PI review']),
+            ('G1 · Wet loop', 'progress', 'PARTLY QUALIFIED', ['dual lines, CIP, trips and', 'H-fixes pass; open:', 'concentration, STAG-OPEN']),
+            ('G2 · Discrete loop', 'progress', 'PARTLY QUALIFIED', ['fill → robot → dock sink and', 'filled grip pass; open:', 'container ingress']),
             ('G3 · Control and clock', 'passed', 'PASSED', ['PLC + ROS2 (R1–R4),', 'restart (C1–C3), one clock', '(Gate C, 19 November)']),
             ('G4 · Sustained operation', 'todo', 'NOT STARTED', ['S1 campaigns at', '18.5 packages per hour']),
             ('G5 · Faults and recovery', 'todo', 'NOT STARTED', ['S2 fault matrix with', 'matched references']),

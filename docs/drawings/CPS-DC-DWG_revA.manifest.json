@@ -1,0 +1,1303 @@
+{
+  "id": "CPS-DC-DWG",
+  "rev": "A",
+  "date": "2026-12-03",
+  "generator": "setup/make_dry_cell_drawing.py",
+  "generator_sha": "3e493403b58a5bba90707f2947f07f6bfaaf276d8f3002ca9c12429705f54897",
+  "svg": "CPS-DC-DWG_revA.svg",
+  "png": "CPS-DC-DWG_revA.png",
+  "configs": {
+    "outbound_receiving_v4.json": "90df87274d53c30a46bfc30dc577ac1a9e29c039fe521407815d5ac0f52eca09",
+    "drop_recovery_v2.json": "8d4d016dcb985beced4ce5cfe4acd97196ee23f35d058f7e232fca13d9d7c639",
+    "robot_unloading_v3.json": "3b28c31f91ca82ffd4824d54caf7bb1ffcfa4f867b067c7ee0a756af185164fc",
+    "robot_handling_v5.json": "7e68ef5032a98a06b943e102cfb7703e57f0ba5e64306e041289920817707735",
+    "robot_transfer_v2.json": "f1739ff7a99416ccac6efb28574b84cd9245ab807bb471c0a8a5ca0e7283f213",
+    "body_gripper_v4.json": "197b11053e0eeb7fbcad0a2ca210a62b3f2e32d04d0e034739f0d466e356f930",
+    "q502_retention_v9.json": "e2da1e6dd384851bcb2adc3dea32bd8ee180e1eb4cf157e138ff360378480684",
+    "material_chain_v2.json": "a979323373395585b3dd815bc81a8cf31f7ec525a7416cc7f8b231c3a5d11556",
+    "reference_package_v3.json": "0769d94f5bac8b71e3e9b3945fbf0f1fa5ae44c7e66a0d488756a9ba76a808a4"
+  },
+  "documents": {
+    "S01": {
+      "path": "docs/scenarios/S0_1_BOUNDARY_SINK_20261201_EN.md",
+      "sha256": "7acb78f1369cda3647a401411b076c48aafd7ed2a946b8407c38dc977b326bf5"
+    },
+    "S02": {
+      "path": "docs/scenarios/S0_2_FILLED_GRIP_20261203_EN.md",
+      "sha256": "0e1c4f86e5186a4e3e61e198d91345f7f9e3f4a3c946441ee69f1d7199e9f3fa"
+    }
+  },
+  "values_used": [
+    {
+      "config": "robot_handling_v5.json",
+      "key": "base_translation_m",
+      "value": [
+        0,
+        0,
+        0.68
+      ],
+      "meaning": "robot base (world)"
+    },
+    {
+      "config": "robot_handling_v5.json",
+      "key": "hover_above_body_center_m",
+      "value": 0.15,
+      "meaning": "hover height above body centre"
+    },
+    {
+      "config": "robot_transfer_v2.json",
+      "key": "pickup_centers_m.A",
+      "value": [
+        0.65,
+        -0.35,
+        0.84
+      ],
+      "meaning": "pickup A body centre"
+    },
+    {
+      "config": "robot_transfer_v2.json",
+      "key": "pickup_centers_m.B",
+      "value": [
+        0.65,
+        -0.75,
+        0.84
+      ],
+      "meaning": "pickup B body centre"
+    },
+    {
+      "config": "robot_transfer_v2.json",
+      "key": "q502_body_center_m",
+      "value": [
+        0.65,
+        0.25,
+        0.84
+      ],
+      "meaning": "Q502 body centre"
+    },
+    {
+      "config": "robot_transfer_v2.json",
+      "key": "q502_deck_size_m",
+      "value": [
+        0.4,
+        0.06,
+        0.05
+      ],
+      "meaning": "Q502 deck size"
+    },
+    {
+      "config": "robot_transfer_v2.json",
+      "key": "q502_acceptance_volume_m",
+      "value": [
+        0.3,
+        0.24,
+        0.16
+      ],
+      "meaning": "Q502 acceptance volume (x, y, z)"
+    },
+    {
+      "config": "robot_transfer_v2.json",
+      "key": "pickup_deck_width_m",
+      "value": 0.06,
+      "meaning": "pickup deck (belt) width"
+    },
+    {
+      "config": "robot_transfer_v2.json",
+      "key": "robot_clear_xy_m",
+      "value": 0.25,
+      "meaning": "robot clear of a lane: TCP xy distance from pickup centre"
+    },
+    {
+      "config": "robot_transfer_v2.json",
+      "key": "robot_clear_above_product_m",
+      "value": 0.03,
+      "meaning": "robot clear of a lane: jaw ledge above body top"
+    },
+    {
+      "config": "body_gripper_v4.json",
+      "key": "deck_center_m",
+      "value": [
+        0.65,
+        -0.35,
+        0.775
+      ],
+      "meaning": "pickup deck centre (z = deck mid-height)"
+    },
+    {
+      "config": "body_gripper_v4.json",
+      "key": "deck_size_m",
+      "value": [
+        0.4,
+        0.06,
+        0.05
+      ],
+      "meaning": "pickup deck size (x, y, z) at the grasp"
+    },
+    {
+      "config": "body_gripper_v4.json",
+      "key": "initial_tcp_m",
+      "value": [
+        0.65,
+        -0.35,
+        1.04
+      ],
+      "meaning": "gripper TCP at pickup hover"
+    },
+    {
+      "config": "body_gripper_v4.json",
+      "key": "jaw_open_center_m",
+      "value": 0.09,
+      "meaning": "jaw centre offset when open"
+    },
+    {
+      "config": "body_gripper_v4.json",
+      "key": "jaw_stroke_m",
+      "value": 0.028,
+      "meaning": "jaw stroke"
+    },
+    {
+      "config": "material_chain_v2.json",
+      "key": "lanes[0].pickup.index_stopper_x_m",
+      "value": 0.57,
+      "meaning": "pickup A index stopper face x"
+    },
+    {
+      "config": "material_chain_v2.json",
+      "key": "lanes[0].pickup.independent_retainer_x_m",
+      "value": 0.47,
+      "meaning": "pickup A independent retainer x"
+    },
+    {
+      "config": "material_chain_v2.json",
+      "key": "lanes[0].pickup.belt_end_x_m",
+      "value": 0.45,
+      "meaning": "pickup A belt end x"
+    },
+    {
+      "config": "material_chain_v2.json",
+      "key": "lanes[1].pickup.index_stopper_x_m",
+      "value": 0.57,
+      "meaning": "pickup B index stopper face x"
+    },
+    {
+      "config": "material_chain_v2.json",
+      "key": "lanes[1].pickup.independent_retainer_x_m",
+      "value": 0.47,
+      "meaning": "pickup B independent retainer x"
+    },
+    {
+      "config": "material_chain_v2.json",
+      "key": "lanes[1].pickup.belt_end_x_m",
+      "value": 0.45,
+      "meaning": "pickup B belt end x"
+    },
+    {
+      "config": "material_chain_v2.json",
+      "key": "lanes[0].segments[6].in_port",
+      "value": [
+        1.25,
+        -0.35,
+        0.12
+      ],
+      "meaning": "PICK_A segment in-port (cell frame)"
+    },
+    {
+      "config": "material_chain_v2.json",
+      "key": "lanes[1].segments[6].in_port",
+      "value": [
+        1.25,
+        -0.75,
+        0.12
+      ],
+      "meaning": "PICK_B segment in-port (cell frame)"
+    },
+    {
+      "config": "material_chain_v2.json",
+      "key": "lanes[0].segments[5].in_port",
+      "value": [
+        1.6,
+        -0.35,
+        0.12
+      ],
+      "meaning": "ACC2 segment in-port (cell frame)"
+    },
+    {
+      "config": "material_chain_v2.json",
+      "key": "lanes[0].segments[5].width_m",
+      "value": 0.24,
+      "meaning": "ACC2 / upstream segment width"
+    },
+    {
+      "config": "reference_package_v3.json",
+      "key": "body_size_m",
+      "value": [
+        0.16,
+        0.12,
+        0.08
+      ],
+      "meaning": "package body (x, y, z)"
+    },
+    {
+      "config": "reference_package_v3.json",
+      "key": "lid_size_m",
+      "value": [
+        0.167,
+        0.127,
+        0.003
+      ],
+      "meaning": "lid (x, y, z)"
+    },
+    {
+      "config": "drop_recovery_v2.json",
+      "key": "drop_tray.inner_min_xy_m",
+      "value": [
+        0.47,
+        -0.22
+      ],
+      "meaning": "drop tray inner min (x, y)"
+    },
+    {
+      "config": "drop_recovery_v2.json",
+      "key": "drop_tray.inner_max_xy_m",
+      "value": [
+        0.83,
+        0.15
+      ],
+      "meaning": "drop tray inner max (x, y)"
+    },
+    {
+      "config": "drop_recovery_v2.json",
+      "key": "drop_tray.floor_top_z_m",
+      "value": 0.5,
+      "meaning": "drop tray floor top z"
+    },
+    {
+      "config": "drop_recovery_v2.json",
+      "key": "drop_tray.floor_thickness_m",
+      "value": 0.02,
+      "meaning": "drop tray floor thickness"
+    },
+    {
+      "config": "drop_recovery_v2.json",
+      "key": "drop_tray.wall_height_m",
+      "value": 0.22,
+      "meaning": "drop tray wall height (rim = floor top + wall height)"
+    },
+    {
+      "config": "drop_recovery_v2.json",
+      "key": "drop_tray.wall_thickness_m",
+      "value": 0.01,
+      "meaning": "drop tray wall thickness"
+    },
+    {
+      "config": "drop_recovery_v2.json",
+      "key": "drop_tray.support_size_xy_m",
+      "value": [
+        0.12,
+        0.12
+      ],
+      "meaning": "drop tray support (x, y)"
+    },
+    {
+      "config": "outbound_receiving_v4.json",
+      "key": "deck_z_m",
+      "value": 0.8,
+      "meaning": "outbound deck top z"
+    },
+    {
+      "config": "outbound_receiving_v4.json",
+      "key": "entry_width_m",
+      "value": 0.06,
+      "meaning": "robot entry zone (00) width"
+    },
+    {
+      "config": "outbound_receiving_v4.json",
+      "key": "transport_width_m",
+      "value": 0.24,
+      "meaning": "transport zone width (01 to 07)"
+    },
+    {
+      "config": "outbound_receiving_v4.json",
+      "key": "entry_y0_m",
+      "value": 0.45,
+      "meaning": "start of zone 00 (y)"
+    },
+    {
+      "config": "outbound_receiving_v4.json",
+      "key": "zone_length_m",
+      "value": 0.6,
+      "meaning": "zone length (00 and storage)"
+    },
+    {
+      "config": "outbound_receiving_v4.json",
+      "key": "internal_zone_lengths_m",
+      "value": [
+        0.6,
+        0.6,
+        0.9
+      ],
+      "meaning": "internal zone lengths 00, 01, 02"
+    },
+    {
+      "config": "outbound_receiving_v4.json",
+      "key": "supported_export_plane_y_m",
+      "value": 2.55,
+      "meaning": "supported export plane y"
+    },
+    {
+      "config": "outbound_receiving_v4.json",
+      "key": "external_storage_slots_per_route",
+      "value": 4,
+      "meaning": "external storage (dock) zones per route"
+    },
+    {
+      "config": "outbound_receiving_v4.json",
+      "key": "routes.GOOD.world_x_m",
+      "value": -0.45,
+      "meaning": "GOOD route centre x"
+    },
+    {
+      "config": "outbound_receiving_v4.json",
+      "key": "routes.REJECT.world_x_m",
+      "value": 0.05,
+      "meaning": "REJECT route centre x"
+    },
+    {
+      "config": "outbound_receiving_v4.json",
+      "key": "robot_departure_waypoint_m",
+      "value": [
+        0.2,
+        0.2,
+        1.05
+      ],
+      "meaning": "robot departure waypoint after unload"
+    },
+    {
+      "config": "outbound_receiving_v4.json",
+      "key": "robot_return_clear_waypoint_m",
+      "value": [
+        0.65,
+        0.45,
+        1.15
+      ],
+      "meaning": "robot return clear waypoint"
+    },
+    {
+      "config": "outbound_receiving_v4.json",
+      "key": "entry_robot_clear_margin_m",
+      "value": 0.15,
+      "meaning": "entry robot clear margin (declared)"
+    },
+    {
+      "config": "outbound_receiving_v4.json",
+      "key": "boundary_collection.rest_s",
+      "value": 60.0,
+      "meaning": "boundary rest before collection [s]"
+    },
+    {
+      "config": "q502_retention_v9.json",
+      "key": "robot_safe_tcp_m",
+      "value": [
+        0.2,
+        -0.2,
+        1.15
+      ],
+      "meaning": "robot safe TCP during Q502 proof"
+    },
+    {
+      "config": "q502_retention_v9.json",
+      "key": "robot_work_volume_center_m",
+      "value": [
+        0.65,
+        0.425,
+        1.305
+      ],
+      "meaning": "Q502 robot work volume centre"
+    },
+    {
+      "config": "q502_retention_v9.json",
+      "key": "robot_work_volume_size_m",
+      "value": [
+        0.7,
+        0.63,
+        1.08
+      ],
+      "meaning": "Q502 robot work volume size (keep-out during proof)"
+    },
+    {
+      "config": "q502_retention_v9.json",
+      "key": "scrap_floor_z_m",
+      "value": 0.9,
+      "meaning": "scrap tray floor top z"
+    },
+    {
+      "config": "q502_retention_v9.json",
+      "key": "scrap_outer_size_m",
+      "value": [
+        0.23,
+        0.21
+      ],
+      "meaning": "scrap tray outer size (x, y)"
+    },
+    {
+      "config": "q502_retention_v9.json",
+      "key": "scrap_wall_height_m",
+      "value": 0.04,
+      "meaning": "scrap tray wall height"
+    },
+    {
+      "config": "q502_retention_v9.json",
+      "key": "gantry_home_world_y_m",
+      "value": 0.6,
+      "meaning": "Q502 gantry home y"
+    },
+    {
+      "config": "q502_retention_v9.json",
+      "key": "gantry_reference_z_m",
+      "value": 1.8,
+      "meaning": "Q502 gantry reference z"
+    },
+    {
+      "config": "q502_retention_v9.json",
+      "key": "probe_home_z_m",
+      "value": 1.6,
+      "meaning": "Q502 probe home z"
+    },
+    {
+      "config": "q502_retention_v9.json",
+      "key": "probe_lower_z_m",
+      "value": 0.98,
+      "meaning": "Q502 probe lowered z"
+    },
+    {
+      "config": "q502_retention_v9.json",
+      "key": "frame_post_y_offset_m",
+      "value": 0.85,
+      "meaning": "Q502 frame post y offset from Q502 centre"
+    },
+    {
+      "config": "q502_retention_v9.json",
+      "key": "frame_rail_near_y_offset_m",
+      "value": -0.08,
+      "meaning": "Q502 frame rail near-end y offset"
+    },
+    {
+      "config": "q502_retention_v9.json",
+      "key": "frame_rail_far_y_offset_m",
+      "value": 0.9,
+      "meaning": "Q502 frame rail far-end y offset"
+    },
+    {
+      "config": "material_chain_v2.json",
+      "key": "frame.world_translation_m",
+      "value": [
+        0,
+        0,
+        0.68
+      ],
+      "meaning": "cell frame origin in world"
+    },
+    {
+      "config": "material_chain_v2.json",
+      "key": "frame.deck_z_m",
+      "value": 0.12,
+      "meaning": "deck z in cell frame"
+    }
+  ],
+  "derived": {
+    "deck_top_z_m": 0.8,
+    "tray_rim_z_m": 0.72,
+    "dock_end_y_m": 5.55,
+    "zones_y_m": [
+      [
+        0,
+        0.45,
+        1.05
+      ],
+      [
+        1,
+        1.05,
+        1.65
+      ],
+      [
+        2,
+        1.65,
+        2.55
+      ],
+      [
+        3,
+        2.55,
+        3.15
+      ],
+      [
+        4,
+        3.15,
+        3.75
+      ],
+      [
+        5,
+        3.75,
+        4.35
+      ],
+      [
+        6,
+        4.35,
+        4.95
+      ],
+      [
+        7,
+        4.95,
+        5.55
+      ]
+    ],
+    "storage_zones": [
+      "04",
+      "05",
+      "06",
+      "07"
+    ]
+  },
+  "not_in_any_config": [
+    {
+      "quantity": "UR10 wrist-centre reach (shoulder to wrist 3 centre, horizontal)",
+      "value": 1.184,
+      "source": "recorded outputs/s02n_20261203/acceptance_v1/robot.urdf: upper arm 0.612 + forearm 0.5723 m (UR10 datasheet reach 1.30 m is not in any file)"
+    },
+    {
+      "quantity": "robot pedestal footprint",
+      "value": 0.35,
+      "source": "recorded stage World/Handling/RobotPedestal 0.35 x 0.35 x 0.68 m"
+    },
+    {
+      "quantity": "Q502 frame post/rail x offset",
+      "value": 0.3,
+      "source": "recorded stage World/Q502Proof/Frame Post/Rail at x 0.35 and 0.95 m"
+    },
+    {
+      "quantity": "Q502 support block",
+      "value": [
+        0.35,
+        0.1
+      ],
+      "source": "recorded stage World/Handling/Q502Support 0.35 x 0.10 x 0.75 m"
+    },
+    {
+      "quantity": "scrap tray support",
+      "value": 0.12,
+      "source": "recorded stage World/Q502Proof/Scrap/Support 0.12 x 0.12 m, to z 0.88 m"
+    },
+    {
+      "quantity": "scrap tray centre (x, y)",
+      "value": [
+        0.65,
+        0.6
+      ],
+      "source": "recorded stage Scrap/Floor centre (0.65, 0.60); equals Q502 x and gantry home y, no own key"
+    },
+    {
+      "quantity": "outbound zone stands",
+      "value": [
+        0.04,
+        0.08
+      ],
+      "source": "recorded stage World/Outbound/*_Stand 0.04 x 0.08 m, to z 0.75 m"
+    },
+    {
+      "quantity": "external floor under the dock",
+      "value": [
+        [
+          -0.8,
+          0.4
+        ],
+        [
+          3.5,
+          5.75
+        ]
+      ],
+      "source": "recorded stage World/Outbound/ExternalFloor centre (-0.2, 4.625), 1.2 x 2.25 m"
+    },
+    {
+      "quantity": "parking slot pitch beyond the dock end",
+      "value": 1.0,
+      "source": "code sim/materialflow/native_robot_cycle.py:562 (y = dock end + 1 m + global removal count); described in S0-1 doc"
+    },
+    {
+      "quantity": "declared rim clearance under every tool pose at pickup and Q502",
+      "value": 0.04,
+      "source": "docs/scenarios/S0_2_FILLED_GRIP_20261203_EN.md (Where.), not a config key"
+    },
+    {
+      "quantity": "carry corridor empty below z 0.75 m",
+      "value": [
+        -0.32,
+        0.2,
+        0.75
+      ],
+      "source": "docs/scenarios/S0_2_FILLED_GRIP_20261203_EN.md: pickup decks y <= -0.32, Q502 frame y >= 0.20"
+    }
+  ],
+  "measured": {
+    "lowest_jaw_center_above_rim_m": 0.11800035715103152,
+    "source": "docs/evidence/s02n-20261203/acceptance/path_preflight_v1_tray_readback.json"
+  },
+  "declared_unused": {
+    "outbound_receiving_v4.entry_robot_clear_margin_m": 0.15
+  },
+  "recorded_stage_cross_check": {
+    "stage": "outputs/s02n_20261203/acceptance_v1/packaging.usda",
+    "stage_sha256": "fdbbb66fed26fcf7e4be451dba3afa29400c55f9cd32dd4c4bc0a04ee14f9da3",
+    "all_match": true,
+    "checks": [
+      {
+        "prim": "World/Outbound/GOOD_00",
+        "what": "GOOD zone 00",
+        "expected_center_m": [
+          -0.45,
+          0.75,
+          0.775
+        ],
+        "expected_size_m": [
+          0.06,
+          0.6000000000000001,
+          0.05
+        ],
+        "recorded_center_m": [
+          -0.45,
+          0.75,
+          0.775
+        ],
+        "recorded_size_m": [
+          0.06,
+          0.6,
+          0.05
+        ],
+        "match": true
+      },
+      {
+        "prim": "World/Outbound/GOOD_01",
+        "what": "GOOD zone 01",
+        "expected_center_m": [
+          -0.45,
+          1.35,
+          0.775
+        ],
+        "expected_size_m": [
+          0.24,
+          0.5999999999999999,
+          0.05
+        ],
+        "recorded_center_m": [
+          -0.45,
+          1.35,
+          0.775
+        ],
+        "recorded_size_m": [
+          0.24,
+          0.6,
+          0.05
+        ],
+        "match": true
+      },
+      {
+        "prim": "World/Outbound/GOOD_02",
+        "what": "GOOD zone 02",
+        "expected_center_m": [
+          -0.45,
+          2.0999999999999996,
+          0.775
+        ],
+        "expected_size_m": [
+          0.24,
+          0.8999999999999999,
+          0.05
+        ],
+        "recorded_center_m": [
+          -0.45,
+          2.1,
+          0.775
+        ],
+        "recorded_size_m": [
+          0.24,
+          0.9,
+          0.05
+        ],
+        "match": true
+      },
+      {
+        "prim": "World/Outbound/GOOD_03",
+        "what": "GOOD zone 03",
+        "expected_center_m": [
+          -0.45,
+          2.8499999999999996,
+          0.775
+        ],
+        "expected_size_m": [
+          0.24,
+          0.6000000000000001,
+          0.05
+        ],
+        "recorded_center_m": [
+          -0.45,
+          2.85,
+          0.775
+        ],
+        "recorded_size_m": [
+          0.24,
+          0.6,
+          0.05
+        ],
+        "match": true
+      },
+      {
+        "prim": "World/Outbound/GOOD_04",
+        "what": "GOOD zone 04",
+        "expected_center_m": [
+          -0.45,
+          3.45,
+          0.775
+        ],
+        "expected_size_m": [
+          0.24,
+          0.6000000000000001,
+          0.05
+        ],
+        "recorded_center_m": [
+          -0.45,
+          3.45,
+          0.775
+        ],
+        "recorded_size_m": [
+          0.24,
+          0.6,
+          0.05
+        ],
+        "match": true
+      },
+      {
+        "prim": "World/Outbound/GOOD_05",
+        "what": "GOOD zone 05",
+        "expected_center_m": [
+          -0.45,
+          4.05,
+          0.775
+        ],
+        "expected_size_m": [
+          0.24,
+          0.5999999999999996,
+          0.05
+        ],
+        "recorded_center_m": [
+          -0.45,
+          4.05,
+          0.775
+        ],
+        "recorded_size_m": [
+          0.24,
+          0.6,
+          0.05
+        ],
+        "match": true
+      },
+      {
+        "prim": "World/Outbound/GOOD_06",
+        "what": "GOOD zone 06",
+        "expected_center_m": [
+          -0.45,
+          4.6499999999999995,
+          0.775
+        ],
+        "expected_size_m": [
+          0.24,
+          0.5999999999999996,
+          0.05
+        ],
+        "recorded_center_m": [
+          -0.45,
+          4.65,
+          0.775
+        ],
+        "recorded_size_m": [
+          0.24,
+          0.6,
+          0.05
+        ],
+        "match": true
+      },
+      {
+        "prim": "World/Outbound/GOOD_07",
+        "what": "GOOD zone 07",
+        "expected_center_m": [
+          -0.45,
+          5.249999999999999,
+          0.775
+        ],
+        "expected_size_m": [
+          0.24,
+          0.5999999999999996,
+          0.05
+        ],
+        "recorded_center_m": [
+          -0.45,
+          5.25,
+          0.775
+        ],
+        "recorded_size_m": [
+          0.24,
+          0.6,
+          0.05
+        ],
+        "match": true
+      },
+      {
+        "prim": "World/Outbound/REJECT_00",
+        "what": "REJECT zone 00",
+        "expected_center_m": [
+          0.05,
+          0.75,
+          0.775
+        ],
+        "expected_size_m": [
+          0.06,
+          0.6000000000000001,
+          0.05
+        ],
+        "recorded_center_m": [
+          0.05,
+          0.75,
+          0.775
+        ],
+        "recorded_size_m": [
+          0.06,
+          0.6,
+          0.05
+        ],
+        "match": true
+      },
+      {
+        "prim": "World/Outbound/REJECT_01",
+        "what": "REJECT zone 01",
+        "expected_center_m": [
+          0.05,
+          1.35,
+          0.775
+        ],
+        "expected_size_m": [
+          0.24,
+          0.5999999999999999,
+          0.05
+        ],
+        "recorded_center_m": [
+          0.05,
+          1.35,
+          0.775
+        ],
+        "recorded_size_m": [
+          0.24,
+          0.6,
+          0.05
+        ],
+        "match": true
+      },
+      {
+        "prim": "World/Outbound/REJECT_02",
+        "what": "REJECT zone 02",
+        "expected_center_m": [
+          0.05,
+          2.0999999999999996,
+          0.775
+        ],
+        "expected_size_m": [
+          0.24,
+          0.8999999999999999,
+          0.05
+        ],
+        "recorded_center_m": [
+          0.05,
+          2.1,
+          0.775
+        ],
+        "recorded_size_m": [
+          0.24,
+          0.9,
+          0.05
+        ],
+        "match": true
+      },
+      {
+        "prim": "World/Outbound/REJECT_03",
+        "what": "REJECT zone 03",
+        "expected_center_m": [
+          0.05,
+          2.8499999999999996,
+          0.775
+        ],
+        "expected_size_m": [
+          0.24,
+          0.6000000000000001,
+          0.05
+        ],
+        "recorded_center_m": [
+          0.05,
+          2.85,
+          0.775
+        ],
+        "recorded_size_m": [
+          0.24,
+          0.6,
+          0.05
+        ],
+        "match": true
+      },
+      {
+        "prim": "World/Outbound/REJECT_04",
+        "what": "REJECT zone 04",
+        "expected_center_m": [
+          0.05,
+          3.45,
+          0.775
+        ],
+        "expected_size_m": [
+          0.24,
+          0.6000000000000001,
+          0.05
+        ],
+        "recorded_center_m": [
+          0.05,
+          3.45,
+          0.775
+        ],
+        "recorded_size_m": [
+          0.24,
+          0.6,
+          0.05
+        ],
+        "match": true
+      },
+      {
+        "prim": "World/Outbound/REJECT_05",
+        "what": "REJECT zone 05",
+        "expected_center_m": [
+          0.05,
+          4.05,
+          0.775
+        ],
+        "expected_size_m": [
+          0.24,
+          0.5999999999999996,
+          0.05
+        ],
+        "recorded_center_m": [
+          0.05,
+          4.05,
+          0.775
+        ],
+        "recorded_size_m": [
+          0.24,
+          0.6,
+          0.05
+        ],
+        "match": true
+      },
+      {
+        "prim": "World/Outbound/REJECT_06",
+        "what": "REJECT zone 06",
+        "expected_center_m": [
+          0.05,
+          4.6499999999999995,
+          0.775
+        ],
+        "expected_size_m": [
+          0.24,
+          0.5999999999999996,
+          0.05
+        ],
+        "recorded_center_m": [
+          0.05,
+          4.65,
+          0.775
+        ],
+        "recorded_size_m": [
+          0.24,
+          0.6,
+          0.05
+        ],
+        "match": true
+      },
+      {
+        "prim": "World/Outbound/REJECT_07",
+        "what": "REJECT zone 07",
+        "expected_center_m": [
+          0.05,
+          5.249999999999999,
+          0.775
+        ],
+        "expected_size_m": [
+          0.24,
+          0.5999999999999996,
+          0.05
+        ],
+        "recorded_center_m": [
+          0.05,
+          5.25,
+          0.775
+        ],
+        "recorded_size_m": [
+          0.24,
+          0.6,
+          0.05
+        ],
+        "match": true
+      },
+      {
+        "prim": "World/Handling/Q502Deck",
+        "what": "Q502 deck",
+        "expected_center_m": [
+          0.65,
+          0.25,
+          0.775
+        ],
+        "expected_size_m": [
+          0.4,
+          0.06,
+          0.05
+        ],
+        "recorded_center_m": [
+          0.65,
+          0.25,
+          0.775
+        ],
+        "recorded_size_m": [
+          0.4,
+          0.06,
+          0.05
+        ],
+        "match": true
+      },
+      {
+        "prim": "World/DropTray/Floor",
+        "what": "drop tray floor (incl. walls)",
+        "expected_center_m": [
+          0.6499999999999999,
+          -0.035,
+          0.49
+        ],
+        "expected_size_m": [
+          0.38,
+          0.39,
+          0.02
+        ],
+        "recorded_center_m": [
+          0.65,
+          -0.035,
+          0.49
+        ],
+        "recorded_size_m": [
+          0.38,
+          0.39,
+          0.02
+        ],
+        "match": true
+      },
+      {
+        "prim": "World/DropTray/WallYPlus",
+        "what": "drop tray wall +y (floor top to rim)",
+        "expected_center_m": [
+          0.6499999999999999,
+          0.155,
+          0.61
+        ],
+        "expected_size_m": [
+          0.36,
+          0.01,
+          0.22
+        ],
+        "recorded_center_m": [
+          0.65,
+          0.155,
+          0.61
+        ],
+        "recorded_size_m": [
+          0.36,
+          0.01,
+          0.22
+        ],
+        "match": true
+      },
+      {
+        "prim": "World/Q502Proof/Scrap/Floor",
+        "what": "scrap tray floor",
+        "expected_center_m": [
+          0.65,
+          0.6,
+          0.89
+        ],
+        "expected_size_m": [
+          0.23,
+          0.21,
+          0.02
+        ],
+        "recorded_center_m": [
+          0.65,
+          0.6,
+          0.89
+        ],
+        "recorded_size_m": [
+          0.23,
+          0.21,
+          0.02
+        ],
+        "match": true
+      },
+      {
+        "prim": "World/Q502Proof/Frame/PostPlus",
+        "what": "Q502 frame post +x",
+        "expected_center_m": [
+          0.95,
+          1.1,
+          0.9
+        ],
+        "expected_size_m": [
+          0.04,
+          0.04,
+          1.8
+        ],
+        "recorded_center_m": [
+          0.95,
+          1.1,
+          0.9
+        ],
+        "recorded_size_m": [
+          0.04,
+          0.04,
+          1.8
+        ],
+        "match": true
+      },
+      {
+        "prim": "World/Index_A",
+        "what": "index stopper A (face = config x)",
+        "expected_center_m": [
+          0.565,
+          -0.35,
+          0.82
+        ],
+        "expected_size_m": [
+          0.01,
+          0.2,
+          0.04
+        ],
+        "recorded_center_m": [
+          0.565,
+          -0.35,
+          0.82
+        ],
+        "recorded_size_m": [
+          0.01,
+          0.2,
+          0.04
+        ],
+        "match": true
+      },
+      {
+        "prim": "World/Retainer_A",
+        "what": "retainer A (face = config x)",
+        "expected_center_m": [
+          0.46499999999999997,
+          -0.35,
+          0.82
+        ],
+        "expected_size_m": [
+          0.01,
+          0.2,
+          0.04
+        ],
+        "recorded_center_m": [
+          0.465,
+          -0.35,
+          0.82
+        ],
+        "recorded_size_m": [
+          0.01,
+          0.2,
+          0.04
+        ],
+        "match": true
+      },
+      {
+        "prim": "World/Index_B",
+        "what": "index stopper B (face = config x)",
+        "expected_center_m": [
+          0.565,
+          -0.75,
+          0.82
+        ],
+        "expected_size_m": [
+          0.01,
+          0.2,
+          0.04
+        ],
+        "recorded_center_m": [
+          0.565,
+          -0.75,
+          0.82
+        ],
+        "recorded_size_m": [
+          0.01,
+          0.2,
+          0.04
+        ],
+        "match": true
+      },
+      {
+        "prim": "World/Retainer_B",
+        "what": "retainer B (face = config x)",
+        "expected_center_m": [
+          0.46499999999999997,
+          -0.75,
+          0.82
+        ],
+        "expected_size_m": [
+          0.01,
+          0.2,
+          0.04
+        ],
+        "recorded_center_m": [
+          0.465,
+          -0.75,
+          0.82
+        ],
+        "recorded_size_m": [
+          0.01,
+          0.2,
+          0.04
+        ],
+        "match": true
+      },
+      {
+        "prim": "World/Handling/RobotPedestal",
+        "what": "robot pedestal (not a config value)",
+        "expected_center_m": [
+          0,
+          0,
+          0.34
+        ],
+        "expected_size_m": [
+          0.35,
+          0.35,
+          0.68
+        ],
+        "recorded_center_m": [
+          0.0,
+          0.0,
+          0.34
+        ],
+        "recorded_size_m": [
+          0.35,
+          0.35,
+          0.68
+        ],
+        "match": true
+      }
+    ]
+  },
+  "legend_bottom_mm": 137.2
+}

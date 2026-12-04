@@ -269,9 +269,9 @@ The project is complete only when all eight gates pass ([goal](../GOAL_TESTBED_C
 
 | Gate | Required result | Status (3 December 2026) |
 |---|---|---|
-| **G0** Process rationale | Every procedure has a purpose, typed inlet/outlet, finite source/receiver; the six known design issues are resolved; design frozen | 🟡 In progress (S0) |
+| **G0** Process rationale | Every procedure has a purpose, typed inlet/outlet, finite source/receiver; the six known design issues are resolved; design frozen | 🟡 In progress: S0 closed apart from S0-5 (after S1); freeze proposed, awaiting PI review |
 | **G1** Wet material and energy loop | Finite stocks through blend, treatment, cooling, buffer, filling, CIP, waste; independent balances | 🟡 Partly qualified; concentration/condensation open |
-| **G2** Continuous discrete loop | The same body from external ingress through filling, closure, checking, robot handling and supported export; every lid has a source and identity | 🟡 Partly qualified; container ingress and filled grip open |
+| **G2** Continuous discrete loop | The same body from external ingress through filling, closure, checking, robot handling and supported export; every lid has a source and identity | 🟡 Partly qualified; dock sink and filled grip pass; container ingress open |
 | **G3** Closed control and clock loop | Sensors drive PLC/ROS 2 commands through declared controllers and protections on one clock, with restart/epoch handling | 🟢 Passed (19 November) |
 | **G4** Sustained operation and capacity | Both lines, at least two complete production cycles each, with CIP, changeovers, planned stops and restarts | ⚪ Not started (S1) |
 | **G5** Coupling, faults and recovery | Receiver blockage, utility/CIP interruption, no-container fill, bad closure, jam/drop, false ready, lost receipt, full stocks; each with matched references | ⚪ Not started (S2) |
@@ -283,11 +283,11 @@ The six design issues behind G0 and their resolutions (declared 24 November):
 | # | Issue | Resolution | State |
 |---|---|---|---|
 | S0-1 | External support of exported bodies | Native powered dock with a boundary sink and back-pressure | ✅ Passed natively, 3 December |
-| S0-2 | Load path of the 1.10 kg assembly | Body ledge grip; filled lifts and forced-release drop recovery | 🚧 Implemented, development smoke running |
+| S0-2 | Load path of the 1.10 kg assembly | Body ledge grip with a locked hold; filled lifts and forced-release drop recovery | ✅ Passed natively, 3 December |
 | S0-3 | Station purpose | WEIGH checks; Q502 proves closure retention | ✅ Accepted on existing evidence |
 | S0-4 | Timing and capacity | Capacity from measured native stage events | ✅ Robot cell is the bottleneck at 23.1 packages/h; S1 demand frozen at 18.5 packages/h |
 | S0-5 | Concentration role | Keep the D3 route as stock recovery; integrate after S1 | ⬜ After S1 |
-| S0-6 | Reservation lifetime | A hold ends only on a physical witness | Code ✅; PLC wiring ⬜ |
+| S0-6 | Reservation lifetime | A hold ends only on a physical witness | ✅ Code (24 November) and PLC wiring (S0-6P, 3 December) |
 
 ---
 
@@ -299,7 +299,7 @@ The six design issues behind G0 and their resolutions (declared 24 November):
 | **C** | Wet and dry on one clock: C1 one PLC and clock; C2 dosing requests and grants; C3 restarts and epochs; Gate C dual-line campaign with causal trace | G3 | ✅ 19 November |
 | **Q** | Exploratory stress tests (not gate evidence): Q2 adversarial search, Q1 single bounded faults | — | ✅ |
 | **H-fix** | Wet-line plant fixes from plan H (mix-low hysteresis, isolating recirculation valve) and wet requalification | G1 | ✅ 1 December |
-| **S0** | Design resolutions and freeze (current goal): S0-1 ✅, S0-2 🚧, S0-6 PLC wiring, G0 review package | G0 | 🚧 |
+| **S0** | Design resolutions and freeze (current goal): S0-1 ✅, S0-2 ✅, S0-6 ✅; G0 review package and design freeze proposed, awaiting PI review | G0 | 🚧 |
 | **S1** | Sustained campaigns at 18.5 packages/h on both lines, with CIP, changeovers, planned stops and restarts | G4 | ⬜ |
 | **S0-5** | Concentration/condensation integration | G1 | ⬜ after S1 starts |
 | **S2** | Fault matrix with matched references | G5 | ⬜ |
@@ -308,10 +308,11 @@ The six design issues behind G0 and their resolutions (declared 24 November):
 | **Study** | Tester agents and defence blind spots on the whole plant | — | ⬜ after G7 |
 
 **Current goal (Goal 1, set 30 November).** Close S0 and the wet-line fixes, requalify,
-and freeze the design so that S1 can start. Remaining items, in order: S0-2 filled grip
-([#7](https://github.com/infinitywings/plantarena/issues/7)), S0-6 PLC wiring
-([#8](https://github.com/infinitywings/plantarena/issues/8)), the G0 review package
-([#9](https://github.com/infinitywings/plantarena/issues/9)).
+and freeze the design so that S1 can start. S0-2 ([#7](https://github.com/infinitywings/plantarena/issues/7))
+and S0-6 ([#8](https://github.com/infinitywings/plantarena/issues/8)) passed on 3 December. The remaining
+item is the G0 review package ([#9](https://github.com/infinitywings/plantarena/issues/9)): it is
+assembled, and the [design-freeze record](../scenarios/G0_DESIGN_FREEZE_20261203_EN.md) awaits
+the PI's review.
 
 ---
 

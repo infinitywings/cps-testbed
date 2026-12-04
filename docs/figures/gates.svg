@@ -4,21 +4,21 @@
 <rect x="72" y="160" width="248" height="168" rx="10" fill="#fdf3e1" stroke="#b26b16" stroke-width="1.5"/>
 <text x="196" y="212.5" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">G0 · Process rationale</text>
 <text x="196" y="231" font-size="12" font-weight="700" fill="#8a4f0c" text-anchor="middle" letter-spacing="0.06em">IN PROGRESS</text>
-<text x="196" y="250.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">S0 design fixes: 2 closed,</text>
-<text x="196" y="268.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">2 coded, 2 open; then</text>
-<text x="196" y="286.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">the design freeze</text>
+<text x="196" y="250.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">S0 fixes closed (S0-5 after</text>
+<text x="196" y="268.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">S1); design freeze proposed,</text>
+<text x="196" y="286.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">awaiting PI review</text>
 <rect x="368" y="160" width="248" height="168" rx="10" fill="#fdf3e1" stroke="#b26b16" stroke-width="1.5"/>
 <text x="492" y="212.5" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">G1 · Wet loop</text>
 <text x="492" y="231" font-size="12" font-weight="700" fill="#8a4f0c" text-anchor="middle" letter-spacing="0.06em">PARTLY QUALIFIED</text>
-<text x="492" y="250.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">dual lines, CIP, trips pass;</text>
-<text x="492" y="268.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">open: concentration, mix-low</text>
-<text x="492" y="286.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">switch, recirculation valve</text>
+<text x="492" y="250.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">dual lines, CIP, trips and</text>
+<text x="492" y="268.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">H-fixes pass; open:</text>
+<text x="492" y="286.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">concentration, STAG-OPEN</text>
 <rect x="664" y="160" width="248" height="168" rx="10" fill="#fdf3e1" stroke="#b26b16" stroke-width="1.5"/>
 <text x="788" y="212.5" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">G2 · Discrete loop</text>
 <text x="788" y="231" font-size="12" font-weight="700" fill="#8a4f0c" text-anchor="middle" letter-spacing="0.06em">PARTLY QUALIFIED</text>
-<text x="788" y="250.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">fill → robot → export passes;</text>
-<text x="788" y="268.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">open: container ingress,</text>
-<text x="788" y="286.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">dock sink, filled grip</text>
+<text x="788" y="250.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">fill → robot → dock sink and</text>
+<text x="788" y="268.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">filled grip pass; open:</text>
+<text x="788" y="286.5" font-size="13" font-weight="400" fill="#52606d" text-anchor="middle">container ingress</text>
 <rect x="960" y="160" width="248" height="168" rx="10" fill="#e7f4ec" stroke="#2e8a57" stroke-width="1.5"/>
 <text x="1084" y="212.5" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">G3 · Control and clock</text>
 <text x="1084" y="231" font-size="12" font-weight="700" fill="#1f6b41" text-anchor="middle" letter-spacing="0.06em">PASSED</text>
@@ -52,7 +52,7 @@
 <rect x="472" y="592" width="152" height="48" rx="10" fill="#f3f4f6" stroke="#9aa5b1" stroke-width="1.5"/>
 <text x="548" y="621.5" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Not started</text>
 <text x="64" y="76" font-size="28" font-weight="700" fill="#1f2933" text-anchor="start">PlantArena completion gates G0–G7</text>
-<text x="64" y="107" font-size="15" font-weight="400" fill="#52606d" text-anchor="start">The testbed counts as done only when all eight gates pass. Status as of 30 November 2026.</text>
+<text x="64" y="107" font-size="15" font-weight="400" fill="#52606d" text-anchor="start">The testbed counts as done only when all eight gates pass. Status as of 3 December 2026.</text>
 <text x="672" y="609" font-size="13" font-weight="400" fill="#52606d" text-anchor="start">Stress tests Q1 (faults) and Q2 (attacks) ran on the qualified slice;</text>
 <text x="672" y="629" font-size="13" font-weight="400" fill="#52606d" text-anchor="start">they are exploratory and not gate evidence.</text>
 </svg>

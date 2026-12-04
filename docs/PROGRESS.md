@@ -132,6 +132,31 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**G0 review package assembled; design freeze proposed (3 December).** All six G0
+deliverables exist and were reviewed. The [freeze record](scenarios/G0_DESIGN_FREEZE_20261203_EN.md)
+awaits the PI's review, so G0 is not closed yet.
+- **Artefacts.**
+  - Drawing set rev B (`docs/drawings/CPS-WL-DWG_revB.pdf`): dual lines, both H-fixes and the coupled dry
+    chain to the boundary sink. Rev A is unchanged.
+  - Dry-cell endpoint, support and clearance drawing (`CPS-DC-DWG_revA`): every value comes from the frozen
+    configs, and 26 of 26 boxes match the recorded S0-2N stage.
+  - [Station-purpose table](scenarios/G0_STATION_PURPOSES_20261203_EN.md) and
+    [reservation and timeout semantics](scenarios/G0_RESERVATION_TIMEOUT_SEMANTICS_20261203_EN.md), both
+    compiled from the code.
+  - Gantt figure of the S0-4 cycle chart, and a carry-forward check to S0-1N v5 and S0-2N v1.
+- **Review.** It found 20 items (R1–R20). None blocks the freeze.
+  - WEIGH computes a precheck verdict that routes nothing (R4). It is now described as a non-routing record;
+    whether to add a reject path is put to the PI.
+  - A late receiver claim also ends FAULT_HELD (R11); put to the PI.
+  - The diverted outbound branch has no physical receiver (R3), and zone-transfer and robot-cell holds have no
+    requester (R6, R7). These are S2 preconditions.
+  - The fillers slow down with each fill, from 52 to 88 s, in the newer runs (R13). This is an S1 watch item.
+    The robot cell is still the bottleneck, at 149.4 s lane-balanced; the 18.5 per hour demand holds.
+  - No run yet couples the H-fix wet plant to the current dry cell (R17).
+  - Errata: the S0-6P tick length is 1/600 s, not 0.01 s; the §3–4 handoff contract is superseded.
+- **Control-path parity** is stated in the plan and the freeze record. Boundary collection, `dock_full` and
+  drop recovery run in Python only.
+
 **Tiered acceptance (3 December).** S0 was slow, which raised the question of
 overthinking. S0-1N took seven launches over three days. Most of its failures were
 reader or tooling defects, and each one cost a full native rerun of several hours. The

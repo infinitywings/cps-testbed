@@ -1,0 +1,135 @@
+{
+  "id": "CPS-WL-DWG",
+  "rev": "B",
+  "date": "2026-12-03",
+  "geometry": "models/wetplant/geometry_hfix_dual.json",
+  "geometry_sha": "befb96599e620da5e9ac857b9cef93f7020e8b65e646c295682c1c9dc0b733b3",
+  "layout": "outputs/wetplant_visual_20261203/build_hfix_dual_v1/layout.json",
+  "layout_sha": "6c60e98783059d35ce8d46d42d92186a245bea531a31b08cbf3ab2ae4c299c86",
+  "xml_sha": "f05adf07028a1da3a17195838607be4ba365b8b0879ac8a45aee81684436dde6",
+  "generator_sha": "b0522a633d0ad7ad642b2068ffce05b6698760ba3b51a4d0acd385c1a2c98963",
+  "channels_sha": "dad38cf125504c6fb6d80cc62c1dee65c1928659c67dbab9bdff7102d17d969a",
+  "plc_sha": "ca11e0acf7f4c1bac9c74fc56e27efbe4a4e990131582e0b4dce866def6d9b2d",
+  "model": "CPSWetHFix.DualFillingLineInputSLT",
+  "model_build": "outputs/rq_hfix_20261130/dual_build_v1",
+  "build_manifest_sha": "961fb22f3c770628ebf48ed4914f292d19d310216ebc6f25f1f139bae1155c90",
+  "init_xml": "outputs/rq_hfix_20261130/dual_build_v1/runtime/CPSWetHFix.DualFillingLineInputSLT_init.xml",
+  "model_sources": {
+    "CPSProcess.mo": {
+      "repo_path": "models/processnet/CPSProcess.mo",
+      "repo": "f1fabee387715e600de92665256181f6e57e23c1dbc6a4d3001b02117665e8c5",
+      "build": "f1fabee387715e600de92665256181f6e57e23c1dbc6a4d3001b02117665e8c5"
+    },
+    "CPSWetMaterial.mo": {
+      "repo_path": "models/materialflow/CPSWetMaterial.mo",
+      "repo": "306062a543a99f13e41916844a95651d4b893a6a75c41d696e94d12fda110917",
+      "build": "306062a543a99f13e41916844a95651d4b893a6a75c41d696e94d12fda110917"
+    },
+    "CPSTraceVessels.mo": {
+      "repo_path": "models/materialflow/vendor/CPSTraceVessels.mo",
+      "repo": "65084261d297e59c9bd0c8a30c55a9ac065abd2745e11e4efc8da7ff2a928996",
+      "build": "65084261d297e59c9bd0c8a30c55a9ac065abd2745e11e4efc8da7ff2a928996"
+    },
+    "CPSTraceMachines.mo": {
+      "repo_path": "models/materialflow/vendor/CPSTraceMachines.mo",
+      "repo": "27b0f212a8ee4b77289ca9b9a2f450cf2b7b1ee4937f317cb832f37633d8f25b",
+      "build": "27b0f212a8ee4b77289ca9b9a2f450cf2b7b1ee4937f317cb832f37633d8f25b"
+    },
+    "CPSWetPump.mo": {
+      "repo_path": "models/materialflow/CPSWetPump.mo",
+      "repo": "76158e680cabe36d449da014ccd8a582a4a9470f8aca8667b8ec9d4828033aeb",
+      "build": "76158e680cabe36d449da014ccd8a582a4a9470f8aca8667b8ec9d4828033aeb"
+    },
+    "CPSWetProduction.mo": {
+      "repo_path": "models/materialflow/CPSWetProduction.mo",
+      "repo": "3b544a0a1dd6471cc0471ca4ec843a39bdd66c357ef9b4f4263b75edb0d85d48",
+      "build": "3b544a0a1dd6471cc0471ca4ec843a39bdd66c357ef9b4f4263b75edb0d85d48"
+    },
+    "CPSWetBuildings.mo": {
+      "repo_path": "models/materialflow/CPSWetBuildings.mo",
+      "repo": "8200694e444078bd8491b7164362d6e1c9f776feb24807f4beae26ab28d665b1",
+      "build": "8200694e444078bd8491b7164362d6e1c9f776feb24807f4beae26ab28d665b1"
+    },
+    "CPSNativeIO.mo": {
+      "repo_path": "models/materialflow/CPSNativeIO.mo",
+      "repo": "959c766e310c69487dc7c27d1799e8a4f0a8ddb7e3f2303e04e446cf1f0a50a0",
+      "build": "959c766e310c69487dc7c27d1799e8a4f0a8ddb7e3f2303e04e446cf1f0a50a0"
+    },
+    "CPSWetDiagnostics.mo": {
+      "repo_path": "models/materialflow/CPSWetDiagnostics.mo",
+      "repo": "518fa948052256b42005ca72baaf734ac5da489b7d1c00e7d41c57efe8f465e7",
+      "build": "518fa948052256b42005ca72baaf734ac5da489b7d1c00e7d41c57efe8f465e7"
+    },
+    "CPSNativeLine.mo": {
+      "repo_path": "models/materialflow/CPSNativeLine.mo",
+      "repo": "065d658f8897c0b70b9bbcdd728559854a62a793abc6f0925cb00e7c065f9b75",
+      "build": "065d658f8897c0b70b9bbcdd728559854a62a793abc6f0925cb00e7c065f9b75"
+    },
+    "CPSWetSmoothCheck.mo": {
+      "repo_path": "models/materialflow/CPSWetSmoothCheck.mo",
+      "repo": "a727d7e04533ac35d6d1a7c14718f439a4d6c59a7d878466018d1008a51be9bb",
+      "build": "a727d7e04533ac35d6d1a7c14718f439a4d6c59a7d878466018d1008a51be9bb"
+    },
+    "CPSWetThermal.mo": {
+      "repo_path": "models/materialflow/CPSWetThermal.mo",
+      "repo": "5ae93936e2f8c5fe8ca733a3380718061bd539e28f855cc236c56c5a8d0781b8",
+      "build": "5ae93936e2f8c5fe8ca733a3380718061bd539e28f855cc236c56c5a8d0781b8"
+    },
+    "CPSWetSmoothFriction.mo": {
+      "repo_path": "models/materialflow/CPSWetSmoothFriction.mo",
+      "repo": "f5e83dcd8da62e63efa09b8935849986f36c0e9d09e25aff2b6e190864cf9156",
+      "build": "f5e83dcd8da62e63efa09b8935849986f36c0e9d09e25aff2b6e190864cf9156"
+    },
+    "CPSWetThermalSLM.mo": {
+      "repo_path": "models/materialflow/CPSWetThermalSLM.mo",
+      "repo": "8aa13ffa58558e753cf81d61852e096a50313fa7cce2e507a367b6a01f307e07",
+      "build": "8aa13ffa58558e753cf81d61852e096a50313fa7cce2e507a367b6a01f307e07"
+    },
+    "CPSWetHFix.mo": {
+      "repo_path": "models/materialflow/CPSWetHFix.mo",
+      "repo": "bdb721cceb185c7206a98b77be14678ff87900d2588bfe2d4d90d3693c007f4a",
+      "build": "bdb721cceb185c7206a98b77be14678ff87900d2588bfe2d4d90d3693c007f4a"
+    }
+  },
+  "model_sources_differ": [],
+  "asserted_source_snippets": 24,
+  "configs": {
+    "configs/design/outbound_receiving_v4.json": "90df87274d53c30a46bfc30dc577ac1a9e29c039fe521407815d5ac0f52eca09",
+    "configs/design/material_chain_v2.json": "a979323373395585b3dd815bc81a8cf31f7ec525a7416cc7f8b231c3a5d11556",
+    "configs/design/q502_retention_v9.json": "e2da1e6dd384851bcb2adc3dea32bd8ee180e1eb4cf157e138ff360378480684",
+    "configs/design/drop_recovery_v2.json": "8d4d016dcb985beced4ce5cfe4acd97196ee23f35d058f7e232fca13d9d7c639",
+    "configs/design/robot_transfer_v2.json": "f1739ff7a99416ccac6efb28574b84cd9245ab807bb471c0a8a5ca0e7283f213",
+    "configs/design/robot_unloading_v3.json": "3b28c31f91ca82ffd4824d54caf7bb1ffcfa4f867b067c7ee0a756af185164fc",
+    "configs/design/capping_commissioning_v3.json": "1fab2d92e1e6df3fd3695c0353c92c38c8f46dba7a54a2523a1aa532420df06a",
+    "configs/design/body_gripper_v4.json": "197b11053e0eeb7fbcad0a2ca210a62b3f2e32d04d0e034739f0d466e356f930",
+    "configs/design/grip_hold_lock_v2.json": "ecbda8c77bf692b33cab1534ab7decf57dee37e7ccc2a3e997408efc79faa084",
+    "configs/design/reference_package_v3.json": "0769d94f5bac8b71e3e9b3945fbf0f1fa5ae44c7e66a0d488756a9ba76a808a4",
+    "configs/design/robot_packaging_commissioning_v3.json": "c764fdae04339ab7a43e53ff1bcc9f68a3df19dede04483440ac590c139a1dbc",
+    "configs/design/robot_packaging_native_line_dual_v1.json": "f44eeb39ae8cddd7562f8927c45fafacc63f89e198fb347a5c14cc58d849805c"
+  },
+  "python": "3.12.13",
+  "matplotlib": "3.11.2",
+  "sheets": [
+    "Drawing index, revision record, status legend",
+    "Block flow diagram and status",
+    "P&ID \u2014 process line",
+    "P&ID \u2014 utilities and jackets",
+    "General arrangement",
+    "Equipment, piping and valve schedule",
+    "I/O list, interlocks, set points",
+    "Control and simulation architecture",
+    "Dry cell plan"
+  ],
+  "pngs": [
+    "CPS-WL-DWG_revB_sheet01.png",
+    "CPS-WL-DWG_revB_sheet02.png",
+    "CPS-WL-DWG_revB_sheet03.png",
+    "CPS-WL-DWG_revB_sheet04.png",
+    "CPS-WL-DWG_revB_sheet05.png",
+    "CPS-WL-DWG_revB_sheet06.png",
+    "CPS-WL-DWG_revB_sheet07.png",
+    "CPS-WL-DWG_revB_sheet08.png",
+    "CPS-WL-DWG_revB_sheet09.png"
+  ],
+  "pdf": "CPS-WL-DWG_revB.pdf"
+}
