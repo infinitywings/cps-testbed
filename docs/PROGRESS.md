@@ -132,6 +132,15 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**F1 admission of release-hold plans declared and implemented (4 December).**
+[Decision](scenarios/S1_F1_RELEASE_HOLD_20261204_EN.md): W3b's evidence (PLC/twin parity, a Tier B
+wet-only run not read by the F1 reader) does not cover F1 for the release-hold mode, so no source
+successor is declared for it. A release-hold plan is admitted only by an F1 run of its own mode (F1-RH):
+DC1 v1's configuration on `dual_build_v1` with `--release-hold` and a declared paced filling, read by the
+frozen F1 reader and a new release-hold reader whose gate the driver checks (`s1_campaign.check_f1_mode`).
+Revision 9 is unchanged for plans without the hold. S1 v2 stays refused until F1-RH v1 passes; its
+launcher `setup/launch_f1rh_20261204.ps1` (runtime lock held) is ready and has not run.
+
 **M1e-a coupled smoke: first native finding (4 December).**
 - **Attempts.** Three series on the S1 control path (plant PLC, ROS 2, H-fix plant, single
   batch per line). Two failed at startup because a W3b replay and the W3b wet run were

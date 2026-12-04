@@ -177,6 +177,7 @@ if native_line:
     f1_case=f1_case if f1_case.is_absolute() else ROOT/f1_case;f1_plan=json.loads((f1_case/'plan.json').read_text())
     # W3a: an S1 campaign build is a horizon-only rebuild; the F1 audit names its qualified build (s1_campaign.admitted_build).
     if not f1_plan['build'].replace('\\','/').endswith(s1_campaign.admitted_build(plan,ROOT,f1_plan['build'])):raise ValueError('Native plant build differs from the F1-qualified build')
+    s1_campaign.check_f1_mode(plan,f1_plan,line_gate)  # F1-RH: the F1 run must have run the plan's controller mode
     for name in ('sim/materialflow/line_channels.py','sim/materialflow/recipe_plc.py','sim/processnet/native_io.py'):
         if not s1_campaign.f1_source_matches(plan,ROOT/name,name,f1_plan['source_sha256'][name]):raise ValueError('Native line source changed since F1: '+name)  # M1e-a revision 9
     built=json.loads((ROOT/(plan['native_line']['build']+'_bounded_receipt.json')).read_text())

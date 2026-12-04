@@ -19,6 +19,9 @@ writes its manifest, and tests/test_s1_w3a_runner.py exercises them directly.
   whose arguments differ is refused.
 - Batch coupling. A native programme with more than one product batch per line is refused unless the plan declares the
   W3b per-batch join (join_rule 'first_batch' with the declared native_line.release_hold); see check_batch_coupling.
+- F1 mode (docs/scenarios/S1_F1_RELEASE_HOLD_20261204_EN.md). The F1 run must have run the plan's controller mode: a
+  release-hold plan needs the passed F1-RH gate on its own lines; a plan without the hold needs an F1 run without it
+  (M1e-a revision 9 then admits its declared source successor); see check_f1_mode.
 """
 from __future__ import annotations
 
@@ -207,6 +210,119 @@ def f1_source_matches(plan, path, name, recorded_sha256):
     if plan.get('native_line', {}).get('release_hold') is not None:
         return False
     return any(source_matches(path, h) for h in F1_SOURCE_SUCCESSORS.get(name, ()))
+
+
+# F1-RH (docs/scenarios/S1_F1_RELEASE_HOLD_20261204_EN.md): a release-hold plan is admitted only by an F1 run of its
+# own mode. No source successor is declared for release-hold plans; f1_source_matches already refuses one for them.
+F1_RELEASE_HOLD_DECLARATION = 'docs/scenarios/S1_F1_RELEASE_HOLD_20261204_EN.md#decision'
+F1_PINNED_SOURCES = ('sim/materialflow/line_channels.py', 'sim/materialflow/recipe_plc.py', 'sim/processnet/native_io.py')
+
+
+def _lines(lines):
+    return [(x['program'], float(x['start_s'])) for x in lines or []]
+
+
+def check_f1_mode(plan, f1_plan, line_gate):
+    """Refuse an F1 run whose controller mode differs from the plan's; return the plan's release-hold key or None.
+
+    A plan without native_line.release_hold needs an F1 run without it (revision 9 then applies unchanged). A plan
+    with it needs the F1-RH gate: an F1 run that declared the identical key on the plan's lines, whose release-hold
+    reader passed under this declaration."""
+    nl = plan.get('native_line') or {}
+    key, f1_key = nl.get('release_hold'), f1_plan.get('release_hold')
+    if key is None:
+        if f1_key is not None:
+            raise ValueError('The F1 run named by --native-line-gate ran the release hold; a plan without '
+                             'native_line.release_hold needs an F1 run without it (' + F1_RELEASE_HOLD_DECLARATION + ')')
+        return None
+    if f1_key != key:
+        raise ValueError('A release-hold plan needs an F1 run of its own mode (F1-RH, ' + F1_RELEASE_HOLD_DECLARATION
+                         + '): the F1 run named by --native-line-gate declares release_hold '
+                         + ('absent' if f1_key is None else 'with other values'))
+    if _lines(f1_plan.get('lines')) != _lines(nl.get('lines')):
+        raise ValueError('The F1-RH run ran other lines (programmes, starts) than the plan declares')
+    if line_gate.get('declaration') != F1_RELEASE_HOLD_DECLARATION or line_gate.get('release_hold_gate_passed') is not True:
+        raise ValueError('A release-hold plan needs the passed F1-RH gate (setup/audit_f1_release_hold.py, '
+                         + F1_RELEASE_HOLD_DECLARATION + ')')
+    if line_gate.get('release_hold') != key:
+        raise ValueError('The F1-RH gate names another release-hold key')
+    return key
+
+
+def f1_release_hold_log(f1_plan, controller_log):
+    """Release-hold evidence in an F1-RH run's controller log; returns (per-line evidence, list of problems).
+
+    Per line: exactly one release_held and one release_hold_released on every recipe batch after the line's first and
+    none on its first; held strictly before released; the batch's cool -> release transition at the released time; the
+    public receiver mass in that event below the declared drained threshold; the first charge plan on the measured
+    heel and every later one on the declared planning heel."""
+    from sim.materialflow import release_hold as rh
+    evidence, problems = {}, []
+    for i, line in enumerate(f1_plan.get('lines') or [], 1):
+        program = line['program'].split(',')
+        batches = [k for k, s in enumerate(program) if s != 'CIP']
+        first, later = batches[:1], batches[1:]
+        log = [e for e in controller_log if e.get('line') == i]
+        by = lambda event, k: [e for e in log if e.get('event') == event and e.get('step') == k]
+        rows = []
+        for k in first:
+            if by('release_held', k) or by('release_hold_released', k):
+                problems.append(f'line {i} step {k}: the first batch was held')
+            plans = by('charge_plan', k)
+            if len(plans) != 1 or plans[0].get('heel_basis') != 'measured':
+                problems.append(f'line {i} step {k}: the first charge plan is not on the measured heel')
+        for k in later:
+            held, released = by('release_held', k), by('release_hold_released', k)
+            plans = by('charge_plan', k)
+            row = {'step': k, 'recipe': program[k], 'held_events': len(held), 'released_events': len(released)}
+            if len(held) != 1 or len(released) != 1:
+                problems.append(f'line {i} step {k}: {len(held)} release_held and {len(released)} release_hold_released events, 1 and 1 required')
+            else:
+                t0, t1 = held[0]['time_s'], released[0]['time_s']
+                to_release = [e['time_s'] for e in log if e.get('to') == 'release' and e.get('step') == k]
+                row.update(held_s=t0, released_s=t1, held_duration_s=round(t1 - t0, 1),
+                           receiver_at_release_kg=released[0].get('receiver_kg'), buffer_at_release_kg=released[0].get('buffer_kg'),
+                           cool_to_release_s=to_release)
+                if not t1 > t0:
+                    problems.append(f'line {i} step {k}: released at {t1} s, not after held at {t0} s')
+                if len(to_release) != 1 or abs(to_release[0] - t1) > .05:
+                    problems.append(f'line {i} step {k}: cool -> release at {to_release}, not at the hold release {t1} s')
+                if not (released[0].get('receiver_kg') is not None and released[0]['receiver_kg'] < rh.DRAINED_RECEIVER_KG):
+                    problems.append(f'line {i} step {k}: receiver {released[0].get("receiver_kg")} kg at the hold release, '
+                                    f'not below {rh.DRAINED_RECEIVER_KG} kg')
+            if len(plans) != 1 or plans[0].get('heel_basis') != 'planning' or plans[0].get('downstream_heel_kg') != rh.PLANNING_HEEL_KG:
+                problems.append(f'line {i} step {k}: the charge plan is not on the {rh.PLANNING_HEEL_KG} kg planning heel')
+            else:
+                row.update(planned_batch_share=plans[0]['planned_batch_share'], measured_downstream_heel_kg=plans[0].get('measured_downstream_heel_kg'))
+            rows.append(row)
+        if not later:
+            problems.append(f'line {i}: no batch after the first, so the hold cannot be shown')
+        evidence[i] = rows
+    if not evidence:
+        problems.append('the F1-RH plan declares no lines')
+    return evidence, problems
+
+
+def check_f1_release_hold_plan(campaign_plan, f1_plan):
+    """Problems with an F1-RH run's plan against the campaign plan it is to admit (empty list: none)."""
+    from sim.materialflow import release_hold as rh
+    nl = campaign_plan['native_line']
+    problems = []
+    if f1_plan.get('release_hold') != nl.get('release_hold') or f1_plan.get('release_hold') != rh.KEY:
+        problems.append('release_hold differs from the campaign plan or the W3b declaration')
+    if _lines(f1_plan.get('lines')) != _lines(nl.get('lines')):
+        problems.append('lines differ from the campaign plan')
+    build = (nl.get('qualified_build') or nl['build']).replace('\\', '/')
+    if not str(f1_plan.get('build', '')).replace('\\', '/').endswith(build):
+        problems.append('build is not the campaign plan\'s admitted build ' + build)
+    if f1_plan.get('steady_local') != nl.get('steady_local'):
+        problems.append('steady_local differs from the campaign plan')
+    for flag in ('cip', 'filling', 'purge'):
+        if f1_plan.get(flag) is not True:
+            problems.append(flag + ' is not set')
+    if not f1_plan.get('filling_pace'):
+        problems.append('filling_pace is not declared')
+    return problems
 
 
 def check_build_sources(plan, root, receipt):
