@@ -29,15 +29,17 @@ $Plan = 'configs/design/robot_packaging_native_line_hfix_s1_v2.json'
 $VarMan = "$O/s1_w3b_variant_manifest.json"
 New-Item -ItemType Directory -Force $O | Out-Null
 function Wait-Runtime([string]$Step) {
-  # Free = no plc_main on three consecutive checks 20 s apart (another job may run its steps back to back).
+  # Free = no plc_main and no other acceptance launcher (launch_*.ps1, which runs its runtime steps back to back) on
+  # three consecutive checks 20 s apart.
   $free = 0
-  for ($i = 0; $i -lt 360; $i++) {
+  for ($i = 0; $i -lt 540; $i++) {
     $busy = & wsl.exe -d $Distro -- sh -c "pgrep -f '[p]lc_main' || true" 2>$null
-    if ($busy) { $free = 0 } else { $free++ }
-    if ($free -ge 3) { if ($i -gt 2) { "$Step waited $($i * 20) s for another plc_main" }; return }
+    $other = Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*launch_*.ps1*' -and $_.CommandLine -notlike '*launch_w3b_*' }
+    if ($busy -or $other) { $free = 0 } else { $free++ }
+    if ($free -ge 3) { if ($i -gt 2) { "$Step waited $($i * 20) s for another plc_main or launcher" }; return }
     Start-Sleep -Seconds 20
   }
-  "$Step proceeding after 7200 s: another plc_main is still running (the runtime will refuse if it holds the socket)"
+  "$Step proceeding after 10800 s: another plc_main or launcher is still running (the runtime will refuse if it holds the socket)"
 }
 function Wsl([string]$Log, [string[]]$Cmd) {
   & wsl.exe -d $Distro --cd $Mnt -- env "PYTHONPATH=$Mnt" @Cmd *> "$O/$Log.log"
