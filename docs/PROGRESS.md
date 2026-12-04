@@ -132,6 +132,28 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**W3b merged: per-batch join with the hold at release (4 December).**
+- **Hold.** A line that has released a batch holds the next one at cool → release until its
+  receiver has drained to the declared heel (below 0.74775 + 1.0 + 0.25 kg, discharge closed,
+  no open grant). CIP and the next recipe run while batch 1 is still being filled.
+- **Join.** The `first_batch` join rule is admitted: every line has released one batch, its
+  discharge is closed and its receiver is at least `join_receiver_kg`.
+- **Changeover.** The blend is heel-compensated. The measured drained heel is about 2.08 kg,
+  above the 1.75 kg planning heel, because about 0.49 kg stays in the buffer. The first
+  packages after the changeover had stock shares 0.578 (line 1) and 0.317 (line 2).
+- **Registers.** Wet QW111–117 and QL19–20 are appended (plant %QW511–517, %QL219–220).
+  Dry and wet ranges stay disjoint after W4 (dry QW ≤ 365, wet from 400).
+- **Acceptance (W3b branch).**
+  - Release-hold parity: 63,000 ticks, 0 PLC/twin differences.
+  - Every W1 identity replays unchanged.
+  - The wet-only run passed: join at 2,932 s, one hold per line.
+  - Revisions: R1 added a 0.25 kg purge before the wet run; R2 fixed the parity checker.
+- **Merge.** The auto-merged plant programs equal the generators' output on the combined W4
+  and W3b templates; the hash files were regenerated. The dry program is byte-identical
+  to W4's. A merge check of the plant programs (release-hold parity, C2-P1, C3-P1,
+  gate-C build) is queued behind the M1e-a smoke so the two do not share the runtime.
+- **Started.** W5, the planned-stop PLC code (W3a design; wet words after QW117).
+
 **W4 merged: the dry PLC handles an unbounded body stream (4 December).**
 - **Slots.** 64 recycled identity slots replace the fixed 9-per-lane image. 49 bodies can
   coexist at most, so the margin is 15.
