@@ -1,0 +1,44 @@
+{
+  "A000": {
+    "tick": 285330,
+    "item_id": "A000",
+    "route": "GOOD",
+    "zone": "GOOD_07",
+    "request": {
+      "item_id": "A000",
+      "route": "GOOD",
+      "zone": "GOOD_07",
+      "rest_start_tick": 249330,
+      "requested_tick": 285330
+    },
+    "custody_owner_before": "GOOD_07",
+    "fully_inside": true,
+    "receiving_support_N": 11.109910011291504,
+    "actual_body_weight_N": 10.973301215171814,
+    "position_before_m": [
+      -0.4519500732421875,
+      5.246962070465088,
+      0.8399999737739563
+    ],
+    "position_after_m": [
+      -0.4519500732421875,
+      6.549999999999999,
+      0.8399999737739563
+    ],
+    "dock_end_y_m": 5.549999999999999,
+    "lid": {
+      "lid_id": "LA000",
+      "position_before_m": [
+        -0.4530109167098999,
+        5.246918678283691,
+        0.8791000247001648
+      ],
+      "position_after_m": [
+        -0.4530109167098999,
+        6.5499566078186024,
+        0.8791000247001648
+      ]
+    },
+    "simulation_disabled": true
+  }
+}

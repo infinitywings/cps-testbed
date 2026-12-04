@@ -906,7 +906,8 @@ def main():
                 proof_image=proof_scene.image(items,hi,cap_plan)
                 parked=fixture_is_parked(proof_image,proof_plan)
             if frames%handling_scan_frames==0 and dry_loop:
-                outbound_images,entry_images=outbound_scene.instruments(items,proof_raw['robot_bounds'],robot_raw)
+                # M1e-a revision 12b: the outbound zone sensors do not see bodies collected at the boundary either
+                outbound_images,entry_images=outbound_scene.instruments(zone_visibility.sensed(items,None,removed=boundary_removals),proof_raw['robot_bounds'],robot_raw)
                 d=dry_loop.scan_c(frames,tick,hi,proof_image,entry_images,outbound_images,robot.pick_candidates(items))
                 outbound_commands=d['belts'];handling_command=d['command']
                 handling=dry_loop.twin.cell.cell;proof_control=dry_loop.twin.cell.proof

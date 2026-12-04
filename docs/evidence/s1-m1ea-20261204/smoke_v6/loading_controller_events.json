@@ -1,0 +1,200 @@
+[
+  {
+    "tick": 5160,
+    "from": "HOME",
+    "to": "IDLE",
+    "item_id": null
+  },
+  {
+    "tick": 97920,
+    "from": "IDLE",
+    "to": "PICK_HOVER",
+    "item_id": "A000"
+  },
+  {
+    "tick": 101250,
+    "from": "PICK_HOVER",
+    "to": "PICK_LOW",
+    "item_id": "A000"
+  },
+  {
+    "tick": 105180,
+    "from": "PICK_LOW",
+    "to": "CLOSE",
+    "item_id": "A000"
+  },
+  {
+    "tick": 105900,
+    "from": "CLOSE",
+    "to": "PICK_CONTACT",
+    "item_id": "A000"
+  },
+  {
+    "tick": 108750,
+    "from": "PICK_CONTACT",
+    "to": "PICK_CLEAR",
+    "item_id": "A000"
+  },
+  {
+    "tick": 112080,
+    "from": "PICK_CLEAR",
+    "to": "Q_HOVER",
+    "item_id": "A000"
+  },
+  {
+    "tick": 116010,
+    "from": "Q_HOVER",
+    "to": "Q_LOW",
+    "item_id": "A000"
+  },
+  {
+    "tick": 119940,
+    "from": "Q_LOW",
+    "to": "SOFT_Q",
+    "item_id": "A000"
+  },
+  {
+    "tick": 120270,
+    "from": "SOFT_Q",
+    "to": "OPEN_Q",
+    "item_id": "A000"
+  },
+  {
+    "tick": 120780,
+    "from": "OPEN_Q",
+    "to": "Q_RETRACT",
+    "item_id": "A000"
+  },
+  {
+    "tick": 124110,
+    "from": "Q_RETRACT",
+    "to": "HOLD_Q",
+    "item_id": "A000"
+  },
+  {
+    "tick": 124110,
+    "from": "HOLD_Q",
+    "to": "Q_SAFE",
+    "item_id": "A000"
+  },
+  {
+    "tick": 128040,
+    "from": "Q_SAFE",
+    "to": "WAIT_PROOF",
+    "item_id": "A000"
+  },
+  {
+    "tick": 187200,
+    "from": "WAIT_PROOF",
+    "to": "IDLE",
+    "item_id": "A000"
+  },
+  {
+    "tick": 187230,
+    "from": "IDLE",
+    "to": "PICK_HOVER",
+    "item_id": "B000"
+  },
+  {
+    "tick": 190560,
+    "from": "PICK_HOVER",
+    "to": "PICK_LOW",
+    "item_id": "B000"
+  },
+  {
+    "tick": 194490,
+    "from": "PICK_LOW",
+    "to": "CLOSE",
+    "item_id": "B000"
+  },
+  {
+    "tick": 195210,
+    "from": "CLOSE",
+    "to": "PICK_CONTACT",
+    "item_id": "B000"
+  },
+  {
+    "tick": 198060,
+    "from": "PICK_CONTACT",
+    "to": "PICK_CLEAR",
+    "item_id": "B000"
+  },
+  {
+    "tick": 201390,
+    "from": "PICK_CLEAR",
+    "to": "Q_HOVER",
+    "item_id": "B000"
+  },
+  {
+    "tick": 205320,
+    "from": "Q_HOVER",
+    "to": "Q_LOW",
+    "item_id": "B000"
+  },
+  {
+    "tick": 209250,
+    "from": "Q_LOW",
+    "to": "SOFT_Q",
+    "item_id": "B000"
+  },
+  {
+    "tick": 209580,
+    "from": "SOFT_Q",
+    "to": "OPEN_Q",
+    "item_id": "B000"
+  },
+  {
+    "tick": 210090,
+    "from": "OPEN_Q",
+    "to": "Q_RETRACT",
+    "item_id": "B000"
+  },
+  {
+    "tick": 213420,
+    "from": "Q_RETRACT",
+    "to": "HOLD_Q",
+    "item_id": "B000"
+  },
+  {
+    "tick": 213420,
+    "from": "HOLD_Q",
+    "to": "Q_SAFE",
+    "item_id": "B000"
+  },
+  {
+    "tick": 217350,
+    "from": "Q_SAFE",
+    "to": "WAIT_PROOF",
+    "item_id": "B000"
+  },
+  {
+    "tick": 276480,
+    "from": "WAIT_PROOF",
+    "to": "IDLE",
+    "item_id": "B000"
+  },
+  {
+    "tick": 276510,
+    "from": "IDLE",
+    "to": "PICK_HOVER",
+    "item_id": "A001"
+  },
+  {
+    "tick": 279840,
+    "from": "PICK_HOVER",
+    "to": "PICK_LOW",
+    "item_id": "A001"
+  },
+  {
+    "tick": 283770,
+    "from": "PICK_LOW",
+    "to": "CLOSE",
+    "item_id": "A001"
+  },
+  {
+    "tick": 284490,
+    "from": "CLOSE",
+    "to": "PICK_CONTACT",
+    "item_id": "A001"
+  }
+]

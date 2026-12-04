@@ -56,6 +56,12 @@ class ZoneVisibilityTest(unittest.TestCase):
         self.assertIn('removed=boundary_removals', body)
         self.assertIn('for item,row in seen.items():', body)
 
+    def test_block_c_outbound_images_from_the_sensed_items(self):
+        # Revision 12b (finding 10): the refused block-C image came from OutboundScene.instruments, not instrument_image.
+        src = (ROOT / 'sim/materialflow/native_robot_cycle.py').read_text(encoding='utf-8')
+        call = src[:src.index('d=dry_loop.scan_c(')].rsplit('\n', 2)[-2]
+        self.assertIn('outbound_scene.instruments(zone_visibility.sensed(items,None,removed=boundary_removals),', call)
+
 
 if __name__ == '__main__':
     unittest.main()

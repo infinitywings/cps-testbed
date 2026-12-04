@@ -1,0 +1,6 @@
+{
+ "case": "outputs\\s1_m1ea_20261204\\smoke_v6\\attempt_1",
+ "complete": false,
+ "reason": "incomplete run: no result.json; failure.json error \"ImageRefused('body without an identity slot in a zone image: A000')\"",
+ "tool_sha256": "68aa6d32f80c6b4f3e757b4fa1242449145042b3605a0ec925b149e17b41f32d"
+}

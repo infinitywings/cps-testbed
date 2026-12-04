@@ -1,0 +1,26 @@
+[
+  {
+    "tick": 149130,
+    "event": "same_body_unload_started",
+    "item_id": "A000",
+    "route": "GOOD"
+  },
+  {
+    "tick": 187200,
+    "event": "reported_order_receiving_complete",
+    "item_id": "A000",
+    "physical_export_not_inferred": true
+  },
+  {
+    "tick": 238410,
+    "event": "same_body_unload_started",
+    "item_id": "B000",
+    "route": "GOOD"
+  },
+  {
+    "tick": 276480,
+    "event": "reported_order_receiving_complete",
+    "item_id": "B000",
+    "physical_export_not_inferred": true
+  }
+]

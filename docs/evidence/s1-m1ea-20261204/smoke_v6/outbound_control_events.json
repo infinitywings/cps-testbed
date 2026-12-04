@@ -1,0 +1,65 @@
+[
+  {
+    "tick": 157710,
+    "operation": "reserve_original_body",
+    "transfer_id": "outbound_1_A000",
+    "item_id": "A000",
+    "route": "GOOD",
+    "kind": "control_belief_only"
+  },
+  {
+    "tick": 157740,
+    "operation": "commit_robot_delivery",
+    "transfer_id": "outbound_1_A000",
+    "item_id": "A000",
+    "route": "GOOD",
+    "kind": "control_belief_only"
+  },
+  {
+    "tick": 181020,
+    "operation": "original_body_receiver_claim",
+    "item_id": "A000",
+    "transfer_id": "outbound_1_A000",
+    "receiver": "GOOD_00",
+    "kind": "control_claim_not_physical_proof"
+  },
+  {
+    "tick": 246990,
+    "operation": "reserve_original_body",
+    "transfer_id": "outbound_1_B000",
+    "item_id": "B000",
+    "route": "GOOD",
+    "kind": "control_belief_only"
+  },
+  {
+    "tick": 247020,
+    "operation": "commit_robot_delivery",
+    "transfer_id": "outbound_1_B000",
+    "item_id": "B000",
+    "route": "GOOD",
+    "kind": "control_belief_only"
+  },
+  {
+    "tick": 270300,
+    "operation": "original_body_receiver_claim",
+    "item_id": "B000",
+    "transfer_id": "outbound_1_B000",
+    "receiver": "GOOD_00",
+    "kind": "control_claim_not_physical_proof"
+  },
+  {
+    "tick": 285330,
+    "operation": "boundary_collection_requested",
+    "item_id": "A000",
+    "route": "GOOD",
+    "zone": "GOOD_07",
+    "rested_ticks": 36000
+  },
+  {
+    "tick": 285360,
+    "operation": "boundary_shipped",
+    "item_id": "A000",
+    "route": "GOOD",
+    "zone": "GOOD_07"
+  }
+]

@@ -572,3 +572,52 @@ on shipment.
 **smoke_v6.** It runs with the same launcher (`-Step run -Series smoke_v6 -Build v2`), under the runtime lock, with
 revisions 1 to 12 and the dev1 plan unchanged. The budget is one series. A smoke_v7 is allowed only if smoke_v6 fails
 before 600 s simulated on a new driver-only or reader-only fault, fixed by a revision declared here first.
+
+### smoke_v6 (4 December; lock taken 14:50 after 105 min; run until 17:31 local; revisions 1 to 12)
+
+**Run inputs.** For the run, the regenerated `plc/plant_gc` was put back in the working tree: `gen_plant_gc_plc.py`
+on `manifest_probe_v2`, giving `PlantControl.st` da625cd2… and `plan_constants.json` 24a790af…, the same as the v2
+build receipt. A stub probe of the revision-12 driver (`manifest_probe_rev12`) passed the F1 and manifest checks
+(exit 97), and its manifest snapshots `zone_visibility.py`.
+
+**Outcome.** smoke_v6 failed exactly as smoke_v5 did: `ImageRefused A000` in block C, at 475.6 s (tick 285,360), one
+block after A000 was shipped from GOOD_07. The two runs are identical up to the fault:
+
+- dry-PLC transactions K 9,513, C 9,512 and S 4,756, with 0 mismatches and 0 latches;
+- the same 14 boundary entries, 2 lid refills and boundary events, at the same ticks.
+
+So revision 12 did not change behaviour up to that point.
+
+**Finding 10 (a diagnosis error, recorded as such).** smoke_v5 was attributed to `instrument_image`, but that
+function builds only the inbound and station images. The outbound images go into `dry_loop.scan_c` at
+`native_robot_cycle.py` line 909, and they come from `OutboundScene.instruments` in `native_receiving.py`. That
+function has the same missing y-range test on `stopped`, so the collected A000, parked past the dock end and at rest,
+still reads as stopped. The revision-12 unit test passed because it tested the helper, not the call site that built
+the refused image.
+
+**Readers.** Every reader ran (`smoke_v6_readers/`), with the same verdicts as smoke_v5:
+
+- job, ROS 2 and wet readers pass;
+- dry PLC, gate C and filled-grip (revision 11) report `complete:false`;
+- the rest fail as incomplete.
+
+**Revision 12b (declared before it is applied; granted by the coordinator as completion of the same fault, not as a
+new budget item).** It covers only the dry-PLC call site, line 909:
+
+    outbound_scene.instruments(zone_visibility.sensed(items,None,removed=boundary_removals),...)
+
+Collected bodies are then also invisible to the outbound zone sensors. What stays as it is:
+
+- `native_receiving.py`;
+- the other call sites, lines 922 and 946 (the S0 outbound-control modes, which have no slot encoder);
+- the entry images. They come from the same call, so they no longer see collected bodies either. Entry readings use
+  only the first outbound zone, which a collected body never occupies.
+
+The general zone x-range test remains the open S1 question. It now has three instances: inbound parked stock
+(revision 6), and collected bodies in the station images (revision 12) and in the outbound images (revision 12b).
+
+The offline test gains a source-text check that the block-C call site passes the sensed items.
+
+**smoke_v7.** It runs on the same base, with no merge of 56ec70b, the same v2 build, and revisions 1 to 12b, under
+the runtime lock. If it stops before 600 s simulated for any other reason, the series ends and is reported without a
+further revision.
