@@ -1,6 +1,6 @@
 # Progress log
 
-Last updated 2026-12-03. Current branch: `codex/native-factory-loop` (also `main`); public
+Last updated 2026-12-04. Current branch: `codex/native-factory-loop` (also `main`); public
 GitHub remote: `infinitywings/plantarena` (renamed from `cps-testbed` on 30 November). The whole-factory goal remains active and
 incomplete. **The current status, the testbed boundary and the G0–G7 table of PlantArena (the project's name since 30 November) are in the
 [README](../README.md#project-status); the step-by-step plan is
@@ -131,6 +131,26 @@ R1 → CIP → R2 in 5,274 s with no state reset.
   - The discharge stall test runs only with the reactor → buffer transfer
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
+
+**Goal 2 M1c done: W1 PLC parity merged; W4 and W3a started (4 December).**
+- **W1 PLC parity.** The dry PLC and its Python twin now have the three nominal-operation
+  behaviours that existed only in Python ([W1 report](scenarios/S1_W1_PLC_PARITY_20261203_EN.md)):
+  - the `dock_full` refusal (reason 13), with the unload hold and its timeout (fault 8);
+  - boundary collection, where the PLC owns the rest timer, the request and the shipped
+    record, and the native side does the removal;
+  - the Q502 v9 loose-lid domain, which is never PASS.
+- **Opt-in and registers.** All three are opt-in by the Python plan keys. The register
+  words were appended (IW522, QW304–312).
+- **Acceptance.**
+  - Six open-loop PLC/twin parity variants each had 0 mismatches over 25,490 transactions.
+  - R4-P1, S0-6P end to end, C2-P1 with both denials, and the six-restart C3-P1 replayed
+    with their recorded identities.
+  - Programs regenerated from their recorded manifests are byte-equal to the committed ones.
+- **Test fix.** A stale source-text test (`test_s01n_v4.RejectLidRule`, broken by the
+  S0-2N reader revision of 3 December, not by W1) now follows that revision.
+- **Started.** W4 (PLC identity slots for container ingress, Amendment 1) and W3a (S1
+  plan, horizons, H-fix rebuild, provenance, planned-stop design) are running in
+  separate worktrees.
 
 **G0 closed; Goal 2 set (3 December).** The PI approved the design freeze as proposed
 ("Approve as proposed"), adopting R4 (WEIGH is a non-routing record) and R11 (a late

@@ -34,7 +34,11 @@ run in this order; within a milestone, independent items run in parallel.
   - [ ] **M1b. Coupled runner for the frozen design.** One episode on one clock with
         the H-fix wet plant (`SLT-HFIX`), the wet and dry PLCs, and the Isaac dry cell
         using the frozen dry profiles. Gate C ran on the pre-H-fix plant (review R17).
-  - [ ] **M1c. Control-path parity for nominal operation.** The dry PLC gets the
+  - [x] **M1c. Control-path parity for nominal operation.** Done 4 December: `dock_full`,
+        boundary collection (the PLC decides; removal stays the external customer's) and the
+        Q502 v9 loose-lid domain are in the dry PLC, all opt-in. Six PLC/twin variants and every
+        earlier identity (R4-P1, S0-6P, C2-P1, C3-P1) replay unchanged
+        ([W1 report](docs/scenarios/S1_W1_PLC_PARITY_20261203_EN.md)). Original text: The dry PLC gets the
         `dock_full` refusal. Boundary collection is placed explicitly, either in the
         PLC or as the external customer outside the controller.
   - [ ] **M1d. Finite stocks for long campaigns.** Boundary supply actors (container
