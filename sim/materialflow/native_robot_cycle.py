@@ -358,7 +358,7 @@ def main():
     boundary_removals={};first_dock_full_tick=None;rest_surfaces=None
     scrap_exchange=args.scrap_tray_exchange;scrap_exchanges=[];scrap_parking_m=(5.,-5.,1.)  # S0-1N v4: beyond the cell, clear of every zone
     scrap_rest_history=collections.deque(maxlen=round(1./transfer_plan['control_period_s'])+1)  # last 1 s of tray-lid positions, one per scan
-    recorder=None
+    recorder=None;supply_events=[]  # M1e-a revision 4: defined before the try, so a failure before the supply setup is not masked in the finally
     try:
         NativeRobotLoading.prepare_runtime(app,ros2_control=ros2_control)
         stage=stage_utils.create_new_stage();stage_utils.set_stage_units(meters_per_unit=1)

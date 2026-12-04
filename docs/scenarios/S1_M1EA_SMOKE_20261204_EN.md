@@ -153,6 +153,31 @@ every tracked file whose content is unchanged. No content changed, and nothing i
 Finding for S1: only `s1_campaign.source_matches` tolerates line endings. The capper reference and other
 `sha(ROOT/name)` checks in the driver require the building checkout's exact bytes, so a CRLF checkout cannot run.
 
+## Attempt log
+
+### smoke_v1: startup failure, environment (preserved)
+
+`outputs/s1_m1ea_20261204/smoke_v1/attempt_1`; the wrapper classified it `startup_failure`; no physics ran.
+
+**Cause.** The dry PLC owner refused to start with "Another OpenPLC runtime owns this distro". A concurrent W3b
+replay (`check_dry_plc_replay.py`, another worktree) had started its own `plc_main` in the shared
+`CPS-OpenModelica-1.27.1` distro. That happened after the pre-run check found ports 15205 and 15206 free and no
+`plc_main` running. OpenPLC allows one runtime per distro (a fixed control socket), whatever the Modbus port, so the
+guard refused cleanly. No other WSL distribution holds the OpenPLC toolchain.
+
+**Masking bug (driver finding).** The failure path then raised `UnboundLocalError: supply_events`. The `finally`
+block writes the boundary supply events, but `supply_events` was first assigned after the PLC start. `failure.json`
+kept the real error, but the Kit stderr showed only the secondary one.
+
+**Revision 4 (declared before smoke_v2).**
+
+- `native_robot_cycle.py` defines `supply_events=[]` before the main `try`.
+- The run is unchanged in every other respect: the same plan, arguments, PLC build and readers.
+- smoke_v2 starts only after the distro has held no `plc_main` for 5 consecutive minutes, polled every 20 s.
+  The launch follows the quiet window immediately, in the same script.
+- Finding for S1 and W3b: the single-runtime-per-distro limit serialises every PLC-bearing run on this machine.
+  A multi-hour coupled run blocks other agents' PLC replays for its duration, and their replays block it.
+
 ## Results
 
 (appended after the run)
