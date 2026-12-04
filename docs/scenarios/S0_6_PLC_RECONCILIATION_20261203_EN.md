@@ -156,6 +156,39 @@ Details fixed by the freeze:
   part of this acceptance. `plc/plant_c3` is a superseded record and is left unchanged.
 - **Acceptance item 2.** `tests/test_s06p_registers.py` covers the register spec tests.
 
+## Result (3 December 2026): S0-6P PASS
+
+Acceptance ran on the frozen commit `1ed16e5`, from 18:48 to 20:06. The launcher log, the
+build receipts and every summary are in
+[`docs/evidence/s06p-20261203/`](../evidence/s06p-20261203/).
+
+| Item | Verdict |
+|---|---|
+| 1, 2. Unit tests | **PASS.** 61 tests OK: receiving (with the 7 reconciliation tests), transfers, and the 11 register spec tests. |
+| 3. Regenerate, compile, build | **PASS.** The regenerated dry and C2 programs are byte-equal to the frozen ones. The pinned STruC++ compile and the OpenPLC v4 build succeed for both. |
+| 4. R4-P1 identity | **PASS.** Replay: 0 of 25,490 transactions mismatched. The legacy projection gives `7795f3dd…`, equal to the admitted row hash, and the appended registers stay zero. Gap and repeat each give 0 mismatches with the latch held; their projections `dcbbc4c7…` and `8ce16b66…` equal the recorded runs. |
+| 5. Plant builds | **PASS.** C2-P1 replay: chain `91acad…`, 4 + 4 doses. C2-P1d (1.5 kg): `2b779e…`, both lanes wait 300 ticks. C2-P1d2 (2.5 kg): `b123a5…`, only B waits, released at 24,365. C3-P1, six restarts: chain `61221753…` over 54,284 transactions. Every run has 0 dry and 0 wet mismatches and appended words all zero, and every chain equals the recorded one. |
+| 6. End to end | **PASS.** All three variants: 0 mismatches over 17,717 transactions. See the timeline below. |
+
+**End-to-end timeline.** The intervention hides delivery A000 (REJECT route) from its
+entry. Ticks are PLC ticks at 0.01 s.
+
+- Departure is seen at 164,010.
+- FAULT_HELD and the request (`ORecReq` = A000) both appear at 199,980.
+- The decision is written at 200,610. The request is last shown at 200,580.
+
+| Variant | Final state | Ack / reason | Outcome |
+|---|---|---|---|
+| Received | 6 | 1 / 0 | `OLoc` = REJECT_00. The entry belt moves again at 202,770. |
+| Diverted | 7 | 1 / 0 | No outbound location. The route's hold is lifted. |
+| Refused (stale witness) | 4 | 0 / 0 | Python refused the witness ("requires a trusted, current, supported location witness"), so nothing was written. The request persists to the end of the run (212,610). |
+
+What this shows: the dry PLC requests reconciliation of a held robot delivery, Python
+decides it, and the PLC applies only the decided outcome. A refusal leaves the hold and
+the request in place. The pre-S0-6P register image and the plant C2/C3 verdicts are
+unchanged. The witnesses here are synthetic and declared as such. Native witnesses and
+the S2 cases are not claimed.
+
 ## Not claimed
 
 - **Native S2 cases.** The lost-receipt and jam/drop cases on the native plant are S2

@@ -1,0 +1,29 @@
+== S0-6P acceptance 2026-12-03T18:48:32.6453590-05:00 at 1ed16e5d6efe6a9ebc55d5a70437ed26f7e0dd89
+unit tests exit 0
+warning: in the working copy of 'plc/dry_line/DryLineControl.st', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'plc/native_factory/CellControl.st', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'plc/native_factory/modbus_io.c', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'plc/plant/modbus_io.c', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'plc/plant_c2/PlantControl.st', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'plc/plant_c3/PlantControl.st', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'plc/robot_cell/RobotCellControl.st', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'plc/robot_cell/RobotCellControl.st.in', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'plc/robot_cell/modbus_io.c', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'plc/wet_line/WetLineControl.st', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'plc/wet_line/modbus_io.c', LF will be replaced by CRLF the next time Git touches it
+regenerated programs equal the frozen ones: True
+compile dry exit 0
+build_dry exit 0
+r4p1_replay exit 0
+r4p1_gap exit 0
+r4p1_repeat exit 0
+e2e_received exit 0
+e2e_diverted exit 0
+e2e_refused exit 0
+compile plant C2 exit 0
+build_plant_c2 exit 0
+c2p1_replay exit 0
+c2p1d_deny exit 0
+c2p1d2_deny exit 0
+c3p1_replay exit 0
+== done 2026-12-03T20:05:57.0499839-05:00
