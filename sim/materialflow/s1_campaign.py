@@ -17,8 +17,8 @@ writes its manifest, and tests/test_s1_w3a_runner.py exercises them directly.
   same communication interval (horizon * 10 intervals).
 - Frozen profiles. An S1 plan pins the frozen dry-cell profiles and flags it must run with (G0 freeze, D1, D3); a run
   whose arguments differ is refused.
-- Batch coupling. A native programme with more than one product batch per line is refused until a per-batch join exists
-  (W3b after W4); see check_batch_coupling.
+- Batch coupling. A native programme with more than one product batch per line is refused unless the plan declares the
+  W3b per-batch join (join_rule 'first_batch' with the declared native_line.release_hold); see check_batch_coupling.
 """
 from __future__ import annotations
 
@@ -205,12 +205,14 @@ def required_join_s(plan, maximum_sim_s):
     return plan['native_line']['maximum_join_s'] + maximum_sim_s
 
 
-# Per-batch coupling (report section "Per-batch join and downstream hold"). The coupled worker joins the dry cell only
-# when every line has finished its WHOLE programme, and the plant PLC runs with the per-batch downstream hold off
-# (setup/gen_plant_plc.py: W_Hold1 := FALSE; W_Hold2 := FALSE). A programme with more than one product batch would
-# therefore produce all its batches into the receiver before the robot cell starts filling, mixing them. No join rule
-# that couples per batch is implemented yet; W3b adds one (with the plant-PLC hold and its twin) after W4.
-SUPPORTED_JOIN_RULES = ()
+# Per-batch coupling (W3a report section "Per-batch join and downstream hold"). By default the coupled worker joins the
+# dry cell only when every line has finished its WHOLE programme, and the plant PLC runs with the per-batch downstream
+# hold off (setup/gen_plant_plc.py: W_Hold1 := FALSE; W_Hold2 := FALSE), so a programme with more than one product batch
+# would produce all its batches into the receiver before the robot cell starts filling, mixing them.
+# W3b (docs/scenarios/S1_W3B_PER_BATCH_JOIN_20261204_EN.md) adds 'first_batch': the worker joins after every line's first
+# batch, and every later batch is held at cool -> release until its receiver has drained (plant PLC W_RHold1/2, generated
+# by setup/gen_plant_gc_plc.py from native_line.release_hold, and its twin sim/materialflow/release_hold.py).
+SUPPORTED_JOIN_RULES = ('first_batch',)
 
 
 def product_batches(program):
@@ -219,14 +221,23 @@ def product_batches(program):
 
 
 def check_batch_coupling(plan):
-    """Refuse a coupled native-line plan whose programmes produce more than one batch per line without a per-batch join."""
+    """Refuse a coupled native-line plan whose programmes produce more than one batch per line without a per-batch join.
+
+    Admitted (returns the join rule) only with join_rule 'first_batch' and the declared release hold on the gate-C dual
+    line (sim.materialflow.release_hold.check_native_line)."""
+    from sim.materialflow import release_hold
     nl = plan.get('native_line') or {}
     lines = nl.get('lines') or ([{'program': nl['program']}] if 'program' in nl else [])
     if not any(product_batches(x['program']) > 1 for x in lines):
         return None
     rule = nl.get('join_rule')
-    if rule not in SUPPORTED_JOIN_RULES:
-        raise ValueError(f'Multi-batch native programmes need a per-batch join (declared join_rule {rule!r} is not implemented): '
-                         'the worker would join after the whole programme and the plant PLC holds no batch, so batches would '
-                         'mix in the receiver. Pending W3b after W4: plant-PLC downstream hold, twin hold and the join rule.')
+    if rule not in SUPPORTED_JOIN_RULES or nl.get('release_hold') is None:
+        raise ValueError(f'Multi-batch native programmes need a per-batch join (declared join_rule {rule!r}, release_hold '
+                         f'{"declared" if nl.get("release_hold") is not None else "absent"}): without join_rule "first_batch" '
+                         'and the W3b release hold the worker would join after the whole programme and the plant PLC would hold '
+                         'no batch, so batches would mix in the receiver (docs/scenarios/S1_W3B_PER_BATCH_JOIN_20261204_EN.md).')
+    try:
+        release_hold.check_native_line(nl)
+    except ValueError as exc:
+        raise ValueError('Multi-batch native programmes need a valid per-batch join: ' + str(exc)) from None
     return rule

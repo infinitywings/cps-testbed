@@ -1,5 +1,5 @@
 {
-  "program_sha256": "3d84b83daf32dd75098d4845730914082071b58800e59b0fe5078300c7b638ed",
+  "program_sha256": "6a5af1960341e73ac3d74feb36493a2f1b54ca0342c2289e91589d5903eeb2cf",
   "plan_sha256": {
     "robot_transfer_plan": "c9bd10aba76c9e5badb1e10d44cd9f9c39a2826b42cc1f867d6c0a4ab40b4318",
     "unload_plan": "ceab822b43b53f9ce3886194005d8f346695b011e88b62e60e42021fbf793d20",
@@ -314,6 +314,25 @@
     "W_Hold1/W_Hold2 := FALSE",
     "dosing-head section inside IF FALSE"
   ],
+  "w3b_release_hold": {
+    "mode": false,
+    "patches": [
+      "LineRecipe ReleaseHold/ReleaseHoldMode, cool -> release gate, planning heel 1.75",
+      "W_RHold1/W_RHold2 := FALSE",
+      "appended words inside IF FALSE"
+    ],
+    "appended_words": {
+      "RQOn": "%QW511",
+      "RQHold1": "%QW512",
+      "RQHold2": "%QW513",
+      "RQHeld1": "%QW514",
+      "RQHeld2": "%QW515",
+      "RQEp1": "%QW516",
+      "RQEp2": "%QW517",
+      "RQHeel1": "%QL219",
+      "RQHeel2": "%QL220"
+    }
+  },
   "templates_sha256": {
     "plc\\robot_cell\\RobotCellControl.st.in": "83206a2679058acb8cf834155c630c6bff1ae160e87992fffa79eef833cf51aa",
     "plc\\dry_line\\Stations.st.in": "36080d21be8e9c0c680b8c409bfc077facfebe76338a3b1ba087b293df035c5d",
@@ -376,7 +395,7 @@
       "REJECT_07"
     ]
   },
-  "c1_program_sha256": "df9e64dc11d23fe262b13a4f7d8c8619d72492b852f189fd5f3f7249185bddc6",
+  "c1_program_sha256": "87dd22ab0fcb300b12ac9e7da44aa2aefa6753c850863a289b286523cde1526c",
   "c2_dose_coupling": {
     "receiver_low_kg": 0.74775,
     "package_kg": 1.0,

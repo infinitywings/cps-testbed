@@ -1625,12 +1625,16 @@ FUNCTION_BLOCK LineRecipe
     Charges : INT := 0;
     PlannedShare, HeelD, BatchB : LREAL := 0.0;
     Since, HoldS, HeelShare, DownstreamShare, StockTarget : LREAL := 0.0;
+    RHeldNow : BOOL := FALSE;  (* W3b: at the release point and held this scan *)
+    RHeldEpisodes : INT := 0;  (* W3b: releases held for at least one scan *)
+    RHeelKg : LREAL := 0.0;  (* W3b: buffer + receiver at the last cool -> release *)
   END_VAR
   VAR
     RinseStartKg, MarkT, MarkV, DMarkT, DMarkB, DStalledAt : LREAL := 0.0;
     DStalledSet : BOOL := FALSE;
     Tn, Mix, Reactor, Buffer, F1, F2, Receiver, TR : LREAL;
     Hold : BOOL;
+    RHold, RMode, RHeldSeen : BOOL;
     BatchKg, Share, SetpointK, HoldTargetS, ReleaseK : LREAL;
     Recipe, Again, Done, Ph : INT;
     Hot, Cold, WaterTarget : LREAL;
@@ -1766,6 +1770,7 @@ FUNCTION_BLOCK LineRecipe
         IF Phase = 0 AND Tn >= StartS AND NOT Hold THEN
           (* Heel-aware charging with the downstream-heel plan of the filling plants. *)
           HeelD := Buffer + Receiver;
+          IF RMode AND Released > 0 THEN HeelD := 1.75; END_IF;  (* W3b: declared planning heel (heel-compensated blend) *)
           BatchB := BatchKg + Reactor - 1.8 - 1.0;
           PlanShare := Share + (Share - DownstreamShare) * HeelD / BatchB;
           PlannedShare := PlanShare;
@@ -1788,7 +1793,15 @@ FUNCTION_BLOCK LineRecipe
             Accepted := Accepted OR SHL(WORD#1, StepNo);
           END_IF;
         END_IF;
-        IF Phase = 7 AND TR <= ReleaseK THEN Enter(ToPhase := 8); END_IF;
+        IF Phase = 7 AND TR <= ReleaseK THEN
+          IF RHold THEN  (* W3b: the cooled batch waits in the reactor until the receiver has drained *)
+            RHeldNow := TRUE; RHeldSeen := TRUE;
+          ELSE
+            IF RHeldSeen THEN RHeldEpisodes := RHeldEpisodes + 1; END_IF;
+            RHeldSeen := FALSE; RHeelKg := Buffer + Receiver;
+            Enter(ToPhase := 8);
+          END_IF;
+        END_IF;
         IF Phase = 8 AND Reactor <= 1.0 THEN
           HeelShare := Share; DownstreamShare := Share; Released := Released + 1;
           NextStep();
@@ -1852,9 +1865,11 @@ FUNCTION_BLOCK LineRecipe
     VAR_INPUT
       Now, MixKg, ReactorKg, BufferKg, Fraction1, Fraction2, ReceiverKg, ReactorK : LREAL;
       DownstreamHold : BOOL;
+      ReleaseHold, ReleaseHoldMode : BOOL;
     END_VAR
     Tn := Now; Mix := MixKg; Reactor := ReactorKg; Buffer := BufferKg; F1 := Fraction1; F2 := Fraction2;
     Receiver := ReceiverKg; TR := ReactorK; Hold := DownstreamHold;
+    RHold := ReleaseHold; RMode := ReleaseHoldMode; RHeldNow := FALSE;
     StepLine();
     StepDischarge();
     Scan := TRUE;
@@ -2051,6 +2066,17 @@ VAR
   W_X : ARRAY[1..20] OF LREAL;
   W_Th, W_Tc : LREAL;
   W_K : INT;
+  (* W3b release hold: hold flags and appended output words. *)
+  W_RHold1, W_RHold2 : BOOL;
+  W_RQOn AT %QW511 : UINT;
+  W_RQHold1 AT %QW512 : UINT;
+  W_RQHold2 AT %QW513 : UINT;
+  W_RQHeld1 AT %QW514 : UINT;
+  W_RQHeld2 AT %QW515 : UINT;
+  W_RQEp1 AT %QW516 : UINT;
+  W_RQEp2 AT %QW517 : UINT;
+  W_RQHeel1 AT %QL219 : LINT;
+  W_RQHeel2 AT %QL220 : LINT;
   Req_1 AT %IW0 : UINT;
   Block_1 AT %IW1 : UINT;
   CFlags_1 AT %IW2 : UINT;
@@ -4190,6 +4216,8 @@ IF W_Req <> W_Ack THEN
     W_Drained2 := W_A2.State <= 1 AND W_B2.State <= 1 AND NOT W_L2.DOpen AND W_X[14] < 0.74775 + 1.0 + 0.25;
     W_Hold1 := FALSE;  (* C1 external dosing: no per-batch downstream hold, as RecipePLC in the coupled cycle *)
     W_Hold2 := FALSE;
+    W_RHold1 := FALSE;  (* W3b release hold: off unless the plan declares it (gate C) *)
+    W_RHold2 := FALSE;
 
     (* Shared supplies and utility skids. *)
     W_WaterPump := 0.8; W_StockPump := 0.8; W_HotPump := 0.8; W_ColdPump := 0.8;
@@ -4198,10 +4226,12 @@ IF W_Req <> W_Ack THEN
     IF W_Tc > 294.15 THEN W_ColdSource := 1.0; ELSIF W_Tc < 292.15 THEN W_ColdSource := 0.0; END_IF;
 
     W_L1.Scan(W_Now := W_Now, MixKg := W_X[1], ReactorKg := W_X[2], BufferKg := W_X[3], Fraction1 := W_X[4], Fraction2 := W_X[5],
-            ReceiverKg := W_X[6], ReactorK := W_X[17], DownstreamHold := W_Hold1);
+            ReceiverKg := W_X[6], ReactorK := W_X[17], DownstreamHold := W_Hold1,
+            ReleaseHold := W_RHold1, ReleaseHoldMode := FALSE);
     IF W_NLines = 2 THEN
       W_L2.Scan(W_Now := W_Now, MixKg := W_X[9], ReactorKg := W_X[10], BufferKg := W_X[11], Fraction1 := W_X[12], Fraction2 := W_X[13],
-              ReceiverKg := W_X[14], ReactorK := W_X[18], DownstreamHold := W_Hold2);
+              ReceiverKg := W_X[14], ReactorK := W_X[18], DownstreamHold := W_Hold2,
+              ReleaseHold := W_RHold2, ReleaseHoldMode := FALSE);
     END_IF;
 
     IF FALSE THEN  (* C1 external dosing: the dry fillers command the heads; sequencers do not run *)
@@ -4292,6 +4322,13 @@ IF W_Req <> W_Ack THEN
   W_T1B := W_GB1.LastOpenTick; W_W1B := LREAL_TO_LINT(W_GB1.LastReportedKg * 1099511627776.0);
   W_T2A := W_A2.LastOpenTick; W_W2A := LREAL_TO_LINT(W_A2.LastReportedKg * 1099511627776.0);
   W_T2B := W_B2.LastOpenTick; W_W2B := LREAL_TO_LINT(W_B2.LastReportedKg * 1099511627776.0);
+  IF FALSE THEN  (* W3b release hold: appended words, written only when the plan declares the hold *)
+    W_RQOn := 1;
+    W_RQHold1 := BOOL_TO_UINT(W_RHold1); W_RQHold2 := BOOL_TO_UINT(W_RHold2);
+    W_RQHeld1 := BOOL_TO_UINT(W_L1.RHeldNow); W_RQHeld2 := BOOL_TO_UINT(W_L2.RHeldNow);
+    W_RQEp1 := INT_TO_UINT(W_L1.RHeldEpisodes); W_RQEp2 := INT_TO_UINT(W_L2.RHeldEpisodes);
+    W_RQHeel1 := LREAL_TO_LINT(W_L1.RHeelKg * 1099511627776.0); W_RQHeel2 := LREAL_TO_LINT(W_L2.RHeelKg * 1099511627776.0);
+  END_IF;
   W_AllDone := BOOL_TO_UINT(W_DoneNow);
   W_ClockEcho := W_SimTick;
   W_Ack := W_Req;

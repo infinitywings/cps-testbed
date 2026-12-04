@@ -54,7 +54,8 @@ def build(out: Path, source_dir: str = "plc/plant"):
     common = ["-shared", "-fPIC", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-pthread", "-I", upstream / "core/src/drivers"]
     dry = {"N_IW": 523, "N_IL": 132, "N_QW": 313, "N_QL": 162, "IW_OFF": 0, "IL_OFF": 0, "QW_OFF": 0, "QL_OFF": 0,
            "PORT_DEFAULT": 15205, "PORT_ENV": '"CPS_PLC_PORT"', "IO_TAG": '"CPS_DRY_IO"'}
-    wet = {"N_IW": 16, "N_IL": 23, "N_QW": 112, "N_QL": 19, "IW_OFF": 600, "IL_OFF": 200, "QW_OFF": 400, "QL_OFF": 200,
+    # W3b: N_QW 112 -> 118, N_QL 19 -> 21 (appended release-hold words QW511..517, QL219..220; earlier offsets unchanged)
+    wet = {"N_IW": 16, "N_IL": 23, "N_QW": 118, "N_QL": 21, "IW_OFF": 600, "IL_OFF": 200, "QW_OFF": 400, "QL_OFF": 200,
            "QW_BASE": 256, "QL_BASE": 512, "PORT_DEFAULT": 15206, "PORT_ENV": '"CPS_WET_PORT"', "IO_TAG": '"CPS_WET_IO"'}
     for name, macros in (("cps_modbus.so", dry), ("cps_wet.so", wet)):
         run("gcc", *common, *[f"-D{k}={v}" for k, v in macros.items()], ROOT / "plc/plant/modbus_io.c", "-o", binaries / name)
@@ -63,7 +64,8 @@ def build(out: Path, source_dir: str = "plc/plant"):
     if source_dir == "plc/plant_c3":  # C3: the C2 program with its variables retained
         extra.append(ROOT / "setup/gen_plant_c3_plc.py")
     if source_dir == "plc/plant_gc":  # gate C: the dual-line plant program (order count 4, lane B from line 2)
-        extra += [ROOT / "setup/gen_plant_gc_plc.py", ROOT / "configs/design/robot_packaging_native_line_dual_v1.json"]
+        extra += [ROOT / "setup/gen_plant_gc_plc.py", ROOT / "configs/design/robot_packaging_native_line_dual_v1.json",
+                  ROOT / "sim/materialflow/release_hold.py"]
     files = [*extra, source, ROOT / "plc/plant/modbus_io.c", upstream / "build/plc_main",
              binaries / "libplc_plant.so", binaries / "cps_modbus.so", binaries / "cps_wet.so", gen / 'compile_receipt.json', ROOT / source_dir / 'plan_constants.json', ROOT / 'plc/wet_line/WetLineControl.st', ROOT / 'setup/gen_plant_plc.py',
              ROOT / 'plc/robot_cell/RobotCellControl.st.in', ROOT / 'plc/dry_line/Stations.st.in', ROOT / 'plc/dry_line/Transport.st.in',
