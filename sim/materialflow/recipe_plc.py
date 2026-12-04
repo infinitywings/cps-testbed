@@ -60,6 +60,8 @@ class LineRecipe:
     held_seen: bool=False
     held_episodes: int=0
     release_heel_kg: float=0.
+    # W5 planned stop (only while RecipePLC.pstop_hold is set): the plant program's PHeldNow.
+    pheld_now: bool=False
 
     @property
     def recipe(self):return self.program[self.step] if self.step<len(self.program) else None
@@ -74,9 +76,12 @@ class RecipePLC:
 
     release_hold (W3b, sim/materialflow/release_hold.py): the declared plan key. With it, a line's later batches wait at
     cool -> release while release_hold[line] is set (set before each scan by release_hold.update), and their charge plan
-    uses the declared planning heel. Without it every statement and log entry is as before."""
+    uses the declared planning heel. Without it every statement and log entry is as before.
+    pstop_hold (W5): while pstop_hold[line] is set no batch is charged, no CIP starts and a cooled batch waits at its
+    release point (pheld_now). None (the default) leaves every statement unchanged."""
     release_mode=False  # class defaults: twins pickled before W3b (C3 checkpoints) restore without these attributes
     release_hold=None
+    pstop_hold=None  # W5 planned stop (sim/materialflow/planned_stop.py): line -> hold flag, set before each scan
 
     def __init__(self,lines,release_hold=None):
         self.lines=[LineRecipe(i,(p.split(',') if isinstance(p,str) else list(p)),s) for i,(p,s) in enumerate(lines,1)]
@@ -101,6 +106,7 @@ class RecipePLC:
         elif tc<COLD_RESERVOIR_K[0]:cmd['cold_source']=0.
         for L in self.lines:
             if self.release_mode:L.held_now=False
+            if self.pstop_hold is not None:L.pheld_now=False
             self.step_line(L,t,row,cmd);self.step_discharge(L,t,row,cmd)
         return cmd if cmd!=current else None
 
@@ -136,6 +142,9 @@ class RecipePLC:
             L.mark=(t,mix)
         if L.phase in ('transfer','cip_transfer') and mix<TRANSFER_HEEL_KG:L.enter(after,t,f'measured mix {mix:.3f} kg < heel')
 
+    def phold(self,L):
+        return bool(self.pstop_hold is not None and self.pstop_hold.get(L.line))
+
     def step_line(self,L,t,row,cmd):
         i=L.line
         mix=row[f'line[{i}].measuredMixMass'];reactor=row[f'line[{i}].measuredReactorMass'];buffer=row[f'line[{i}].measuredBufferMass']
@@ -145,7 +154,7 @@ class RecipePLC:
         r=RECIPES[L.recipe]
         # Declared revision before RQ1 (per-batch filling): a later batch is charged only once the previous one has been
         # filled down to the receiver heel, so its downstream-heel plan reads a settled buffer + receiver inventory.
-        if L.phase=='wait' and t>=L.start_s and not self.downstream_hold[i]:
+        if L.phase=='wait' and t>=L.start_s and not self.downstream_hold[i] and not self.phold(L):  # W5: no charge in a stop
             # Heel-aware charging: the reactor heel (public mass) and the mix-tank heel join the batch; their composition
             # is assumed to be the previous product (water before the first batch or after CIP).
             share=r['stock_share']
@@ -176,11 +185,14 @@ class RecipePLC:
             if abs(T-r['setpoint_K'])<=1.:L.hold_s+=.1
             if L.hold_s>=r['hold_s']:L.enter('cool',t,f'held {L.hold_s:.1f} s within +-1 K');L.accepted[L.step]=True
         if L.phase=='cool' and T<=r['release_K']:
-            if self.release_mode and self.release_hold[i]:
+            rhold=self.release_mode and self.release_hold[i];phold=self.phold(L)
+            if phold:L.pheld_now=True  # W5: a planned stop holds the cooled batch at its release point (no W3b episode)
+            if rhold:
                 # W3b: the cooled batch waits in the reactor (cool control continues) until the receiver has drained.
                 if not L.held_seen:L.log.append({'time_s':round(t,1),'line':i,'step':L.step,'event':'release_held',
                     'receiver_kg':row[f'line[{i}].measuredReceiverMass'],'buffer_kg':buffer})
                 L.held_now=True;L.held_seen=True
+            elif phold:pass
             else:
                 if self.release_mode:
                     if L.held_seen:
@@ -210,7 +222,8 @@ class RecipePLC:
         self.set_line(L,cmd,**on)
 
     def step_cip(self,L,t,mix,reactor,T,cmd):
-        if L.phase=='wait':L.rinse=1;L.rinse_start_kg=mix;L.enter('cip_fill',t,f'CIP rinse 1 of {CIP_RINSES}; mix heel {mix:.3f} kg')
+        # W5: no CIP start during a planned stop
+        if L.phase=='wait' and not self.phold(L):L.rinse=1;L.rinse_start_kg=mix;L.enter('cip_fill',t,f'CIP rinse 1 of {CIP_RINSES}; mix heel {mix:.3f} kg')
         if L.phase=='cip_fill' and mix>=L.rinse_start_kg+CIP_RINSE_KG:L.enter('cip_transfer',t,f'rinse charged, measured mix {mix:.3f} kg');L.mark=(t,mix)
         if L.phase=='cip_transfer':self.check_transfer(L,t,mix,'cip_heat' if L.rinse==1 else 'cip_drain')
         if L.phase=='cip_heat' and T>=CIP_TEMPERATURE_K:L.enter('cip_circulate',t,f'rinse {T-273.15:.2f} C >= 45 C')

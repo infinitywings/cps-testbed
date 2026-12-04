@@ -1,6 +1,6 @@
 {
-  "program_sha256": "b4befa6572857ed82a026a36e05013dafc14489f4b8e2ec1e7e797b64bf4038b",
-  "base_program_sha256": "dd3c3294420e93e82c41154d1efbaccd3f0b21e092703f2d0253f8645bd8a3bc",
+  "program_sha256": "ebd032c46325dbbf7519169e71d858dc391f01b9efff3ab02d2b321f618a3d36",
+  "base_program_sha256": "54cf9b3446e9333748317260be1b4724b2da9a1c8873aa4524089f9768c91335",
   "plan_sha256": {
     "robot_transfer_plan": "c9bd10aba76c9e5badb1e10d44cd9f9c39a2826b42cc1f867d6c0a4ab40b4318",
     "unload_plan": "ceab822b43b53f9ce3886194005d8f346695b011e88b62e60e42021fbf793d20",
@@ -42,10 +42,14 @@
     "zone_weigh_a": 13,
     "zone_pick_a": 16,
     "zone_fill_a": 11,
+    "zone_ext_a": 9,
     "zone_cap_b": 28,
     "zone_weigh_b": 29,
     "zone_pick_b": 32,
-    "zone_fill_b": 27
+    "zone_fill_b": 27,
+    "zone_ext_b": 25,
+    "pstop_mode": "FALSE",
+    "cell_idle": 2
   },
   "r2_constants": {
     "lt_HOME": 7800,
@@ -205,5 +209,6 @@
     },
     "request": "FA.CFeed -> W_GA1 (head 1A), FB.CFeed -> W_GB2 (head 2B)"
   },
-  "w3b_release_hold": null
+  "w3b_release_hold": null,
+  "w5_planned_stop": null
 }

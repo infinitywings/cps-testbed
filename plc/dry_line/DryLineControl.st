@@ -2099,6 +2099,8 @@ VAR
   SHi_30 AT %IW571 : UINT;
   SHi_31 AT %IW572 : UINT;
   SHi_32 AT %IW573 : UINT;
+  PStopSeq_1 AT %IW574 : UINT;
+  PStopCmd_1 AT %IW575 : UINT;
   Tick_1 AT %IL0 : LINT;
   CGripLoad_1 AT %IL1 : LINT;
   CQLoad_1 AT %IL2 : LINT;
@@ -2597,6 +2599,12 @@ VAR
   IdSlotHi_44 AT %QW363 : UINT;
   IdSlotHi_45 AT %QW364 : UINT;
   IdSlotHi_46 AT %QW365 : UINT;
+  PStopState_1 AT %QW366 : UINT;
+  PStopAck_1 AT %QW367 : UINT;
+  PStopRefused_1 AT %QW368 : UINT;
+  PStopInFlight_1 AT %QW369 : UINT;
+  PStopHeldOrders_1 AT %QW370 : UINT;
+  PStopWet_1 AT %QW371 : UINT;
   TickEcho_1 AT %QL0 : LINT;
   CellL_1 AT %QL1 : LINT;
   CellL_2 AT %QL2 : LINT;
@@ -2878,6 +2886,8 @@ VAR
   VOHi : ARRAY[1..16] OF INT;
   VIdBind : ARRAY[1..2] OF INT;
   VSHi : ARRAY[1..32] OF INT;
+  VPStopSeq : ARRAY[1..1] OF INT;
+  VPStopCmd : ARRAY[1..1] OF INT;
   VTick : ARRAY[1..1] OF LINT;
   VCGripLoad : ARRAY[1..1] OF LINT;
   VCQLoad : ARRAY[1..1] OF LINT;
@@ -2926,6 +2936,10 @@ VAR
   HW : WORD;
   HB, HM : LWORD;
   IdMsgOk : BOOL;
+  (* S1 W5 planned stop (docs/scenarios/S1_W5_PLANNED_STOP_20261204_EN.md): 0 run, 1 stopping, 2 stopped, 3 resuming *)
+  PsState, PsAck, PsRefused, PsMask, PsHeld : INT := 0;
+  PStopWetHeld : BOOL := TRUE;  (* written by the wet statements of a plant program; constants in the dry program *)
+  PStopWetFree : BOOL := TRUE;
 END_VAR
 
 IF Req_1 <> AckVal THEN
@@ -3260,6 +3274,8 @@ IF Req_1 <> AckVal THEN
   VSHi[30] := UINT_TO_INT(SHi_30);
   VSHi[31] := UINT_TO_INT(SHi_31);
   VSHi[32] := UINT_TO_INT(SHi_32);
+  VPStopSeq[1] := UINT_TO_INT(PStopSeq_1);
+  VPStopCmd[1] := UINT_TO_INT(PStopCmd_1);
   VTick[1] := Tick_1;
   VCGripLoad[1] := CGripLoad_1;
   VCQLoad[1] := CQLoad_1;
@@ -3535,6 +3551,13 @@ IF Req_1 <> AckVal THEN
 
   IF Blk = 1 THEN
     (* ---------------- block C: outbound receiving, then the cell ---------------- *)
+    (* S1 W5: a planned-stop command is applied once per sequence; a command not valid in the current state is refused *)
+    IF NOT Latched AND FALSE AND VPStopSeq[1] <> 0 AND VPStopSeq[1] <> PsAck THEN
+      PsAck := VPStopSeq[1];
+      IF VPStopCmd[1] = 1 AND PsState = 0 THEN PsState := 1;
+      ELSIF VPStopCmd[1] = 2 AND PsState = 2 THEN PsState := 3;
+      ELSE PsRefused := PsRefused + 1; END_IF;
+    END_IF;
     FOR Z := 1 TO 16 DO
       OEncArr[Z] := LINT_TO_LREAL(VOEnc[Z]) * 9.094947017729282E-13; OBeltArr[Z] := LINT_TO_LREAL(VOBelt[Z]) * 9.094947017729282E-13;
       OAvailArr[Z] := (SHR(INT_TO_WORD(VOAvail[1]), Z - 1) AND WORD#1) <> WORD#0;
@@ -3571,6 +3594,15 @@ IF Req_1 <> AckVal THEN
       END_IF;
     END_FOR;
     FOR M := NReady + 1 TO 4 DO Ready[M] := 0; Gross[M] := 0.0; END_FOR;
+    (* S1 W5: no new order while stopping or stopped: the ready list is withheld from the cell *)
+    IF NOT Latched AND FALSE THEN
+      IF PsState = 1 OR PsState = 2 THEN
+        PsHeld := NReady; NReady := 0;
+        FOR M := 1 TO 4 DO Ready[M] := 0; Gross[M] := 0.0; END_FOR;
+      ELSE
+        PsHeld := 0;
+      END_IF;
+    END_IF;
     NClaimedOut := 0;
     FOR M := 1 TO 4 DO Claimed[M] := 0; END_FOR;
     (* S1 W4: the four newest received deliveries (the same set whenever at most four were received) *)
@@ -3921,6 +3953,21 @@ IF Req_1 <> AckVal THEN
   CellL_21 := QBaseZ;
   CellL_22 := QLoadFaultState;
   CellL_23 := QLoadFaultReason;
+    (* S1 W5: in-flight mask, then the stop/resume transitions *)
+    IF NOT Latched AND FALSE THEN
+      PsMask := 0;
+      IF TI.NActive > 0 THEN PsMask := PsMask + 1; END_IF;
+      IF O.T.NActive > 0 THEN PsMask := PsMask + 2; END_IF;
+      IF CapA.State <> 1 AND CapA.State <> 15 THEN PsMask := PsMask + 4; END_IF;
+      IF CapB.State <> 1 AND CapB.State <> 15 THEN PsMask := PsMask + 8; END_IF;
+      IF FA.State <> 1 AND FA.State <> 4 AND FA.State <> 8 THEN PsMask := PsMask + 16; END_IF;
+      IF FB.State <> 1 AND FB.State <> 4 AND FB.State <> 8 THEN PsMask := PsMask + 32; END_IF;
+      IF WA.Item <> 0 AND NOT WA.Permit THEN PsMask := PsMask + 64; END_IF;
+      IF WB.Item <> 0 AND NOT WB.Permit THEN PsMask := PsMask + 128; END_IF;
+      IF CellFault <> 0 OR NOT ((Mode = 1 AND L.State = 2 AND NOT ResetNeeded) OR Mode = 3) THEN PsMask := PsMask + 256; END_IF;
+      IF PsState = 1 AND PsMask = 0 AND PStopWetHeld THEN PsState := 2;
+      ELSIF PsState = 3 AND PStopWetFree THEN PsState := 0; END_IF;
+    END_IF;
 
   ELSIF Blk = 2 AND NOT Latched THEN
     (* ---------------- block K: cappers, with the exit-beam tag hold ---------------- *)
@@ -3985,6 +4032,14 @@ IF Req_1 <> AckVal THEN
             NozzleUp := (INT_TO_WORD(VFBits[2]) AND WORD#32) <> 0, LoadKg := LINT_TO_LREAL(VFLoad[2]) * 9.094947017729282E-13,
             NozzleFlow := LINT_TO_LREAL(VFFlow[2]) * 9.094947017729282E-13, ValvePosition := LINT_TO_LREAL(VFValve[2]) * 9.094947017729282E-13);
     SPermit[27] := FB.CDeparture;
+    (* S1 W5: no order leaves the boundary zones while stopping; the inbound line is frozen while stopped *)
+    IF FALSE THEN
+      IF PsState = 1 THEN
+        SPermit[9] := FALSE; SPermit[25] := FALSE;
+      ELSIF PsState = 2 THEN
+        FOR Z := 1 TO 32 DO SPermit[Z] := FALSE; END_FOR;
+      END_IF;
+    END_IF;
     TI.Step(Tick := Tick, Present := SPresArr, Fully := SFullyArr, Approach := SApprArr, Seated := SSeatArr, Stopped := SStopArr,
             Encoder := SEncArr, Belt := SBeltArr, Available := SAvailArr, Permit := SPermit);
   END_IF;
@@ -4145,6 +4200,11 @@ IF Req_1 <> AckVal THEN
   IdSlotHi_44 := INT_TO_UINT(TI.LocZone[62] + 64 * O.T.LocZone[62] + 2048 * O.RState[62]);
   IdSlotHi_45 := INT_TO_UINT(TI.LocZone[63] + 64 * O.T.LocZone[63] + 2048 * O.RState[63]);
   IdSlotHi_46 := INT_TO_UINT(TI.LocZone[64] + 64 * O.T.LocZone[64] + 2048 * O.RState[64]);
+  IF FALSE THEN
+    PStopState_1 := INT_TO_UINT(PsState); PStopAck_1 := INT_TO_UINT(PsAck); PStopRefused_1 := INT_TO_UINT(PsRefused);
+    PStopInFlight_1 := INT_TO_UINT(PsMask); PStopHeldOrders_1 := INT_TO_UINT(PsHeld);
+    PStopWet_1 := BOOL_TO_UINT(PStopWetHeld) + 2 * BOOL_TO_UINT(PStopWetFree);
+  END_IF;
   AckVal := Req_1;
   Ack_1 := Req_1;
   BlockEcho_1 := INT_TO_UINT(Blk);

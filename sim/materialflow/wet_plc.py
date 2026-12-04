@@ -129,13 +129,15 @@ class WetPLCClient:
     """Wire-level Modbus/TCP client; one exchange is one simulated tick.
 
     release_hold=True (W3b, plant wet channel only): the same two reads also return the appended release-hold words
-    (QW111..117, QL19..20 in standalone numbering; sim.materialflow.release_hold.decode). Default: the plan P image."""
+    (QW111..117, QL19..20 in standalone numbering; sim.materialflow.release_hold.decode). Default: the plan P image.
+    planned_stop=True (S1 W5, plant wet channel only): also the appended planned-stop words QW118..121
+    (sim.materialflow.planned_stop.decode); implies the release-hold sizes."""
 
-    def __init__(self,port=PORT,timeout=5.,release_hold=False):
+    def __init__(self,port=PORT,timeout=5.,release_hold=False,planned_stop=False):
         self.socket=socket.create_connection(('127.0.0.1',port),timeout=timeout);self.socket.settimeout(timeout)
         self.socket.setsockopt(socket.IPPROTO_TCP,socket.TCP_NODELAY,1)
         self.transaction=0;self.sequence=0;self.polls=0
-        self.n_qw,self.n_ql=(118,21) if release_hold else (N_QW,N_QL)
+        self.n_qw,self.n_ql=(122,21) if planned_stop else (118,21) if release_hold else (N_QW,N_QL)
 
     def _read(self,size):
         out=b''

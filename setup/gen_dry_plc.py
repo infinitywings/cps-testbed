@@ -11,6 +11,10 @@ Constants are computed with the controllers' own float arithmetic. Writes the pr
 S1 W4 (identity slots): three declared, anchor-checked replacements in the lifted R2 statements (`cell_patches`):
 the completed orders become a ring of 4 with a running count, the "already completed" checks read the ring, and an
 order count of 0 means unbounded (the cell never enters COMPLETE). The R2 template itself is unchanged.
+
+S1 W5 (planned stop, docs/scenarios/S1_W5_PLANNED_STOP_20261204_EN.md): the template's planned-stop statements run only
+under the literal `pstop_mode`, TRUE only when the manifest's plan declares a valid `planned_stop` key
+(sim/materialflow/planned_stop.check_config); the status words are written inside the same literal.
 """
 from __future__ import annotations
 
@@ -26,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'setup'))
 import gen_cell_plc  # noqa: E402
-from sim.materialflow import cell_plc, dry_io  # noqa: E402
+from sim.materialflow import cell_plc, dry_io, planned_stop  # noqa: E402
 from sim.materialflow.receiving import topology as outbound_topology  # noqa: E402
 
 DIR = ROOT / 'plc/dry_line'
@@ -104,6 +108,10 @@ def constants(m):
     for L, lane in (('a', 'A'), ('b', 'B')):
         for station in ('cap', 'weigh', 'pick', 'fill'):
             c[f'zone_{station}_{L}'] = order.index(f'{station.upper()}_{lane}') + 1
+        c[f'zone_ext_{L}'] = order.index(f'EXT_{lane}') + 1  # S1 W5: the external boundary zone of the lane
+    # S1 W5: planned-stop mode (opt-in by plan key) and the R2 code of the robot's IDLE state
+    c.update(pstop_mode='TRUE' if planned_stop.from_plan(plan) is not None else 'FALSE',
+             cell_idle=cell_plc.code(cell_plc.STATES, 'IDLE'))
     return c, (order, inbound, nxt, out_order, out_specs, out_nxt, paths)
 
 
@@ -132,7 +140,7 @@ def config_lines(m, tables):
 FIX = '1099511627776.0'
 
 
-def status_lines():
+def status_lines(pstop_mode='FALSE'):
     L = []
     a = L.append
     for i in range(1, 19):
@@ -188,6 +196,12 @@ def status_lines():
     a('  IdOverflow_1 := BOOL_TO_UINT(O.Overflow) + 2 * BOOL_TO_UINT(TI.XOverflow) + 4 * BOOL_TO_UINT(NCompleted > 4);')
     for k, s in enumerate(range(19, 65), 1):
         a(f'  IdSlotHi_{k} := INT_TO_UINT(TI.LocZone[{s}] + 64 * O.T.LocZone[{s}] + 2048 * O.RState[{s}]);')
+    # S1 W5: planned-stop status, written only in planned-stop mode (zero otherwise)
+    a(f'  IF {pstop_mode} THEN')
+    a('    PStopState_1 := INT_TO_UINT(PsState); PStopAck_1 := INT_TO_UINT(PsAck); PStopRefused_1 := INT_TO_UINT(PsRefused);')
+    a('    PStopInFlight_1 := INT_TO_UINT(PsMask); PStopHeldOrders_1 := INT_TO_UINT(PsHeld);')
+    a('    PStopWet_1 := BOOL_TO_UINT(PStopWetHeld) + 2 * BOOL_TO_UINT(PStopWetFree);')
+    a('  END_IF;')
     return '\n'.join(L)
 
 
@@ -254,7 +268,7 @@ def assemble(m):
     program = (program.replace('{{IO_DECLS}}', dry_io.st_declarations()).replace('{{CELL_VARS}}', plain_vars)
                .replace('{{WORKING}}', dry_io.st_working(names)).replace('{{UNPACK}}', dry_io.st_unpack(names))
                .replace('{{CONFIG}}', config_lines(m, tables)).replace('{{CELL_BODY}}', body)
-               .replace('{{CELL_QOUT}}', qout + '\n' + cell_copy(located)).replace('{{STATUS_OUT}}', status_lines()))
+               .replace('{{CELL_QOUT}}', qout + '\n' + cell_copy(located)).replace('{{STATUS_OUT}}', status_lines(c['pstop_mode'])))
     return head + '\n'.join(parts) + '\n' + program, c, tables, r2c
 
 

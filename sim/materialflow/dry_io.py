@@ -33,6 +33,8 @@ INPUTS = [
     # stopped). Block S: IdBind = per lane, the code of a body entering at the boundary (binds a slot); SHi = per inbound
     # zone, as OHi. The DWORD zone masks carry slots 1..32.
     ('IdExit', 'w', 1), ('OHi', 'w', 16), ('IdBind', 'w', 2), ('SHi', 'w', 32),
+    # S1 W5 (appended, block C): planned-stop command (sequence, 0 none; command 1 stop, 2 resume)
+    ('PStopSeq', 'w', 1), ('PStopCmd', 'w', 1),
     # LINTs
     ('Tick', 'l', 1),
     ('CGripLoad', 'l', 1), ('CQLoad', 'l', 1), ('CProof', 'l', 21), ('CEntryLoad', 'l', 2),
@@ -68,6 +70,10 @@ OUTPUTS = [
     # ring wrapped) and the status of slots 19..64 (SLoc + 64 * OLoc + 2048 * ORState)
     ('IdFault', 'w', 1), ('IdFaultCode', 'w', 1), ('IdBinds', 'w', 1), ('IdFrees', 'w', 1), ('IdBindSlot', 'w', 2),
     ('IdOverflow', 'w', 1), ('IdSlotHi', 'w', 46),
+    # S1 W5 (appended): planned stop (docs/scenarios/S1_W5_PLANNED_STOP_20261204_EN.md): state (0 run, 1 stopping,
+    # 2 stopped, 3 resuming), last applied sequence, refused commands, in-flight bitmask, withheld ready orders, wet flags
+    ('PStopState', 'w', 1), ('PStopAck', 'w', 1), ('PStopRefused', 'w', 1), ('PStopInFlight', 'w', 1),
+    ('PStopHeldOrders', 'w', 1), ('PStopWet', 'w', 1),
     # LINTs
     ('TickEcho', 'l', 1), ('CellL', 'l', 23), ('OCmd', 'l', 16), ('OPdStable', 'l', 4), ('OPdRecv', 'l', 4),
     ('KSince', 'l', 2), ('KStateSince', 'l', 2), ('KClaimTick', 'l', 2),
@@ -99,11 +105,13 @@ LEGACY_N_IW, LEGACY_N_QW = IN['ORecSeq'][2], OUT['ORecReq'][2]
 S06P_N_IW, S06P_N_QW = IN['OColPause'][2], OUT['OColReq'][2]
 # S1 W4: the identity-slot words were appended after the W1 words on 4 December 2026.
 W1_N_IW, W1_N_QW = IN['IdExit'][2], OUT['IdFault'][2]
-WRITTEN_WORD_LAYOUTS = (LEGACY_N_IW, S06P_N_IW, W1_N_IW, N_IW)
+# S1 W5: the planned-stop words were appended after the W4 words on 4 December 2026.
+W4_N_IW, W4_N_QW = IN['PStopSeq'][2], OUT['PStopState'][2]
+WRITTEN_WORD_LAYOUTS = (LEGACY_N_IW, S06P_N_IW, W1_N_IW, W4_N_IW, N_IW)
 
 
 def from_legacy_written(regs):
-    """Written registers of a legacy-layout (pre-S0-6P), S0-6P-layout or W1-layout trace in the current layout (the
+    """Written registers of a legacy-layout (pre-S0-6P), S0-6P-layout, W1-layout or W4-layout trace in the current layout (the
     appended input words are zero)."""
     regs = list(regs)
     for n_iw in WRITTEN_WORD_LAYOUTS:

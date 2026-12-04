@@ -53,7 +53,8 @@ def build(out: Path):
              binaries / "libplc_dry.so", binaries / "cps_modbus.so", gen / 'compile_receipt.json', ROOT / 'plc/dry_line/plan_constants.json',
              ROOT / 'plc/robot_cell/RobotCellControl.st.in', ROOT / 'plc/dry_line/Stations.st.in', ROOT / 'plc/dry_line/Transport.st.in',
              ROOT / 'plc/dry_line/Outbound.st.in', ROOT / 'plc/dry_line/DryLineProgram.st.in', ROOT / 'setup/gen_dry_plc.py',
-             ROOT / 'setup/gen_cell_plc.py', ROOT / 'sim/materialflow/cell_plc.py', ROOT / 'sim/materialflow/dry_io.py']
+             ROOT / 'setup/gen_cell_plc.py', ROOT / 'sim/materialflow/cell_plc.py', ROOT / 'sim/materialflow/dry_io.py',
+             ROOT / 'sim/materialflow/planned_stop.py']  # S1 W5: imported by the generators
     receipt = {"runtime_revision": PIN, "compiler_version": "0.7.0", "compiler_revision": compilation['compiler_revision'], "files": [
         {"path": str(p.relative_to(ROOT)), "sha256": hashlib.sha256(p.read_bytes()).hexdigest(), "bytes": p.stat().st_size}
         for p in files]}

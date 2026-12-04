@@ -287,9 +287,10 @@ class Programs(unittest.TestCase):
 
     def test_register_sizes(self):
         b = source('setup/build_plant_plc.py')
-        self.assertIn('"N_QW": 118, "N_QL": 21, "IW_OFF": 600', b)
+        # S1 W5 appended the planned-stop words: wet N_QW 118 -> 122 (QW518..521), dry N_QW 366 -> 372 (QW366..371)
+        self.assertIn('"N_QW": 122, "N_QL": 21, "IW_OFF": 600', b)
         # W4 (merged in parallel) appended dry words: N_QW 313 -> 366; still below the wet offset 400
-        self.assertIn('"N_QW": 366, "N_QL": 162', b)
+        self.assertIn('"N_QW": 372, "N_QL": 162', b)
         from sim.materialflow import wet_plc
         self.assertEqual((wet_plc.N_QW, wet_plc.N_QL), (112, 19))  # the standalone wet PLC and every earlier client
         with mock.patch('socket.create_connection'):

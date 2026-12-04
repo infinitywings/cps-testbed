@@ -262,8 +262,13 @@ point.
 
 `DryPLCLoop` (the dry/plant driver) applies the schedule when the manifest's plan declares the
 key, and logs `planned_stop` events: issued, stopped, resumed, timeout. In plant mode the twin's
-`pstop_wet` is taken from the PLC's `PStopWet` word of the previous block-C read. The wet
-condition itself is checked against the wet twin in the wet channel.
+`pstop_wet` is taken from the PLC's `PStopWet` word of the same dry transaction. That word is
+the value the block-C transition read: the status lines run in the dry part, and the wet
+statements run after the dry part in a program cycle. (Clarified during implementation, before
+any run: the earlier text said "of the previous block-C read", which would lag by one transaction
+whenever a wet scan falls between two dry transactions.) The wet condition itself is checked
+against the wet twin in the wet channel. The parity check below takes `pstop_wet` from the wet
+twin instead, not from the PLC.
 
 ### Acceptance (launcher `docs/evidence/s1-w5-20261204/launch_w5_v1.ps1`)
 
@@ -273,6 +278,10 @@ run inside `Enter-RuntimeLock 'w5'` / `Exit-RuntimeLock` (`setup/runtime_lock.ps
 - before taking the lock, the launcher waits on the Windows side until no process command line
   matches `launch_merge_v1`, `m1ea_wait_launch` or `launch_m1ea_`;
 - the W3b `Wait-Runtime` check stays as a second guard before each runtime step.
+  (Clarified while writing the launcher, before any run: inside the lock the guard waits for any
+  `plc_main` and for `launch_merge_v1`, which predates the lock, but not for other `launch_*.ps1`.
+  Those take the same lock, so a launcher queued on it would otherwise deadlock with the holder.
+  The parity variant also gets a twin-only run on the Windows side before the lock.)
 
 1. **Regeneration and unit tests:**
    - every committed program regenerated from its recorded manifest (robot cell, dry, plant,

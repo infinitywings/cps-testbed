@@ -114,6 +114,9 @@ def main():
         # row, so a build with them reproduces the row hash of an older build exactly when nothing else changed.
         legacy, appended_nonzero = hashlib.sha256(), 0
         w_cut, q_cut = dry_io.IN['ORecSeq'][2], dry_io.OUT['ORecReq'][2]
+        # S1 W5: the W1 projection drops every word appended after W1 (W4 identity slots, W5 planned stop) from each
+        # row; it reproduces the W1 full-row hash exactly when nothing else changed (the dropped words must be zero).
+        w1, w1_nonzero = hashlib.sha256(), 0
         t0 = time.perf_counter()
         n = 0
         with gzip.open(out / 'plc_trace.jsonl.gz', 'wt', encoding='utf-8') as log:
@@ -170,13 +173,17 @@ def main():
                 appended_nonzero += sum(1 for x in regs[w_cut:dry_io.N_IW] if x) + sum(1 for x in qw[q_cut:] if x)
                 legacy.update(json.dumps({**entry, 'written': regs[:w_cut] + regs[dry_io.N_IW:], 'qw': qw[:q_cut]},
                                          separators=(',', ':')).encode())
+                w1_nonzero += sum(1 for x in regs[dry_io.W1_N_IW:dry_io.N_IW] if x) + sum(1 for x in qw[dry_io.W1_N_QW:] if x)
+                w1.update(json.dumps({**entry, 'written': regs[:dry_io.W1_N_IW] + regs[dry_io.N_IW:], 'qw': qw[:dry_io.W1_N_QW]},
+                                     separators=(',', ':')).encode())
                 log.write(line + '\n')
                 if a.limit and n >= a.limit:
                     break
         wall = time.perf_counter() - t0
         result.update(transactions=counts, mismatched_transactions=mismatched, echo_errors=echo_bad, first_mismatches=first,
                       plc_trace_sha256_of_rows=digest.hexdigest(),
-                      legacy_projection_sha256_of_rows=legacy.hexdigest(), appended_register_nonzero_values=appended_nonzero, wall_s=round(wall, 1),
+                      legacy_projection_sha256_of_rows=legacy.hexdigest(), appended_register_nonzero_values=appended_nonzero,
+                      w1_projection_sha256_of_rows=w1.hexdigest(), w1_projection_dropped_nonzero_values=w1_nonzero, wall_s=round(wall, 1),
                       wall_ms_per_transaction=round(wall / max(n, 1) * 1e3, 2),
                       twin_cell_state=twin.cell.cell.summary()['state'], twin_completed=twin.cell.cell.completed)
         if a.fault:

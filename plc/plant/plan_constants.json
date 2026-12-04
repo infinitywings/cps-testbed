@@ -1,5 +1,5 @@
 {
-  "program_sha256": "537211a655aac7cc0bf05ecfccefe4f0f5fe0c472dab3d2178dffa7af64abeb4",
+  "program_sha256": "8fb71300bbbabb19eee081194cf7cbfd7de03b887886035f5a2bfb80356f0c59",
   "plan_sha256": {
     "robot_transfer_plan": "c9bd10aba76c9e5badb1e10d44cd9f9c39a2826b42cc1f867d6c0a4ab40b4318",
     "unload_plan": "ceab822b43b53f9ce3886194005d8f346695b011e88b62e60e42021fbf793d20",
@@ -40,10 +40,14 @@
     "zone_weigh_a": 13,
     "zone_pick_a": 16,
     "zone_fill_a": 11,
+    "zone_ext_a": 9,
     "zone_cap_b": 28,
     "zone_weigh_b": 29,
     "zone_pick_b": 32,
-    "zone_fill_b": 27
+    "zone_fill_b": 27,
+    "zone_ext_b": 25,
+    "pstop_mode": "FALSE",
+    "cell_idle": 2
   },
   "r2_constants": {
     "lt_HOME": 7800,
@@ -309,7 +313,7 @@
     "WaterPump",
     "X"
   ],
-  "wet_source_sha256": "feaeeb0c03265583b837cc23b0fbee2799c90d455884bf721e82f93093c47db8",
+  "wet_source_sha256": "d3f59a7dd9a9bd31454b32c5bf7443459f86cf5aab2a24aefc2ff1e989dd3883",
   "external_dosing_patches": [
     "W_Hold1/W_Hold2 := FALSE",
     "dosing-head section inside IF FALSE"
@@ -333,13 +337,29 @@
       "RQHeel2": "%QL220"
     }
   },
+  "w5_planned_stop": {
+    "mode": false,
+    "key": null,
+    "patches": [
+      "LineRecipe PStopHold: charge, CIP start and cool -> release gated; PHeldNow",
+      "W_PHold := <mode> AND (PsState = 1 OR PsState = 2)",
+      "held codes, PStopWetHeld/Free and appended words inside IF <mode>",
+      "dry PStopWetHeld starts FALSE"
+    ],
+    "appended_words": {
+      "PQOn": "%QW518",
+      "PQHeld1": "%QW519",
+      "PQHeld2": "%QW520",
+      "PQHold": "%QW521"
+    }
+  },
   "templates_sha256": {
     "plc\\robot_cell\\RobotCellControl.st.in": "83206a2679058acb8cf834155c630c6bff1ae160e87992fffa79eef833cf51aa",
     "plc\\dry_line\\Stations.st.in": "c82631a105e8f26813bb93b050571dd8a70afe14f19cadb3c6654622cca088af",
     "plc\\dry_line\\Transport.st.in": "cad39ba3da8b1eaffb6bae809782c035fb1c53a24419cebf6072d829fb385c6e",
     "plc\\dry_line\\Outbound.st.in": "6529690d5eeba49898de37b5910f42dd6209f9f62e0a0eb43e830e2c8455d668",
-    "plc\\dry_line\\DryLineProgram.st.in": "780a60c260c49116452bf9c8c56994ff4c742b0d28139f3c27ab1756a56c38bb",
-    "plc\\wet_line\\WetLineControl.st": "feaeeb0c03265583b837cc23b0fbee2799c90d455884bf721e82f93093c47db8"
+    "plc\\dry_line\\DryLineProgram.st.in": "22903f496972b94a4f03d90c0f21dccad149ad963db0603a2530289f68a1a020",
+    "plc\\wet_line\\WetLineControl.st": "d3f59a7dd9a9bd31454b32c5bf7443459f86cf5aab2a24aefc2ff1e989dd3883"
   },
   "zone_order": {
     "inbound": [

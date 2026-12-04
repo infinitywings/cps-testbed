@@ -98,9 +98,11 @@ def main():
     p.add_argument('--manifest', type=Path, required=True)
     a = p.parse_args()
     m = json.loads(a.manifest.read_text())
+    if m['plan'].get('planned_stop') is not None:  # S1 W5: C2 is the recorded single-line evidence program
+        raise ValueError('The C2 plant program does not take the planned stop (S1 W5 is opt-in in C1 and gate C only)')
     text, c, tables, r2c = c1.dry_text(m)
     fbs, wet_vars, wet_body, names = c1.wet_parts()
-    text = text.replace('PROGRAM DryLineControl\nVAR\n', fbs + 'PROGRAM PlantControl\nVAR\n' + wet_vars, 1)
+    text = c1.plant_dry(text).replace('PROGRAM DryLineControl\nVAR\n', fbs + 'PROGRAM PlantControl\nVAR\n' + wet_vars, 1)
     head, tail = text.rsplit('END_PROGRAM', 1)
     text = head + '(* ---------------- wet line: plan P statements, external dosing (phase C1) ---------------- *)\n' + wet_body + 'END_PROGRAM' + tail
     text = text.replace('PROGRAM Main WITH MainTask : DryLineControl;', 'PROGRAM Main WITH MainTask : PlantControl;')

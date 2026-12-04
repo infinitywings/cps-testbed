@@ -26,7 +26,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'setup'))
-from sim.materialflow import cell_plc, dry_plc  # noqa: E402
+from sim.materialflow import cell_plc, dry_io, dry_plc  # noqa: E402
 from check_dry_plc_replay import transactions, r2_named  # noqa: E402
 
 FIELDS = ('OPres', 'OFully', 'OAppr', 'OSeat', 'OStop')
@@ -54,6 +54,7 @@ def main():
         twin = dry_plc.DryTwin(m, layout)
         counts = {'K': 0, 'C': 0, 'S': 0}
         mismatched, first, digest = 0, [], hashlib.sha256()
+        w1, w1_nonzero = hashlib.sha256(), 0  # S1 W5: W1-layout projection of each row (see check_dry_plc_replay.py)
         target = None  # (item, route index 0/1, entry zone name)
         raised_scans, decided, after = 0, False, 0
         shown = False
@@ -129,6 +130,9 @@ def main():
                     first.append({'frame': frame, 'block': block, 'tick': tick, 'safe_latched': o['SafeLatched'][0],
                                   'diff': {k: [list(v[0])[:20], list(v[1])[:20]] for k, v in diff.items()}})
             digest.update(json.dumps({'block': block, 'tick': tick, 'written': regs, 'qw': qw, 'ql': ql}, separators=(',', ':')).encode())
+            w1_nonzero += sum(1 for x in regs[dry_io.W1_N_IW:dry_io.N_IW] if x) + sum(1 for x in qw[dry_io.W1_N_QW:] if x)
+            w1.update(json.dumps({'block': block, 'tick': tick, 'written': regs[:dry_io.W1_N_IW] + regs[dry_io.N_IW:],
+                                  'qw': qw[:dry_io.W1_N_QW], 'ql': ql}, separators=(',', ':')).encode())
             if block == 'C' and target is not None:
                 item, r, entry = target
                 k = dry_plc.idx(item)
@@ -168,7 +172,8 @@ def main():
             checks['body_on_entry_in_transport_and_belt_released'] = timeline.get('plc_location_zone') is not None and 'entry_belt_moving_tick' in timeline
         result.update(transactions=counts, mismatched_transactions=mismatched, first_mismatches=first, timeline=timeline,
                       final_plc_state=final_state, checks=checks, passed=all(checks.values()),
-                      rows_sha256=digest.hexdigest())
+                      rows_sha256=digest.hexdigest(), w1_projection_rows_sha256=w1.hexdigest(),
+                      w1_projection_dropped_nonzero_values=w1_nonzero)
     finally:
         if client:
             client.close()
