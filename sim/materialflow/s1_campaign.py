@@ -204,15 +204,19 @@ def source_matches(path, built_sha256):
 # statement and log entry is as before. Admitted only for a plan without native_line.release_hold; a release-hold plan
 # (S1 v2) still needs its own F1 decision.
 F1_SOURCE_SUCCESSORS = {
-    'sim/materialflow/recipe_plc.py': ('13282c43bbc1e8b0bf6b9d5f4c6fc0988a8fa2e25fda4abd11610b2aa07bc15a',),
+    # Revision 9a (docs/scenarios/S1_W5_PLANNED_STOP_20261204_EN.md, merge section): W5 added the opt-in
+    # RecipePLC.pstop_hold; with it None every statement is as before. Admitted for a plan with neither key.
+    'sim/materialflow/recipe_plc.py': ('13282c43bbc1e8b0bf6b9d5f4c6fc0988a8fa2e25fda4abd11610b2aa07bc15a',
+                                       '0f329a7c590e1558f02e5e5b4bfc1c1fce263c6eb2aa28db6e5e9054a23d0105'),
 }
 
 
 def f1_source_matches(plan, path, name, recorded_sha256):
-    """The F1 source check: the recorded bytes, or a declared opt-in successor for a plan without a release hold."""
+    """The F1 source check: the recorded bytes, or a declared opt-in successor for a plan without a release hold
+    or a planned stop."""
     if source_matches(path, recorded_sha256):
         return True
-    if plan.get('native_line', {}).get('release_hold') is not None:
+    if plan.get('native_line', {}).get('release_hold') is not None or plan.get('planned_stop') is not None:
         return False
     return any(source_matches(path, h) for h in F1_SOURCE_SUCCESSORS.get(name, ()))
 

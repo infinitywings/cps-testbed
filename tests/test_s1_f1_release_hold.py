@@ -122,12 +122,16 @@ class ModeCheck(unittest.TestCase):
 
 class Revision9Unchanged(unittest.TestCase):
     def test_declared_successor_is_this_recipe_plc(self):
-        self.assertEqual(s1.F1_SOURCE_SUCCESSORS, {RECIPE: ('13282c43bbc1e8b0bf6b9d5f4c6fc0988a8fa2e25fda4abd11610b2aa07bc15a',)})
-        self.assertTrue(s1.source_matches(ROOT / RECIPE, s1.F1_SOURCE_SUCCESSORS[RECIPE][0]))
+        # revision 9 (W3b's bytes) and revision 9a (W5's bytes); the current file is the latest successor
+        self.assertEqual(s1.F1_SOURCE_SUCCESSORS, {RECIPE: ('13282c43bbc1e8b0bf6b9d5f4c6fc0988a8fa2e25fda4abd11610b2aa07bc15a',
+                                                            '0f329a7c590e1558f02e5e5b4bfc1c1fce263c6eb2aa28db6e5e9054a23d0105')})
+        self.assertTrue(s1.source_matches(ROOT / RECIPE, s1.F1_SOURCE_SUCCESSORS[RECIPE][-1]))
 
     def test_successor_admitted_only_without_hold(self):
         self.assertTrue(s1.f1_source_matches(load(DEV1), ROOT / RECIPE, RECIPE, DC1_RECIPE_SHA))
         self.assertFalse(s1.f1_source_matches(load(V2), ROOT / RECIPE, RECIPE, DC1_RECIPE_SHA))
+        stop = {**load(DEV1), 'planned_stop': {'stop_at_s': 5400}}  # revision 9a: a planned-stop plan is refused too
+        self.assertFalse(s1.f1_source_matches(stop, ROOT / RECIPE, RECIPE, DC1_RECIPE_SHA))
 
     def test_hold_plan_needs_recorded_bytes(self):
         self.assertTrue(s1.f1_source_matches(load(V2), ROOT / RECIPE, RECIPE, lf_sha(RECIPE)))
