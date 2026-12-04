@@ -147,6 +147,28 @@ R1 → CIP → R2 in 5,274 s with no state reset.
 - **Shared resources.** `setup/runtime_lock.ps1` is one machine-wide exclusive lock for
   the OpenPLC runtime, the wet endpoint and Isaac; every launcher holds it for its run.
 
+**M1e-a merged: smoke_v4 and smoke_v5 (4 December).**
+- **smoke_v4.** Failed on the first boundary-supply step: a latent W2 `UnboundLocalError`
+  (`+=` in a nested function). W2's driver supply path had never run live. Revision 10 uses
+  `.extend`.
+- **smoke_v5.** Reached 475.6 s simulated in 164 min of wall time (about 0.05x real time),
+  with 0 transport mismatches. 14 boundary entries, 2 lid refills, 14 PLC slot binds, 2 robot
+  cycles and 1 shipment. It then failed with `ImageRefused A000` (finding 9): the collected
+  body, parked beyond the dock end in its lane, stayed in the outbound zone image. This is
+  the revision 6 mechanism on the exit side.
+- **Development numbers** (unadmitted).
+  - D3 load path: 12 of 1,302 six-frame blocks fall below the 0.8 share. Body-in-tool
+    motion is 0.5–0.7 mm on load carries and 12 mm on unload carries.
+  - The robot takes about 149 s per body against a 70 s filler cycle, so the single robot
+    is the bottleneck.
+  - Fill time rises from about 35 s to 37 s as the buffer drains.
+- **Coordination.** Revision 9 admits W3b's opt-in `recipe_plc.py` in the F1 source check,
+  but only for plans without a release hold. S1 v2 needs its own F1 admission, now in
+  progress. Name-keyed waits between launchers deadlocked twice; the runtime lock replaces
+  them.
+- **Next.** Revision 12, narrow form: `instrument_image` skips `boundary_removals`. The
+  general zone x-range test stays an S1 open question. smoke_v6 follows.
+
 **W3b merged: per-batch join with the hold at release (4 December).**
 - **Hold.** A line that has released a batch holds the next one at cool → release until its
   receiver has drained to the declared heel (below 0.74775 + 1.0 + 0.25 kg, discharge closed,

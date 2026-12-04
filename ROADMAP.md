@@ -64,6 +64,11 @@ run in this order; within a milestone, independent items run in parallel.
         ingress item), lids, the scrap tray, raw water and stock, and waste.
   - [ ] **M1e. Coupled smoke and reader rehearsal.** A short coupled run of the frozen
         design, with every S1 reader run on it.
+        In progress: M1e-a merged; smoke_v5 reached 475.6 s simulated (14 boundary entries,
+        2 robot cycles, 1 shipment) before the collected body was refused in the outbound
+        zone image (finding 9; revision 12 and smoke_v6 next). S1 v2 with the release hold
+        still needs an F1 source admission
+        ([M1e-a report](docs/scenarios/S1_M1EA_SMOKE_20261204_EN.md)).
 - [ ] **M2. S1 campaigns (G4, Tier A).** Preregistered: both lines through at least two
       production cycles each, with CIP, a recipe change, a planned stop and a restart,
       at 18.5 packages per hour, with no state reset and at least one weak-closure
