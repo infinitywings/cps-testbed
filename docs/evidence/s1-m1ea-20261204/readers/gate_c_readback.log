@@ -1,0 +1,25 @@
+﻿python.exe : Traceback (most recent call last):
+At <root>\setup\launch_m1ea_20261204.p
+s1:68 char:5
++     & $Reader setup/audit_gate_c.py $C --client-trace $T --evidence " ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File 
+"<root>\setup\audit_gate_c.py", line 
+151, in <module>
+    main()
+  File 
+"<root>\setup\audit_gate_c.py", line 
+54, in main
+    meta = json.loads((ev / 'evidence.json').read_text())
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\isaac\python312\Lib\pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\isaac\python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 
+'outputs\\s1_m1ea_20261204\\smoke_v3_readers\\evidence\\evidence.json'

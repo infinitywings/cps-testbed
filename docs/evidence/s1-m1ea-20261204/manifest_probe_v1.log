@@ -1,0 +1,8 @@
+﻿python.exe : STUB isaacsim: manifest-only admission probe, exiting before Isaac
+At <root>\setup\launch_m1ea_20261204.p
+s1:39 char:5
++     & $Pixi sim/materialflow/native_robot_cycle.py --output $Probe -- ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (STUB isaacsim: ...ng before Isaac:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 

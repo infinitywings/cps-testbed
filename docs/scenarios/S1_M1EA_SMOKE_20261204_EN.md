@@ -1,0 +1,546 @@
+# Goal 2 M1e-a: single-batch coupled smoke on the S1 control path (4 December 2026)
+
+Status: **declared before running**. Development evidence only (Tier B, `--development-unadmitted`). This smoke
+admits nothing, qualifies nothing and is not an S1 campaign run. Results are appended below after the run.
+
+## Purpose
+
+M1e-a is an early smoke of the frozen design on S1 control path D1
+(`docs/scenarios/S1_PREREQUISITES_DECLARATION_20261203_EN.md`). The control path is:
+
+- `--cell-control plc_plant --dose-coupling --robot-jobs plc_bridge`;
+- ROS 2 on the Isaac stack;
+- one batch per line, before W3b. Multi-batch programmes are still refused by `s1_campaign.check_batch_coupling`.
+
+The smoke checks the following, and is meant to surface native problems early:
+
+1. **D3, the filled grip.** The filled grip under ROS 2 without feedforward, judged against the S0-2N load-path
+   criteria (`docs/scenarios/S0_2_FILLED_GRIP_20261203_EN.md`).
+2. **W2 native hooks.** Container ingress re-enabling a parked body, teleport settling, arrival timing, lid refill.
+3. **W4.** `dry_loop.bind_entry`: recycled PLC identity slots for supplied bodies.
+4. **W1.** Boundary collection and dock_full under the PLC.
+5. **R17.** The H-fix plant coupled to the dry cell for the first time.
+6. **D6 rehearsal.** Every S1 reader, run on a coupled run.
+
+## Plan variant: `configs/design/robot_packaging_native_line_hfix_s1_dev1.json`
+
+The dev plan is derived from `robot_packaging_native_line_hfix_s1_v1.json`. It is not an S1 campaign plan; it has no
+`s1_campaign` section, so `s1_campaign` treats it like any other development plan (default caps, no campaign
+admission). It differs from the S1 plan as follows:
+
+- **`s1_campaign`, `native_line.qualified_build` and `native_line.join_rule` are removed.** A plan with an
+  `s1_campaign` section must be complete or it is refused. Without the section, `admitted_build` refuses a
+  `qualified_build`.
+- **The build is `outputs/rq_hfix_20261130/dual_build_v1`, not `dual_build_v2`.** The F1 gate is the DC1 v1 audit
+  (`outputs/rq_hfix_20261130/dc1_audit_v1/readback.json`), which suffix-matches the build it qualified: v1. Only an S1
+  campaign plan may name the horizon-only v2 rebuild (W3a). W3a showed v1 and v2 are horizon-only equivalent, so v1
+  exercises the same plant. v2 itself is first exercised by M1e-b or S1.
+- **The programmes are single-batch.** The lines are `R1` from 2.0 s and `R2` from 60.0 s, and
+  `maximum_join_s` is 3,600 s.
+- **The horizon fits the v1 build.** v1 covers 7,200 s native. The required-horizon check applies only to S1 plans
+  and the native worker does not check the horizon, so the smoke keeps join + Isaac horizon at 3,600 + 3,500 s, which
+  is no more than 7,200 s. The standalone RQ2 v1 run had every line done at 3,298.9 s native.
+- **The run caps are `maximum_simulation_s` 3,600 and `maximum_wall_s` 36,000.**
+
+Compared with `robot_packaging_native_line_hfix_v1.json` (the RQ2 plan), the dev plan differs only in id, lineage, the
+maxima, `native_line.basis` and `maximum_join_s`.
+
+## Run declaration
+
+| Item | Value |
+| --- | --- |
+| Case | `nominal` (S1 is production). Gate C, S0-1N and S0-2N used `weak_closure`, so the scrap exchange and the REJECT route are not exercised here. |
+| Orders | 20 (10 per lane). Lane stock is 9 pre-placed bodies plus 21 supplied (`boundary_supply_s1_v1.json`), so at least one supplied body per lane is admitted, bound to a recycled slot and processed. With 6 pre-placed lids per lane, at least 4 lid refills per lane are needed. |
+| Isaac horizon | `--maximum-sim-s 3500`, `--maximum-wall-s 36000` |
+| Recording | `--record-period-s 2.0` |
+| Profiles | inspection `q502_retention_v9`, unload `robot_unloading_v3`, grip hold lock `grip_hold_lock_v2`, boundary supply `boundary_supply_s1_v1`, `--surface-rest-off`, `--scrap-tray-exchange`, grip-load instruments `grip_load_instruments_v1` |
+| PLC build | `outputs/s1_m1ea_20261204/plc_build_v1`: `setup/gen_plant_gc_plc.py --manifest` on the probe manifest, then `setup/compile_plant_plc.mjs`, then `setup/build_plant_plc.py` (WSL `CPS-OpenModelica-1.27.1`). The regenerated `plc/plant_gc` stays in the working tree during the run, because DryPLCLoop verifies the build receipt's files against the checkout. It is restored afterwards and never committed. |
+| Launcher | `setup/launch_m1ea_20261204.ps1`, run in steps `probe`, `build`, `run`, `audit`, `restore` |
+| Wrapper | `setup/run_ros2_robot_cycle.py --ros2-stack isaac --max-attempts 1` per series (`smoke_v1`, `smoke_v2`, ...) |
+
+Capacity expectation, not a criterion:
+
+- the lane-balanced robot cycle is 149.4 s per package;
+- Gate C gc_v3 took 817.7 s for 4 orders;
+- so 20 orders need about 817 + 16 × 149.4 ≈ 3,207 s simulated, at roughly 10× wall.
+
+If the horizon is reached first, the run is truncated. That is recorded as a capacity observation, not a failure.
+
+## Declared revisions (before any run)
+
+1. **`native_robot_cycle.py --grip-load-instruments <profile>` (record only).** The S0-2N jaw contact points and the
+   lid contact sensor existed only under `--drop-recovery`, which is declared for Python cell control and is refused
+   under the PLC and job bridge. D3 could not be judged on D1 without them.
+   - The new flag installs the same instruments with no drop tray, forced release or recovery.
+   - The instruments are `robot.record_contact_points` and the lid sensor with the two jaw, carrier and floor filters.
+   - It is refused together with `--drop-recovery`.
+   - It changes no physics and only adds `lid_contacts_N` to `handling_physics_witnesses.jsonl.gz`.
+   - The profile is `configs/design/grip_load_instruments_v1.json`. Its `load_path` equals `drop_recovery_v2.json`'s,
+     the values S0-2N passed with.
+2. **`setup/audit_filled_grip.py` instruments mode (reader revision).** When the manifest carries
+   `grip_load_instruments` and no `drop_recovery`, the reader:
+   - checks the instrument profile snapshot;
+   - judges S0-2N verdict item 1 (load path) and item 2 (lid contact);
+   - requires that no forced release happened;
+   - and stops there. Item 3 (placement) belongs to the cycle reader.
+
+   The drop-recovery path is unchanged. Regression: re-reading S0-2N `acceptance_v1` with the revised reader
+   reproduces the stored `docs/evidence/s02n-20261203/acceptance/acceptance_v1_filled_grip_readback.json` exactly,
+   including `passed: true`.
+3. **`setup/gen_plant_gc_plc.py --manifest` admits any order count ≥ 1.** It used to require 4. W4 removed the
+   order count baked into the dry program (completed ring, running count; `IdOverflow` bit 2 is informational when
+   `NCompleted > 4`). Regression: regenerating from the gate-C manifest leaves `plc/plant_gc` content unchanged.
+
+## Readers (on the final attempt)
+
+The readers run with `C:\cps-envs\gdn` or, where they need Isaac-era packages, the robot-platform pixi env.
+
+Gate C's set:
+
+- `audit_robot_cycle` and `audit_native_recording`, through `run_frozen_audit.py`;
+- `audit_ros2_robot_trace`;
+- `audit_dry_plc_trace`;
+- `audit_robot_job_trace`;
+- `audit_plant_wet_trace`;
+- `audit_dose_coupling`;
+- `gate_c_evidence`, then `audit_gate_c`.
+
+W1/W2 additions and the rest:
+
+- `audit_native_filling`;
+- `audit_native_packaging`;
+- `audit_boundary_sink --scope s02n`;
+- the fill-time reader `diag_filler_head` (fill time against receiver mass, M1a);
+- the D3 load-path reader `audit_filled_grip` (instruments mode).
+
+**D3 criteria (S0-2N, unchanged).** For every filled grip:
+
+- the ledges carry at least 0.8 of the vertical impulse, and the block mean is at least 0.8 of the weight
+  (blocks of 6 frames);
+- the body moves no more than 1 mm in the tool;
+- tool and lid contact stays below 0.1 N, and the lid never touches the floor;
+- placement is qualified by the cycle reader.
+
+## What counts as a finding
+
+The smoke has no pass/fail verdict. Each of the following is recorded as a finding for S1 or W3b:
+
+- a driver refusal or crash;
+- a native, PLC, ROS 2 or bridge failure;
+- a body or lid lost, stalled or unaccounted;
+- a D3 load-path or lid-contact violation;
+- a reader that refuses or misreads the new features (supplied bodies, recycled slots, H-fix, lid refill,
+  instruments-only grip load);
+- horizon truncation before the declared order count.
+
+A reader that cannot handle a new feature is recorded, not patched silently. A declared reader revision with a
+re-read of the stored run is allowed, and is listed here.
+
+## Attempt policy
+
+At most 3 attempt series. Each failed series is preserved. Before a rerun, a revision is declared in this document,
+stating the diagnosis and the change. Only one Isaac instance runs at a time (Zenoh 7472, ROS domain 72). Ports
+7472, 15205 and 15206 are checked free before each run.
+
+## Pre-run notes
+
+**Worktree line endings.** Frozen gates hash the main checkout's bytes, which mix LF and CRLF. For example, the capper
+reference hashes `capping.py` as LF, while the DC1 F1 plan hashes `line_channels.py` and `native_io.py` as CRLF.
+A fresh `core.autocrlf=true` worktree checkout is all CRLF, so the first admission probe was refused
+("Capper reference source/profile changed"). The fix makes the run's checkout byte-equal to the main checkout for
+every tracked file whose content is unchanged. No content changed, and nothing is committed by it.
+
+Finding for S1: only `s1_campaign.source_matches` tolerates line endings. The capper reference and other
+`sha(ROOT/name)` checks in the driver require the building checkout's exact bytes, so a CRLF checkout cannot run.
+
+## Attempt log
+
+### smoke_v1: startup failure, environment (preserved)
+
+`outputs/s1_m1ea_20261204/smoke_v1/attempt_1`; the wrapper classified it `startup_failure`; no physics ran.
+
+**Cause.** The dry PLC owner refused to start with "Another OpenPLC runtime owns this distro". A concurrent W3b
+replay (`check_dry_plc_replay.py`, another worktree) had started its own `plc_main` in the shared
+`CPS-OpenModelica-1.27.1` distro. That happened after the pre-run check found ports 15205 and 15206 free and no
+`plc_main` running. OpenPLC allows one runtime per distro (a fixed control socket), whatever the Modbus port, so the
+guard refused cleanly. No other WSL distribution holds the OpenPLC toolchain.
+
+**Masking bug (driver finding).** The failure path then raised `UnboundLocalError: supply_events`. The `finally`
+block writes the boundary supply events, but `supply_events` was first assigned after the PLC start. `failure.json`
+kept the real error, but the Kit stderr showed only the secondary one.
+
+**Revision 4 (declared before smoke_v2).**
+
+- `native_robot_cycle.py` defines `supply_events=[]` before the main `try`.
+- The run is unchanged in every other respect: the same plan, arguments, PLC build and readers.
+- smoke_v2 starts only after the distro has held no `plc_main` for 5 consecutive minutes, polled every 20 s.
+  The launch follows the quiet window immediately, in the same script.
+- Finding for S1 and W3b: the single-runtime-per-distro limit serialises every PLC-bearing run on this machine.
+  A multi-hour coupled run blocks other agents' PLC replays for its duration, and their replays block it.
+
+### smoke_v2: startup failure, environment (preserved)
+
+`outputs/s1_m1ea_20261204/smoke_v2/attempt_1` failed at the first native-line transaction (`initialize`), before the
+join. The dry plant PLC had started (the 5-minute PLC-quiet window held).
+
+**Cause.** The native owner refused with "Preserve existing local endpoint". A concurrent W3b wet run
+(`run_s1_w3b_wet.py`, another worktree) had launched its own native H-fix runtime about 10 s earlier. That runtime
+listens on the same fixed local OPC UA endpoint. Like the OpenPLC runtime, the native owner refuses a second
+instance cleanly. No leftover process of this run remained, in WSL or on Windows.
+
+**Revision 5 (declared before smoke_v3, the last permitted series).**
+
+- smoke_v3 starts only after the shared distro has run no user process for 10 consecutive minutes, polled every 20 s.
+- "User process" means anything other than `init`, `plan9` and the polling `ps`. This covers PLC runtimes, native
+  plant runtimes and OPC UA clients.
+- Everything else is unchanged.
+- Finding for S1 and W3b: the native wet owner's endpoint is a second machine-wide single-instance resource, besides
+  the OpenPLC control socket. Coupled runs and W3b wet runs cannot overlap on one machine.
+
+### smoke_v3: native finding at the first coupled PLC block (preserved, final)
+
+`outputs/s1_m1ea_20261204/smoke_v3/attempt_1`; wrapper classification `final`, Isaac activated. Wall time was 8 min
+in all, of which the native join took about 7 min.
+
+**What happened.**
+
+1. The H-fix dual plant ran under the plant PLC's wet part to the join at native 2,931.8 s (tick 29,318).
+   - Both lines finished their single-batch programmes (`phase: done`).
+   - The receivers held 19.78 kg (line 1, lane A) and 17.80 kg (line 2, lane B) against the 6.0 kg join rule.
+   - Gate C gc_v3 joined at 2,927 s.
+2. The driver parked the boundary pools: 21 bodies per lane, simulation disabled, invisible (`pools_parked`).
+3. At the first coupled dry PLC block (`dry_loop.scan_s`, tick 60), the slot encoder refused the zone images with
+   `ImageRefused('body without an identity slot in a zone image: A009')`. A009 is lane A's first pool body, never
+   supplied.
+
+**Diagnosis (code, confirmed against the stored run).** `instrument_image` places a body in a zone's `stopped` set
+when the body is:
+
+- in the zone's lane (y);
+- at the zone's deck height;
+- slower than `body_stopped_tolerance_m_s`.
+
+There is no x-range test. `body_parking_cell` parks the supplier's stock in line with each lane, at
+`package_root_z_m`, at rest. So every parked pool body is in the `stopped` set of every zone in its lane.
+
+- Under Python cell control (S0-1N, S0-2N) the extra stopped entries were inert.
+- Under the dry PLC with S1 W4 identity slots, every body in a zone image must hold a slot, and a pool body gets one
+  only through `dry_loop.bind_entry` when it is supplied.
+
+So no run combining `--boundary-supply` with `--cell-control plc_plant` can pass its first dry block. W4's acceptance
+used replays, and W2's runs used Python control, so neither met this combination.
+
+**Proposed revision 6 (declared, not run).** The 3-series budget is spent, so this revision is declared but not run.
+
+- Change: `instrument_image` skips items whose observer owner is the boundary supplier (`bsup.SUPPLIER`, the parked
+  stock beyond the boundary). The run's arguments are otherwise unchanged.
+- Rationale: a parked pool body is outside the modelled plant. No real zone sensor sees it.
+- Separate S1 question: should `stopped` (and `approach`) also require the body to be inside the zone's x range?
+  Pre-placed bodies anywhere in a lane also enter every zone's `stopped` mask. Gate C accepted that, because all of
+  them hold slots.
+- A rerun of M1e-a after revision 6 needs a new attempt budget from the caller.
+
+## Results
+
+M1e-a stopped at the attempt limit after 3 series:
+
+- two startup failures caused by the shared distro (environment);
+- one native finding at the first coupled dry PLC block.
+
+Most of the declared observations were therefore **not reached**:
+
+- D3: no grip occurred;
+- W2: no ingress, teleport settling or lid refill;
+- W4: `bind_entry` never ran;
+- W1: no boundary collection and no dock_full;
+- no capacity numbers.
+
+What was observed:
+
+| Item | Observation |
+| --- | --- |
+| R17, H-fix plant with the plant PLC to the join | Clean. 29,318 wet PLC transactions, one per tick. `audit_plant_wet_trace` passed W1-W6 (no bad images, sequences or commands; twin clean; rows and hash). The join came at native 2,931.8 s with receivers 19.78 / 17.80 kg and both lines `done`. One coupled step only. |
+| Dose coupling | `audit_dose_coupling`: D1-D3 and D5-D7 true; D4 (doses equal fills, at least two) false, because no fill happened. |
+| ROS 2 / job bridge startup | `audit_ros2_robot_trace` passed (1 request, 12 frames to 3.28 s, targets equal reference). `audit_robot_job_trace` passed (2 PLC scans forwarded, 1 job, bitwise recomputed). |
+| W2 pools | Parked with simulation disabled at tick 0, then refused by the PLC image encoder, as diagnosed above. |
+| Filling / packaging / boundary / filled-grip / cycle / recording readers | Refused with FileNotFoundError: a failed attempt has no `result.json`. The frozen-audit wrapper confirmed the source snapshots unchanged. |
+| `audit_dry_plc_trace` | Crashed: `KeyError('final_sim_s')` on `failure.json`. |
+| `gate_c_evidence` | Crashed: `IndexError`, no samples. `audit_gate_c` then failed on the missing evidence file. |
+| `diag_filler_head` | Empty lanes, no fills. |
+
+The reader rehearsal (D6) is incomplete, because no reader saw a supplied body, a recycled slot, a lid refill or an
+instruments-only grip. The two crashing readers should report a failed run rather than raise.
+
+## Findings for S1 and W3b
+
+1. **Blocking (S1, W2 × W4).** Parked boundary-pool bodies enter the dry PLC zone images (`stopped`), and the W4 slot
+   encoder refuses them at the first block. See revision 6 above. M1e-a should be rerun after the fix.
+2. **Machine-wide single-instance resources (S1 scheduling, W3b).** Two shared resources cannot be held by two
+   agents at once:
+   - the OpenPLC runtime's control socket, one per WSL distro;
+   - the native wet owner's fixed local OPC UA endpoint.
+
+   A coupled run and any W3b PLC replay or wet run cannot overlap; whichever starts second is refused cleanly. A
+   multi-hour coupled S1 run blocks all other PLC and native work on the machine. A lock or schedule is needed.
+3. **Checkout bytes.** Frozen gates hash the main checkout's exact bytes, which mix LF and CRLF. Only
+   `s1_campaign.source_matches` tolerates line endings, so a fresh `core.autocrlf=true` checkout is refused (capper
+   reference). S1 runs must use the main checkout, or a byte-mirrored one.
+4. **Driver failure path (fixed, revision 4).** `supply_events` was undefined when a failure occurred before the
+   supply setup. That masked the real error in the Kit stderr.
+5. **Readers on failed runs.** `audit_dry_plc_trace` and `gate_c_evidence` raise instead of reporting.
+6. **D3 instruments.** The S0-2N grip-load instruments existed only under drop recovery, which the PLC path refuses.
+   S1 needs `--grip-load-instruments` (revision 1) and the reader's instruments mode (revision 2), or an equivalent,
+   to judge D3.
+7. **Build admission.** A non-S1 plan cannot use `dual_build_v2`, because the F1 gate names v1 and `qualified_build`
+   is reserved for S1 plans. Development smokes run on v1, so v2 is first exercised by S1 itself.
+
+Evidence summaries (local paths replaced by `<root>`, no raw bulk): `docs/evidence/s1-m1ea-20261204/`.
+
+## Continuation: smoke_v4 and smoke_v5 (declared 4 December 2026, before running)
+
+The coordinator granted a new budget of 2 series (smoke_v4, and smoke_v5 only if v4 fails for a reason fixed by a
+declared revision). The branch merges `codex/native-factory-loop` at 73e8ef3, which brings:
+
+- W3b, merged: release hold, `first_batch` join, the S1 v2 plan, and plant programs regenerated from the combined W4
+  and W3b templates;
+- `setup/runtime_lock.ps1`.
+
+The dev1 plan is unchanged. It is single-batch with no `join_rule` or `release_hold`, so the generator writes the
+release hold as the constant FALSE. The plant PLC is rebuilt from the merged templates as
+`outputs/s1_m1ea_20261204/plc_build_v2` (new probe `manifest_probe_v2`). After the merge the worktree's tracked files
+are again byte-mirrored to the main checkout (finding 3). No EOL-only change is committed.
+
+**Revision 6 (driver).** `instrument_image` skips a body that is still the supplier's parked stock: its observer owner
+is the boundary supplier (`bsup.SUPPLIER`) and it is not in transit.
+
+- A body being handed over (departure observed, in transit) stays visible to the zone sensors, and `bind_entry` binds
+  its slot in the same block, so this run's ingress path is unchanged.
+- Without `--boundary-supply` no item has the supplier as owner, so every earlier run's images are unchanged.
+- Out of scope: the zone x-range test for `stopped`/`approach`. Today a body at rest anywhere in a lane at deck
+  height enters every zone's `stopped` mask, which gate C accepted because all such bodies hold slots. Whether S1
+  wants the range test is recorded as an **open S1 question**.
+
+**Revision 7 (readers).** `setup/audit_dry_plc_trace.py` and `setup/gate_c_evidence.py` report a failed or incomplete
+run instead of raising:
+
+- `audit_dry_plc_trace.py` writes `passed: false` with a reason when the run has no `result.json` or no
+  `final_sim_s`.
+- `gate_c_evidence.py` writes an evidence file with `complete: false` and a reason when the run has no `result.json`
+  or no macro samples.
+- `setup/audit_gate_c.py` reports such an evidence file as `passed: false, complete: false` with the reason, instead
+  of reading on.
+
+Passed or complete runs read exactly as before. smoke_v3 is re-read with both, and the new summaries are committed
+next to the old ones (`readers/*_rev7.*`).
+
+**Revision 7 results.**
+
+- *smoke_v3 re-read.* All three readers now report `passed: false, complete: false`, with the reason "incomplete run:
+  no result.json; failure.json error ImageRefused(...A009)".
+- *Gate C gc_v3 regression.* The revised readers were re-run on gc_v3 and compared with the stored readbacks.
+  - `audit_dry_plc_trace` is identical apart from the auditor hash, and passes.
+  - `audit_gate_c` passes. It differs only in its own hash and the signal-map counts (607 against 582 stored).
+  - The unrevised `gate_c_evidence` at the merge commit also gives 607. So the count comes from the register maps
+    that W4/W3b appended since 18 November, not from revision 7.
+
+**Revision 8 (launcher; replaces revision 5).** The `run` step takes the machine-wide runtime lock:
+`Enter-RuntimeLock 'm1ea'` around the whole step, with `try`/`finally` `Exit-RuntimeLock`. Before taking the lock it
+waits until no Windows process command line matches `launch_merge_v1`, a merge-check launcher that predates the lock.
+That check uses `Get-CimInstance` only and runs no `wsl` calls. The 10-minute quiet window is dropped.
+
+**Revision 9 (driver admission; declared after the v2 probe was refused, before any run).** The v2 admission probe
+was refused with "Native line source changed since F1: sim/materialflow/recipe_plc.py".
+
+- *Cause.* W3b (merged at 73e8ef3) changed the wet twin `recipe_plc.py`. The driver's F1 check compares that file
+  byte-for-byte (up to line endings) with the DC1 v1 F1 plan. So after the merge every native-line coupled run is
+  refused, and the S1 v2 plan with it.
+- *Why it is safe here.* W3b's change is opt-in. Without `RecipePLC(release_hold=...)`, every statement and log entry
+  is as before. The new statements are guarded by `release_mode`, which is False by default, and W3b's acceptance
+  showed the recorded-parity variant with 0 differences.
+- *Change.* `s1_campaign.f1_source_matches` admits a declared successor of an F1-recorded source, and the driver uses
+  it for the three native-line sources. The only successor is the 73e8ef3 `recipe_plc.py` (LF sha256
+  `13282c43...bc15a`), and only for a plan that declares **no** `native_line.release_hold`. The dev1 plan qualifies.
+- *Left to S1.* A plan with a release hold (S1 v2) is still refused. Admitting W3b's release hold under the F1 gate
+  needs its own decision there.
+
+**Revision 8 amendment (a launcher deadlock, before smoke_v4 started).** The first smoke_v4 launch waited for
+`launch_merge_v1` for an hour, and nothing ran: no lock was taken and no series folder was written. The two waits
+blocked each other:
+
+- `launch_merge_v1` (written before the lock) waits while any process command line matches `launch_m1ea_`, or any
+  other `launch_*.ps1`;
+- the M1e-a launcher waits while any command line matches `launch_merge_v1`.
+
+The fix:
+
+1. The waiting launcher was stopped.
+2. A scratch poll script whose command line names neither launcher waits, Windows side only, until no
+   `launch_merge_v1` process remains.
+3. It then starts the `run` step, which takes the runtime lock as declared.
+
+Finding: a Windows-side wait keyed on another launcher's name must not itself be visible to that launcher's wait.
+The runtime lock alone avoids this.
+
+The same pattern is now between two other launchers, and the M1e-a poll is behind both (08:40):
+
+- `launch_merge_v1` has two runtime steps left, and its `Wait-Runtime` treats W5's `launch_w5_v1.ps1` as busy;
+- W5 waits, Windows side, for `launch_merge_v1` to end before taking the lock.
+
+This is not permanent. Each merge-check step goes ahead after its 10,800 s timeout, so smoke_v4 is expected to start
+in the afternoon of 4 December. W5 and M1e-a then contend only for the lock; whichever loses waits on the lock, so
+there is no further deadlock. M1e-a did not start either of these processes and leaves them alone.
+
+**Run.** smoke_v4 has the same arguments as smoke_v1 to smoke_v3, with revisions 1 to 8 and the v2 PLC build. Every
+declared reader runs on it. A smoke_v5 needs a further declared revision here first.
+
+### smoke_v4 (4 December, 08:44 to 08:52 local; v2 build; revisions 1 to 9)
+
+**Lock and wait.** The coordinator stopped the merge-check launcher at 08:41. The scratch poll saw it gone at 08:42.
+The `run` step took the runtime lock `m1ea` after a 2 min wait, and smoke_v4 started under it.
+
+**Startup.** It started cleanly:
+
+- the dry PLC runtime came up from the v2 build;
+- the wet worker started;
+- Isaac and ROS 2 control came up.
+
+**Failure.** The run failed on the first boundary-supply step, after 2 K, 2 C and 1 S dry-PLC transactions:
+
+    UnboundLocalError: cannot access local variable 'supply_events' where it is not associated with a value
+      native_robot_cycle.py, supply_step: ...;supply_events += sup.events[n:]
+
+This is finding 8, a latent driver bug from W2 (64022b4). `supply_step` is a nested function. In Python, its two
+augmented assignments (`supply_events += ...`, for the container ingress and for the lid refill) make
+`supply_events` local to `supply_step`, so the first call raises. Earlier smokes never reached it:
+
+- smoke_v1 and smoke_v2 failed at startup;
+- smoke_v3 failed at tick 60 on the parked-stock image (revision 6), before a supplier emitted an event.
+
+An AST scan of the driver finds no other augmented assignment of an enclosing variable in its nested functions.
+`boundary_supply_events.json` holds only the tick-0 `pools_parked` event. revision 6 reached past tick 0, but the run
+says nothing yet about D3, W2, W4 or W1.
+
+**Readers.** Every declared reader ran (`smoke_v4_readers/`):
+
+- dry PLC and gate C: `passed:false, complete:false`, with the failure as the reason (revision 7 as declared);
+- job, ROS 2 and wet readers: pass on the short prefix;
+- boundary, dose, filling and packaging: fail (incomplete);
+- filled-grip: stops on the missing `result.json`.
+
+**Revision 10 (declared before smoke_v5).** In `supply_step`, both `supply_events += X` become
+`supply_events.extend(X)`. This mutates the enclosing list, with no change in meaning. Nothing else changes: plan,
+build, arguments and revisions 1 to 9 stay as they are.
+
+**smoke_v5.** It runs only after revision 10 is applied, with the same launcher (`-Step run -Series smoke_v5
+-Build v2`), taking the runtime lock. The lock may be queued behind W5 and the merge-check v2. smoke_v5 is the last
+series in this budget.
+
+### smoke_v5 (4 December, lock taken 10:12 after 79 min behind the merge check v2; run until 12:56 local; revisions 1 to 10)
+
+**Outcome.** The run went much further. It failed at simulated 475.6 s (tick 285,360):
+
+    ImageRefused: body without an identity slot in a zone image: A000   (dry_plc.zone_fields, block C, outbound images)
+
+This is finding 9: the boundary-collected body is still in the zone image. At tick 285,330 the PLC requested
+collection of A000 from GOOD_07 (`boundary_collection_requested`, rested 36,000 ticks), and at tick 285,360 it was
+shipped:
+
+1. The driver's `boundary_step` moved A000 to the dock end plus 1 m. It stays in the lane, at deck height and at
+   rest, with simulation disabled.
+2. The shipment freed A000's identity slot (S1 W4).
+3. The next block-C image still listed A000, because `instrument_image`'s `stopped` set has no x-range test.
+
+This is the same mechanism as the parked supplier stock (revision 6, smoke_v3), now on the exit side. It is a second
+instance of the open S1 question recorded with revision 6: no zone x-range test on `stopped`. This revision budget
+does not fix it (see proposed revision 12).
+
+**Readers.** Every declared reader ran (`smoke_v5_readers/`). There is no `result.json`, so:
+
+- dry PLC and gate C report `complete:false`;
+- the boundary, filling, packaging and dose readers fail;
+- the job, ROS 2 and wet readers pass.
+
+The dry-PLC transport carried K 9,513, C 9,512 and S 4,756 transactions, with 0 mismatches, 0 echo errors and
+0 safe latches. The mean exchange was 15.6 ms and the maximum 70.6 ms.
+
+**What the run shows, read from its raw records** (development, unadmitted):
+
+- **W2 ingress.** There were 14 boundary bodies: A009 to A015 and B009 to B015.
+  - Each was supplied at STAGE08 with the infeed free and the belt stopped.
+  - Each was confirmed 60 ticks (0.1 s) later with a support force of 1.10 N.
+  - Supplier stock fell from 21 to 14 per lane.
+- **W2 lid refill.**
+  - Lane A refilled once at tick 232,680 and lane B once at tick 234,960.
+  - Each refill took the magazine from 1 to 6 lids, with the capper idle, 5 lids supplied and 19 left in the pool.
+- **W4 `bind_entry`.** The S block wrote 14 `IdBind` words, one per supplied body. Each was written once, in the block
+  of its entry confirmation (codes 1010 to 1016 and 2010 to 2016). There was no identity fault until the exit-side
+  image of finding 9.
+- **W1 collection and dock_full.**
+  - A000 went to GOOD_00 by robot (receiver claim at tick 181,020), was collected from GOOD_07 and shipped at tick
+    285,360.
+  - B000 was claimed at GOOD_00 at tick 270,300.
+  - No `dock_full` refusal occurred. With one shipment, a back-pressure test was out of reach.
+- **Robot cycle** (600 ticks per simulated second). The first pick was at 150.1 s (A) and 150.9 s (B).
+  - Each body took about 149 s from the loading controller's `PICK_HOVER` until it was idle again after the same-body
+    unload:
+    - A000: tick 97,920 to tick 187,200;
+    - B000: tick 187,230 to tick 276,480.
+  - The unload part, from `same_body_unload_started` to `reported_order_receiving_complete`, took 63.5 s per body:
+    - A000: tick 149,130 to tick 187,200;
+    - B000: tick 238,410 to tick 276,480.
+  - So one robot serves about one body per 149 s, against a filler cycle of about 70 s per lane.
+- **Capacity.**
+  - 6 fills and 6 closures per lane by 475 s.
+  - 2 orders received, 1 package shipped.
+  - Startup until the lock: 79 min. The run itself took about 164 min of wall time for 475.6 s simulated, about 0.05 ×
+    real time.
+  - This is not a throughput measurement: the single robot (about 149 s per body) was the bottleneck, and the run
+    ended at the first exit.
+- **Filler times against receiver (buffer) mass** (`filler_head.log`). Fill times rise as the receiver drains:
+  - lane A: 34.9 s, then 35.2, 35.6, 36.0, 36.4 and 36.8 s, as the buffer fell from 19.73 kg to 13.76 kg;
+  - lane B: 35.6 s, then 35.9, 36.4, 36.8, 37.2 and 37.6 s, from 17.76 kg to 11.79 kg;
+  - the mean nozzle flow fell from 0.0288 to 0.0273 kg/s (A) and from 0.0282 to 0.0267 kg/s (B);
+  - there was no inlet mass at the fill end, so no refill reached the receiver within 475 s.
+- **D3 load path, from `handling_physical_events.json`:**
+
+  | Receipt | Body weight | Ledge normal | Grip vertical | Lift | Body offset in the tool |
+  |---|---|---|---|---|---|
+  | A000 robot receipt | 10.97 N | 11.58 N | 11.69 N | 0.122 m | about 5 mm |
+  | B000 robot receipt | 10.97 N | 11.70 N | 11.21 N | | |
+
+  At both Q502 receipts the Q502 support was 11.11 N and 11.10 N, with zero grip load.
+
+**Revision 11 (reader, declared here before it is applied).** `audit_filled_grip` used to stop on a missing
+`result.json`. Like the readers under revision 7, it now judges an incomplete run:
+
+- `r` is `{}`;
+- a check `run_complete:false` is added;
+- `complete:false` and the reason are reported;
+- the load-path statistics are still computed from `handling_physics_witnesses`.
+
+Its verdict on such a run is always `passed:false`. smoke_v4 and smoke_v5 are re-read with it.
+
+**Proposed revision 12 (driver, not applied; the series budget is spent).** `instrument_image` would skip bodies in
+`boundary_removals`, the mirror of revision 6. The general alternative is the open S1 x-range test on `stopped`,
+which would cover both revision 6 and revision 12. This is for the coordinator to choose. A smoke_v6 with revision 12
+would be expected to reach further exits and the first `dock_full`.
+
+**Revision 11 applied; D3 re-read** (`*_readers/filled_grip_readback_rev11.json`). On smoke_v5 there are 2 bodies and
+4 carries: the load to Q502, then the unload to outbound.
+
+- **Contact instruments.** 57,077 contact-point frames, no missing point pairs. The point sums match the jaw forces to
+  within 3.2e-6 N, and the ledge points lie within 1.0 mm of the start-of-step poses.
+- **Ledge share.** Of 1,302 six-frame blocks (651 per body), 12 fall below the declared minimum of 0.8, on the
+  vertical impulse share or on the mean ledge weight fraction:
+  - 3 blocks on A000 and 9 on B000;
+  - the lowest share is 0.69 and the lowest mean weight fraction 0.56;
+  - per-frame ledge share runs from -0.001 to 5.15, and side friction from -0.55 to 1.05 of the weight.
+- **Body in tool.** It moves 0.48 mm and 0.73 mm on the load carries, within the 1 mm bound. On the unload carries it
+  moves 12.1 mm and 11.5 mm, more than 11 times the bound.
+- **Lid contact.** Tool-lid contact stays at 0.0 N on every frame, and no lid touches the floor.
+
+On D3, then, the ledge carries the body on the load carry. On the unload carry the body shifts about 12 mm in the
+tool, and in about 1 % of blocks the ledge share dips below 0.8. These are development numbers, not a verdict.
+
+Two of the reader's checks fail only because `result.json` is missing: `hold_lock_profile_snapshot` and
+`lid_contact_instrument_recorded`. smoke_v4 has no lifted body, so it has 0 judged blocks.

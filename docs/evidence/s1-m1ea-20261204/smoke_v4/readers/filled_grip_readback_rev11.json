@@ -1,0 +1,46 @@
+{
+  "folder": "outputs\\s1_m1ea_20261204\\smoke_v4\\attempt_1",
+  "passed": false,
+  "complete": false,
+  "reason": "incomplete run: no result.json; failure.json error 'UnboundLocalError(\"cannot access local variable \\'supply_events\\' where it is not associated with a value\")'",
+  "checks": {
+    "source_snapshots": true,
+    "run_complete": false,
+    "no_native_failure": false,
+    "instrument_profile_snapshot": true,
+    "contiguous_frames": true,
+    "hold_lock_profile_snapshot": false,
+    "no_forced_release": true,
+    "contact_points_recorded": true,
+    "contact_points_sum_to_jaw_forces": true,
+    "ledge_block_impulse_share_and_mean": false,
+    "judged_blocks_for_every_lifted_body": false,
+    "body_in_tool_motion_bound": true,
+    "tool_lid_contact_bound": true,
+    "lid_contact_instrument_recorded": false
+  },
+  "scope": "grip_load_instruments: S0-2N verdict items 1 and 2 only",
+  "judged_blocks": 0,
+  "failing_blocks": [],
+  "failing_block_count": 0,
+  "judged_blocks_per_body": {},
+  "maximum_ledge_point_offset_from_start_of_step_poses_m": 0.0,
+  "per_frame_ledge_share_min_max": [
+    null,
+    null
+  ],
+  "per_frame_side_friction_weight_fraction_min_max": [
+    null,
+    null
+  ],
+  "carries": [],
+  "maximum_contact_point_sum_error_N": 0.0,
+  "missing_point_pairs": 0,
+  "contact_point_frames": 12,
+  "maximum_tool_lid_contact_N": 0.0,
+  "maximum_tool_lid_contact_all_frames_N": 0.0,
+  "lids_touching_floor": [],
+  "hold_lock_events": 0,
+  "robot_or_production_performed": true,
+  "whole_testbed_qualified": false
+}

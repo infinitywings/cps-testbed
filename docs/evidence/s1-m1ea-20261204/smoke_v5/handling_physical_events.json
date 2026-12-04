@@ -1,0 +1,90 @@
+[
+  {
+    "event": "original_body_robot_receipt",
+    "tick": 110995,
+    "item_id": "A000",
+    "metrics": {
+      "body_weight_N": 10.973301215171814,
+      "ledge_normal_N": 11.577431678771973,
+      "total_grip_vertical_N": 11.688847411423922,
+      "q502_support_N": 0,
+      "source_support_N": 0,
+      "lift_above_source_m": 0.12185794885033974,
+      "body_relative_to_tool_m": [
+        -0.0036383638313054376,
+        0.0006315832192886637,
+        -0.00502329787613792
+      ],
+      "toe_floor_errors_m": [
+        6.17340934686017e-06,
+        4.7919268252455405e-06
+      ]
+    }
+  },
+  {
+    "event": "original_body_supported_q502_receipt",
+    "tick": 121080,
+    "item_id": "A000",
+    "metrics": {
+      "body_weight_N": 10.973301215171814,
+      "ledge_normal_N": 0,
+      "total_grip_vertical_N": 0,
+      "q502_support_N": 11.110242846810195,
+      "source_support_N": 0,
+      "lift_above_source_m": 1.820648420913784e-08,
+      "body_relative_to_tool_m": [
+        -0.0037654915048624575,
+        0.0006205311591147569,
+        0.0018359524760323382
+      ],
+      "toe_floor_errors_m": [
+        0.006836910563181961,
+        0.006836468436108023
+      ]
+    }
+  },
+  {
+    "event": "original_body_robot_receipt",
+    "tick": 200305,
+    "item_id": "B000",
+    "metrics": {
+      "body_weight_N": 10.965034421682358,
+      "ledge_normal_N": 11.699658393859863,
+      "total_grip_vertical_N": 11.207754895091057,
+      "q502_support_N": 0,
+      "source_support_N": 0,
+      "lift_above_source_m": 0.12179307238616655,
+      "body_relative_to_tool_m": [
+        -2.5972053052681105e-05,
+        4.873192253581007e-05,
+        -0.005013945441136148
+      ],
+      "toe_floor_errors_m": [
+        4.798514831663714e-07,
+        6.708231769583795e-07
+      ]
+    }
+  },
+  {
+    "event": "original_body_supported_q502_receipt",
+    "tick": 210390,
+    "item_id": "B000",
+    "metrics": {
+      "body_weight_N": 10.965034421682358,
+      "ledge_normal_N": 0,
+      "total_grip_vertical_N": 0,
+      "q502_support_N": 11.102222437467592,
+      "source_support_N": 0,
+      "lift_above_source_m": 1.681357864047328e-08,
+      "body_relative_to_tool_m": [
+        1.3086979135537785e-05,
+        4.949967047842425e-05,
+        0.0018358824783647986
+      ],
+      "toe_floor_errors_m": [
+        0.006836968695716615,
+        0.006836529426789702
+      ]
+    }
+  }
+]

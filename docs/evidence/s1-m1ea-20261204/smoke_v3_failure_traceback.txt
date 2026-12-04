@@ -1,0 +1,16 @@
+Traceback (most recent call last):
+  File "<root>\sim\materialflow\native_robot_cycle.py", line 1064, in main
+    d=dry_loop.scan_s(frames,tick,image,dry_fill,dry_weigh,{L:bool(robot_raw['source_workspace_clear'][L]) for L in plan['lanes']})
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<root>\sim\materialflow\dry_plc_loop.py", line 258, in scan_s
+    values = dry_plc.block_s(tick, images, fill, weigh, pick_clear, self.layout, binds=self.pending_binds)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<root>\sim\materialflow\dry_plc.py", line 271, in block_s
+    out.update(zone_fields('S', images, layout.inbound, layout.ids, layout.ids.preview(codes)))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<root>\sim\materialflow\dry_plc.py", line 246, in zone_fields
+    sets = [{slot(item) for item in getattr(img, key)} for key in ZONE_FIELDS]
+             ^^^^^^^^^^
+  File "<root>\sim\materialflow\dry_plc.py", line 239, in slot
+    raise cell_plc.ImageRefused(f'body without an identity slot in a zone image: {item}')
+sim.materialflow.cell_plc.ImageRefused: body without an identity slot in a zone image: A009

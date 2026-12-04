@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "<root>/sim/materialflow/native_line_worker.py", line 268, in main
+    else:result=loop.run_until_complete(line.open(payload))
+                ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/opt/cps-modelica/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/asyncio/base_events.py", line 725, in run_until_complete
+    return future.result()
+           ~~~~~~~~~~~~~^^
+  File "<root>/sim/materialflow/native_line_worker.py", line 87, in open
+    await self.owner.open()
+  File "<root>/sim/processnet/native_io.py", line 106, in open
+    if check.connect_ex(('127.0.0.1',self.port))==0:raise RuntimeError('Preserve existing local endpoint')
+                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: Preserve existing local endpoint

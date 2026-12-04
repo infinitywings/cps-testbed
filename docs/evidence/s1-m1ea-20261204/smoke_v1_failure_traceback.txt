@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "<root>\sim\materialflow\native_robot_cycle.py", line 546, in main
+    write('dry_plc_ready.json',dry_loop.start())
+                               ^^^^^^^^^^^^^^^^
+  File "<root>\sim\materialflow\dry_plc_loop.py", line 135, in start
+    raise RuntimeError(f'Dry PLC owner did not report READY: {line!r}')
+RuntimeError: Dry PLC owner did not report READY: b''

@@ -1,0 +1,5 @@
+{
+  "passed": false,
+  "error": "KeyError('final_sim_s')",
+  "traceback": "Traceback (most recent call last):\n  File \"<root>\\setup\\audit_dry_plc_trace.py\", line 140, in main\n    result = audit(a.folder)\n             ^^^^^^^^^^^^^^^\n  File \"<root>\\setup\\audit_dry_plc_trace.py\", line 52, in audit\n    final = round(r['final_sim_s'] / dt)\n                  ~^^^^^^^^^^^^^^^\nKeyError: 'final_sim_s'\n"
+}

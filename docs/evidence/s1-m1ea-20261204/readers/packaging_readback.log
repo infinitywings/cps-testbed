@@ -1,0 +1,12 @@
+﻿{
+  "passed": false,
+  "matched_source_identity": true,
+  "runs": [
+    {
+      "folder": "outputs\\s1_m1ea_20261204\\smoke_v3\\attempt_1",
+      "passed": false,
+      "error": "FileNotFoundError(2, 'No such file or directory')"
+    }
+  ],
+  "whole_testbed_qualified": false
+}

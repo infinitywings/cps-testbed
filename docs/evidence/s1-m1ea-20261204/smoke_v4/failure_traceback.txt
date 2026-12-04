@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "<root>\sim\materialflow\native_robot_cycle.py", line 1077, in main
+    supply_failure=supply_step(tick,items)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+  File "<root>\sim\materialflow\native_robot_cycle.py", line 712, in supply_step
+    n=len(sup.events);uid=sup.step(tick,free=free,belt_speed_m_s=speed,blocking=blocking);supply_events += sup.events[n:]
+                                                                                          ^^^^^^^^^^^^^
+UnboundLocalError: cannot access local variable 'supply_events' where it is not associated with a value

@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "<root>/setup/own_dry_plc.py", line 62, in <module>
+    main()
+    ~~~~^^
+  File "<root>/setup/own_dry_plc.py", line 40, in main
+    receipt = runtime.start()
+  File "<root>/sim/materialflow/dry_plc.py", line 722, in start
+    raise RuntimeError('Another OpenPLC runtime owns this distro')
+RuntimeError: Another OpenPLC runtime owns this distro

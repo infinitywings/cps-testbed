@@ -1,0 +1,14 @@
+{
+  "profile": "grip_load_instruments_v1",
+  "lineage": "Goal 2 M1e-a (docs/scenarios/S1_M1EA_SMOKE_20261204_EN.md): the record-only grip-load instruments of plan S0-2N (docs/scenarios/S0_2_FILLED_GRIP_20261203_EN.md, Instruments) without the drop tray, the forced release or the drop recovery, so that decision D3 can be judged on the PLC/ROS 2 control path (S0-2N drop recovery is declared for Python cell control only). load_path equals drop_recovery_v2.json load_path, the values S0-2N passed with.",
+  "scope": "Record only, no physics change: native_robot_cycle.py --grip-load-instruments records every point contact of each touching jaw-body pair (force along the normal, world point, normal, separation) and every nonzero lid contact with the two jaws, the tool carrier and the factory floor, each physics frame, in handling_physics_witnesses.jsonl.gz. setup/audit_filled_grip.py judges S0-2N verdict items 1 (load path) and 2 (lids) from them; item 3 (placement) is the cycle reader's.",
+  "load_path": {
+    "block_frames": 6,
+    "ledge_vertical_impulse_share_min": 0.8,
+    "ledge_block_mean_weight_fraction_min": 0.8,
+    "body_in_tool_motion_max_m": 0.001,
+    "tool_lid_contact_max_N": 0.1,
+    "ledge_contact_point_tolerance_m": 0.001
+  },
+  "lid_contact_filters": ["ROBOT_JAW_MINUS", "ROBOT_JAW_PLUS", "ROBOT_CARRIER", "FLOOR"]
+}

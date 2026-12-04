@@ -1,0 +1,10 @@
+﻿{
+  "child_exit_code": 1,
+  "source_snapshot_unchanged": true,
+  "scientific_reader_passed": false,
+  "reader_result_present": true,
+  "finished_utc": "2026-12-04T11:55:12.504122+00:00",
+  "readback_sha256": "c668c96023e6bb53fb2cd13ae493f306166a73182997106ada5495fdf5c0441f",
+  "snapshot_manifest_sha256": "5c88e0d86423db36f398aaad209b44d516bae32296997f3d9d3b19c4e57ebe1e",
+  "whole_testbed_qualified": false
+}
