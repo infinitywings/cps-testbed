@@ -709,7 +709,7 @@ def main():
                 zone=by_name[sup.zone_id]
                 inside={u:r for u,r in items.items() if observer.items[u]['owner']!=bsup.SUPPLIER}
                 free,blocking=bsup.zone_footprint_free(asdict(zone),inside,ci['free_clearance_m']);speed=drives[zone.id].speed
-                n=len(sup.events);uid=sup.step(tick,free=free,belt_speed_m_s=speed,blocking=blocking);supply_events += sup.events[n:]
+                n=len(sup.events);uid=sup.step(tick,free=free,belt_speed_m_s=speed,blocking=blocking);supply_events.extend(sup.events[n:])  # M1e-a revision 10: nested function; += made it local
                 if uid is None:continue
                 if observer.items[uid]['owner']!=bsup.SUPPLIER:return 'boundary_supply_not_in_stock:'+uid
                 i=item_ids.index(uid);position=(np.array([zone.stop_x,zone.y,design['frame']['package_root_z_m']])+offset).tolist()
@@ -734,7 +734,7 @@ def main():
                 transit=[lid for lid in cap.lid_ids if custody[lid]=='TRANSIT']
                 idle=bsup.capper_idle_native(cap.instruments(raw),transit);slots=bsup.lid_slots_s(cap_plan)
                 free=bsup.free_lid_slots(slots,[cap.sign*(raw['lids'][lid]['p'][1]-cap.y) for lid in magazine],package['lid_size_m'][1],lr['slot_clearance_m'])
-                n=len(ref.events);placed=ref.step(tick,magazine_count=len(magazine),capper_idle=idle,free_slots=free);supply_events += ref.events[n:]
+                n=len(ref.events);placed=ref.step(tick,magazine_count=len(magazine),capper_idle=idle,free_slots=free);supply_events.extend(ref.events[n:])  # M1e-a revision 10
                 for lid,slot in placed:
                     j=cap.lid_ids.index(lid);position=[cap.x,cap.y_at(slots[slot]),cap_plan['source_top_z_m']+package['lid_size_m'][2]/2]
                     bsup.activate(cap.lids,j,position,[1.,0.,0.,0.],lambda k,cap=cap:UsdGeom.Imageable(stage.GetPrimAtPath(cap.lid_paths[cap.lid_ids[k]])).MakeVisible(),

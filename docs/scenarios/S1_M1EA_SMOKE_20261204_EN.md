@@ -392,3 +392,45 @@ there is no further deadlock. M1e-a did not start either of these processes and 
 
 **Run.** smoke_v4 has the same arguments as smoke_v1 to smoke_v3, with revisions 1 to 8 and the v2 PLC build. Every
 declared reader runs on it. A smoke_v5 needs a further declared revision here first.
+
+### smoke_v4 (4 December, 08:44 to 08:52 local; v2 build; revisions 1 to 9)
+
+**Lock and wait.** The coordinator stopped the merge-check launcher at 08:41. The scratch poll saw it gone at 08:42.
+The `run` step took the runtime lock `m1ea` after a 2 min wait, and smoke_v4 started under it.
+
+**Startup.** It started cleanly:
+
+- the dry PLC runtime came up from the v2 build;
+- the wet worker started;
+- Isaac and ROS 2 control came up.
+
+**Failure.** The run failed on the first boundary-supply step, after 2 K, 2 C and 1 S dry-PLC transactions:
+
+    UnboundLocalError: cannot access local variable 'supply_events' where it is not associated with a value
+      native_robot_cycle.py, supply_step: ...;supply_events += sup.events[n:]
+
+This is finding 8, a latent driver bug from W2 (64022b4). `supply_step` is a nested function. In Python, its two
+augmented assignments (`supply_events += ...`, for the container ingress and for the lid refill) make
+`supply_events` local to `supply_step`, so the first call raises. Earlier smokes never reached it:
+
+- smoke_v1 and smoke_v2 failed at startup;
+- smoke_v3 failed at tick 60 on the parked-stock image (revision 6), before a supplier emitted an event.
+
+An AST scan of the driver finds no other augmented assignment of an enclosing variable in its nested functions.
+`boundary_supply_events.json` holds only the tick-0 `pools_parked` event. revision 6 reached past tick 0, but the run
+says nothing yet about D3, W2, W4 or W1.
+
+**Readers.** Every declared reader ran (`smoke_v4_readers/`):
+
+- dry PLC and gate C: `passed:false, complete:false`, with the failure as the reason (revision 7 as declared);
+- job, ROS 2 and wet readers: pass on the short prefix;
+- boundary, dose, filling and packaging: fail (incomplete);
+- filled-grip: stops on the missing `result.json`.
+
+**Revision 10 (declared before smoke_v5).** In `supply_step`, both `supply_events += X` become
+`supply_events.extend(X)`. This mutates the enclosing list, with no change in meaning. Nothing else changes: plan,
+build, arguments and revisions 1 to 9 stay as they are.
+
+**smoke_v5.** It runs only after revision 10 is applied, with the same launcher (`-Step run -Series smoke_v5
+-Build v2`), taking the runtime lock. The lock may be queued behind W5 and the merge-check v2. smoke_v5 is the last
+series in this budget.
