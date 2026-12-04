@@ -46,14 +46,15 @@ PROOF_STATES = ('IDLE', 'CLAMP', 'DOCK', 'LOWER', 'HOOK', 'SEEK', 'PROOF', 'FINE
 REASONS = ('unknown', 'invalid_route_or_stale_scan', 'invalid_reported_mass', 'entry_unavailable',
            'original_body_already_in_outbound', 'entry_transport_busy', 'delivery_identity_conflict',
            'unknown_robot_operation', 'invalid_or_stale_envelope', 'sequence_payload_conflict', 'out_of_order',
-           'execution_uncertain')
+           'execution_uncertain', 'dock_full')  # S1 W1: dock_full (13), receiving.py boundary back-pressure
 # Handling faults: (code, needs state, needs reason)
 FAULTS = {1: 'phase_timeout:', 2: 'inspection_body_identity_mismatch', 3: 'unqualified_inspection_verdict',
           4: 'transport_receipt_denied:', 5: 'fixture_not_clear_for_pickup', 6: 'receiver_binding_denied:',
-          7: 'plc_safe_latch'}
+          7: 'plc_safe_latch', 8: 'dock_full_hold_timeout'}  # S1 W1: 8, unloading.py S0-1N hold timeout
 PROOF_REASONS = ('robot_intrusion_or_lost_body_tag', 'insufficient_or_invalid_supported_mass',
                  'lid_tag_missing_or_outside_fixture_domain', 'body_tag_outside_fixture_alignment_travel',
-                 'body_moved_or_support_lost', 'lid_relative_separation', 'fine_axis_hardstop', 'measured_contact_proof')
+                 'body_moved_or_support_lost', 'lid_relative_separation', 'fine_axis_hardstop', 'measured_contact_proof',
+                 'retained_lid_outside_seated_domain')  # S1 W1: 9, Q502 v9 (q502.py)
 VERDICTS = ('PASS', 'REJECT', 'INDETERMINATE')
 GRIP = ('OPEN', 'HOLD', 'SOFT')
 FINE = ('HOME', 'SEEK', 'FORCE', 'HOLD')

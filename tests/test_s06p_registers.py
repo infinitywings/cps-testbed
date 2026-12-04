@@ -12,13 +12,16 @@ from sim.materialflow import cell_plc, dry_io, dry_plc
 
 NEW_INPUTS = ('ORecSeq', 'ORecItem', 'ORecOutcome')
 NEW_OUTPUTS = ('ORecReq', 'ORecAck', 'ORecReason')
+# S1 W1 appended further words after these (tests/test_s1_w1_parity.py); they are excluded from the legacy layout too.
+LATER_INPUTS = ('OColPause',)
+LATER_OUTPUTS = ('OColReq', 'OColRest', 'OShipped', 'OColPaused', 'ODockRefusals', 'OUDockHold', 'OQ502Outside')
 # The pre-S0-6P totals (R4-P1 build, 16 November 2026).
 LEGACY_TOTALS = {'N_IW': 519, 'N_IL': 132, 'N_QW': 300, 'N_QL': 162}
 
 
 class LegacyOffsetTests(unittest.TestCase):
     def legacy(self, fields, new):
-        return dry_io.layout([f for f in fields if f[0] not in new])
+        return dry_io.layout([f for f in fields if f[0] not in new + LATER_INPUTS + LATER_OUTPUTS])
 
     def test_legacy_totals(self):
         _, n_iw, n_il = self.legacy(dry_io.INPUTS, NEW_INPUTS)
@@ -39,7 +42,7 @@ class LegacyOffsetTests(unittest.TestCase):
         self.assertEqual(dry_io.OUT['ORecReq'], ('w', 2, 300))
         self.assertEqual(dry_io.OUT['ORecAck'], ('w', 1, 302))
         self.assertEqual(dry_io.OUT['ORecReason'], ('w', 1, 303))
-        self.assertEqual((dry_io.N_IW, dry_io.N_IL, dry_io.N_QW, dry_io.N_QL), (522, 132, 304, 162))
+        self.assertEqual((dry_io.S06P_N_IW, dry_io.N_IL, dry_io.S06P_N_QW, dry_io.N_QL), (522, 132, 304, 162))
 
     def test_located_declarations_of_existing_fields_unchanged(self):
         decl = dry_io.st_declarations()
@@ -71,7 +74,7 @@ class PackRoundTripTests(unittest.TestCase):
         regs = dry_io.from_legacy_written(legacy)
         self.assertEqual(len(regs), dry_io.N_IW + 4 * dry_io.N_IL)
         self.assertEqual(regs[:dry_io.LEGACY_N_IW], legacy[:dry_io.LEGACY_N_IW])
-        self.assertEqual(regs[dry_io.LEGACY_N_IW:dry_io.N_IW], [0, 0, 0])
+        self.assertEqual(regs[dry_io.LEGACY_N_IW:dry_io.N_IW], [0] * (dry_io.N_IW - dry_io.LEGACY_N_IW))
         self.assertEqual(regs[dry_io.N_IW:], legacy[dry_io.LEGACY_N_IW:])
         self.assertEqual(dry_io.from_legacy_written(regs), regs)
         with self.assertRaises(ValueError):

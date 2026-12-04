@@ -23,9 +23,9 @@
 #include <sys/time.h>
 #include <unistd.h>
 
-#define N_IW 522
+#define N_IW 523
 #define N_IL 132
-#define N_QW 304
+#define N_QW 313
 #define N_QL 162
 #define IMAGE_REGS (N_IW + 4 * N_IL)
 #define QW_BASE 2048
