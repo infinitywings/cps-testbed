@@ -132,6 +132,26 @@ R1 → CIP → R2 in 5,274 s with no state reset.
     closed; it gave three false stalls.
   - The receiver holds about two batches per line.
 
+**W4 merged: the dry PLC handles an unbounded body stream (4 December).**
+- **Slots.** 64 recycled identity slots replace the fixed 9-per-lane image. 49 bodies can
+  coexist at most, so the margin is 15.
+  - Pre-placed bodies keep their old indices, so recorded traces replay unchanged.
+  - A boundary entry binds the lowest free slot through `IdBind`. Shipment or `IdExit`
+    frees it.
+  - Six explicit identity faults (unknown code, exhaustion and four others) latch the
+    PLC safe. A code is never aliased.
+  - Registers are appended only (IW523–573, QW313–365).
+- **Acceptance.**
+  - The synthetic 30-body stream with slot reuse had 0 PLC/twin mismatches. All six
+    fault variants match between PLC and twin.
+  - R4-P1, S0-6P, C2-P1 and C3-P1 replay with their recorded identities. With the W4 words
+    dropped, the register images equal W1's row for row.
+- **Revisions.** Revision 1 replaced an infeasible stream plan before any run. Revision 2
+  fixed W1's own parity checker, which re-encoded a shipped body whose slot had already
+  been freed; the first failure is preserved.
+- **Driver.** Container ingress is now admitted under the dry PLC, and each entry binds a
+  slot.
+
 **W3a merged; W3b declared and started (4 December).**
 - **S1 plan.** `robot_packaging_native_line_hfix_s1_v1`, with 56 orders over 10,800 s:
   - line 1 runs R1, CIP, R2 and line 2 runs R2, CIP, R1;

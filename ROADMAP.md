@@ -53,6 +53,9 @@ run in this order; within a milestone, independent items run in parallel.
         Under the PLC, container ingress needs W4 first: the dry PLC holds 9 bodies per lane
         in fixed identity slots, and a supplied body would alias an existing one.
         **W4** replaces them with recycled slots that fault explicitly on an unknown code.
+        W4 merged 4 December: 64 recycled slots, explicit identity faults, every earlier
+        identity replays unchanged ([W4 report](docs/scenarios/S1_W4_PLC_IDENTITY_SLOTS_20261204_EN.md)).
+        Container ingress is admitted under the dry PLC; not yet shown natively.
         Original text: Declared replenishment at the
         boundary for every stock a campaign exhausts: empty containers (the G2
         ingress item), lids, the scrap tray, raw water and stock, and waste.
