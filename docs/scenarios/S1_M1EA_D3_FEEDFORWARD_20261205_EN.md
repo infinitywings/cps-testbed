@@ -366,3 +366,19 @@ Evidence: `docs/evidence/s1-m1ea-d3-20261205/ff_on_v2/`.
 **Tests (offline).** The optional key: absent on v1 to v3, the flag refused with each; v4 differs from v3 only in
 `id`, `lineage` and the key, passes `check_s1_plan`, admits the flag and refuses its absence; a non-boolean value is
 refused; `FLAG_ARGUMENTS` unchanged; the launcher's default argument list unchanged.
+
+### 9.1 Implementation
+
+- `sim/materialflow/s1_campaign.py`: `OPTIONAL_FLAG_ARGUMENTS = ('ros2_arm_velocity_feedforward',)`; `check_s1_plan`
+  requires every frozen flag, admits the optional one and refuses a non-boolean value or any other key;
+  `check_profiles` pins the optional flag, absent meaning off. `FLAG_ARGUMENTS` is unchanged.
+- `sim/materialflow/native_robot_cycle.py`: the S1 refusal now reads the plan's pin (after `check_profiles`).
+- `configs/design/robot_packaging_native_line_hfix_s1_v4.json`: v3 plus the pin, new `id` and `lineage`.
+- `setup/launch_m1ea_20261204.ps1`: opt-in `-Feedforward`. One addition beyond the declaration above, disclosed: with
+  the switch the audit step also runs `setup/diag_d3_feedforward.py` on the coupled attempt (a reader only; it reads
+  stored streams and starts nothing), so criteria 1 to 3 and 4' can be judged per carry on that run.
+- Tests: `tests/test_m1ea_ros2_feedforward_admission.py` (new) and the updated wiring string in
+  `tests/test_m1ea_ros2_feedforward.py`.
+
+Not done here: no coupled run, no v4 PLC build, no S1 run. The D3 decision of the S1 prerequisites declaration ("no
+feedforward on this path") is superseded only for a plan that pins the key (v4); v1 to v3 keep it.

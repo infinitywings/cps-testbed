@@ -95,11 +95,12 @@ if args.drop_recovery and args.grip_load_instruments:raise ValueError('The drop 
 # Goal 2 M1 W3a (D5): caps 3,600 s / 36,000 s for every plan; 10,800 s / 129,600 s only for a declared S1 campaign plan.
 s1_caps=s1_campaign.check_horizon(args.maximum_sim_s,args.maximum_wall_s,args.order_count,plan)
 s1_plan=s1_campaign.check_profiles(plan,args,ROOT)
-# Goal 2 M1e-a revision 14 (docs/scenarios/S1_M1EA_D3_FEEDFORWARD_20261205_EN.md): opt-in, ROS 2 path only, not under S1 pins.
+# Goal 2 M1e-a revision 14 (docs/scenarios/S1_M1EA_D3_FEEDFORWARD_20261205_EN.md): opt-in, ROS 2 path only. Under an S1
+# plan only when the plan pins s1_campaign.flags.ros2_arm_velocity_feedforward true (section 9; check_profiles pins it).
 if args.ros2_arm_velocity_feedforward:
     if args.robot_control!='ros2_control':raise ValueError('The ROS 2 arm velocity feedforward needs --robot-control ros2_control')
     if args.arm_velocity_feedforward:raise ValueError('Choose one arm velocity feedforward: --arm-velocity-feedforward is the native path only')
-    if s1_campaign.is_s1_plan(plan):raise ValueError('The ROS 2 arm velocity feedforward is development only; an S1 plan must declare it first')
+    if s1_plan is not None and s1_plan['flags'].get('ros2_arm_velocity_feedforward') is not True:raise ValueError('The ROS 2 arm velocity feedforward runs under an S1 plan only when the plan pins s1_campaign.flags.ros2_arm_velocity_feedforward true')
 if not math.isfinite(args.record_period_s) or args.record_period_s<0 or args.record_period_s and args.record_period_s<plan['control_period_s']:
     raise ValueError('Native recording interval must be zero or at least the macro scan period')
 unload_path=args.unload_profile.resolve();unload_plan=json.loads(unload_path.read_text())

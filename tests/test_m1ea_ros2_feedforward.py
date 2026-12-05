@@ -99,7 +99,8 @@ class OptInWiring(unittest.TestCase):
         self.assertIn("parser.add_argument('--ros2-arm-velocity-feedforward',action='store_true'", s)
         self.assertIn("if args.robot_control!='ros2_control':raise ValueError('The ROS 2 arm velocity feedforward needs --robot-control ros2_control')", s)
         self.assertIn("if args.arm_velocity_feedforward:raise ValueError('Choose one arm velocity feedforward", s)
-        self.assertIn("if s1_campaign.is_s1_plan(plan):raise ValueError('The ROS 2 arm velocity feedforward is development only", s)
+        # section 9: under an S1 plan only when the plan pins the optional flag true (tests/test_m1ea_ros2_feedforward_admission.py)
+        self.assertIn("if s1_plan is not None and s1_plan['flags'].get('ros2_arm_velocity_feedforward') is not True:raise ValueError(", s)
         self.assertIn("manifest['ros2_arm_velocity_feedforward']=True", s)
         self.assertIn("if args.ros2_arm_velocity_feedforward:robot.ros2_velocity_feedforward=True", s)
         # the existing native flag and its wiring are unchanged
