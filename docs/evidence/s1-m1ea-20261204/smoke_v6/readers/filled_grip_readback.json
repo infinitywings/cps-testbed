@@ -1,0 +1,139 @@
+{
+  "folder": "outputs\\s1_m1ea_20261204\\smoke_v6\\attempt_1",
+  "passed": false,
+  "complete": false,
+  "reason": "incomplete run: no result.json; failure.json error \"ImageRefused('body without an identity slot in a zone image: A000')\"",
+  "checks": {
+    "source_snapshots": true,
+    "run_complete": false,
+    "no_native_failure": false,
+    "instrument_profile_snapshot": true,
+    "contiguous_frames": true,
+    "hold_lock_profile_snapshot": false,
+    "no_forced_release": true,
+    "contact_points_recorded": true,
+    "contact_points_sum_to_jaw_forces": true,
+    "ledge_block_impulse_share_and_mean": false,
+    "judged_blocks_for_every_lifted_body": true,
+    "body_in_tool_motion_bound": false,
+    "tool_lid_contact_bound": true,
+    "lid_contact_instrument_recorded": false
+  },
+  "scope": "grip_load_instruments: S0-2N verdict items 1 and 2 only",
+  "judged_blocks": 1302,
+  "failing_blocks": [
+    {
+      "uid": "A000",
+      "share": 0.9317548707937339,
+      "mean_ledge_weight_fraction": 0.6390272499966184
+    },
+    {
+      "uid": "A000",
+      "share": 0.8510055900625113,
+      "mean_ledge_weight_fraction": 0.7943235803318791
+    },
+    {
+      "uid": "A000",
+      "share": 0.8983877661140037,
+      "mean_ledge_weight_fraction": 0.7693121590592169
+    },
+    {
+      "uid": "B000",
+      "share": 0.7861428444205971,
+      "mean_ledge_weight_fraction": 0.7863918164581712
+    },
+    {
+      "uid": "B000",
+      "share": 0.6939607832339916,
+      "mean_ledge_weight_fraction": 0.6965083139637664
+    },
+    {
+      "uid": "B000",
+      "share": 0.7852816011403444,
+      "mean_ledge_weight_fraction": 0.7837247526203811
+    },
+    {
+      "uid": "B000",
+      "share": 1.0360211068809146,
+      "mean_ledge_weight_fraction": 0.6000245893482814
+    },
+    {
+      "uid": "B000",
+      "share": 0.949449923374503,
+      "mean_ledge_weight_fraction": 0.5721418534657582
+    },
+    {
+      "uid": "B000",
+      "share": 0.9333012049295063,
+      "mean_ledge_weight_fraction": 0.6787349077149412
+    },
+    {
+      "uid": "B000",
+      "share": 0.8332114458551595,
+      "mean_ledge_weight_fraction": 0.7027122373747651
+    },
+    {
+      "uid": "B000",
+      "share": 0.7979767844068977,
+      "mean_ledge_weight_fraction": 0.5580150787027524
+    },
+    {
+      "uid": "B000",
+      "share": 0.9193338198468409,
+      "mean_ledge_weight_fraction": 0.7651810915729444
+    }
+  ],
+  "failing_block_count": 12,
+  "judged_blocks_per_body": {
+    "A000": 651,
+    "B000": 651
+  },
+  "maximum_ledge_point_offset_from_start_of_step_poses_m": 0.0009936010915010621,
+  "per_frame_ledge_share_min_max": [
+    -0.0013248224904782039,
+    5.154253563254682
+  ],
+  "per_frame_side_friction_weight_fraction_min_max": [
+    -0.5490141381221856,
+    1.0468670481816305
+  ],
+  "carries": [
+    {
+      "uid": "A000",
+      "start_frame": 22199,
+      "end_frame": 23820,
+      "frames": 1622,
+      "maximum_motion_m": 0.00047806574431385877
+    },
+    {
+      "uid": "A000",
+      "start_frame": 32573,
+      "end_frame": 34860,
+      "frames": 2288,
+      "maximum_motion_m": 0.01213572399246479
+    },
+    {
+      "uid": "B000",
+      "start_frame": 40061,
+      "end_frame": 41682,
+      "frames": 1622,
+      "maximum_motion_m": 0.0007287902664896821
+    },
+    {
+      "uid": "B000",
+      "start_frame": 50429,
+      "end_frame": 52716,
+      "frames": 2288,
+      "maximum_motion_m": 0.011546553541439764
+    }
+  ],
+  "maximum_contact_point_sum_error_N": 3.186951690992146e-06,
+  "missing_point_pairs": 0,
+  "contact_point_frames": 57077,
+  "maximum_tool_lid_contact_N": 0.0,
+  "maximum_tool_lid_contact_all_frames_N": 0.0,
+  "lids_touching_floor": [],
+  "hold_lock_events": 0,
+  "robot_or_production_performed": true,
+  "whole_testbed_qualified": false
+}

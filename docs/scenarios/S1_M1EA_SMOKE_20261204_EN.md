@@ -544,3 +544,223 @@ tool, and in about 1 % of blocks the ledge share dips below 0.8. These are devel
 
 Two of the reader's checks fail only because `result.json` is missing: `hold_lock_profile_snapshot` and
 `lid_contact_instrument_recorded`. smoke_v4 has no lifted body, so it has 0 judged blocks.
+
+## Second continuation (4 December, after merge 8dd1418): revision 12 and smoke_v6
+
+The branch fast-forwards to codex/native-factory-loop at 8dd1418, which already contains M1e-a through a2dea1e. The
+fast-forward touches only documents and W3b merge-check evidence, so the EOL byte mirror (finding 3) is unaffected.
+
+**Revision 12, narrow form (declared before it is applied; chosen by the coordinator).** A zone sensor sees no body
+that `boundary_step` has collected at the boundary, that is, no body in `boundary_removals`. Such bodies have been
+moved beyond the dock end and their simulation is disabled. This mirrors revision 6: there, the supplier's parked
+stock is beyond the entry boundary; here, a collected body is beyond the exit boundary.
+
+The two filters move out of the Isaac driver into a pure helper, `sim/materialflow/zone_visibility.py`, with an
+offline unit test (`tests/test_m1ea_zone_visibility.py`). The test rebuilds finding 9 without Isaac:
+
+1. Build the dry PLC's slot table.
+2. Free A000's slot, as on shipment.
+3. Put A000 in a stopped set and build the outbound zone image.
+
+With the revision-6 filter alone, the image is refused (`ImageRefused`). With revision 12, A000 is not sensed, and
+the image encodes.
+
+The general zone x-range test on `stopped` remains the open S1 question, recorded with revision 6. Revision 12 does
+not settle it. Body handling elsewhere is unchanged: the removal itself, the custody record and the PLC's slot free
+on shipment.
+
+**smoke_v6.** It runs with the same launcher (`-Step run -Series smoke_v6 -Build v2`), under the runtime lock, with
+revisions 1 to 12 and the dev1 plan unchanged. The budget is one series. A smoke_v7 is allowed only if smoke_v6 fails
+before 600 s simulated on a new driver-only or reader-only fault, fixed by a revision declared here first.
+
+### smoke_v6 (4 December; lock taken 14:50 after 105 min; run until 17:31 local; revisions 1 to 12)
+
+**Run inputs.** For the run, the regenerated `plc/plant_gc` was put back in the working tree: `gen_plant_gc_plc.py`
+on `manifest_probe_v2`, giving `PlantControl.st` da625cd2… and `plan_constants.json` 24a790af…, the same as the v2
+build receipt. A stub probe of the revision-12 driver (`manifest_probe_rev12`) passed the F1 and manifest checks
+(exit 97), and its manifest snapshots `zone_visibility.py`.
+
+**Outcome.** smoke_v6 failed exactly as smoke_v5 did: `ImageRefused A000` in block C, at 475.6 s (tick 285,360), one
+block after A000 was shipped from GOOD_07. The two runs are identical up to the fault:
+
+- dry-PLC transactions K 9,513, C 9,512 and S 4,756, with 0 mismatches and 0 latches;
+- the same 14 boundary entries, 2 lid refills and boundary events, at the same ticks.
+
+So revision 12 did not change behaviour up to that point.
+
+**Finding 10 (a diagnosis error, recorded as such).** smoke_v5 was attributed to `instrument_image`, but that
+function builds only the inbound and station images. The outbound images go into `dry_loop.scan_c` at
+`native_robot_cycle.py` line 909, and they come from `OutboundScene.instruments` in `native_receiving.py`. That
+function has the same missing y-range test on `stopped`, so the collected A000, parked past the dock end and at rest,
+still reads as stopped. The revision-12 unit test passed because it tested the helper, not the call site that built
+the refused image.
+
+**Readers.** Every reader ran (`smoke_v6_readers/`), with the same verdicts as smoke_v5:
+
+- job, ROS 2 and wet readers pass;
+- dry PLC, gate C and filled-grip (revision 11) report `complete:false`;
+- the rest fail as incomplete.
+
+**Revision 12b (declared before it is applied; granted by the coordinator as completion of the same fault, not as a
+new budget item).** It covers only the dry-PLC call site, line 909:
+
+    outbound_scene.instruments(zone_visibility.sensed(items,None,removed=boundary_removals),...)
+
+Collected bodies are then also invisible to the outbound zone sensors. What stays as it is:
+
+- `native_receiving.py`;
+- the other call sites, lines 922 and 946 (the S0 outbound-control modes, which have no slot encoder);
+- the entry images. They come from the same call, so they no longer see collected bodies either. Entry readings use
+  only the first outbound zone, which a collected body never occupies.
+
+The general zone x-range test remains the open S1 question. It now has three instances: inbound parked stock
+(revision 6), and collected bodies in the station images (revision 12) and in the outbound images (revision 12b).
+
+The offline test gains a source-text check that the block-C call site passes the sensed items.
+
+**smoke_v7.** It runs on the same base, with no merge of 56ec70b, the same v2 build, and revisions 1 to 12b, under
+the runtime lock. If it stops before 600 s simulated for any other reason, the series ends and is reported without a
+further revision.
+
+### smoke_v7 (4 to 5 December; lock taken 17:53 after 18 min; wall limit at 04:01 local; revisions 1 to 12b)
+
+Interim record, written while the run was going (5 December, 00:50 local):
+
+smoke_v7 took the runtime lock at 17:53 on 4 December, after waiting 18 min. Revision 12b works: the run went through
+A000's boundary shipment at 475.6 s, where smoke_v5 and smoke_v6 stopped.
+
+| Local time | Simulated time | Fills (A/B) | Closures (A/B) | `failure.json` |
+|---|---|---|---|---|
+| 4 Dec 22:31 | 822 s | 8/8 | 7/7 | none |
+| 5 Dec 00:50 | 1,216 s | 10/9 | 9/8 | none |
+
+The run advances at about 2.8 simulated seconds per wall minute. The 36,000 s wall limit (`--maximum-wall-s`) will
+therefore end it at about 03:53 on 5 December, before the 3,500 s simulated limit. The final outcome, the readers and
+the evidence follow when it ends.
+
+**Outcome.** smoke_v7 ran to the 36,000 s wall limit and ended at 1,741.9 s simulated (tick 1,045,120), at 04:01
+local on 5 December. It wrote `result.json` and no `failure.json`; the driver exited 0 and the launcher released the
+runtime lock. The series exit code is 1 only because the run is unfinished: `component_expectation_met` and
+`component_endpoint` are false, and `failure_reason` is empty. There was no new finding and no fault of any kind.
+
+**How far it got.**
+
+- **W2, boundary supply.** 24 bodies entered (12 per lane), each confirmed, with nothing pending. Lids were refilled
+  three times: lane A at ticks 232,680 and 861,600, and lane B at tick 234,960, each from 1 to 6 lids.
+- **W4, identity slots.** 24 `IdBind` writes, each at its entry-confirm tick. No `ImageRefused` and no other identity
+  fault.
+- **Fills and closures.** 11 fills per lane completed (A000 to A010, B000 to B010):
+  - fill time grew from 34.9 to 39.1 s on lane A and from 35.6 to 40.1 s on lane B, as the buffers fell from
+    19.73 to 8.74 kg and from 17.76 to 6.77 kg;
+  - no inlet mass arrived at any fill end, so no wet refill reached a receiver in 1,742 s.
+
+  At the end filler A was in FILL and filler B was DONE, and both cappers were DONE. The first caps were at 85.1 and
+  85.8 s, and the first picks at 150.1 and 150.9 s.
+- **Robot and exports.** 10 bodies were received at GOOD_00 and exported over the plane (A000 to A004, B000 to B004),
+  alternating lanes. At the wall limit the robot was in `U_Q_HOVER` on A005.
+- **W1, boundary collection.** There were 9 collection requests and 9 shipments from GOOD_07 (A000 to A004,
+  B000 to B003):
+  - the first shipment was at tick 285,360 (475.6 s) and the last at tick 999,690 (1,666.2 s);
+  - in steady state shipments are 89,280 ticks (148.8 s) apart, about 24 per hour, and the line runs at the pace of
+    this chain: after A007 each lane fills about every 298 s;
+  - B004 was exported at tick 1,013,195 (1,688.7 s) and was still on its way to GOOD_07 at the wall limit;
+  - there was no `dock_full` (`boundary_first_dock_full_tick` is null) and no back-pressure pause, so the outbound
+    dock never filled at this pace.
+- **Physics.** No falls, overlaps, lid floor contacts or robot fixture contacts, and the maximum tool-lid contact was
+  0.0 N.
+- **Dry PLC.** K 34,837, C 34,837 and S 17,418 transactions were all acknowledged, with 0 mismatches, 0 echo errors and
+  0 latches. The exchange took 14.6 ms on average and 239 ms at most.
+
+**Readers** (`smoke_v7_readers/`, all run after the lock was released; recorded in
+`docs/evidence/s1-m1ea-20261204/smoke_v7/`).
+
+| Reader | Verdict | Failing checks and cause |
+|---|---|---|
+| job, ROS 2, wet | pass | none |
+| dose coupling | pass | D1 to D7 all true (D4 and D5 now hold: 22 doses equal 22 fills) |
+| recording | pass | 871 frames, 0.1 to 1,740.1 s |
+| dry PLC | fail | `one_transaction_per_block_scan_in_order`: reader only (finding 11) |
+| gate C | fail | `G3_command_to_physical_response`: 2 belt pairs at the wall limit (finding 12) |
+| boundary sink | fail | `run_completed_without_fault`, `every_export_shipped_and_every_shipment_exported`: the wall limit (B004 still in transit) |
+| filling, packaging | fail | `ValueError('Undeclared non-dry transfer')`: invoked without robot-cycle flags (finding 13) |
+| robot cycle | fail | the wall limit, D-scope checks and `continuous_original_body_motion` (below) |
+| filled grip (D3) | fail | `ledge_block_impulse_share_and_mean`, `body_in_tool_motion_bound` (below) |
+
+**Finding 11 (dry-PLC reader).** The transaction sequence is a 16-bit register that wraps: `seq % 65535 + 1` in
+`dry_plc.py`. Row 65,536 (frame 157,290) carries seq 1 again. The reader requires `seq == i + 1` over the whole
+trace, so it fails on any run longer than 65,535 transactions, which is about 1,311 s on D1 (50 transactions per simulated second). The frames and blocks
+match the expected schedule exactly (87,092 of 87,092), and every acknowledgement and echo check passes. The fix would
+be reader-only: compare against `i % 65535 + 1`.
+
+**Finding 12 (gate C reader).** Of 1,948 belt-speed pairs, 1,946 respond within the 0.2 s bound (the slowest takes
+0.1 s). The 2 without a response are STAGE01_A and STAGE02_A, commanded from 0 to 0.04 m/s at 1,741.8 s, one sample
+before the last. They had no time to respond. All other witnesses are within bound: filler mechanism 135 of 135,
+dosing head 45 of 45, wet valve 65 judged (plus 18 receipt-only) and robot goal 189 of 189. The fix would be
+reader-only: treat a command closer than its bound to the end of the trace as receipt-only, as wet valves already are.
+
+**Finding 13 (launcher reader invocation).** `audit_native_filling` and `audit_native_packaging` are called from
+`launch_m1ea_20261204.ps1` through their command lines. Those command lines cannot set `robot_cycle`, so the reader
+rejects the first robot transfer (ROBOT to Q502). The robot-cycle reader calls the same filling and packaging audits
+with `robot_cycle=True`, and there:
+
+- the ledger, mass, centre-of-mass and inertia and bounds reconstruction errors are at most 8.9e-8;
+- the only failing check is `reported_endpoint`, which is the wall limit.
+
+The two standalone readers add nothing on D1 and should be dropped from the launcher's reader list, or given a
+`--robot-cycle` flag.
+
+**Robot cycle reader.** The finite original-body set is A000 to A005 and B000 to B004. A005 was in the robot at the
+wall limit, so its Q pick and outbound place are missing, and so is its export. The checks that depend on that fail:
+the order set, orders against exports, supported export, the four hand-offs per original, and the outbound stages.
+`admitted_not_development_run` is false by design. Two further checks fail and are not yet diagnosed:
+
+- `continuous_original_body_motion`, with a maximum body motion residual of 2.3 mm;
+- `sequenced_receiver_binding_precedes_physical_Q_departure`.
+
+The likely cause of both is the boundary features this pre-S1 reader does not model: the boundary-removal relocation
+and the S1 receiver binding. That is not confirmed. Every reconstruction is exact or near-exact: forward kinematics
+within 2.6e-5, mount within 1.9e-7, jaw load 0.0 kg, body-jaw reaction 0.0 N and force 0.0 N.
+
+**D3, the filled grip** (development numbers, not a verdict).
+
+- **Coverage.** 6,777 six-frame blocks over 11 lifted bodies, about 651 per body; A005 has 270 so far.
+- **Ledge share.** 69 blocks (1.0 %) fall below 0.8, on the vertical impulse share or on the mean ledge weight
+  fraction. Shares range from 0.69 to 1.04 and mean fractions from 0.56 to 0.80.
+- **Body in tool.** Each body has two carries:
+  - on the load carry (1,622 frames) the body moves 0.45 to 0.82 mm, inside the 1 mm bound;
+  - on the unload carry (2,288 frames) it moves 9.6 to 14.8 mm, 10 to 15 times the bound.
+- **Lid contact.** Tool-lid contact is 0.0 N on every frame, no lid touches the floor, and `tool_lid_contact_bound`
+  passes.
+- **Receipts.** The ledge normal ranges from 11.07 to 11.70 N against a body weight of about 10.94 to 10.97 N. The
+  Q502 support is about 11.08 to 11.11 N, with zero grip load.
+
+This is the smoke_v5 pattern repeated on 10 more bodies, so it is systematic, not incidental. The unload-carry slip is
+the open D3 item.
+
+**What smoke_v7 shows.** Revisions 6, 12 and 12b together close the identity faults on D1. The coupled single-batch
+chain ran for 1,742 s simulated with no fault, through 24 boundary entries, 22 fills, 10 exports and 9 boundary
+shipments. Every stop condition in the readers comes from three sources:
+
+- the wall limit;
+- three reader or launcher defects (findings 11 to 13);
+- the D3 unload-carry slip, which is a physical result.
+
+The first `dock_full` was not reached: at 148.8 s per shipment the collection chain keeps the dock clear.
+
+**Recommended next steps** (for the coordinator):
+
+1. **The S1 zone-visibility question.** Decide whether S1 adopts the general zone x/y-range test on `stopped` in
+   `instrument_image` and `OutboundScene.instruments`. It would replace the three point fixes (revisions 6, 12 and
+   12b), but it changes `native_receiving.py`.
+2. **Reader revision 13**, declared before it is applied:
+   - the dry-PLC sequence wrap (finding 11);
+   - the gate C end-of-trace pairs (finding 12);
+   - dropping or flagging the standalone filling and packaging readers on D1 (finding 13).
+
+   Then re-read smoke_v7. No new run is needed.
+3. **Merge 56ec70b** (W5 planned stop, F1-RH, revision 9a) and rebuild the v2 PLC from the merged templates, then
+   probe the stub.
+4. **Diagnose D3** on the unload carry from the stored smoke_v7 data before any further run.
+5. **A dock_full test.** The first `dock_full` needs a slower collection rest or a shorter dock in a declared test
+   variant, or a run longer than about 1 h simulated. At about 2.8 simulated seconds per wall minute, 3,500 s
+   simulated needs about 21 h of wall time.

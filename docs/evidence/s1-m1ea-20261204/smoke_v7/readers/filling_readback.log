@@ -1,0 +1,12 @@
+{
+  "runs": [
+    {
+      "folder": "outputs\\s1_m1ea_20261204\\smoke_v7\\attempt_1",
+      "passed": false,
+      "error": "ValueError('Undeclared non-dry transfer')"
+    }
+  ],
+  "matched_source_identity": true,
+  "passed": false,
+  "whole_testbed_qualified": false
+}
