@@ -1,0 +1,380 @@
+{
+  "A000": {
+    "tick": 285330,
+    "item_id": "A000",
+    "route": "GOOD",
+    "zone": "GOOD_07",
+    "request": {
+      "item_id": "A000",
+      "route": "GOOD",
+      "zone": "GOOD_07",
+      "rest_start_tick": 249330,
+      "requested_tick": 285330
+    },
+    "custody_owner_before": "GOOD_07",
+    "fully_inside": true,
+    "receiving_support_N": 11.109910011291504,
+    "actual_body_weight_N": 10.973301215171814,
+    "position_before_m": [
+      -0.4519500732421875,
+      5.246962070465088,
+      0.8399999737739563
+    ],
+    "position_after_m": [
+      -0.4519500732421875,
+      6.549999999999999,
+      0.8399999737739563
+    ],
+    "dock_end_y_m": 5.549999999999999,
+    "lid": {
+      "lid_id": "LA000",
+      "position_before_m": [
+        -0.4530109167098999,
+        5.246918678283691,
+        0.8791000247001648
+      ],
+      "position_after_m": [
+        -0.4530109167098999,
+        6.5499566078186024,
+        0.8791000247001648
+      ]
+    },
+    "simulation_disabled": true
+  },
+  "B000": {
+    "tick": 374610,
+    "item_id": "B000",
+    "route": "GOOD",
+    "zone": "GOOD_07",
+    "request": {
+      "item_id": "B000",
+      "route": "GOOD",
+      "zone": "GOOD_07",
+      "rest_start_tick": 338610,
+      "requested_tick": 374610
+    },
+    "custody_owner_before": "GOOD_07",
+    "fully_inside": true,
+    "receiving_support_N": 11.104501724243164,
+    "actual_body_weight_N": 10.965034421682358,
+    "position_before_m": [
+      -0.4515000581741333,
+      5.247718334197998,
+      0.8399999737739563
+    ],
+    "position_after_m": [
+      -0.4515000581741333,
+      7.549999999999999,
+      0.8399999737739563
+    ],
+    "dock_end_y_m": 5.549999999999999,
+    "lid": {
+      "lid_id": "LB000",
+      "position_before_m": [
+        -0.4503777027130127,
+        5.24773645401001,
+        0.8791000843048096
+      ],
+      "position_after_m": [
+        -0.4503777027130127,
+        7.550018119812011,
+        0.8791000843048096
+      ]
+    },
+    "simulation_disabled": true
+  },
+  "A001": {
+    "tick": 463950,
+    "item_id": "A001",
+    "route": "GOOD",
+    "zone": "GOOD_07",
+    "request": {
+      "item_id": "A001",
+      "route": "GOOD",
+      "zone": "GOOD_07",
+      "rest_start_tick": 427950,
+      "requested_tick": 463950
+    },
+    "custody_owner_before": "GOOD_07",
+    "fully_inside": true,
+    "receiving_support_N": 11.090129852294922,
+    "actual_body_weight_N": 10.953456934690475,
+    "position_before_m": [
+      -0.4520561099052429,
+      5.2464094161987305,
+      0.8399999737739563
+    ],
+    "position_after_m": [
+      -0.4520561099052429,
+      8.549999999999999,
+      0.8399999737739563
+    ],
+    "dock_end_y_m": 5.549999999999999,
+    "lid": {
+      "lid_id": "LA001",
+      "position_before_m": [
+        -0.45309948921203613,
+        5.245818138122559,
+        0.8790999054908752
+      ],
+      "position_after_m": [
+        -0.45309948921203613,
+        8.549408721923827,
+        0.8790999054908752
+      ]
+    },
+    "simulation_disabled": true
+  },
+  "B001": {
+    "tick": 553140,
+    "item_id": "B001",
+    "route": "GOOD",
+    "zone": "GOOD_07",
+    "request": {
+      "item_id": "B001",
+      "route": "GOOD",
+      "zone": "GOOD_07",
+      "rest_start_tick": 517140,
+      "requested_tick": 553140
+    },
+    "custody_owner_before": "GOOD_07",
+    "fully_inside": true,
+    "receiving_support_N": 11.07470703125,
+    "actual_body_weight_N": 10.939317197799683,
+    "position_before_m": [
+      -0.4516332447528839,
+      5.24614143371582,
+      0.8400000333786011
+    ],
+    "position_after_m": [
+      -0.4516332447528839,
+      9.549999999999999,
+      0.8400000333786011
+    ],
+    "dock_end_y_m": 5.549999999999999,
+    "lid": {
+      "lid_id": "LB001",
+      "position_before_m": [
+        -0.45052793622016907,
+        5.245555877685547,
+        0.87909996509552
+      ],
+      "position_after_m": [
+        -0.45052793622016907,
+        9.549414443969725,
+        0.87909996509552
+      ]
+    },
+    "simulation_disabled": true
+  },
+  "A002": {
+    "tick": 642540,
+    "item_id": "A002",
+    "route": "GOOD",
+    "zone": "GOOD_07",
+    "request": {
+      "item_id": "A002",
+      "route": "GOOD",
+      "zone": "GOOD_07",
+      "rest_start_tick": 606540,
+      "requested_tick": 642540
+    },
+    "custody_owner_before": "GOOD_07",
+    "fully_inside": true,
+    "receiving_support_N": 11.096427917480469,
+    "actual_body_weight_N": 10.959449161291124,
+    "position_before_m": [
+      -0.45210161805152893,
+      5.247171878814697,
+      0.8399999737739563
+    ],
+    "position_after_m": [
+      -0.45210161805152893,
+      10.549999999999999,
+      0.8399999737739563
+    ],
+    "dock_end_y_m": 5.549999999999999,
+    "lid": {
+      "lid_id": "LA002",
+      "position_before_m": [
+        -0.4531330168247223,
+        5.246613025665283,
+        0.8791050910949707
+      ],
+      "position_after_m": [
+        -0.4531330168247223,
+        10.549441146850585,
+        0.8791050910949707
+      ]
+    },
+    "simulation_disabled": true
+  },
+  "B002": {
+    "tick": 731790,
+    "item_id": "B002",
+    "route": "GOOD",
+    "zone": "GOOD_07",
+    "request": {
+      "item_id": "B002",
+      "route": "GOOD",
+      "zone": "GOOD_07",
+      "rest_start_tick": 695790,
+      "requested_tick": 731790
+    },
+    "custody_owner_before": "GOOD_07",
+    "fully_inside": true,
+    "receiving_support_N": 11.100811958312988,
+    "actual_body_weight_N": 10.965711529254914,
+    "position_before_m": [
+      -0.4517510235309601,
+      5.247148036956787,
+      0.8399999737739563
+    ],
+    "position_after_m": [
+      -0.4517510235309601,
+      11.549999999999999,
+      0.8399999737739563
+    ],
+    "dock_end_y_m": 5.549999999999999,
+    "lid": {
+      "lid_id": "LB002",
+      "position_before_m": [
+        -0.45057013630867004,
+        5.247127056121826,
+        0.879101037979126
+      ],
+      "position_after_m": [
+        -0.45057013630867004,
+        11.549979019165038,
+        0.879101037979126
+      ]
+    },
+    "simulation_disabled": true
+  },
+  "A003": {
+    "tick": 821100,
+    "item_id": "A003",
+    "route": "GOOD",
+    "zone": "GOOD_07",
+    "request": {
+      "item_id": "A003",
+      "route": "GOOD",
+      "zone": "GOOD_07",
+      "rest_start_tick": 785100,
+      "requested_tick": 821100
+    },
+    "custody_owner_before": "GOOD_07",
+    "fully_inside": true,
+    "receiving_support_N": 11.100037574768066,
+    "actual_body_weight_N": 10.96186172246933,
+    "position_before_m": [
+      -0.4520242214202881,
+      5.247320175170898,
+      0.8399999737739563
+    ],
+    "position_after_m": [
+      -0.4520242214202881,
+      12.549999999999999,
+      0.8399999737739563
+    ],
+    "dock_end_y_m": 5.549999999999999,
+    "lid": {
+      "lid_id": "LA003",
+      "position_before_m": [
+        -0.45307251811027527,
+        5.247318744659424,
+        0.8791000247001648
+      ],
+      "position_after_m": [
+        -0.45307251811027527,
+        12.549998569488524,
+        0.8791000247001648
+      ]
+    },
+    "simulation_disabled": true
+  },
+  "B003": {
+    "tick": 910350,
+    "item_id": "B003",
+    "route": "GOOD",
+    "zone": "GOOD_07",
+    "request": {
+      "item_id": "B003",
+      "route": "GOOD",
+      "zone": "GOOD_07",
+      "rest_start_tick": 874350,
+      "requested_tick": 910350
+    },
+    "custody_owner_before": "GOOD_07",
+    "fully_inside": true,
+    "receiving_support_N": 11.099076271057129,
+    "actual_body_weight_N": 10.960900440216065,
+    "position_before_m": [
+      -0.4515664875507355,
+      5.246304035186768,
+      0.8399999737739563
+    ],
+    "position_after_m": [
+      -0.4515664875507355,
+      13.549999999999999,
+      0.8399999737739563
+    ],
+    "dock_end_y_m": 5.549999999999999,
+    "lid": {
+      "lid_id": "LB003",
+      "position_before_m": [
+        -0.45042210817337036,
+        5.246248722076416,
+        0.87909996509552
+      ],
+      "position_after_m": [
+        -0.45042210817337036,
+        13.549944686889647,
+        0.87909996509552
+      ]
+    },
+    "simulation_disabled": true
+  },
+  "A004": {
+    "tick": 999660,
+    "item_id": "A004",
+    "route": "GOOD",
+    "zone": "GOOD_07",
+    "request": {
+      "item_id": "A004",
+      "route": "GOOD",
+      "zone": "GOOD_07",
+      "rest_start_tick": 963660,
+      "requested_tick": 999660
+    },
+    "custody_owner_before": "GOOD_07",
+    "fully_inside": true,
+    "receiving_support_N": 11.099181175231934,
+    "actual_body_weight_N": 10.960660704374314,
+    "position_before_m": [
+      -0.452045202255249,
+      5.246799945831299,
+      0.8399999737739563
+    ],
+    "position_after_m": [
+      -0.452045202255249,
+      14.549999999999999,
+      0.8399999737739563
+    ],
+    "dock_end_y_m": 5.549999999999999,
+    "lid": {
+      "lid_id": "LA004",
+      "position_before_m": [
+        -0.4530896246433258,
+        5.246797561645508,
+        0.8791061043739319
+      ],
+      "position_after_m": [
+        -0.4530896246433258,
+        14.549997615814208,
+        0.8791061043739319
+      ]
+    },
+    "simulation_disabled": true
+  }
+}
