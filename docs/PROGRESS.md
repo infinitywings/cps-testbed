@@ -156,6 +156,19 @@ launcher `setup/launch_f1rh_20261204.ps1` (runtime lock held) is ready and has n
 - **Shared resources.** `setup/runtime_lock.ps1` is one machine-wide exclusive lock for
   the OpenPLC runtime, the wet endpoint and Isaac; every launcher holds it for its run.
 
+**M1e-a reader revision 13 merged; D3 slip diagnosed (5 December).**
+- Revision 13 (reader-only, declared first): the dry-PLC reader handles the 16-bit sequence wrap; gate C
+  treats a command that has no response and lies within its bound of the record end as receipt-only;
+  the D1 launcher drops the standalone filling and packaging readers, which the robot-cycle reader
+  already runs. The rehearsal on gc_v3 gives the same verdicts.
+- The re-read of stored smoke_v7 (no new run): dry PLC and gate C now pass. What still fails comes
+  from the wall limit (A005 still in the robot) or from the D3 unload-carry slip. The
+  motion-continuity residual of 2.30 mm comes from the same unload-carry rattle.
+- D3 diagnosis from stored data: the reader is correct. On the ROS 2 path, `arm_controller` sends
+  position commands only, so the S0-2N Amendment 3 velocity feedforward is missing. Joint damping
+  brakes the jaws, and friction slips along the ledge (jaw friction ratio saturated, median 0.59).
+  Revision 14 (opt-in ROS 2 velocity feedforward, short Isaac smoke) is in progress.
+
 **M1e-a smoke_v7 merged: no fault to the wall limit (5 December).**
 - Revision 12b closed the last identity fault. smoke_v7 ran to its 36,000 s wall limit at 1,741.9 s
   simulated with no `failure.json`. It recorded 24 bodies supplied and bound, 22 fills, 10 exports and
