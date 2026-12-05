@@ -266,3 +266,39 @@ witness, keep the joint-velocity consistency of this section with a declared bou
 on every moving joint). Evidence: `docs/evidence/s1-m1ea-d3-20261205/ff_on_v1/` and `.../ff_off_v1/`
 (`filled_grip_readback.json`, `diag_d3_feedforward.json`, `run_summary.json`); raw streams stay under the ignored
 `outputs/d3ff_20261205/`.
+
+## 8. Criterion 4' and the confirmation smoke `ff_on_v2` (declared before any change or run)
+
+Criterion 4 failed as declared on `ff_on_v1` (section 7) and stays failed on record; nothing below re-judges it.
+Criterion 4' is a new mechanism check, declared here before its readback is implemented and before `ff_on_v2` runs.
+
+**Readback (diagnostic only).** In the revision-14 pre-step hook, immediately after `set_dof_velocity_targets`, the
+adapter reads `get_dof_velocity_targets` for the arm joints and stores it with the command; the per-frame record
+`ros2_velocity_feedforward.jsonl.gz` gains `velocity_target_pre_step`. The post-step `velocity_target` stays in the
+record unchanged (criterion 4's quantity, expected 0.0 again). The read sets nothing: commands, position targets,
+gains and every default are unchanged, and nothing runs without `--ros2-arm-velocity-feedforward`.
+
+**Criterion 4'** (on `ff_on_v2`; all parts must hold):
+
+- **4'a, pre-step readback.** On every recorded frame, |`velocity_target_pre_step` - command| at most 1e-6 rad/s per
+  arm joint (float32 storage of commands up to 1.6 rad/s rounds by about 2e-7). Every motion has a nonzero command,
+  and the position target equals the controller reference within 1e-6 rad (as criterion 4).
+- **4'b, joint-velocity consistency.** RMS of PhysX minus encoder joint velocity (reader `joint_velocity_consistency`,
+  section 6) at most **0.03 rad/s** on every moving joint in each motion group (approach, load, unload). Justification
+  from section 7, fixed now: `ff_on_v1`'s largest value is 0.020 rad/s (approach, joint 1); the matched control's
+  smallest is 0.105 rad/s (load, joint 3) and smoke_v7's 0.093. 0.03 lies 1.5 times above the largest feedforward
+  value and 3.5 times below the smallest value without it.
+
+**`ff_on_v2`.** The same launcher, entry and arguments as `ff_on_v1` (`-Feedforward`), with `-MaxSimS 340` as the
+control: the same body (`B000`), both carries (the unload carry ended at 302.6 s on `ff_on_v1`), about 45 wall
+minutes. Its exit code is 1 when the endpoint's stability window falls after 340 s, as on `ff_off_v1`; that is not a
+failure. It runs once, under the runtime lock. Readers: `setup/audit_filled_grip.py` and
+`setup/diag_d3_feedforward.py` (with the pre-step readback added to its feedforward record), the same as before.
+
+**Pass for `ff_on_v2`:** criteria 1, 2, 3 and 5 of section 4 with their thresholds, and criterion 4'. **Report
+only:** the post-step readback (criterion 4's quantity), and whether the carries repeat `ff_on_v1` (carry frames,
+in-tool motion, rate differences), which would also show that the added read did not change the run.
+
+If `ff_on_v2` passes, the admission of revision 14 for S1 plans and the coupled D1 run is declared in section 9 before
+it is implemented; the coupled run itself is not part of this note. If it fails, the failure is kept and the next
+step is diagnosed from its data.
