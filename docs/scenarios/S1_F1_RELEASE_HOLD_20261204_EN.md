@@ -215,6 +215,41 @@ reproduce the same comparison. A v2 needs one of the following, declared before 
 2. **A numerical revision with the limit kept.** Tighter tolerance for both the native build and the
    replay. This rebuilds the F1-qualified build (a new identity) and costs far more wall time.
 
+## F1-RH v2 (declared 5 December, before any v2 data): scale-aware energy reference limit
+
+**PI decision (5 December).** The PI chose option 1 above: the energy reference limit becomes scale-aware.
+This relaxes a preregistered limit after v1 failed it, and this document says so. v1 stays failed under the
+5 J limit. Nothing in v1's record changes.
+
+**Revised criterion (energy only).** For each energy channel *x* that the F1 reader compares with the replay,
+the deviation must satisfy
+
+    max_t |live_x(t) - ref_x(t)| <= max(5 J, 1e-6 * max_t |ref_x(t)|)
+
+- **Channel set.** Identical to the frozen F1 reader: every node `.energy`; the hot and cold `storedEnergy`,
+  `sourceHeat`, `ambientHeat`, `pumpWork` and `mechanicalExchange`; and each head's `transferredEnthalpy`.
+- **Basis.** DASSL relative tolerance 1e-9, accumulated over about 10^5 to 10^6 steps between two runs that
+  integrate the same inputs along different step sequences, bounds the relative drift well below 1e-6.
+  The 5 J floor keeps the old limit wherever it is the larger one.
+- **Unchanged.** Mass, tracer, pressure, flow and temperature limits; identical applied commands outside
+  staged ticks; the reference row count and hash; and every other F1 and release-hold criterion.
+
+**Reader.** The frozen F1 reader `setup/audit_native_line_filling.py` stays byte-identical and still runs
+first. The new reader `setup/audit_f1_reference_scaled.py` then:
+- reads the frozen readback, the case and the reference;
+- recomputes only the reference verdict, under the revised energy limit;
+- writes a readback carrying every other frozen verdict field unchanged, plus the per-channel energy
+  deviations and limits, the frozen readback's hash and its original `filling_gate_passed`.
+
+The release-hold reader reads that readback. Every earlier gate keeps the frozen reader and the 5 J limit.
+
+**v2 run.** `setup/launch_f1rh_v2_20261205.ps1` makes a fresh run of v1's exact configuration under the runtime
+lock. It runs, in order: replay reference, frozen F1 reader, scaled-reference reader, release-hold reader.
+The gate file is `outputs/s1_f1rh_20261204/f1rh_gate_v2/gate.json`.
+
+**Report only.** The scaled reader is also applied to v1's stored run, before v2 runs, as a rehearsal. It
+cannot turn v1 into a pass.
+
 ## Not claimed
 
 F1-RH qualifies the release-hold controller mode on the native plant under the F1 reader. It is not a
