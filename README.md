@@ -207,6 +207,8 @@ and are not interchangeable with the current chain.
 | [Running experiments](docs/RUNNING.md) | Plant builds, closed-loop runs, references and readers |
 | [Goal and gates](docs/GOAL_TESTBED_CLOSED_LOOP_V1_EN.md) | What "complete" means: G0–G7 |
 | [Roadmap](ROADMAP.md) | Current goal, gate status and phases at a glance |
+| [Timeline](https://github.com/users/infinitywings/projects/3) | Estimated dates per gate (GitHub Projects) |
+| [Wiki](https://github.com/infinitywings/plantarena/wiki) | Short guide: architecture, running, gates, evidence, glossary |
 | [Plan](docs/PLAN_NEXT_STEPS_20261109_EN.md) | Ordered steps, criteria and results |
 | [Literature survey](docs/LITERATURE.md) | Closest testbeds, attacks on detectors, AI agents for PLC and CPS testing, and what they mean for our claims |
 | [Progress log](docs/PROGRESS.md) | Dated results, newest first |

@@ -156,6 +156,17 @@ launcher `setup/launch_f1rh_20261204.ps1` (runtime lock held) is ready and has n
 - **Shared resources.** `setup/runtime_lock.ps1` is one machine-wide exclusive lock for
   the OpenPLC runtime, the wet endpoint and Isaac; every launcher holds it for its run.
 
+**Timeline and wiki published (4 December).** The PI approved the estimated gate dates.
+- Due dates are set on every milestone: G0 3 Dec, G2 and G4 31 Dec, G1 15 Jan, G5 5 Feb, G6 26 Feb,
+  G7 26 Mar and Study 1 30 Jun. G3 is dated 19 Nov.
+- Stale milestone descriptions were updated (G0, G1, G2). G0 issues #6, #8 and #9 were closed with
+  their evidence commits, and the G0 milestone was closed.
+- The "PlantArena roadmap" GitHub project (#3) has a Timeline view: Start and Target dates for each
+  open gate issue plus #9, with milestone markers. It is linked to the repository and is still
+  private until the PI switches its visibility.
+- A seven-page wiki is published (Home, Architecture, Running, Gates and Roadmap, Evidence and
+  Acceptance, Glossary, sidebar). README and ROADMAP link to both; ROADMAP has the dated table.
+
 **W5 merged: planned stop (4 December).**
 - **Design.** An opt-in plan key, `planned_stop`. The S1 v3 plan stops at 5,400 s for 300 s,
   with a 3,600 s timeout.

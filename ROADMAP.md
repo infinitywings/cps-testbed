@@ -6,7 +6,9 @@ view of the order of work. Each step's preregistered gate, criteria and result i
 [PLAN_NEXT_STEPS](docs/PLAN_NEXT_STEPS_20261109_EN.md); dated results are in the
 [progress log](docs/PROGRESS.md). Work items are tracked as
 [GitHub milestones](https://github.com/infinitywings/plantarena/milestones) (one per gate)
-and [issues](https://github.com/infinitywings/plantarena/issues).
+and [issues](https://github.com/infinitywings/plantarena/issues); their estimated dates are on the
+[timeline](https://github.com/users/infinitywings/projects/3). A short guide to the project is on the
+[wiki](https://github.com/infinitywings/plantarena/wiki).
 
 Legend: ✅ done · 🚧 in progress · ⬜ not started
 
@@ -135,6 +137,25 @@ Concentration and condensation (S0-5) stay in G1 but start after S1, as declared
 | G5 Coupling, faults, recovery | ⬜ | S2 fault matrix with matched references: receiver blockage, utility and CIP interruption, no-container fill, bad closure, jam and drop, false ready, lost receipt, full stocks |
 | G6 Interfaces | ⬜ | Versioned contracts for testbed, controller, detector, evaluator, threat profile and knowledge, with separate privileges |
 | G7 Reproducible evidence | ⬜ | Frozen identities, normal and abnormal native recordings, walkthrough, raw-data audit, RKA hash readback; Linux replication L1–L4 |
+
+## Timeline
+
+Estimated dates, approved by the PI on 4 December 2026. They are planning estimates, not
+commitments: a gate passes only by its preregistered criteria, whatever the date. The same dates
+are on the GitHub milestones and the [timeline](https://github.com/users/infinitywings/projects/3).
+
+| Item | Start | Target |
+|---|---|---|
+| G3 Control and clock | 10 Nov 2026 | ✅ 19 Nov 2026 |
+| G0 Process rationale | 9 Nov 2026 | ✅ 3 Dec 2026 |
+| M1 S1 prerequisites | 3 Dec 2026 | 11 Dec 2026 |
+| M2 / G4 S1 campaigns (includes about a week of speed work) | 12 Dec 2026 | 31 Dec 2026 |
+| G2 Discrete loop (closes with G4) | 25 Nov 2026 | 31 Dec 2026 |
+| M3 / G1 remainder | 19 Oct 2026 | 15 Jan 2027 |
+| M4 / G5 S2 faults and recovery | 4 Jan 2027 | 5 Feb 2027 |
+| G6 Interfaces | 1 Feb 2027 | 26 Feb 2027 |
+| G7 Reproducible evidence, with L1–L4 | 15 Feb 2027 | 26 Mar 2027 |
+| Study 1 | 29 Mar 2027 | 30 Jun 2027 |
 
 ## Phases
 
