@@ -156,6 +156,20 @@ launcher `setup/launch_f1rh_20261204.ps1` (runtime lock held) is ready and has n
 - **Shared resources.** `setup/runtime_lock.ps1` is one machine-wide exclusive lock for
   the OpenPLC runtime, the wet endpoint and Isaac; every launcher holds it for its run.
 
+**Revision 14 merged: the ROS 2 arm velocity feedforward removes the D3 slip in a single-body smoke (5 December).**
+- `isaacsim.ros2.control` 0.1.6 accepts only one command interface per joint. The declared alternative
+  is used instead: the quintic reference rate goes to `set_dof_velocity_targets` in the pre-step. It is
+  opt-in through `--ros2-arm-velocity-feedforward`, and the controller YAML and the default are unchanged.
+- B000 on the GOOD route, flag on against a matched control with the flag off:
+  - unload in-tool motion 0.050 mm against 11.57 mm;
+  - friction-ratio median in U_DEPART 0.088 against 0.595;
+  - x rate difference 1.0 against 96.7 mm/s;
+  - `audit_filled_grip` passes all 14 checks with the flag on and fails without it.
+- Declared mechanism criterion 4 failed and is kept: the velocity-target readback came after the
+  hardware interface's post-step write. The flag is not yet admitted for S1 plans or the coupled D1 run.
+  A corrected pre-step readback check and a short confirmation run come first
+  (`docs/scenarios/S1_M1EA_D3_FEEDFORWARD_20261205_EN.md`).
+
 **M1e-a reader revision 13 merged; D3 slip diagnosed (5 December).**
 - Revision 13 (reader-only, declared first): the dry-PLC reader handles the 16-bit sequence wrap; gate C
   treats a command that has no response and lies within its bound of the record end as receipt-only;
