@@ -200,8 +200,20 @@ the native run to 6,826.5 s (68 packages), its replay reference, the F1 reader a
   the 5 J limit is not changed for v1.
 
 A report-only replay of the same consumed transactions at tolerance 1e-10
-(`outputs/s1_f1rh_20261204/diag_reference_tol1e10_reportonly`) separates replay-side from native-side
-integration error before any v2 is declared.
+(`outputs/s1_f1rh_20261204/diag_reference_tol1e10_reportonly`, 5 December) was meant to separate
+replay-side from native-side integration error. It hit its 7,200 s wall limit without writing a result
+(exit -15, no CSV). The 1e-9 reference took under 20 minutes. The diagnostic is inconclusive: the
+1e-10 replay ran while smoke_v7 held the CPU, and it was not retried.
+
+### Open decision before v2
+
+Rerunning v1's configuration unchanged is not a v2: the replay is deterministic, so it would
+reproduce the same comparison. A v2 needs one of the following, declared before its data:
+1. **A scale-aware energy reference limit.** For example, the larger of 5 J and 1e-6 of each compared
+   energy channel's magnitude, justified by DASSL tolerance 1e-9 on a 1.4e7 J store. This changes a
+   preregistered acceptance limit after a failure, so it goes to the PI. v1 stays failed under the old limit.
+2. **A numerical revision with the limit kept.** Tighter tolerance for both the native build and the
+   replay. This rebuilds the F1-qualified build (a new identity) and costs far more wall time.
 
 ## Not claimed
 
