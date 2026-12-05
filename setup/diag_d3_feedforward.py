@@ -91,14 +91,21 @@ def summarize(series, dt):
 def feedforward(folder):
     path = folder / 'ros2_velocity_feedforward.jsonl.gz'
     if not path.exists():return None
-    n = err = 0;active = 0;peak = 0.;missing = 0
+    n = err = 0;active = 0;peak = 0.;missing = 0;pre_err = 0.;pre_missing = 0;motion_peak = collections.defaultdict(float)
     for r in rows(path):
         n += 1
         if r['command'] is None:missing += 1;continue
         c = np.array(r['command']);err = max(err, float(np.abs(np.array(r['velocity_target']) - c).max()))
         if np.abs(c).max() > 0:active += 1;peak = max(peak, float(np.abs(c).max()))
+        if r['token'] is not None:motion_peak[r['token']] = max(motion_peak[r['token']], float(np.abs(c).max()))
+        pre = r.get('velocity_target_pre_step')  # criterion 4' (doc section 8); absent before that revision
+        if pre is None:pre_missing += 1
+        else:pre_err = max(pre_err, float(np.abs(np.array(pre) - c).max()))
     return {'frames': n, 'frames_without_command': missing, 'frames_with_nonzero_command': active,
-            'maximum_abs_command_rad_s': peak, 'maximum_readback_minus_command_rad_s': err}
+            'maximum_abs_command_rad_s': peak, 'maximum_readback_minus_command_rad_s': err,
+            'frames_without_pre_step_readback': pre_missing, 'maximum_pre_step_readback_minus_command_rad_s': pre_err if pre_missing < n - missing else None,
+            'motions': len(motion_peak), 'motions_with_zero_command': sorted(t for t, p in motion_peak.items() if p == 0),
+            'smallest_motion_peak_command_rad_s': min(motion_peak.values()) if motion_peak else None}
 
 
 def joint_velocity_consistency(folder):
