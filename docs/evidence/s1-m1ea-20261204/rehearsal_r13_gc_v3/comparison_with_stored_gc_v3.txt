@@ -1,0 +1,14 @@
+dry_plc_readback.json passed True -> True checks equal True
+  transactions {'K': 16354, 'C': 16354, 'S': 8177} {'K': 16354, 'C': 16354, 'S': 8177} True
+gate_c_readback.json passed True -> True checks equal True
+  witnesses pairs True {'belt_speed': 644, 'filler_mechanism': 48, 'dosing_head': 16, 'wet_valve': 54, 'robot_goal': 73}
+  witnesses recount True {'belt_speed': 644, 'filler_mechanism': 48, 'dosing_head': 16, 'wet_valve': 54, 'robot_goal': 73}
+  witnesses judged True {'belt_speed': 644, 'filler_mechanism': 48, 'dosing_head': 16, 'wet_valve': 36, 'robot_goal': 72}
+  witnesses all_within_bound True {'belt_speed': True, 'filler_mechanism': True, 'dosing_head': True, 'wet_valve': True, 'robot_goal': True}
+  summary belt_speed True end_of_record 0
+  summary filler_mechanism True end_of_record 0
+  summary dosing_head True end_of_record 0
+  summary wet_valve True end_of_record 0
+  summary robot_goal True end_of_record 0
+  causal_trace and signal_map equal True False
+CHANGED

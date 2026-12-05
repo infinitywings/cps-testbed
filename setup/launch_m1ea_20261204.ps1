@@ -12,8 +12,10 @@
 # -Build selects the PLC build: v1 (smoke_v1..v3) or v2 (smoke_v4.., from the W3b-merged templates).
 # Revision 8: the run step holds the machine-wide runtime lock (setup/runtime_lock.ps1) for its whole duration, after
 # waiting (Windows side only) for any launch_merge_v1 launcher that predates the lock to finish.
+# Revision 13c: -Readers names the audit step's output folder (default <series>_readers), so a re-read under a reader
+# revision does not overwrite an earlier reading; the audit step takes no lock and starts no run.
 param([Parameter(Mandatory)][ValidateSet('probe','build','run','audit','restore')][string]$Step,[string]$Series='smoke_v1',
-  [ValidateSet('v1','v2')][string]$Build='v2')
+  [ValidateSet('v1','v2')][string]$Build='v2',[string]$Readers='')
 $Root=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Set-Location $Root
 $env:PYTHONPATH=$Root
@@ -65,6 +67,7 @@ switch ($Step) {
   }
   'audit' {
     $S="$O/$Series"; $A=Final $S; $C="$S/attempt_$A"; $T="$S/attempt_${A}_motion_client_trace.jsonl"; $R="$O/${Series}_readers"
+    if($Readers){ $R="$O/$Readers"; if(Test-Path $R){throw "$R exists; a re-read goes into a fresh folder"} }
     New-Item -ItemType Directory -Force $R | Out-Null
     # Gate C's reader set (setup/launch_gc_20261118.ps1 gate_audit)
     & $Reader setup/run_frozen_audit.py setup.audit_robot_cycle $C --output "$R/cycle_audit" *> "$R/cycle_audit.log"
@@ -77,8 +80,9 @@ switch ($Step) {
     & $Reader setup/gate_c_evidence.py $C --client-trace $T --output "$R/evidence" *> "$R/evidence.log"
     & $Reader setup/audit_gate_c.py $C --client-trace $T --evidence "$R/evidence" --output "$R/gate_c_readback.json" *> "$R/gate_c_readback.log"
     # W1/W2 additions, the boundary reader, the M1a fill-time reader and the S0-2N load-path reader (D3)
-    & $Pixi setup/audit_native_filling.py $C --output "$R/filling_readback.json" *> "$R/filling_readback.log"
-    & $Pixi setup/audit_native_packaging.py $C --output "$R/packaging_readback.json" *> "$R/packaging_readback.log"
+    # Revision 13c: no standalone audit_native_filling / audit_native_packaging here. Their command lines cannot declare
+    # the robot cycle, so they refuse the first robot transfer; setup.audit_robot_cycle above runs both audits with
+    # robot_cycle=True and reports them under packaging / packaging.filling.
     & $Pixi setup/audit_boundary_sink.py $C --scope s02n --output "$R/boundary_readback.json" *> "$R/boundary_readback.log"
     & $Reader setup/diag_filler_head.py $C --output "$R/filler_head.json" *> "$R/filler_head.log"
     & $Pixi setup/audit_filled_grip.py $C --output "$R/filled_grip_readback.json" *> "$R/filled_grip_readback.log"

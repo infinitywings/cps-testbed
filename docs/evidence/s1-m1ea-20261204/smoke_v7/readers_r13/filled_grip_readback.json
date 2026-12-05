@@ -1,0 +1,306 @@
+{
+  "folder": "outputs\\s1_m1ea_20261204\\smoke_v7\\attempt_1",
+  "passed": false,
+  "complete": true,
+  "checks": {
+    "source_snapshots": true,
+    "run_complete": true,
+    "no_native_failure": true,
+    "instrument_profile_snapshot": true,
+    "contiguous_frames": true,
+    "hold_lock_profile_snapshot": true,
+    "no_forced_release": true,
+    "contact_points_recorded": true,
+    "contact_points_sum_to_jaw_forces": true,
+    "ledge_block_impulse_share_and_mean": false,
+    "judged_blocks_for_every_lifted_body": true,
+    "body_in_tool_motion_bound": false,
+    "tool_lid_contact_bound": true,
+    "lid_contact_instrument_recorded": true
+  },
+  "scope": "grip_load_instruments: S0-2N verdict items 1 and 2 only",
+  "judged_blocks": 6777,
+  "failing_blocks": [
+    {
+      "uid": "A000",
+      "share": 0.9317548707937339,
+      "mean_ledge_weight_fraction": 0.6390272499966184
+    },
+    {
+      "uid": "A000",
+      "share": 0.8510055900625113,
+      "mean_ledge_weight_fraction": 0.7943235803318791
+    },
+    {
+      "uid": "A000",
+      "share": 0.8983877661140037,
+      "mean_ledge_weight_fraction": 0.7693121590592169
+    },
+    {
+      "uid": "B000",
+      "share": 0.7861428444205971,
+      "mean_ledge_weight_fraction": 0.7863918164581712
+    },
+    {
+      "uid": "B000",
+      "share": 0.6939607832339916,
+      "mean_ledge_weight_fraction": 0.6965083139637664
+    },
+    {
+      "uid": "B000",
+      "share": 0.7852816011403444,
+      "mean_ledge_weight_fraction": 0.7837247526203811
+    },
+    {
+      "uid": "B000",
+      "share": 1.0360211068809146,
+      "mean_ledge_weight_fraction": 0.6000245893482814
+    },
+    {
+      "uid": "B000",
+      "share": 0.949449923374503,
+      "mean_ledge_weight_fraction": 0.5721418534657582
+    },
+    {
+      "uid": "B000",
+      "share": 0.9333012049295063,
+      "mean_ledge_weight_fraction": 0.6787349077149412
+    },
+    {
+      "uid": "B000",
+      "share": 0.8332114458551595,
+      "mean_ledge_weight_fraction": 0.7027122373747651
+    },
+    {
+      "uid": "B000",
+      "share": 0.7979767844068977,
+      "mean_ledge_weight_fraction": 0.5580150787027524
+    },
+    {
+      "uid": "B000",
+      "share": 0.9193338198468409,
+      "mean_ledge_weight_fraction": 0.7651810915729444
+    },
+    {
+      "uid": "A001",
+      "share": 0.8753291302151539,
+      "mean_ledge_weight_fraction": 0.7429330689182023
+    },
+    {
+      "uid": "A001",
+      "share": 0.8372317051561147,
+      "mean_ledge_weight_fraction": 0.7427369793532768
+    },
+    {
+      "uid": "A001",
+      "share": 0.8699124803543076,
+      "mean_ledge_weight_fraction": 0.7162793648148571
+    },
+    {
+      "uid": "A001",
+      "share": 0.7665860655763299,
+      "mean_ledge_weight_fraction": 0.7483780641494975
+    },
+    {
+      "uid": "A001",
+      "share": 0.9379626810762924,
+      "mean_ledge_weight_fraction": 0.7852146251364598
+    },
+    {
+      "uid": "B001",
+      "share": 0.7781133691880454,
+      "mean_ledge_weight_fraction": 0.7903505144961148
+    },
+    {
+      "uid": "B001",
+      "share": 0.8822417148145222,
+      "mean_ledge_weight_fraction": 0.7707660087530421
+    },
+    {
+      "uid": "B001",
+      "share": 0.9280791828757508,
+      "mean_ledge_weight_fraction": 0.7976184970267551
+    }
+  ],
+  "failing_block_count": 69,
+  "judged_blocks_per_body": {
+    "A000": 651,
+    "A001": 649,
+    "A002": 650,
+    "A003": 651,
+    "A004": 651,
+    "A005": 270,
+    "B000": 651,
+    "B001": 651,
+    "B002": 651,
+    "B003": 651,
+    "B004": 651
+  },
+  "maximum_ledge_point_offset_from_start_of_step_poses_m": 0.000994701324566272,
+  "per_frame_ledge_share_min_max": [
+    -0.008006840017295624,
+    26.973819547540742
+  ],
+  "per_frame_side_friction_weight_fraction_min_max": [
+    -0.7049073298368362,
+    1.1181299037587384
+  ],
+  "carries": [
+    {
+      "uid": "A000",
+      "start_frame": 22199,
+      "end_frame": 23820,
+      "frames": 1622,
+      "maximum_motion_m": 0.00047806574431385877
+    },
+    {
+      "uid": "A000",
+      "start_frame": 32573,
+      "end_frame": 34860,
+      "frames": 2288,
+      "maximum_motion_m": 0.01213572399246479
+    },
+    {
+      "uid": "B000",
+      "start_frame": 40061,
+      "end_frame": 41682,
+      "frames": 1622,
+      "maximum_motion_m": 0.0007287902664896821
+    },
+    {
+      "uid": "B000",
+      "start_frame": 50429,
+      "end_frame": 52716,
+      "frames": 2288,
+      "maximum_motion_m": 0.011546553541439764
+    },
+    {
+      "uid": "A001",
+      "start_frame": 57927,
+      "end_frame": 59538,
+      "frames": 1612,
+      "maximum_motion_m": 0.00046992121973748704
+    },
+    {
+      "uid": "A001",
+      "start_frame": 68291,
+      "end_frame": 70578,
+      "frames": 2288,
+      "maximum_motion_m": 0.013691937330051787
+    },
+    {
+      "uid": "B001",
+      "start_frame": 75779,
+      "end_frame": 77400,
+      "frames": 1622,
+      "maximum_motion_m": 0.0007353509993674055
+    },
+    {
+      "uid": "B001",
+      "start_frame": 86159,
+      "end_frame": 88446,
+      "frames": 2288,
+      "maximum_motion_m": 0.009581815305204388
+    },
+    {
+      "uid": "A002",
+      "start_frame": 93649,
+      "end_frame": 95268,
+      "frames": 1620,
+      "maximum_motion_m": 0.0004662837049660418
+    },
+    {
+      "uid": "A002",
+      "start_frame": 104021,
+      "end_frame": 106308,
+      "frames": 2288,
+      "maximum_motion_m": 0.014849092363705444
+    },
+    {
+      "uid": "B002",
+      "start_frame": 111509,
+      "end_frame": 113130,
+      "frames": 1622,
+      "maximum_motion_m": 0.0008244708573375482
+    },
+    {
+      "uid": "B002",
+      "start_frame": 121883,
+      "end_frame": 124170,
+      "frames": 2288,
+      "maximum_motion_m": 0.009651389149002536
+    },
+    {
+      "uid": "A003",
+      "start_frame": 129371,
+      "end_frame": 130992,
+      "frames": 1622,
+      "maximum_motion_m": 0.00045083620463748364
+    },
+    {
+      "uid": "A003",
+      "start_frame": 139727,
+      "end_frame": 142014,
+      "frames": 2288,
+      "maximum_motion_m": 0.012204592394390918
+    },
+    {
+      "uid": "B003",
+      "start_frame": 147215,
+      "end_frame": 148836,
+      "frames": 1622,
+      "maximum_motion_m": 0.0007344032353443109
+    },
+    {
+      "uid": "B003",
+      "start_frame": 157589,
+      "end_frame": 159876,
+      "frames": 2288,
+      "maximum_motion_m": 0.010671418749920983
+    },
+    {
+      "uid": "A004",
+      "start_frame": 165077,
+      "end_frame": 166698,
+      "frames": 1622,
+      "maximum_motion_m": 0.0004515604204157568
+    },
+    {
+      "uid": "A004",
+      "start_frame": 175439,
+      "end_frame": 177726,
+      "frames": 2288,
+      "maximum_motion_m": 0.009791573451897715
+    },
+    {
+      "uid": "B004",
+      "start_frame": 182927,
+      "end_frame": 184548,
+      "frames": 1622,
+      "maximum_motion_m": 0.0007833444238365128
+    },
+    {
+      "uid": "B004",
+      "start_frame": 193307,
+      "end_frame": 195594,
+      "frames": 2288,
+      "maximum_motion_m": 0.010758893802649102
+    },
+    {
+      "uid": "A005",
+      "start_frame": 200795,
+      "end_frame": 202416,
+      "frames": 1622,
+      "maximum_motion_m": 0.0004499852106245738
+    }
+  ],
+  "maximum_contact_point_sum_error_N": 4.651701473790126e-06,
+  "missing_point_pairs": 0,
+  "contact_point_frames": 209024,
+  "maximum_tool_lid_contact_N": 0.0,
+  "maximum_tool_lid_contact_all_frames_N": 0.0,
+  "lids_touching_floor": [],
+  "hold_lock_events": 21,
+  "robot_or_production_performed": true,
+  "whole_testbed_qualified": false
+}

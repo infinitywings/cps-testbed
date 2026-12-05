@@ -1,0 +1,13 @@
+uids ['A000', 'A001', 'A002', 'A003', 'A004', 'A005', 'B000', 'B001', 'B002', 'B003', 'B004']
+messages 20 message-level fails []
+A000 ok [('reserve_original_body', 157710), ('commit_robot_delivery', 157740)] q_pick departed 159605
+A001 ok [('reserve_original_body', 336300), ('commit_robot_delivery', 336330)] q_pick departed 338190
+A002 ok [('reserve_original_body', 514950), ('commit_robot_delivery', 514980)] q_pick departed 516840
+A003 ok [('reserve_original_body', 693480), ('commit_robot_delivery', 693510)] q_pick departed 695370
+A004 ok [('reserve_original_body', 872040), ('commit_robot_delivery', 872070)] q_pick departed 873935
+A005 FAIL [] q_pick departed None
+B000 ok [('reserve_original_body', 246990), ('commit_robot_delivery', 247020)] q_pick departed 248880
+B001 ok [('reserve_original_body', 425640), ('commit_robot_delivery', 425670)] q_pick departed 427530
+B002 ok [('reserve_original_body', 604260), ('commit_robot_delivery', 604290)] q_pick departed 606150
+B003 ok [('reserve_original_body', 782790), ('commit_robot_delivery', 782820)] q_pick departed 784685
+B004 ok [('reserve_original_body', 961380), ('commit_robot_delivery', 961410)] q_pick departed 963270
