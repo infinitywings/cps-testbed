@@ -621,3 +621,17 @@ The offline test gains a source-text check that the block-C call site passes the
 **smoke_v7.** It runs on the same base, with no merge of 56ec70b, the same v2 build, and revisions 1 to 12b, under
 the runtime lock. If it stops before 600 s simulated for any other reason, the series ends and is reported without a
 further revision.
+
+### smoke_v7 (running; interim record, 5 December 00:50 local)
+
+smoke_v7 took the runtime lock at 17:53 on 4 December, after waiting 18 min. Revision 12b works: the run went through
+A000's boundary shipment at 475.6 s, where smoke_v5 and smoke_v6 stopped.
+
+| Local time | Simulated time | Fills (A/B) | Closures (A/B) | `failure.json` |
+|---|---|---|---|---|
+| 4 Dec 22:31 | 822 s | 8/8 | 7/7 | none |
+| 5 Dec 00:50 | 1,216 s | 10/9 | 9/8 | none |
+
+The run advances at about 2.8 simulated seconds per wall minute. The 36,000 s wall limit (`--maximum-wall-s`) will
+therefore end it at about 03:53 on 5 December, before the 3,500 s simulated limit. The final outcome, the readers and
+the evidence follow when it ends.
