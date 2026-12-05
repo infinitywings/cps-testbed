@@ -75,6 +75,7 @@ parser.add_argument('--boundary-supply',type=Path,help='Goal 2 M1 D4: boundary s
 parser.add_argument('--scrap-tray-exchange',action='store_true',help='S0-1N v4: a full Q502 scrap tray is exchanged (its lids leave the model) while Q502 is idle, parked and robot-clear')
 parser.add_argument('--grip-hold-lock',type=Path,help='S0-2N Amendment 2: declared self-locking jaw hold (configs/design/grip_hold_lock_v1.json)')
 parser.add_argument('--arm-velocity-feedforward',action='store_true',help='S0-2N Amendment 3: arm joint drives get the reference trajectory rate as velocity target')
+parser.add_argument('--ros2-arm-velocity-feedforward',action='store_true',help='Goal 2 M1e-a revision 14 (development only): on the ROS 2 path, arm joint drives get the rate of the reference the JointTrajectoryController follows as velocity target; the controller keeps the position targets')
 parser.add_argument('--drop-recovery',type=Path,help='S0-2N: declared drop tray, forced mid-carry release, grip-load instruments and controller drop recovery (configs/design/drop_recovery_v1.json)')
 parser.add_argument('--grip-load-instruments',type=Path,help='Goal 2 M1e-a: the S0-2N grip-load instruments alone, record only (jaw contact points; lid contacts with the jaws, the tool carrier and the floor), without the drop tray or the forced release (configs/design/grip_load_instruments_v1.json)')
 parser.add_argument('--development-unadmitted',action='store_true',help='Development diagnostic only: skip the source-matched Q502 preflight gates; the episode carries no qualification credit')
@@ -94,6 +95,11 @@ if args.drop_recovery and args.grip_load_instruments:raise ValueError('The drop 
 # Goal 2 M1 W3a (D5): caps 3,600 s / 36,000 s for every plan; 10,800 s / 129,600 s only for a declared S1 campaign plan.
 s1_caps=s1_campaign.check_horizon(args.maximum_sim_s,args.maximum_wall_s,args.order_count,plan)
 s1_plan=s1_campaign.check_profiles(plan,args,ROOT)
+# Goal 2 M1e-a revision 14 (docs/scenarios/S1_M1EA_D3_FEEDFORWARD_20261205_EN.md): opt-in, ROS 2 path only, not under S1 pins.
+if args.ros2_arm_velocity_feedforward:
+    if args.robot_control!='ros2_control':raise ValueError('The ROS 2 arm velocity feedforward needs --robot-control ros2_control')
+    if args.arm_velocity_feedforward:raise ValueError('Choose one arm velocity feedforward: --arm-velocity-feedforward is the native path only')
+    if s1_campaign.is_s1_plan(plan):raise ValueError('The ROS 2 arm velocity feedforward is development only; an S1 plan must declare it first')
 if not math.isfinite(args.record_period_s) or args.record_period_s<0 or args.record_period_s and args.record_period_s<plan['control_period_s']:
     raise ValueError('Native recording interval must be zero or at least the macro scan period')
 unload_path=args.unload_profile.resolve();unload_plan=json.loads(unload_path.read_text())
@@ -292,6 +298,9 @@ if args.drop_recovery:
     sources.append(drop_path);manifest['source_sha256'][drop_path.relative_to(ROOT).as_posix()]=sha(drop_path)
     manifest['drop_recovery']={'path':drop_path.relative_to(ROOT).as_posix(),'plan':drop_plan}
 if args.arm_velocity_feedforward:manifest['arm_velocity_feedforward']=True
+if args.ros2_arm_velocity_feedforward:
+    ff_path=ROOT/'sim/materialflow/arm_feedforward.py';sources.append(ff_path);manifest['source_sha256'][ff_path.relative_to(ROOT).as_posix()]=sha(ff_path)
+    manifest['ros2_arm_velocity_feedforward']=True
 hold_lock=None
 if args.grip_hold_lock:
     lock_path=args.grip_hold_lock.resolve();hold_lock=json.loads(lock_path.read_text())
@@ -483,6 +492,7 @@ def main():
         robot.job_bridge=robot_jobs
         if hold_lock:robot.tool.set_hold_lock(hold_lock)
         if args.arm_velocity_feedforward:robot.velocity_feedforward=True
+        if args.ros2_arm_velocity_feedforward:robot.ros2_velocity_feedforward=True
         handling=CellControl(InspectHandlingControl({**transfer_plan,**({'_drop_recovery':drop_plan} if drop_plan else {})}),unload_plan,order_count=args.order_count)
         if args.robot_path_preflight:handling=CyclePathSweepControl(transfer_plan,unload_plan)
         proof_control=ProofControl(proof_plan)
@@ -1213,6 +1223,7 @@ def main():
                 drop_tray_paths=tray_paths)
         if load_instruments:result.update(grip_load_instruments=True,maximum_tool_lid_contact_N=maximum_tool_lid_contact,lid_floor_contacts=lid_floor_contacts)
         if args.arm_velocity_feedforward:result.update(arm_velocity_feedforward=True)
+        if args.ros2_arm_velocity_feedforward:result.update(ros2_arm_velocity_feedforward=True)
         if hold_lock:result.update(grip_hold_lock=True,grip_hold_lock_events=robot.tool.lock_events)
         # S0-1N v3: the removals file exists even when nothing was removed (v2's boundary reader found no file).
         if boundary_sink:write('boundary_removals.json',boundary_removals)
