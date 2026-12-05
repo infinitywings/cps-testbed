@@ -166,3 +166,51 @@ further run. Revision 14 is not proposed for the coupled run unless criteria 1 t
   (`U_DEPART`). Disclosed with the rehearsal: in `U_OUT_HOVER` smoke_v7's median is already 0.39, so criterion 2
   discriminates on `U_DEPART` only. No threshold is changed. Readback:
   `docs/evidence/s1-m1ea-d3-20261205/diag_smoke_v7.json`.
+
+## 6. Interim reading of `ff_on_v1` and declaration of the control (written while `ff_on_v1` runs, before `ff_off_v1`)
+
+`ff_on_v1` acquired the runtime lock at about 05:31 and ran at about 7.5 simulated seconds per wall minute. At
+310 s simulated its single carried body had finished both carries. An early peek (a copy of the running attempt with
+only complete stream lines, under the session scratch folder, not evidence) gave the numbers below; the final values
+come from the finished attempt in section 7.
+
+- **Deviation, disclosed.** The order was carried from filler B: the body is `B000`, not `A000` as written in
+  section 4. The route is the GOOD one (`U_Q_CLEAR`, `U_DEPART`, `U_OUT_HOVER`, `U_OUT_LOW` to the outbound
+  receiver), so the unload carry is the D1 one. Load carry frames 23657 to 25278, unload carry 34025 to 36312
+  (ends at 302.6 s simulated).
+- **Criteria 1 to 3 (peek).** In-tool motion 0.046 mm (load) and 0.050 mm (unload); smoke_v7 had 9.6 to 14.9 mm on
+  every unload carry. Friction-ratio median 0.088 (`U_DEPART`) and 0.080 (`U_OUT_HOVER`); RMS carrier-rate
+  difference along x 1.0 and 2.0 mm/s. The ledge-share check passes.
+- **Criterion 4 fails as declared.** The velocity target read back after each step is 0.0 on every frame while the
+  command reaches 1.57 rad/s: the largest readback error equals the largest command. The failure is kept. Diagnosis
+  from the run's own data: the readback is taken after the physics step, when the `IsaacSimSystem` write of the
+  post-step has already replaced the articulation's targets for the next step (its strings name
+  `write_position_targets` and "reading current targets ... commands dropped this step"; the plugin's source is not
+  available, so the exact write is inferred). The target set in the pre-step is therefore not observable through
+  this readback, and the declared check cannot show whether it acted during the step. It is a defect of the
+  rehearsal check, not evidence that the feedforward works.
+- **What the run shows instead (report only, added here after the failure).** If the PD drive sees a zero velocity
+  target, its damping term opposes the motion and the PhysX joint velocity departs from the encoder's
+  finite-difference velocity; with an effective feedforward it does not. New reader function
+  `joint_velocity_consistency` in `setup/diag_d3_feedforward.py` (RMS of PhysX minus encoder joint velocity on moving
+  frames, |encoder v| > 0.02 rad/s, per joint, per motion group), rehearsed on smoke_v7 (read-only):
+
+  | Group | smoke_v7, no feedforward (joints 0, 1, 2, 3, 5; rad/s) | `ff_on_v1` peek |
+  | --- | --- | --- |
+  | approach (`HOME`, `PICK_*`) | 0.244, 0.217, 0.143, 0.111, 0.207 | 0.017, 0.020, 0.008, 0.006, 0.016 |
+  | load carry and retract | 0.206, 0.092, 0.093, 0.106, 0.222 | 0.005, 0.010, 0.005, 0.010, 0.004 |
+  | unload carry and retract | 0.211, 0.163, 0.109, 0.109, 0.238 | 0.005, 0.006, 0.002, 0.008, 0.004 |
+
+  This is consistent with the feedforward acting during the step, but smoke_v7 is not a matched control: it ran
+  the coupled D1 plant (PLC, job bridge, native line), not this smoke configuration.
+
+**Control declared.** Because criterion 4 failed, the series would end here (section 4). The diagnosis above cannot
+attribute the change to revision 14 without a run that differs only in the flag, so the matched control is the
+diagnostic step, declared now and run once: `ff_off_v1`, the same launcher and arguments without
+`-Feedforward`, with `-MaxSimS 340` (37 s after `ff_on_v1`'s unload carry ended; section 4 allows at least 20 s).
+It queues on the runtime lock behind `ff_on_v1`. Its readers are the same as `ff_on_v1`'s. Expected if revision 14
+is the cause: the PhysX-minus-encoder joint-velocity RMS near the smoke_v7 values (above 0.05 rad/s on the moving
+joints) and an unload in-tool motion above 1 mm. If the control instead also shows small values, the change comes
+from the smoke configuration and revision 14 is not shown. Criterion 4 stays failed whatever the control shows; a
+corrected mechanism check (reading the target in the pre-step, after it is set) would be a new declared check
+before any further run. `ff_on_v1` keeps its full 600 s horizon.

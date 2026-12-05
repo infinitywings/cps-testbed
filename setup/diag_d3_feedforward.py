@@ -101,6 +101,31 @@ def feedforward(folder):
             'maximum_abs_command_rad_s': peak, 'maximum_readback_minus_command_rad_s': err}
 
 
+def joint_velocity_consistency(folder):
+    """Section 6 (declared after the criterion-4 readback failed): per motion group, the RMS difference between the
+    PhysX joint velocity and the encoder (finite-difference) joint velocity over moving frames (|encoder v| > 0.02
+    rad/s), per joint. A PD drive with a zero velocity target damps the PhysX velocity against the motion; an
+    effective feedforward removes that difference."""
+    groups = {'approach': ('HOME', 'PICK_HOVER', 'PICK_LOW', 'PICK_CONTACT'), 'load': PHASES['load'] + ('Q_RETRACT', 'Q_SAFE'),
+              'unload': ('U_Q_HOVER', 'U_Q_LOW', 'U_Q_CONTACT') + PHASES['unload'] + ('U_OUT_RETRACT',)}
+    acc = {g: [] for g in groups}
+    for v in rows(folder / 'handling_physics_witnesses.jsonl.gz'):
+        rb = v['robot'];name = phase(rb.get('motion_token'))
+        for g, names in groups.items():
+            e = rb.get('joint_encoder_velocities_rad_s')  # no encoder rate yet on the first frame after a reset
+            if name in names and e is not None and len(e) == len(rb['joint_velocities']) and None not in e:
+                acc[g].append((rb['joint_velocities'], e))
+    out = {}
+    for g, pairs in acc.items():
+        if not pairs:continue
+        V = np.array([p[0] for p in pairs]);E = np.array([p[1] for p in pairs]);res = []
+        for j in range(V.shape[1]):
+            m = np.abs(E[:, j]) > .02
+            res.append(None if m.sum() < 20 else round(float(np.sqrt(((V[m, j] - E[m, j]) ** 2).mean())), 4))
+        out[g] = {'frames': len(pairs), 'rms_physx_minus_encoder_velocity_rad_s': res}
+    return out
+
+
 def position_targets(folder):
     worst = 0.;n = 0
     for r in rows(folder / 'ros2_control_trace.jsonl.gz'):
@@ -124,6 +149,7 @@ def main():
                     'rms_x_max_mm_s': float(np.max([v['rms_rate_minus_physx_velocity_mm_s'][0] for v in vals])),
                     'friction_ratio_median_of_medians': float(np.median([v['friction_ratio_median'] for v in vals if v['friction_ratio_median'] is not None])),
                     'friction_ratio_max': float(np.max([v['friction_ratio_max'] for v in vals if v['friction_ratio_max'] is not None]))}
+    out['joint_velocity_consistency'] = joint_velocity_consistency(a.folder)
     if not a.skip_traces:
         out['feedforward_record'] = feedforward(a.folder);out['position_targets'] = position_targets(a.folder)
     a.output.write_text(json.dumps(out, indent=1), encoding='utf-8')
