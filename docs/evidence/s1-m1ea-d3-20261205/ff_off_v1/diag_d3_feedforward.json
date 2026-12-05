@@ -1,0 +1,267 @@
+{
+ "carries": [
+  {
+   "uid": "B000",
+   "start_frame": 23657,
+   "kind": "load",
+   "frames": 1622,
+   "maximum_in_tool_motion_mm": 0.8591170503461815,
+   "phases": {
+    "PICK_CLEAR": {
+     "frames": 218,
+     "net_motion_x_mm": -0.3314308098030626,
+     "peak_carrier_rate_mm_s": [
+      0.3,
+      0.3,
+      36.7
+     ],
+     "rms_rate_minus_physx_velocity_mm_s": [
+      9.1,
+      10.0,
+      31.3
+     ],
+     "max_rate_minus_physx_velocity_mm_s": [
+      18.2,
+      19.7,
+      61.7
+     ],
+     "friction_ratio_median": 0.09970980120336943,
+     "friction_ratio_p99": 0.6551803844486119,
+     "friction_ratio_max": 0.6974992628471012
+    },
+    "Q_HOVER": {
+     "frames": 786,
+     "net_motion_x_mm": -0.17268189175910903,
+     "peak_carrier_rate_mm_s": [
+      11.2,
+      316.4,
+      5.5
+     ],
+     "rms_rate_minus_physx_velocity_mm_s": [
+      16.0,
+      161.2,
+      31.4
+     ],
+     "max_rate_minus_physx_velocity_mm_s": [
+      51.6,
+      263.5,
+      65.2
+     ],
+     "friction_ratio_median": 0.3030511305341831,
+     "friction_ratio_p99": 0.6784397432126239,
+     "friction_ratio_max": 0.6973349912134581
+    },
+    "Q_LOW": {
+     "frames": 618,
+     "net_motion_x_mm": 0.00981290176411086,
+     "peak_carrier_rate_mm_s": [
+      0.3,
+      0.3,
+      47.7
+     ],
+     "rms_rate_minus_physx_velocity_mm_s": [
+      2.1,
+      11.3,
+      28.4
+     ],
+     "max_rate_minus_physx_velocity_mm_s": [
+      4.2,
+      16.3,
+      44.0
+     ],
+     "friction_ratio_median": 0.21224366860801408,
+     "friction_ratio_p99": 0.31275170800295343,
+     "friction_ratio_max": 0.3139026300718548
+    }
+   }
+  },
+  {
+   "uid": "B000",
+   "start_frame": 34031,
+   "kind": "unload",
+   "frames": 2288,
+   "maximum_in_tool_motion_mm": 11.573917949799688,
+   "phases": {
+    "U_Q_CLEAR": {
+     "frames": 218,
+     "net_motion_x_mm": 0.004050840650581932,
+     "peak_carrier_rate_mm_s": [
+      0.2,
+      0.2,
+      36.8
+     ],
+     "rms_rate_minus_physx_velocity_mm_s": [
+      1.0,
+      5.1,
+      5.3
+     ],
+     "max_rate_minus_physx_velocity_mm_s": [
+      1.3,
+      7.7,
+      15.8
+     ],
+     "friction_ratio_median": 0.11659568394908751,
+     "friction_ratio_p99": 0.21455642245624035,
+     "friction_ratio_max": 0.23254535060563075
+    },
+    "U_DEPART": {
+     "frames": 666,
+     "net_motion_x_mm": 3.512993978423904,
+     "peak_carrier_rate_mm_s": [
+      171.4,
+      22.8,
+      26.1
+     ],
+     "rms_rate_minus_physx_velocity_mm_s": [
+      96.7,
+      12.8,
+      16.6
+     ],
+     "max_rate_minus_physx_velocity_mm_s": [
+      171.3,
+      41.6,
+      38.0
+     ],
+     "friction_ratio_median": 0.5946979423396589,
+     "friction_ratio_p99": 0.6644898815573269,
+     "friction_ratio_max": 0.6817967474470474
+    },
+    "U_OUT_HOVER": {
+     "frames": 786,
+     "net_motion_x_mm": 5.010459421765,
+     "peak_carrier_rate_mm_s": [
+      119.9,
+      276.3,
+      46.9
+     ],
+     "rms_rate_minus_physx_velocity_mm_s": [
+      58.2,
+      148.6,
+      53.7
+     ],
+     "max_rate_minus_physx_velocity_mm_s": [
+      140.2,
+      357.3,
+      182.2
+     ],
+     "friction_ratio_median": 0.3585053368847694,
+     "friction_ratio_p99": 0.6999223324216043,
+     "friction_ratio_max": 0.7067558013798312
+    },
+    "U_OUT_LOW": {
+     "frames": 618,
+     "net_motion_x_mm": 0.006129061617288212,
+     "peak_carrier_rate_mm_s": [
+      0.2,
+      0.7,
+      47.6
+     ],
+     "rms_rate_minus_physx_velocity_mm_s": [
+      2.3,
+      10.8,
+      6.7
+     ],
+     "max_rate_minus_physx_velocity_mm_s": [
+      4.0,
+      16.9,
+      11.6
+     ],
+     "friction_ratio_median": 0.15809250260091878,
+     "friction_ratio_p99": 0.2233973483344799,
+     "friction_ratio_max": 0.2327075658760908
+    }
+   }
+  }
+ ],
+ "pooled": {
+  "PICK_CLEAR": {
+   "carries": 1,
+   "rms_x_mean_mm_s": 9.1,
+   "rms_x_max_mm_s": 9.1,
+   "friction_ratio_median_of_medians": 0.09970980120336943,
+   "friction_ratio_max": 0.6974992628471012
+  },
+  "Q_HOVER": {
+   "carries": 1,
+   "rms_x_mean_mm_s": 16.0,
+   "rms_x_max_mm_s": 16.0,
+   "friction_ratio_median_of_medians": 0.3030511305341831,
+   "friction_ratio_max": 0.6973349912134581
+  },
+  "Q_LOW": {
+   "carries": 1,
+   "rms_x_mean_mm_s": 2.1,
+   "rms_x_max_mm_s": 2.1,
+   "friction_ratio_median_of_medians": 0.21224366860801408,
+   "friction_ratio_max": 0.3139026300718548
+  },
+  "U_Q_CLEAR": {
+   "carries": 1,
+   "rms_x_mean_mm_s": 1.0,
+   "rms_x_max_mm_s": 1.0,
+   "friction_ratio_median_of_medians": 0.11659568394908751,
+   "friction_ratio_max": 0.23254535060563075
+  },
+  "U_DEPART": {
+   "carries": 1,
+   "rms_x_mean_mm_s": 96.7,
+   "rms_x_max_mm_s": 96.7,
+   "friction_ratio_median_of_medians": 0.5946979423396589,
+   "friction_ratio_max": 0.6817967474470474
+  },
+  "U_OUT_HOVER": {
+   "carries": 1,
+   "rms_x_mean_mm_s": 58.2,
+   "rms_x_max_mm_s": 58.2,
+   "friction_ratio_median_of_medians": 0.3585053368847694,
+   "friction_ratio_max": 0.7067558013798312
+  },
+  "U_OUT_LOW": {
+   "carries": 1,
+   "rms_x_mean_mm_s": 2.3,
+   "rms_x_max_mm_s": 2.3,
+   "friction_ratio_median_of_medians": 0.15809250260091878,
+   "friction_ratio_max": 0.2327075658760908
+  }
+ },
+ "joint_velocity_consistency": {
+  "approach": {
+   "frames": 23207,
+   "rms_physx_minus_encoder_velocity_rad_s": [
+    0.6401,
+    0.3984,
+    0.2726,
+    0.1455,
+    null,
+    0.7892
+   ]
+  },
+  "load": {
+   "frames": 8076,
+   "rms_physx_minus_encoder_velocity_rad_s": [
+    0.2133,
+    0.1099,
+    0.1188,
+    0.1053,
+    null,
+    0.2216
+   ]
+  },
+  "unload": {
+   "frames": 6036,
+   "rms_physx_minus_encoder_velocity_rad_s": [
+    0.2125,
+    0.1648,
+    0.1089,
+    0.1082,
+    null,
+    0.2419
+   ]
+  }
+ },
+ "feedforward_record": null,
+ "position_targets": {
+  "frames": 40800,
+  "maximum_position_target_minus_reference_rad": 1.205825101990854e-07
+ }
+}

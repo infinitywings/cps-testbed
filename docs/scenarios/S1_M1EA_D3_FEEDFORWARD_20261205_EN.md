@@ -214,3 +214,55 @@ joints) and an unload in-tool motion above 1 mm. If the control instead also sho
 from the smoke configuration and revision 14 is not shown. Criterion 4 stays failed whatever the control shows; a
 corrected mechanism check (reading the target in the pre-step, after it is set) would be a new declared check
 before any further run. `ff_on_v1` keeps its full 600 s horizon.
+
+## 7. Outcome (both runs finished; readers on the stored attempts)
+
+**Runs.** `ff_on_v1`: one attempt, 66.8 wall minutes, exit 0, `ORDERS_COMPLETE` with the component endpoint met at
+488.7 s simulated (before the 600 s cap), no `failure.json`. `ff_off_v1`: one attempt, queued on the runtime lock
+behind `ff_on_v1`, 43.2 wall minutes, stopped at the declared 340 s horizon with the order already complete
+(`ORDERS_COMPLETE`, no fault, no `failure.json`); its exit code is 1 only because the component endpoint's stability
+window was not reached before the shortened horizon. Both carried `B000` on the GOOD route (section 6). Load carry
+frames 23657 to 25278 in both; unload carry 34025 to 36312 (on) and 34031 to 36318 (off).
+
+| Quantity (free-carry frames of `B000`) | `ff_on_v1` | `ff_off_v1` (control) | smoke_v7 (D1, no feedforward) |
+| --- | --- | --- | --- |
+| In-tool motion, load carry (mm) | 0.046 | 0.859 | 0.45 to 0.82 |
+| In-tool motion, unload carry (mm) | 0.050 | 11.57 | 9.6 to 14.9 |
+| Net x motion in `U_DEPART` / `U_OUT_HOVER` (mm) | -0.001 / 0.004 | 3.51 / 5.01 | |
+| Friction-ratio median, `U_DEPART` / `U_OUT_HOVER` | 0.088 / 0.080 | 0.595 / 0.359 | 0.59 / 0.39 |
+| RMS carrier rate minus PhysX velocity along x, `U_DEPART` / `U_OUT_HOVER` (mm/s) | 1.0 / 2.0 | 96.7 / 58.2 | 96.1 / 57.9 |
+| PhysX minus encoder joint velocity RMS, unload (joints 0, 1, 2, 3, 5; rad/s) | 0.005, 0.006, 0.002, 0.008, 0.004 | 0.213, 0.165, 0.109, 0.108, 0.242 | 0.211, 0.163, 0.109, 0.109, 0.238 |
+| Same, approach (`HOME`, `PICK_*`) | 0.017, 0.020, 0.008, 0.006, 0.016 | 0.640, 0.398, 0.273, 0.146, 0.789 | 0.244, 0.217, 0.143, 0.111, 0.207 |
+| `audit_filled_grip` | passed (all 14 checks) | failed: `body_in_tool_motion_bound`, `ledge_block_impulse_share_and_mean` (12 of 651 blocks) | failed |
+| Ledge share per frame, min to max | 0.94 to 1.12 | -0.00005 to 2.77 | |
+| Side-friction weight fraction, min to max | -0.13 to 0.07 | -0.50 to 0.85 | |
+| Largest position target minus controller reference (rad) | 1.2e-7 | 1.2e-7 | 1.2e-7 |
+| Tool-lid contact, lids on floor | 0 N, none | 0 N, none | |
+
+**Verdict on the declared criteria (`ff_on_v1`).**
+
+1. In-tool motion below 1 mm on both carries: **passes** (0.046 and 0.050 mm).
+2. Friction-ratio median at most 0.4 in `U_DEPART` and `U_OUT_HOVER`: **passes** (0.088 and 0.080).
+3. RMS rate difference at most 25 mm/s in both phases: **passes** (1.0 and 2.0 mm/s).
+4. Mechanism rehearsal: **fails as declared** and stays failed. The velocity-target readback is 0.0 on every frame
+   (largest readback error 1.569 rad/s, equal to the largest command), for the reason in section 6. The other two
+   parts hold: every one of the 19 motions has a nonzero command (smallest peaks 0.008 and 0.011 rad/s, in the
+   contact moves `PICK_CONTACT` and `U_Q_CONTACT`; `HOME:startup` 3.8e-6 rad/s), and the position target equals the
+   controller reference within 1.2e-7 rad.
+5. No regression: **passes** (no `failure.json`, lid contact bound and lid-floor checks pass).
+
+**Attribution.** The matched control differs only in the flag and reproduces smoke_v7's D3 signature: the unload
+slip (11.6 mm), the `U_DEPART` friction ratio (0.595) and the rate differences (96.7 and 58.2 mm/s), and the
+drive's velocity deficit in every motion group. With the flag all of these vanish. The effect is therefore
+revision 14's, and the feedforward acts during the physics step even though the post-step readback shows 0.0.
+Section 1's inference (the slip is driven by the PhysX velocity of the PD-damped tool lagging the kinematic
+carrier rate along the ledge axis) is now supported by an intervention on this configuration.
+
+**Not shown.** The coupled D1 configuration (PLC cell control, job bridge, native line), more than one carry, and
+filler A. Criterion 4 as declared is not met, so section 4's rule holds: revision 14 is not yet proposed for the
+coupled run. What remains is a mechanism check that can observe the target during the step, declared before use:
+read `get_dof_velocity_targets` in the pre-step immediately after `set_dof_velocity_targets` (and, as a second
+witness, keep the joint-velocity consistency of this section with a declared bound, for example at most 0.03 rad/s
+on every moving joint). Evidence: `docs/evidence/s1-m1ea-d3-20261205/ff_on_v1/` and `.../ff_off_v1/`
+(`filled_grip_readback.json`, `diag_d3_feedforward.json`, `run_summary.json`); raw streams stay under the ignored
+`outputs/d3ff_20261205/`.
