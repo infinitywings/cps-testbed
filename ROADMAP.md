@@ -47,7 +47,8 @@ run in this order; within a milestone, independent items run in parallel.
         Still open:
         - the plant-PLC regeneration for the S1 plan;
         - wiring the stop schedule into the native and robot-cycle drivers;
-        - the F1-RH run that admits release-hold plans.
+        - the F1-RH run that admits release-hold plans: v1 (4 December) failed on the replay-reference
+          energy limit only (5.144 J against 5 J; release-hold checks all passed); diagnosis and v2 pending.
         Original text: One episode on one clock with
         the H-fix wet plant (`SLT-HFIX`), the wet and dry PLCs, and the Isaac dry cell
         using the frozen dry profiles. Gate C ran on the pre-H-fix plant (review R17).

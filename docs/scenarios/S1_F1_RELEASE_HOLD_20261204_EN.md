@@ -163,6 +163,46 @@ No `plc/` program, generator, frozen identity or recorded F1 run is touched. Wit
 plan is now refused by the mode check ("needs an F1 run of its own mode (F1-RH ...)") before the source pin
 is reached; the dev1 plan (no release hold) is admitted exactly as under revision 9.
 
+## F1-RH v1 result (4 December, read 5 December): failed, on the reference energy limit only
+
+The launcher ran at `56ec70b` (lock acquired after a 256 min wait), every step exit 0: 23 unit tests,
+the native run to 6,826.5 s (68 packages), its replay reference, the F1 reader and the release-hold reader.
+`f1rh_gate_v1/gate.json`: `release_hold_gate_passed: false`, because `filling_gate_passed: false`.
+
+- **The one failing check.** F1 reader `reference_passed: false`. Maximum energy deviation from the
+  replay reference: 5.144 J, against the 5 J limit.
+  - Every other reference maximum is inside its limit. Mass 8.2e-6 kg (limit 1e-5), tracer 9.9e-12 kg,
+    pressure 0.015 Pa, flow 1.2e-6 kg/s, temperature 4.2e-5 K.
+  - Applied commands are identical outside staged ticks (`applied_max_abs` 0). The reference hash and the
+    row count match.
+- **Every other F1 check passed.** Transport, receipts, mass/tracer/energy balances, protection,
+  recipe outcome, packages and purges.
+- **Every release-hold check passed.**
+  - Hold log evidence and plan match.
+  - No reactor -> buffer transfer while held (0.0 kg on both lines).
+  - Line 1 was held for 168.3 s, line 2 for 122.4 s.
+  - Receiver at release: 1.236 and 1.269 kg.
+  - First package after the changeover (report only): -0.016 and +0.012 from the recipe share.
+- **Where the excess comes from** (diagnostic, report only, on the stored run).
+  - The deviation is a ramp in one 37 s window. It runs from 4,281.8 s, where hot-utility valves
+    `applied[26]` and `applied[28]` open on both lines, to 4,319.3 s, where they close.
+  - Line 2's filling heads were moving in the same window.
+  - Delivered hot-utility heat differs by about 0.01 W out of about 7 kW on each line. Integrated over the
+    window, that gives +5.1 J in `hot.storedEnergy` and -3.3 J in `line[2].reactor.energy`. It settles at
+    about 1.1 J after the window.
+  - Relative to the 1.38e7 J hot store, this is 3.7e-7. Reactor temperatures differ by at most 3.4e-5 K.
+  - Native build and replay both use DASSL at tolerance 1e-9.
+  - Earlier F1-family runs stayed at or below 0.54 J (DC1 v1 0.31 J, RQ1 v1 0.52 J, CL1 v1 0.54 J). This
+    run is the first in which simultaneous filling and hot-utility heating on both lines integrates
+    differently between the co-simulated native run and the replay.
+- **Classification.** A genuine failure of the preregistered reference criterion, not a reader fault. The
+  reader computes exactly what was declared. The result is kept. Nothing in v1 is re-read to a pass, and
+  the 5 J limit is not changed for v1.
+
+A report-only replay of the same consumed transactions at tolerance 1e-10
+(`outputs/s1_f1rh_20261204/diag_reference_tol1e10_reportonly`) separates replay-side from native-side
+integration error before any v2 is declared.
+
 ## Not claimed
 
 F1-RH qualifies the release-hold controller mode on the native plant under the F1 reader. It is not a

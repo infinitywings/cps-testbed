@@ -156,14 +156,28 @@ launcher `setup/launch_f1rh_20261204.ps1` (runtime lock held) is ready and has n
 - **Shared resources.** `setup/runtime_lock.ps1` is one machine-wide exclusive lock for
   the OpenPLC runtime, the wet endpoint and Isaac; every launcher holds it for its run.
 
+**F1-RH v1 failed on the reference energy limit only (read 5 December).**
+- The release-hold behaviour passed every check: holds before releases, no reactor -> buffer transfer
+  while held, receiver at release 1.24 and 1.27 kg, first packages after the changeover within 0.016 of
+  the recipe share.
+- The F1 reader's replay-reference energy maximum was 5.144 J against the 5 J limit. All other F1
+  checks passed.
+- The excess is a 37 s ramp, 4,281.8 to 4,319.3 s, while both lines' hot-utility valves were open and
+  line 2 was filling. That is 3.7e-7 of the hot store; earlier F1-family runs stayed at or below 0.54 J.
+- Classified as a genuine criterion failure, not a reader fault, and kept. A report-only 1e-10 replay
+  is separating replay-side from native-side error before a v2 is declared
+  (`docs/scenarios/S1_F1_RELEASE_HOLD_20261204_EN.md`).
+- M1e-a smoke_v7 (revision 12b) passed the smoke_v5/v6 fault at 475.6 s and was still running at
+  1,216 s simulated; it ends at its 36,000 s wall limit.
+
 **Timeline and wiki published (4 December).** The PI approved the estimated gate dates.
 - Due dates are set on every milestone: G0 3 Dec, G2 and G4 31 Dec, G1 15 Jan, G5 5 Feb, G6 26 Feb,
   G7 26 Mar and Study 1 30 Jun. G3 is dated 19 Nov.
 - Stale milestone descriptions were updated (G0, G1, G2). G0 issues #6, #8 and #9 were closed with
   their evidence commits, and the G0 milestone was closed.
 - The "PlantArena roadmap" GitHub project (#3) has a Timeline view: Start and Target dates for each
-  open gate issue plus #9, with milestone markers. It is linked to the repository and is still
-  private until the PI switches its visibility.
+  open gate issue plus #9, with milestone markers. It is linked to the repository and was made
+  public on 4 December at the PI's request (it opens without sign-in).
 - A seven-page wiki is published (Home, Architecture, Running, Gates and Roadmap, Evidence and
   Acceptance, Glossary, sidebar). README and ROADMAP link to both; ROADMAP has the dated table.
 

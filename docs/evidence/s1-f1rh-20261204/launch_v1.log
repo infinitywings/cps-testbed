@@ -1,0 +1,12 @@
+runtime lock busy; f1rh_v1 waits (Windows side only)
+runtime lock acquired by f1rh_v1 after 256 min
+== F1-RH v1 2026-12-04T17:32:01.1488813-05:00 at 56ec70b72f1b0289a3794594664dbacf81d431ea
+tests exit 0
+f1rh_v1_run exit 0
+native end 6827 s
+f1rh_v1_replay exit 0
+f1rh_v1_reference exit 0
+f1rh_audit_v1 exit 0
+f1rh_gate_v1 exit 0
+== done 2026-12-04T17:52:13.6409436-05:00
+runtime lock released
