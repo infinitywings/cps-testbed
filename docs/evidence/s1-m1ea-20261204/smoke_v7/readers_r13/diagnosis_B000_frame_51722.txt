@@ -1,0 +1,20 @@
+robot keys ['frame', 'joints', 'joint_velocities', 'joint_targets', 'flange', 'base', 'tool', 'joint_encoder_velocities_rad_s', 'settling_velocity_sensor', 'motion_token', 'motion_done', 'motion_pose_error_m_rad', 'grip_load_kg', 'jaw_strokes_m', 'jaws_closed', 'jaws_open', 'source_workspace_clear', 'jaw_normal_forces_N', 'jaw_friction_forces_N', 'predicted_grasp_world', 'mode', 'actual_ROS2_control', 'ros2_reference_targets', 'jaw_contact_points']
+body keys ['body_path', 'position_world_m', 'orientation_wxyz', 'velocity', 'aabb_min_world_m', 'aabb_max_world_m', 'aabb_min_cell_m', 'aabb_max_cell_m', 'position_cell_m', 'support_forces_N', 'mechanism_contact_forces_N', 'handling_contact_forces_N', 'friction_forces_N']
+  body_path /World/Bodies/B000
+  position_world_m [-0.15060938894748688, 0.5105244517326355, 1.0120106935501099]
+  orientation_wxyz [0.9083824157714844, 0.0004331209638621658, 0.000316035671858117, 0.4181400239467621]
+  velocity [-0.11837958544492722, 0.15788251161575317, -0.1937095671892166, -1.1932125091552734, -1.0288408994674683, 0.018489690497517586]
+  aabb_min_world_m [-0.24825196412752937, 0.41071151130027667, 0.971930689986291]
+  aabb_max_world_m [-0.05296681376744439, 0.6103373921649943, 1.0520906971139288]
+  aabb_min_cell_m [-0.24825196412752937, 0.41071151130027667, 0.2919306899862909]
+  aabb_max_cell_m [-0.05296681376744439, 0.6103373921649943, 0.3720906971139287]
+  position_cell_m [-0.15060938894748688, 0.5105244517326355, 0.3320106935501098]
+  support_forces_N {}
+  mechanism_contact_forces_N {}
+  handling_contact_forces_N {'ROBOT_JAW_MINUS': [-1.6045252084732056, 1.4265424013137817, 6.973227500915527], 'ROBOT_JAW_PLUS': [0.5850184559822083, -0.49867212772369385, 0.6980804204940796]}
+  friction_forces_N {'ROBOT_JAW_MINUS': [3.317014694213867, 2.64397931098938, -0.7378866076469421], 'ROBOT_JAW_PLUS': [-0.06635645776987076, -0.33587050437927246, -0.38230425119400024]}
+dt 0.008333333333333333
+dp [-0.0018486231565475464, 0.0011901259422302246, 0.0005127191543579102] |dp| 0.002257584608500573
+v*dt [-0.0009864965453743935, 0.0013156875967979432, -0.0016142463932434718]
+previous velocity [-0.1358509510755539, 0.13475923240184784, -0.16016201674938202, -0.041524551808834076, 0.6635063886642456, -0.32599779963493347]
+orientation previous [0.9088901877403259, -0.0006081202300265431, 0.0024817311204969883, 0.4170278310775757] now [0.9083824157714844, 0.0004331209638621658, 0.000316035671858117, 0.4181400239467621]

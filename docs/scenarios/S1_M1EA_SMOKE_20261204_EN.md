@@ -764,3 +764,121 @@ The first `dock_full` was not reached: at 148.8 s per shipment the collection ch
 5. **A dock_full test.** The first `dock_full` needs a slower collection rest or a shorter dock in a declared test
    variant, or a run longer than about 1 h simulated. At about 2.8 simulated seconds per wall minute, 3,500 s
    simulated needs about 21 h of wall time.
+
+## Third continuation (5 December, after merge 71caefb): reader revision 13 and the smoke_v7 re-read
+
+The branch was fast-forwarded to `codex/native-factory-loop` at 71caefb. This continuation changes readers and the
+launcher's reader list only. Plant, PLC and driver behaviour stay as they are. There is no new run and no runtime
+lock: the stored `smoke_v7` is re-read into `smoke_v7_readers_r13/`.
+
+**Revision 13 (declared here, before any code change).**
+
+- **13a, finding 11, `setup/audit_dry_plc_trace.py`.** The expected sequence of transaction `i` (0-based) becomes
+  `i % 65535 + 1`, the 16-bit wrap of `DryPLCLoop` (`self.sequence % 65535 + 1`). Everything else in
+  `one_transaction_per_block_scan_in_order` stays the same: the frame and block schedule, and the tolerance of 3
+  missing trailing transactions. On a run with fewer than 65,536 transactions the two forms are identical.
+- **13b, finding 12, `setup/gate_c_evidence.py`.** A witness pair becomes receipt-only, and is flagged
+  `end_of_record: true`, when both of these hold:
+  - its command is closer to the end of the recorded trace than its response bound;
+  - no response is recorded.
+
+  The end of the trace is the last macro sample for belts, filler mechanisms, dosing heads and robot goals, and the
+  last `line_res.csv` row for wet valves, which are timed in native seconds. A pair that did respond is still judged
+  on its latency, so revision 13b can only turn an unjudgeable pair into receipt-only. It cannot hide a late response,
+  because inside that window any response would already be within the bound. The wet-valve receipt check and the
+  robot target-leaves-hold check still cover every pair. `setup/audit_gate_c.py` is unchanged: it already skips
+  receipt-only pairs when it judges bounds.
+- **13c, finding 13, `setup/launch_m1ea_20261204.ps1`.** The two standalone readers `audit_native_filling.py` and
+  `audit_native_packaging.py` are dropped from the D1 reader list, and the robot-cycle reader stands in for them. It
+  runs the same two audits with `robot_cycle=True` and reports them under `packaging` and `packaging.filling`. The
+  alternative, a `--robot-cycle` flag, was not chosen because dropping changes the least:
+  - no reader file changes, so no reader hash recorded in earlier evidence changes;
+  - the S0 launchers keep calling these readers on their own scopes, where they are correct.
+
+  The audit step also gains a `-Readers` folder name (default `<series>_readers`, as before), so the re-read does not
+  overwrite the first reading.
+
+**Rehearsal (before the re-read).** The passing gate-C run `plant_gc_20261118/gc_v3`, with 40,885 dry transactions,
+is re-read with the changed dry-PLC and gate-C readers. Its verdicts and counts must stay the same:
+
+- dry PLC passes;
+- gate C passes, with the same judged counts per witness.
+
+**Offline tests.** `tests/test_m1ea_reader_r13.py` rebuilds both findings:
+
+- 13a: a synthetic trace that wraps at 65,535 fails under the old rule and passes under 13a;
+- 13b: smoke_v7's two belt pairs at 1,741.8 s fail the bound under the old rule and become receipt-only under 13b. A
+  late response and a missing response in the middle of the record are still judged and still fail.
+
+**Robot-cycle diagnosis (item 4).** Both undiagnosed checks are diagnosed from the stored data before anything else
+is changed. Only a reader defect is added to revision 13, and it is declared here before it is applied.
+
+**Robot-cycle diagnosis (from the stored smoke_v7 data; neither check is a reader defect).** Nothing is added to
+revision 13.
+
+- **`sequenced_receiver_binding_precedes_physical_Q_departure`** is the wall limit.
+  - The check was replicated on `outbound_message_events.json`. All 20 messages are well formed: the layer, the
+    accepted reply, the sequence and epoch echo, the age and the route are correct, and the sequence has no gap.
+  - The 10 exported bodies each have exactly one `reserve_original_body` followed by one `commit_robot_delivery` on
+    the same transfer. Each commit comes 1,860 to 1,865 ticks (3.1 s) before the body's Q502 departure.
+  - The check fails only for A005. The reader judges every handled original, and A005 was still hovering at Q502 when
+    the run ended. It had no binding and no Q departure yet.
+  - This is the same truncation as the other A005 checks. The reader asks for a finished episode, and that is by
+    design.
+- **`continuous_original_body_motion`** (maximum residual 2.30 mm against 2 mm) is physical, and it belongs to the D3
+  unload carry.
+  - The residual `|Δp − v·dt|` was replicated frame by frame over 209,024 frames. It exceeds 2 mm on only 4 frames,
+    and the boundary relocation and the supplied bodies contribute nothing:
+
+    | Body | Frame | Residual |
+    |---|---|---|
+    | B000 | 51,722 | 2.30 mm |
+    | B000 | 51,707 | 2.16 mm |
+    | B004 | 194,578 | 2.14 mm |
+    | A003 | 141,035 | 2.12 mm |
+
+  - All 4 frames fall in robot custody, on the unload carry. All 25 largest residuals do too.
+  - At the largest frame, B000's reported velocity points down at 0.19 m/s, in that frame and the one before, while
+    its position rises by 0.5 mm. Its angular velocity is 1.6 rad/s about the horizontal axes and reverses between the
+    two frames. The body is tilting and rattling between the jaws, and contact keeps correcting its position.
+  - That is the same carry on which D3 measures 9.6 to 14.8 mm of body motion in the tool.
+  - For comparison, gc_v3 (no slip) passed at 1.70 mm, and the S0-2N acceptance passed at 0.41 mm.
+
+  The check sees a real discontinuity, and it should go when the D3 slip is fixed.
+
+**Rehearsal result.** The changed dry-PLC and gate-C readers were re-run on the stored `plant_gc_20261118/gc_v3`
+(`rehearsal_r13_gc_v3/`):
+
+- **Dry PLC.** It passes with the same checks and the same transactions (K 16,354, C 16,354, S 8,177).
+- **Gate C.** It passes with the same checks. The witness pairs, recount, judged counts, bound verdicts, per-witness
+  summaries and causal trace are identical, and every witness has `end_of_record` 0.
+- **Signal map.** Only its size differs: 615 signals against 582 stored. The signal map is built from the current
+  `dry_io` and `wet_plc` register layouts, which grew with W4 and W5, and smoke_v7's first reading, at b069ebb,
+  already had 607. Revision 13b does not touch it, and G2 still passes.
+
+The verdicts are unchanged.
+
+**Offline tests.** `tests/test_m1ea_reader_r13.py` (10 tests) and `tests/test_m1ea_zone_visibility.py` (6) pass.
+
+**smoke_v7 re-read under revision 13** (`smoke_v7_readers_r13/`). There was no new run and no lock. The first reading
+is kept in `smoke_v7_readers/`.
+
+| Reader | First reading (b069ebb) | Re-read (revision 13) | What remains, and why |
+|---|---|---|---|
+| job, ROS 2, wet | pass | pass | — |
+| dose coupling | pass | pass | — |
+| recording | pass | pass | — |
+| dry PLC | fail (sequence order) | **pass** | — (87,092 transactions, sequence wrap at row 65,536) |
+| gate C | fail (G3, belt) | **pass** | — (2 belt pairs `end_of_record`; 1,946 of 1,946 judged within bound) |
+| filling, packaging | fail (`Undeclared non-dry transfer`) | not run on D1 (13c) | the robot-cycle reader's `packaging.filling` fails only `reported_endpoint`: the wall limit |
+| boundary sink | fail | fail | the wall limit: `run_completed_without_fault` and B004 exported but not yet shipped |
+| robot cycle | fail | fail | the wall limit (A005 in the robot: order set, exports, hand-offs, stages, binding); `admitted_not_development_run` by design; `continuous_original_body_motion`: the physical D3 unload-carry rattle |
+| filled grip (D3) | fail | fail | physical: the unload-carry slip, 9.6 to 14.8 mm; 69 ledge blocks below 0.8 |
+
+After revision 13 every remaining failure comes from one of three sources:
+
+- the wall limit, which an unfinished development run cannot avoid;
+- the development-run flag;
+- the D3 unload-carry slip, which shows in both the filled-grip and the motion-continuity checks.
+
+No reader defect is left open.

@@ -30,6 +30,15 @@ def records(path):
             yield json.loads(line)
 
 
+# M1e-a revision 13a: the transaction sequence is a 16-bit register that wraps after 65535 (DryPLCLoop:
+# self.sequence % 65535 + 1), so transaction i (0-based) carries i % 65535 + 1; identical to i + 1 below 65536 rows.
+SEQUENCE_WRAP = 65535
+
+
+def expected_sequence(i):
+    return i % SEQUENCE_WRAP + 1
+
+
 def audit(folder):
     m = json.loads((folder / 'manifest.json').read_text())
     r = json.loads((folder / ('result.json' if (folder / 'result.json').exists() else 'failure.json')).read_text())
@@ -65,7 +74,7 @@ def audit(folder):
             expected.append((f, 'S'))
     got = [(row['frame'], row['block']) for row in rows]
     checks['one_transaction_per_block_scan_in_order'] = got == expected[:len(got)] and len(got) >= len(expected) - 3 and \
-        all(row['seq'] == i + 1 for i, row in enumerate(rows))
+        all(row['seq'] == expected_sequence(i) for i, row in enumerate(rows))
     out = [dry_io.unpack_outputs(row['qw'], row['ql']) for row in rows]
     blocks = {'K': 2, 'C': 1, 'S': 3}
     checks['every_transaction_acknowledged'] = all(

@@ -62,6 +62,27 @@ WITNESS_BOUNDS = {
 FLOW_OF = {'water_inlet': 'waterFeed.massFlow', 'stock_inlet': 'stockFeed.massFlow', 'to_reactor': 'toReactor.massFlow',
            'to_buffer': 'toBuffer.massFlow', 'to_receiver': 'toReceiver.massFlow', 'to_waste': 'toWaste.massFlow',
            'fill_a': 'fillA.massFlow', 'fill_b': 'fillB.massFlow'}
+# M1e-a revision 13b: the field holding each witness's command time, on the clock of its record end (macro samples, or
+# native seconds for the wet valves)
+COMMAND_TIME = {'belt_speed': 'command_s', 'filler_mechanism': 'command_s', 'dosing_head': 'command_s',
+                'wet_valve': 'staged_native_s', 'robot_goal': 'command_s'}
+
+
+def mark_end_of_record(pairs, ends):
+    """M1e-a revision 13b: a pair whose command lies closer to the end of its record than its response bound and that has
+    no recorded response had no full response window; it is checked for receipt only (end_of_record true). A pair that
+    responded keeps being judged on its latency. Returns the number of pairs marked."""
+    n = 0
+    for kind, rows in pairs.items():
+        for x in rows:
+            t = x.get(COMMAND_TIME[kind])
+            if x.get('receipt_only') or x.get('latency_s') is not None or t is None:
+                continue
+            if ends[kind] - t < x['bound_s'] - 1e-9:
+                x['receipt_only'] = True
+                x['end_of_record'] = True
+                n += 1
+    return n
 
 
 def jl(path):
@@ -370,13 +391,16 @@ def witnesses(case, client_trace, out):
                                     'target_leaves_hold_frame': moved, 'receipt_only': span < 1e-4,
                                     'joints_move_s': None if j is None else T[j], 'command_s': sf / FRAME_HZ,
                                     'latency_s': None if j is None else round(T[j] - sf / FRAME_HZ, 6), 'bound_s': bound('robot_goal')})
+    # M1e-a revision 13b: unresponded commands inside the last bound of their record are receipt-only (end_of_record)
+    mark_end_of_record(pairs, {**{k: T[-1] for k in pairs}, 'wet_valve': tt[-1]})
     summary = {}
     for k, v in pairs.items():
         judged = [x for x in v if not x.get('receipt_only')]
         lat = [x['latency_s'] for x in judged if x.get('latency_s') is not None]
         summary[k] = {'pairs': len(v), 'judged': len(judged), 'receipt_only': len(v) - len(judged), 'with_response': len(lat),
                       'max_latency_s': max(lat) if lat else None, 'bound_s': WITNESS_BOUNDS[k][0],
-                      'within_bound': sum(1 for x in judged if x.get('latency_s') is not None and x['latency_s'] <= x['bound_s'] + 1e-9)}
+                      'within_bound': sum(1 for x in judged if x.get('latency_s') is not None and x['latency_s'] <= x['bound_s'] + 1e-9),
+                      'end_of_record': sum(1 for x in v if x.get('end_of_record'))}
     summary['wet_valve']['receipts_within_one_tick'] = sum(1 for x in pairs['wet_valve'] if x['receipt_latency_s'] is not None and x['receipt_latency_s'] <= 0.1 + 1e-9)
     summary['robot_goal']['target_leaves_hold'] = sum(1 for x in pairs['robot_goal'] if x['target_leaves_hold_frame'] is not None)
     (out / 'witnesses.json').write_text(json.dumps({'case': str(case), 'bounds': WITNESS_BOUNDS, 'summary': summary, 'pairs': pairs}, indent=1, default=str))
