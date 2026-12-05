@@ -250,6 +250,16 @@ The gate file is `outputs/s1_f1rh_20261204/f1rh_gate_v2/gate.json`.
 **Report only.** The scaled reader is also applied to v1's stored run, before v2 runs, as a rehearsal. It
 cannot turn v1 into a pass.
 
+**Rehearsal result (5 December, report only).**
+- The scaled reader passes the reference on v1's stored data. The largest deviation-to-limit ratio is
+  `line[2].reactor.energy`: 3.33 J against 5 J, a ratio of 0.67. `hot.storedEnergy` is at 5.14 J against
+  13.8 J.
+- Row count, reference hash and every non-energy maximum pass, as they did under the frozen reader.
+- The release-hold reader accepts the scaled readback. Its rehearsal gate file is renamed
+  `REHEARSAL_ON_V1_NOT_A_GATE.json`, so it cannot serve as `--native-line-gate`.
+- Evidence: `docs/evidence/s1-f1rh-20261204/v2_reader_rehearsal_on_v1_reportonly.json`.
+- The v2 gate is the fresh run's own gate file.
+
 ## Not claimed
 
 F1-RH qualifies the release-hold controller mode on the native plant under the F1 reader. It is not a

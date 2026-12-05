@@ -1,0 +1,60 @@
+{
+  "scope": "REPORT ONLY: rehearsal of setup/audit_f1_reference_scaled.py on F1-RH v1 stored run; v1 stays failed",
+  "filling_gate_passed_under_v2_rule": true,
+  "frozen": {
+    "path": "outputs/s1_f1rh_20261204/f1rh_audit_v1/readback.json",
+    "sha256": "a3d2fb5588e0124372d5606fe1dd977fd82ddd04ef00220d95edc73862e584af",
+    "filling_gate_passed": false,
+    "reference_passed": false
+  },
+  "structural": {
+    "rows_complete": true,
+    "reference_hash_matches": true
+  },
+  "non_energy_ok": true,
+  "largest_deviation_to_limit_ratios": {
+    "line[2].reactor.energy": {
+      "max_abs_deviation_J": 3.334469495806843,
+      "reference_magnitude_J": 4380946.455365335,
+      "limit_J": 5.0,
+      "passed": true,
+      "ratio": 0.6668938991613687
+    },
+    "line[1].reactor.energy": {
+      "max_abs_deviation_J": 1.8669937895610929,
+      "reference_magnitude_J": 4469072.005509616,
+      "limit_J": 5.0,
+      "passed": true,
+      "ratio": 0.37339875791221855
+    },
+    "hot.storedEnergy": {
+      "max_abs_deviation_J": 5.143556647002697,
+      "reference_magnitude_J": 13785497.64310129,
+      "limit_J": 13.785497643101289,
+      "passed": true,
+      "ratio": 0.3731135995352841
+    },
+    "line[2].receiver.energy": {
+      "max_abs_deviation_J": 1.1730543780140579,
+      "reference_magnitude_J": 2759422.701369246,
+      "limit_J": 5.0,
+      "passed": true,
+      "ratio": 0.23461087560281157
+    },
+    "cold.storedEnergy": {
+      "max_abs_deviation_J": 0.9364887494593859,
+      "reference_magnitude_J": 4685821.535946221,
+      "limit_J": 5.0,
+      "passed": true,
+      "ratio": 0.18729774989187717
+    },
+    "line[2].fillB.transferredEnthalpy": {
+      "max_abs_deviation_J": 0.6391218304634094,
+      "reference_magnitude_J": 2492579.137510743,
+      "limit_J": 5.0,
+      "passed": true,
+      "ratio": 0.12782436609268188
+    }
+  },
+  "release_hold_gate_rehearsal": "release_hold_gate_passed true (file renamed REHEARSAL_ON_V1_NOT_A_GATE.json; not a gate)"
+}
