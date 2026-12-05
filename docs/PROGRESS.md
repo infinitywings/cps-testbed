@@ -156,6 +156,23 @@ launcher `setup/launch_f1rh_20261204.ps1` (runtime lock held) is ready and has n
 - **Shared resources.** `setup/runtime_lock.ps1` is one machine-wide exclusive lock for
   the OpenPLC runtime, the wet endpoint and Isaac; every launcher holds it for its run.
 
+**M1e-a smoke_v7 merged: no fault to the wall limit (5 December).**
+- Revision 12b closed the last identity fault. smoke_v7 ran to its 36,000 s wall limit at 1,741.9 s
+  simulated with no `failure.json`. It recorded 24 bodies supplied and bound, 22 fills, 10 exports and
+  9 boundary shipments (148.8 s apart, the line's pacing chain). There was no `dock_full`, no physics
+  fault and no dry-PLC mismatch.
+- Passing readers: job, ROS 2, wet, dose and recording. Failing:
+  - dry PLC, finding 11: the reader does not handle the 16-bit sequence wrap;
+  - gate C, finding 12: two belt commands fall one sample before the trace end;
+  - filling and packaging, finding 13: the launcher calls them without `robot_cycle`;
+  - boundary and robot cycle: the wall limit (A005 still in the robot); two robot-cycle checks are
+    not yet diagnosed;
+  - D3: the unload carry slips 9.6 to 14.8 mm, against a 1 mm bound, across 10 bodies, so it is
+    systematic.
+- Next: reader revision 13 for findings 11-13 with a re-read of smoke_v7, and a D3 diagnosis from the
+  stored data. A wall time of 0.05x real time still blocks 3,500 s smokes
+  (`docs/scenarios/S1_M1EA_SMOKE_20261204_EN.md`).
+
 **F1-RH v1 failed on the reference energy limit only (read 5 December).**
 - The release-hold behaviour passed every check: holds before releases, no reactor -> buffer transfer
   while held, receiver at release 1.24 and 1.27 kg, first packages after the changeover within 0.016 of
