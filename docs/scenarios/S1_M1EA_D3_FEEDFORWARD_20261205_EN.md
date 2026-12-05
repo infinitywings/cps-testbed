@@ -148,3 +148,21 @@ against `ff_off_v1`, and any other failing check of the reader with its cause.
 
 If `ff_on_v1` fails, the failure is kept, the series ends, and the next step is diagnosed from its data before any
 further run. Revision 14 is not proposed for the coupled run unless criteria 1 to 4 pass.
+
+## 5. Implementation and reader rehearsal (before the runs)
+
+- **Revision 14 applied** as declared: `sim/materialflow/arm_feedforward.py` (pure), the adapter hooks in
+  `native_robot_loading.py` and the flag, refusals, manifest and result fields in `native_robot_cycle.py`. Offline
+  tests `tests/test_m1ea_ros2_feedforward.py` (12) pass; the related suites (`s1_`, `m1e`, `w5`, `robot`, `ros2`, and
+  every test reading the cycle driver or the adapter) pass, with the tests that need stored `outputs/` runs skipped
+  in this worktree.
+- **Probe.** `setup/launch_d3ff_20261205.ps1 -Step probe` with a stub `isaacsim` reached the stub for both series:
+  every admission check passes, `ff_on_v1`'s manifest has `ros2_arm_velocity_feedforward: true` and snapshots
+  `arm_feedforward.py`, `ff_off_v1`'s has neither. The flag without ROS 2 control and the flag with
+  `--arm-velocity-feedforward` are refused.
+- **Reader rehearsal.** `setup/diag_d3_feedforward.py` re-read smoke_v7 (read-only) and reproduces section 1:
+  in-tool motion equal to `audit_filled_grip`'s per carry (largest difference 3.6e-15 mm); RMS carrier-rate
+  difference along x 96.1 mm/s (`U_DEPART`) and 57.9 mm/s (`U_OUT_HOVER`); friction-ratio median of medians 0.59
+  (`U_DEPART`). Disclosed with the rehearsal: in `U_OUT_HOVER` smoke_v7's median is already 0.39, so criterion 2
+  discriminates on `U_DEPART` only. No threshold is changed. Readback:
+  `docs/evidence/s1-m1ea-d3-20261205/diag_smoke_v7.json`.
