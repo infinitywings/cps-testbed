@@ -53,6 +53,8 @@ class NativeRobotLoading:
         if self.control not in ('native_motor_targets','ros2_control'):raise ValueError('Unknown robot control mode')
         self.ros2=None;self.ros2_points=None;self.ros2_start=None;self.ros2_sent=None;self.ros2_hold=None
         self.job_bridge=False;self.job_wall_ms=[]
+        # Goal 2 M1e-a revision 14 (docs/scenarios/S1_M1EA_D3_FEEDFORWARD_20261205_EN.md): opt-in, ROS 2 path only.
+        self.ros2_velocity_feedforward=False;self.ff_trace=None;self.ff_last=None
         mount=UsdGeom.Xform.Define(stage,'/World/RobotMount');mount.AddTranslateOp().Set(Gf.Vec3d(*self.arm_plan['base_translation_m']))
         asset=app.run_coroutine(get_assets_root_path_async())+self.arm_plan['asset_relative_path'];add_reference_to_stage(usd_path=asset,path=self.robot_path)
         for _ in range(15):app.update()
@@ -98,7 +100,25 @@ class NativeRobotLoading:
         self.ros2_hold=self.ros2.start(app,timeline,dt)
 
     def close_ros2_control(self):
+        if self.ff_trace:self.ff_trace.close();self.ff_trace=None
         if self.ros2:self.ros2.close()
+
+    def _ros2_feedforward(self,next_frame):
+        """Revision 14: the drives' velocity targets follow the rate of the reference the controller is tracking; the
+        JointTrajectoryController keeps the position targets (sim/materialflow/arm_feedforward.py)."""
+        from sim.materialflow.arm_feedforward import ros2_velocity_feedforward
+        index,rate=ros2_velocity_feedforward(self.motion,self.ros2_start,self.ros2_sent,self.freeze_target is not None,next_frame,self.dt,len(self.idx))
+        velocity=np.zeros((1,len(self.names)));velocity[0,self.idx]=rate;self.robot.set_dof_velocity_targets(velocity)
+        self.ff_last={'frame':next_frame,'index':index,'token':self.ros2_sent,'command':[float(x) for x in rate]}
+
+    def _ros2_feedforward_record(self,frame,v):
+        """Revision 14 record: command and the drive velocity targets read back after the step (nothing overwrote them)."""
+        import gzip
+        if self.ff_trace is None:self.ff_trace=gzip.open(self.output/'ros2_velocity_feedforward.jsonl.gz','wt',encoding='utf-8',compresslevel=1)
+        last=self.ff_last if self.ff_last and self.ff_last['frame']==frame else None
+        readback=self.robot.get_dof_velocity_targets().numpy()[0,self.idx].astype(float)
+        self.ff_trace.write(json.dumps({'frame':frame,'index':None if last is None else last['index'],'token':None if last is None else last['token'],
+            'command':None if last is None else last['command'],'velocity_target':readback.tolist(),'joint_velocity':[float(x) for x in v]},separators=(',',':'))+'\n')
 
     def write(self,name,value):(self.output/name).write_text(json.dumps(value,indent=2,allow_nan=False),encoding='utf-8')
 
@@ -207,6 +227,7 @@ class NativeRobotLoading:
         if self.ros2:
             # The JointTrajectoryController owns the arm targets; only the tool is commanded here.
             if not self.job_bridge:self._ros2_send(next_frame)
+            if self.ros2_velocity_feedforward:self._ros2_feedforward(next_frame)
             self.tool.command(close=self.mode!='OPEN',lock=self.mode=='HOLD');self.tool.before_physics(self.dt)
             if self.mode=='SOFT':
                 for attr in self.tool.jaw_force_attrs:attr.Set(self.plan['q502_soft_closing_force_N'])
@@ -234,6 +255,7 @@ class NativeRobotLoading:
             from isaacsim.core.simulation_manager import SimulationManager
             self.last_target=self.robot.get_dof_position_targets().numpy()[0,self.idx].astype(float)
             reference=self._ros2_reference(frame);self.ros2.record(frame,SimulationManager.get_simulation_time(),self.last_target.tolist(),[float(x) for x in reference],self.ros2_sent)
+            if self.ros2_velocity_feedforward:self._ros2_feedforward_record(frame,v)
         encoder=self.encoder_rate.update(frame,q)
         measured=v if self.velocity_sensor=='solver_dof_velocity' else encoder
         F=BodyGripper.states(self.flange)[0];B=BodyGripper.states(self.base)[0];tool=self.tool.read();G=tool['carrier'];Tf=transform(F['p'],F['q']);Tb=transform(B['p'],B['q']);Tg=transform(G['p'],G['q'])
