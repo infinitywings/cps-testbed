@@ -1,0 +1,62 @@
+{
+ "folder": "outputs/d3ff_20261205/ff_on_v2/attempt_1",
+ "passed": true,
+ "complete": true,
+ "checks": {
+  "source_snapshots": true,
+  "run_complete": true,
+  "no_native_failure": true,
+  "instrument_profile_snapshot": true,
+  "contiguous_frames": true,
+  "hold_lock_profile_snapshot": true,
+  "no_forced_release": true,
+  "contact_points_recorded": true,
+  "contact_points_sum_to_jaw_forces": true,
+  "ledge_block_impulse_share_and_mean": true,
+  "judged_blocks_for_every_lifted_body": true,
+  "body_in_tool_motion_bound": true,
+  "tool_lid_contact_bound": true,
+  "lid_contact_instrument_recorded": true
+ },
+ "scope": "grip_load_instruments: S0-2N verdict items 1 and 2 only",
+ "judged_blocks": 651,
+ "failing_blocks": [],
+ "failing_block_count": 0,
+ "judged_blocks_per_body": {
+  "B000": 651
+ },
+ "maximum_ledge_point_offset_from_start_of_step_poses_m": 2.6141009083893718e-05,
+ "per_frame_ledge_share_min_max": [
+  0.940467774952672,
+  1.123762376752199
+ ],
+ "per_frame_side_friction_weight_fraction_min_max": [
+  -0.12523196193949276,
+  0.07455562073588543
+ ],
+ "carries": [
+  {
+   "uid": "B000",
+   "start_frame": 23657,
+   "end_frame": 25278,
+   "frames": 1622,
+   "maximum_motion_m": 4.560374459384608e-05
+  },
+  {
+   "uid": "B000",
+   "start_frame": 34025,
+   "end_frame": 36312,
+   "frames": 2288,
+   "maximum_motion_m": 5.0081483290213185e-05
+  }
+ ],
+ "maximum_contact_point_sum_error_N": 1.8557887173642484e-06,
+ "missing_point_pairs": 0,
+ "contact_point_frames": 40800,
+ "maximum_tool_lid_contact_N": 0.0,
+ "maximum_tool_lid_contact_all_frames_N": 0.0,
+ "lids_touching_floor": [],
+ "hold_lock_events": 2,
+ "robot_or_production_performed": true,
+ "whole_testbed_qualified": false
+}

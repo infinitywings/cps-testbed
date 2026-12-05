@@ -109,16 +109,21 @@ class NativeRobotLoading:
         from sim.materialflow.arm_feedforward import ros2_velocity_feedforward
         index,rate=ros2_velocity_feedforward(self.motion,self.ros2_start,self.ros2_sent,self.freeze_target is not None,next_frame,self.dt,len(self.idx))
         velocity=np.zeros((1,len(self.names)));velocity[0,self.idx]=rate;self.robot.set_dof_velocity_targets(velocity)
-        self.ff_last={'frame':next_frame,'index':index,'token':self.ros2_sent,'command':[float(x) for x in rate]}
+        # Criterion 4' (D3 doc section 8): read the targets back in the pre-step, right after they are set. Diagnostic only.
+        pre_step=self.robot.get_dof_velocity_targets().numpy()[0,self.idx].astype(float)
+        self.ff_last={'frame':next_frame,'index':index,'token':self.ros2_sent,'command':[float(x) for x in rate],
+            'velocity_target_pre_step':pre_step.tolist()}
 
     def _ros2_feedforward_record(self,frame,v):
-        """Revision 14 record: command and the drive velocity targets read back after the step (nothing overwrote them)."""
+        """Revision 14 record: command, the drive velocity targets read back in the pre-step right after they were set
+        (criterion 4') and after the step (criterion 4: the post-step write of the hardware interface has replaced them)."""
         import gzip
         if self.ff_trace is None:self.ff_trace=gzip.open(self.output/'ros2_velocity_feedforward.jsonl.gz','wt',encoding='utf-8',compresslevel=1)
         last=self.ff_last if self.ff_last and self.ff_last['frame']==frame else None
         readback=self.robot.get_dof_velocity_targets().numpy()[0,self.idx].astype(float)
         self.ff_trace.write(json.dumps({'frame':frame,'index':None if last is None else last['index'],'token':None if last is None else last['token'],
-            'command':None if last is None else last['command'],'velocity_target':readback.tolist(),'joint_velocity':[float(x) for x in v]},separators=(',',':'))+'\n')
+            'command':None if last is None else last['command'],'velocity_target_pre_step':None if last is None else last['velocity_target_pre_step'],
+            'velocity_target':readback.tolist(),'joint_velocity':[float(x) for x in v]},separators=(',',':'))+'\n')
 
     def write(self,name,value):(self.output/name).write_text(json.dumps(value,indent=2,allow_nan=False),encoding='utf-8')
 

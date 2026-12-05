@@ -46,6 +46,9 @@ LEGACY_MODEL_SOURCES = ('models/materialflow/CPSWetThermal.mo',)
 S1_CONTROL = {'cell_control': 'plc_plant', 'dose_coupling': True, 'robot_jobs': 'plc_bridge', 'robot_control': 'ros2_control'}
 PROFILE_ARGUMENTS = ('unload_profile', 'inspection_profile', 'boundary_supply', 'grip_hold_lock')
 FLAG_ARGUMENTS = ('surface_rest_off', 'scrap_tray_exchange', 'arm_velocity_feedforward')
+# M1e-a revision 14 admission (docs/scenarios/S1_M1EA_D3_FEEDFORWARD_20261205_EN.md section 9): flags an S1 plan may pin;
+# an absent key pins the flag off, so plans written before the key keep their identity and refuse the flag.
+OPTIONAL_FLAG_ARGUMENTS = ('ros2_arm_velocity_feedforward',)
 
 
 def is_s1_plan(plan):
@@ -67,8 +70,11 @@ def check_s1_plan(plan):
     if set(s1.get('control', {})) != set(S1_CONTROL) or any(s1['control'][k] != v for k, v in S1_CONTROL.items()):
         raise ValueError('An S1 campaign plan declares the D1 control path: ' + json.dumps(S1_CONTROL, sort_keys=True))
     profiles = s1.get('profiles', {})
-    if set(profiles) != set(PROFILE_ARGUMENTS) or set(s1.get('flags', {})) != set(FLAG_ARGUMENTS):
+    flags = s1.get('flags', {})
+    if set(profiles) != set(PROFILE_ARGUMENTS) or not set(FLAG_ARGUMENTS) <= set(flags) <= set(FLAG_ARGUMENTS + OPTIONAL_FLAG_ARGUMENTS):
         raise ValueError('An S1 campaign plan pins every frozen profile and flag')
+    if any(not isinstance(flags[k], bool) for k in OPTIONAL_FLAG_ARGUMENTS if k in flags):
+        raise ValueError('An optional S1 flag is pinned true or false')
     if plan.get('planned_stop') is not None:  # S1 W5: a declared planned stop must have the declared shape
         from sim.materialflow import planned_stop
         key = planned_stop.check_config(plan['planned_stop'])
@@ -112,9 +118,10 @@ def check_profiles(plan, args, root):
         want = s1['profiles'][name]
         if (value is None) != (want is None) or value is not None and Path(value).resolve() != (Path(root) / want).resolve():
             raise ValueError(f'The S1 campaign plan pins --{name.replace("_", "-")} to {want}')
-    for name in FLAG_ARGUMENTS:
-        if bool(getattr(args, name)) != bool(s1['flags'][name]):
-            raise ValueError(f'The S1 campaign plan pins --{name.replace("_", "-")} to {s1["flags"][name]}')
+    for name in FLAG_ARGUMENTS + OPTIONAL_FLAG_ARGUMENTS:
+        want = bool(s1['flags'].get(name, False))  # an optional flag the plan does not name is pinned off
+        if bool(getattr(args, name, False)) != want:
+            raise ValueError(f'The S1 campaign plan pins --{name.replace("_", "-")} to {want}')
     return s1
 
 

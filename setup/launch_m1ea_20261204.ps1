@@ -14,8 +14,12 @@
 # waiting (Windows side only) for any launch_merge_v1 launcher that predates the lock to finish.
 # Revision 13c: -Readers names the audit step's output folder (default <series>_readers), so a re-read under a reader
 # revision does not overwrite an earlier reading; the audit step takes no lock and starts no run.
+# Revision 14 admission (docs/scenarios/S1_M1EA_D3_FEEDFORWARD_20261205_EN.md section 9): -Feedforward, opt-in, appends
+# --ros2-arm-velocity-feedforward (the dev1 plan is not an S1 plan; no plan key or PLC constant changes, PLC build v2 stays
+# valid) and adds the D3 diagnostic reader to the audit step. Without it the arguments are the earlier ones. A series run
+# with it is a new M1e-a revision, declared in the M1e-a smoke doc before it runs.
 param([Parameter(Mandatory)][ValidateSet('probe','build','run','audit','restore')][string]$Step,[string]$Series='smoke_v1',
-  [ValidateSet('v1','v2')][string]$Build='v2',[string]$Readers='')
+  [ValidateSet('v1','v2')][string]$Build='v2',[string]$Readers='',[switch]$Feedforward)
 $Root=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Set-Location $Root
 $env:PYTHONPATH=$Root
@@ -35,6 +39,7 @@ $Common=@('--case','nominal','--plan','configs/design/robot_packaging_native_lin
   '--surface-rest-off','--scrap-tray-exchange','--grip-load-instruments','configs/design/grip_load_instruments_v1.json',
   '--development-unadmitted','--maximum-sim-s','3500','--maximum-wall-s','36000','--record-period-s','2.0',
   '--cell-plc-build',$B)
+if ($Feedforward) { $Common += '--ros2-arm-velocity-feedforward' }
 function Final($S){ $A=(Get-Content "$S/series.json" -Raw | ConvertFrom-Json).final_attempt; if(-not $A){throw "no final attempt in $S"}; $A }
 New-Item -ItemType Directory -Force $O | Out-Null
 switch ($Step) {
@@ -86,6 +91,8 @@ switch ($Step) {
     & $Pixi setup/audit_boundary_sink.py $C --scope s02n --output "$R/boundary_readback.json" *> "$R/boundary_readback.log"
     & $Reader setup/diag_filler_head.py $C --output "$R/filler_head.json" *> "$R/filler_head.log"
     & $Pixi setup/audit_filled_grip.py $C --output "$R/filled_grip_readback.json" *> "$R/filled_grip_readback.log"
+    if ($Feedforward) {  # revision 14: criteria 1 to 3 and 4' per carry (D3 doc sections 4 and 8)
+      & $Pixi setup/diag_d3_feedforward.py $C --readback "$R/filled_grip_readback.json" --output "$R/diag_d3_feedforward.json" *> "$R/diag_d3_feedforward.log" }
     "audit done"
   }
   'restore' {

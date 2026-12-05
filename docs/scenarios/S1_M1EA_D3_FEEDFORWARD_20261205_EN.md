@@ -266,3 +266,119 @@ witness, keep the joint-velocity consistency of this section with a declared bou
 on every moving joint). Evidence: `docs/evidence/s1-m1ea-d3-20261205/ff_on_v1/` and `.../ff_off_v1/`
 (`filled_grip_readback.json`, `diag_d3_feedforward.json`, `run_summary.json`); raw streams stay under the ignored
 `outputs/d3ff_20261205/`.
+
+## 8. Criterion 4' and the confirmation smoke `ff_on_v2` (declared before any change or run)
+
+Criterion 4 failed as declared on `ff_on_v1` (section 7) and stays failed on record; nothing below re-judges it.
+Criterion 4' is a new mechanism check, declared here before its readback is implemented and before `ff_on_v2` runs.
+
+**Readback (diagnostic only).** In the revision-14 pre-step hook, immediately after `set_dof_velocity_targets`, the
+adapter reads `get_dof_velocity_targets` for the arm joints and stores it with the command; the per-frame record
+`ros2_velocity_feedforward.jsonl.gz` gains `velocity_target_pre_step`. The post-step `velocity_target` stays in the
+record unchanged (criterion 4's quantity, expected 0.0 again). The read sets nothing: commands, position targets,
+gains and every default are unchanged, and nothing runs without `--ros2-arm-velocity-feedforward`.
+
+**Criterion 4'** (on `ff_on_v2`; all parts must hold):
+
+- **4'a, pre-step readback.** On every recorded frame, |`velocity_target_pre_step` - command| at most 1e-6 rad/s per
+  arm joint (float32 storage of commands up to 1.6 rad/s rounds by about 2e-7). Every motion has a nonzero command,
+  and the position target equals the controller reference within 1e-6 rad (as criterion 4).
+- **4'b, joint-velocity consistency.** RMS of PhysX minus encoder joint velocity (reader `joint_velocity_consistency`,
+  section 6) at most **0.03 rad/s** on every moving joint in each motion group (approach, load, unload). Justification
+  from section 7, fixed now: `ff_on_v1`'s largest value is 0.020 rad/s (approach, joint 1); the matched control's
+  smallest is 0.105 rad/s (load, joint 3) and smoke_v7's 0.093. 0.03 lies 1.5 times above the largest feedforward
+  value and 3.5 times below the smallest value without it.
+
+**`ff_on_v2`.** The same launcher, entry and arguments as `ff_on_v1` (`-Feedforward`), with `-MaxSimS 340` as the
+control: the same body (`B000`), both carries (the unload carry ended at 302.6 s on `ff_on_v1`), about 45 wall
+minutes. Its exit code is 1 when the endpoint's stability window falls after 340 s, as on `ff_off_v1`; that is not a
+failure. It runs once, under the runtime lock. Readers: `setup/audit_filled_grip.py` and
+`setup/diag_d3_feedforward.py` (with the pre-step readback added to its feedforward record), the same as before.
+
+**Pass for `ff_on_v2`:** criteria 1, 2, 3 and 5 of section 4 with their thresholds, and criterion 4'. **Report
+only:** the post-step readback (criterion 4's quantity), and whether the carries repeat `ff_on_v1` (carry frames,
+in-tool motion, rate differences), which would also show that the added read did not change the run.
+
+If `ff_on_v2` passes, the admission of revision 14 for S1 plans and the coupled D1 run is declared in section 9 before
+it is implemented; the coupled run itself is not part of this note. If it fails, the failure is kept and the next
+step is diagnosed from its data.
+
+### 8.1 Outcome of `ff_on_v2`
+
+One attempt under the runtime lock, 43.8 wall minutes, stopped at the declared 340 s with the order complete
+(`ORDERS_COMPLETE`, `B000`, no fault, no `failure.json`; exit code 1 from the endpoint stability window only, as
+declared). Readers on the stored attempt: `audit_filled_grip` **passed** (all 14 checks; 651 judged blocks, none
+failing) and `diag_d3_feedforward`.
+
+| Criterion | Value | Verdict |
+| --- | --- | --- |
+| 1. In-tool motion, load / unload carry | 0.046 / 0.050 mm | pass |
+| 2. Friction-ratio median, `U_DEPART` / `U_OUT_HOVER` | 0.088 / 0.080 | pass |
+| 3. RMS rate difference along x, `U_DEPART` / `U_OUT_HOVER` | 1.0 / 2.0 mm/s | pass |
+| 4'a. Pre-step readback minus command, largest over 40,800 frames | 5.9e-8 rad/s (no frame without a readback) | pass |
+| 4'a. Every motion has a nonzero command | 19 of 19 (smallest peak 3.8e-6 rad/s, `HOME:startup`) | pass |
+| 4'a. Position target minus controller reference, largest | 1.2e-7 rad | pass |
+| 4'b. PhysX minus encoder joint-velocity RMS, largest over groups and moving joints | 0.0198 rad/s (approach, joint 1); load 0.0099, unload 0.0081 | pass |
+| 5. No `failure.json`; lid contact 0 N; no lid on the floor | as stated | pass |
+
+**Report only.** The post-step readback is again 0.0 on every frame (largest error 1.569 rad/s, criterion 4's
+quantity), so criterion 4 stays failed as recorded and its cause is confirmed: the targets hold the command in the
+pre-step and are replaced after the step. The run repeats `ff_on_v1` exactly: the same carry frames (23657 to 25278,
+34025 to 36312), the same reader values in every printed place, and the handling witness stream through frame 40,799
+is byte-identical between the two runs (equal SHA-256), so the added read changed nothing in the simulation.
+Evidence: `docs/evidence/s1-m1ea-d3-20261205/ff_on_v2/`.
+
+**Revision 14 passes criteria 1, 2, 3, 5 and 4'.** Its admission is declared in section 9.
+
+## 9. Admission of revision 14 for S1 plans and the coupled D1 run (declared after `ff_on_v2` passed, before any change)
+
+**What refuses it today.**
+
+- *Coupled D1 run (M1e-a).* `setup/launch_m1ea_20261204.ps1` runs `robot_packaging_native_line_hfix_s1_dev1.json`,
+  which has no `s1_campaign` section, so it is not an S1 plan and nothing refuses the flag; the launcher simply does
+  not pass it. The S1 tuple's D3 decision (S1 prerequisites declaration, D3: "no feedforward on this path") anticipated
+  a ROS 2-side revision if the load path failed; revision 14 is that revision.
+- *S1 plans (v1 to v3).* Two refusals. `native_robot_cycle.py` refuses `--ros2-arm-velocity-feedforward` with any S1
+  plan (revision 14, section 3). And `s1_campaign.check_s1_plan` requires the plan's `s1_campaign.flags` to have
+  exactly the keys of `FLAG_ARGUMENTS` (`surface_rest_off`, `scrap_tray_exchange`, `arm_velocity_feedforward`), so an
+  S1 plan cannot even state the flag.
+
+**What changes (opt-in; no frozen identity changes).**
+
+1. **Opt-in plan key** `s1_campaign.flags.ros2_arm_velocity_feedforward` (boolean). `s1_campaign` gains
+   `OPTIONAL_FLAG_ARGUMENTS = ('ros2_arm_velocity_feedforward',)`. `check_s1_plan` accepts the flags of
+   `FLAG_ARGUMENTS` plus any optional flag, and refuses a non-boolean optional value. `check_profiles` pins an
+   optional flag like the others, an absent key pinning it off. `FLAG_ARGUMENTS` itself is unchanged, so plans v1 to
+   v3 keep their identity and their behaviour: with any of them the flag is still refused (now by the pin).
+2. **Driver.** The blanket refusal under an S1 plan becomes: refused unless the S1 plan pins
+   `ros2_arm_velocity_feedforward: true`; a plan that pins it true also refuses a run without the flag (the pin).
+   The other refusals (no ROS 2 control; together with `--arm-velocity-feedforward`) are unchanged, so a v4 plan
+   must also keep `arm_velocity_feedforward: false`.
+3. **S1 plan v4.** New file `configs/design/robot_packaging_native_line_hfix_s1_v4.json`: v3 plus
+   `s1_campaign.flags.ros2_arm_velocity_feedforward: true` and new `id`/`lineage`. v3 stays as W5's record. As with
+   v2 and v3, a v4 run needs its own cell PLC build generated from a v4 probe manifest; the native-line build and F1
+   gates are the v3 ones (the key does not reach the native line).
+4. **Coupled D1 run.** `setup/launch_m1ea_20261204.ps1` gains an opt-in `-Feedforward` switch that appends
+   `--ros2-arm-velocity-feedforward`; without it the arguments are byte-for-byte the current ones. The PLC build v2
+   stays valid: the flag changes no plan key and no PLC constant. A coupled run with it is a new series and a new
+   M1e-a revision in the M1e-a smoke doc, declared there before it runs; it is not run here.
+
+**Tests (offline).** The optional key: absent on v1 to v3, the flag refused with each; v4 differs from v3 only in
+`id`, `lineage` and the key, passes `check_s1_plan`, admits the flag and refuses its absence; a non-boolean value is
+refused; `FLAG_ARGUMENTS` unchanged; the launcher's default argument list unchanged.
+
+### 9.1 Implementation
+
+- `sim/materialflow/s1_campaign.py`: `OPTIONAL_FLAG_ARGUMENTS = ('ros2_arm_velocity_feedforward',)`; `check_s1_plan`
+  requires every frozen flag, admits the optional one and refuses a non-boolean value or any other key;
+  `check_profiles` pins the optional flag, absent meaning off. `FLAG_ARGUMENTS` is unchanged.
+- `sim/materialflow/native_robot_cycle.py`: the S1 refusal now reads the plan's pin (after `check_profiles`).
+- `configs/design/robot_packaging_native_line_hfix_s1_v4.json`: v3 plus the pin, new `id` and `lineage`.
+- `setup/launch_m1ea_20261204.ps1`: opt-in `-Feedforward`. One addition beyond the declaration above, disclosed: with
+  the switch the audit step also runs `setup/diag_d3_feedforward.py` on the coupled attempt (a reader only; it reads
+  stored streams and starts nothing), so criteria 1 to 3 and 4' can be judged per carry on that run.
+- Tests: `tests/test_m1ea_ros2_feedforward_admission.py` (new) and the updated wiring string in
+  `tests/test_m1ea_ros2_feedforward.py`.
+
+Not done here: no coupled run, no v4 PLC build, no S1 run. The D3 decision of the S1 prerequisites declaration ("no
+feedforward on this path") is superseded only for a plan that pins the key (v4); v1 to v3 keep it.
