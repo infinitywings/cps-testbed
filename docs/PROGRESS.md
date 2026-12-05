@@ -156,6 +156,18 @@ launcher `setup/launch_f1rh_20261204.ps1` (runtime lock held) is ready and has n
 - **Shared resources.** `setup/runtime_lock.ps1` is one machine-wide exclusive lock for
   the OpenPLC runtime, the wet endpoint and Isaac; every launcher holds it for its run.
 
+**Revision 14 confirmed and admitted opt-in (5 December).**
+- The criterion 4' confirmation run ff_on_v2 passes:
+  - the velocity target read back before the step matches the command within 5.9e-8 rad/s on 40,800
+    frames;
+  - joint-velocity RMS is at most 0.0198 rad/s, against a 0.03 bound;
+  - in-tool motion is 0.046 mm on the load carry and 0.050 mm on the unload carry;
+  - the handling witness stream is byte-identical to ff_on_v1.
+- Admission: the optional S1 pin `s1_campaign.flags.ros2_arm_velocity_feedforward`, a new plan
+  `robot_packaging_native_line_hfix_s1_v4.json` (v1-v3 identities unchanged; v4 needs its own cell PLC
+  build) and an opt-in `-Feedforward` switch on the M1e-a launcher. A coupled run with the switch is
+  declared as an M1e-a revision before it runs.
+
 **Revision 14 merged: the ROS 2 arm velocity feedforward removes the D3 slip in a single-body smoke (5 December).**
 - `isaacsim.ros2.control` 0.1.6 accepts only one command interface per joint. The declared alternative
   is used instead: the quintic reference rate goes to `set_dof_velocity_targets` in the pre-step. It is
